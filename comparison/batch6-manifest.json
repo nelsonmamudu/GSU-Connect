@@ -1,0 +1,757 @@
+{
+  "batchId": "batch6",
+  "batchLabel": "Batch 6 of 6",
+  "batchTitle": "Remaining Surfaces: Media Viewers, Terms, Create Hub, Remaining Settings, Admin & System States",
+  "batchDescription": "Exhaustive final batch covering everything outside Batches 1–5: avatar & post photo fullscreen viewers, Terms of use, + Create hub & Staff Notice composer, long-press quick actions, File preview, Market listing detail & Ride seat request, Study streak & Push pre-prompt sheets, Privacy/Language/Blocked/Help/About, Sign out & Delete account confirmations, Admin Workspace, Dynamic Island / Live Radar, Offline banner, and Error/Empty states.",
+  "generatedAt": "2026-12-20T05:07:35.743Z",
+  "rows": [
+    {
+      "id": "01-avatar-fullscreen-viewer",
+      "title": "Profile Picture Tap: Fullscreen Viewer vs Avatar Picker",
+      "diffSummary": "Final opens a hero-zoom fullscreen photo viewer when tapping a profile avatar; Current App opens AvatarPickerDialog via Change photo; absent in Orig A, Orig B & Refined.",
+      "summary": "Final opens a hero-zoom fullscreen photo viewer when tapping a profile avatar; Current App opens AvatarPickerDialog via Change photo; absent in Orig A, Orig B & Refined.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "missing",
+          "image": null,
+          "note": "Tapping a profile avatar does not open a fullscreen viewer in Original A."
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No fullscreen avatar viewer in Original B."
+        },
+        "refined": {
+          "status": "missing",
+          "image": null,
+          "note": "No fullscreen avatar zoom viewer in Refined."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/01-avatar-fullscreen-viewer.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "diff",
+          "image": "shots/batch6/current/01-avatar-fullscreen-viewer.jpg",
+          "note": "No fullscreen avatar zoom lightbox; Change photo opens AvatarPickerDialog."
+        }
+      }
+    },
+    {
+      "id": "02-post-photo-viewer",
+      "title": "Post Media Tap: Fullscreen Photo Lightbox",
+      "diffSummary": "Final opens a full-bleed pinch/zoom photo viewer with Save/Share/Library actions on post photo tap; absent in Orig A, Orig B, Refined & Current App.",
+      "summary": "Final opens a full-bleed pinch/zoom photo viewer with Save/Share/Library actions on post photo tap; absent in Orig A, Orig B, Refined & Current App.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "missing",
+          "image": null,
+          "note": "Tapping a post photo does not open a fullscreen lightbox in Original A."
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No fullscreen post photo lightbox in Original B."
+        },
+        "refined": {
+          "status": "missing",
+          "image": null,
+          "note": "No fullscreen post photo lightbox in Refined."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/02-post-photo-viewer.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "missing",
+          "image": null,
+          "note": "Feed posts do not open a separate fullscreen zoom photo viewer in Current App."
+        }
+      }
+    },
+    {
+      "id": "03-terms-of-use-sheet",
+      "title": "Terms of Use (Sheet / Subpage)",
+      "diffSummary": "Orig A & Final open a dedicated Legal/Terms sheet; Current App opens Terms of use from About/Welcome; Refined shows a toast; absent in Orig B.",
+      "summary": "Orig A & Final open a dedicated Legal/Terms sheet; Current App opens Terms of use from About/Welcome; Refined shows a toast; absent in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "image": "shots/batch6/origA/03-terms-of-use-sheet.jpg",
+          "note": "Terms & Privacy open the combined Legal sheet."
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Terms of use sheet inside signed-in app in Original B."
+        },
+        "refined": {
+          "status": "diff",
+          "image": "shots/batch6/refined/03-terms-of-use-sheet.jpg",
+          "note": "Terms row shows a toast (\"Terms open here\") instead of a full sheet."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/03-terms-of-use-sheet.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/03-terms-of-use-sheet.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "04-create-hub-sheet",
+      "title": "Create Hub (+ FAB Sheet)",
+      "diffSummary": "All 5 builds open a grouped Create sheet on + tap (Orig B includes locked Class Reps options; Orig A, Refined, Final & Current App group Social, Chat & Campus life).",
+      "summary": "All 5 builds open a grouped Create sheet on + tap (Orig B includes locked Class Reps options; Orig A, Refined, Final & Current App group Social, Chat & Campus life).",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/04-create-hub-sheet.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch6/origB/04-create-hub-sheet.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/04-create-hub-sheet.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/04-create-hub-sheet.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/04-create-hub-sheet.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "05-create-notice-composer",
+      "title": "Create: Official Notice Composer (Staff / Dept Admin)",
+      "diffSummary": "With Staff/Dept Admin/Founder role enabled, Orig A, Refined, Final & Current App unlock the Notice composer; absent in Orig B.",
+      "summary": "With Staff/Dept Admin/Founder role enabled, Orig A, Refined, Final & Current App unlock the Notice composer; absent in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/05-create-notice-composer.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Staff Notice composer in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/05-create-notice-composer.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/05-create-notice-composer.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/05-create-notice-composer.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "06-create-longpress-quickactions",
+      "title": "Long-Press + Create Button Quick Actions",
+      "diffSummary": "Final adds iOS spring quick-action menus when long-pressing the + Create FAB or tab bar items; absent in Orig A, Orig B, Refined & Current App.",
+      "summary": "Final adds iOS spring quick-action menus when long-pressing the + Create FAB or tab bar items; absent in Orig A, Orig B, Refined & Current App.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "missing",
+          "image": null,
+          "note": "No long-press quick-action menu on + Create button in Original A."
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No long-press quick actions on + FAB in Original B."
+        },
+        "refined": {
+          "status": "missing",
+          "image": null,
+          "note": "No long-press quick actions on + Create button in Refined."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/06-create-longpress-quickactions.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "missing",
+          "image": null,
+          "note": "No long-press quick-action menu on + Create button in Current App."
+        }
+      }
+    },
+    {
+      "id": "07-file-preview-sheet",
+      "title": "Library / Chat File Preview Modal",
+      "diffSummary": "Refined opens a File preview sheet with Save offline & Share; Current App opens FilePreviewModal; Orig A & Final trigger preview/download toast; absent in Orig B.",
+      "summary": "Refined opens a File preview sheet with Save offline & Share; Current App opens FilePreviewModal; Orig A & Final trigger preview/download toast; absent in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "image": "shots/batch6/origA/07-file-preview-sheet.jpg",
+          "note": "Tapping a library file triggers a preview toast rather than a modal preview sheet."
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No File preview modal in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/07-file-preview-sheet.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "diff",
+          "image": "shots/batch6/final/07-file-preview-sheet.jpg",
+          "note": "Saved files open via inline preview toast; no FilePreviewModal sheet."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/07-file-preview-sheet.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "08-explore-market-listing-detail",
+      "title": "Explore Market: Listing Detail Screen",
+      "diffSummary": "Orig A & Refined push a full seller Listing detail screen (Orig B opens item detail/toast); Final & Current App launch-gate Market.",
+      "summary": "Orig A & Refined push a full seller Listing detail screen (Orig B opens item detail/toast); Final & Current App launch-gate Market.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/08-explore-market-listing-detail.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch6/origB/08-explore-market-listing-detail.jpg",
+          "note": "Tapping a Market listing shows a detail/contact sheet or toast."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/08-explore-market-listing-detail.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "missing",
+          "image": null,
+          "note": "Campus Market is launch-gated (\"Coming soon\") in Final."
+        },
+        "current": {
+          "status": "missing",
+          "image": null,
+          "note": "Campus Market is launch-gated in Current App."
+        }
+      }
+    },
+    {
+      "id": "09-explore-rides-request-sheet",
+      "title": "Explore Rides: Request a Seat Sheet",
+      "diffSummary": "Orig A & Refined open a Request a seat bottom sheet with pickup points; Orig B joins inline; Final & Current App launch-gate Rides.",
+      "summary": "Orig A & Refined open a Request a seat bottom sheet with pickup points; Orig B joins inline; Final & Current App launch-gate Rides.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/09-explore-rides-request-sheet.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch6/origB/09-explore-rides-request-sheet.jpg",
+          "note": "Joining a ride triggers an inline confirmation toast rather than a pickup sheet."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/09-explore-rides-request-sheet.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "missing",
+          "image": null,
+          "note": "Rides & errands is launch-gated (\"Coming soon\") in Final."
+        },
+        "current": {
+          "status": "missing",
+          "image": null,
+          "note": "Rides & errands is launch-gated in Current App."
+        }
+      }
+    },
+    {
+      "id": "10-campus-streak-sheet",
+      "title": "Campus: Study Streak Sheet",
+      "diffSummary": "Final & Current App open a Study streak sheet with 7-day flame & sprint CTA; Orig A shows a streak toast; absent as a sheet in Orig B & Refined.",
+      "summary": "Final & Current App open a Study streak sheet with 7-day flame & sprint CTA; Orig A shows a streak toast; absent as a sheet in Orig B & Refined.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "image": "shots/batch6/origA/10-campus-streak-sheet.jpg",
+          "note": "Tapping the flame shows a streak summary toast rather than a sheet."
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Study streak sheet in Original B."
+        },
+        "refined": {
+          "status": "missing",
+          "image": null,
+          "note": "No Study streak sheet in Refined."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/10-campus-streak-sheet.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "diff",
+          "image": "shots/batch6/current/10-campus-streak-sheet.jpg",
+          "note": "Renders Study streak as an inline progress card on Campus rather than a separate sheet."
+        }
+      }
+    },
+    {
+      "id": "11-push-prep-sheet",
+      "title": "Push Notification Pre-Prompt Sheet",
+      "diffSummary": "Final (\"Notices on your phone\") & Current App (PushPrepGate) present a soft pre-permission sheet before the OS prompt; absent in Orig A, Orig B & Refined.",
+      "summary": "Final (\"Notices on your phone\") & Current App (PushPrepGate) present a soft pre-permission sheet before the OS prompt; absent in Orig A, Orig B & Refined.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "missing",
+          "image": null,
+          "note": "No Push notification pre-prompt sheet in Original A."
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Push pre-prompt sheet in Original B."
+        },
+        "refined": {
+          "status": "missing",
+          "image": null,
+          "note": "No Push pre-prompt sheet in Refined."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/11-push-prep-sheet.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "missing",
+          "image": null,
+          "note": "PushPrepGate only opens automatically when notification permission is default and not dismissed."
+        }
+      }
+    },
+    {
+      "id": "12-settings-privacy-access",
+      "title": "Settings: Privacy & Access",
+      "diffSummary": "Orig A, Refined, Final & Current App provide visibility scopes & online/read-receipt toggles; Orig B triggers a toast placeholder.",
+      "summary": "Orig A, Refined, Final & Current App provide visibility scopes & online/read-receipt toggles; Orig B triggers a toast placeholder.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/12-settings-privacy-access.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch6/origB/12-settings-privacy-access.jpg",
+          "note": "Privacy & blocked row shows a toast placeholder on Profile."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/12-settings-privacy-access.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/12-settings-privacy-access.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/12-settings-privacy-access.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "13-settings-language",
+      "title": "Settings: Language Picker",
+      "diffSummary": "Orig A, Refined, Final & Current App push a Language selector with Nigerian languages marked Coming soon; Orig B uses an inline Hausa switch.",
+      "summary": "Orig A, Refined, Final & Current App push a Language selector with Nigerian languages marked Coming soon; Orig B uses an inline Hausa switch.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/13-settings-language.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch6/origB/13-settings-language.jpg",
+          "note": "Inline \"Hausa harshe\" switch on Profile instead of a Language picker page."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/13-settings-language.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/13-settings-language.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/13-settings-language.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "14-settings-blocked-people",
+      "title": "Settings: Blocked People",
+      "diffSummary": "Orig A, Refined & Current App provide a dedicated Blocked people management page; absent as a dedicated screen in Orig B & Final.",
+      "summary": "Orig A, Refined & Current App provide a dedicated Blocked people management page; absent as a dedicated screen in Orig B & Final.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/14-settings-blocked-people.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No dedicated Blocked people screen in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/14-settings-blocked-people.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "missing",
+          "image": null,
+          "note": "No dedicated Blocked people screen in Final Prototype."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/14-settings-blocked-people.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "15-settings-help-faq",
+      "title": "Settings: Help, FAQ & \"Who Runs This\"",
+      "diffSummary": "Orig A, Refined, Final & Current App include Help & FAQ with the independent student-built GSU disclaimer; Orig B shows a toast.",
+      "summary": "Orig A, Refined, Final & Current App include Help & FAQ with the independent student-built GSU disclaimer; Orig B shows a toast.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/15-settings-help-faq.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch6/origB/15-settings-help-faq.jpg",
+          "note": "Help & who runs this shows a toast placeholder on Profile."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/15-settings-help-faq.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/15-settings-help-faq.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/15-settings-help-faq.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "16-settings-about",
+      "title": "Settings: About GSU Connect",
+      "diffSummary": "Final & Current App push a dedicated About screen with app version, Terms of use & Privacy Policy links; Orig A & Refined fold this into Help.",
+      "summary": "Final & Current App push a dedicated About screen with app version, Terms of use & Privacy Policy links; Orig A & Refined fold this into Help.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "missing",
+          "image": null,
+          "note": "About & Who runs GSU Connect are folded into Help rather than a separate About screen."
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No separate About screen in Original B."
+        },
+        "refined": {
+          "status": "missing",
+          "image": null,
+          "note": "About / Who runs GSU Connect is inside Help rather than a dedicated About screen."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/16-settings-about.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/16-settings-about.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "17-settings-signout-confirm",
+      "title": "Sign Out Confirmation Alert",
+      "diffSummary": "Orig A, Refined, Final & Current App present a destructive Sign out confirmation dialog; Orig B signs out directly from Profile.",
+      "summary": "Orig A, Refined, Final & Current App present a destructive Sign out confirmation dialog; Orig B signs out directly from Profile.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/17-settings-signout-confirm.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch6/origB/17-settings-signout-confirm.jpg",
+          "note": "Inline Sign out button on Profile acts immediately/via toast without a confirmation modal."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/17-settings-signout-confirm.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/17-settings-signout-confirm.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/17-settings-signout-confirm.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "18-settings-delete-account-confirm",
+      "title": "Delete Account & Data Confirmation (NDPA)",
+      "diffSummary": "Orig A, Refined, Final & Current App confirm permanent account & data deletion in Data & storage; absent in Orig B.",
+      "summary": "Orig A, Refined, Final & Current App confirm permanent account & data deletion in Data & storage; absent in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/18-settings-delete-account-confirm.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Delete account flow in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/18-settings-delete-account-confirm.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/18-settings-delete-account-confirm.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/18-settings-delete-account-confirm.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "19-admin-workspace-roles",
+      "title": "Admin Workspace & Posted Notices (Staff/Founder)",
+      "diffSummary": "Current App (founder persona) adds a full multi-tab Admin Workspace (Reports, Roles, Groups, Departments); Orig A, Refined & Final show Staff Posted Notices.",
+      "summary": "Current App (founder persona) adds a full multi-tab Admin Workspace (Reports, Roles, Groups, Departments); Orig A, Refined & Final show Staff Posted Notices.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "image": "shots/batch6/origA/19-admin-workspace-roles.jpg",
+          "note": "Staff tools show Posted notices and Verification queue; no multi-tab Admin Workspace."
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Admin workspace in Original B."
+        },
+        "refined": {
+          "status": "diff",
+          "image": "shots/batch6/refined/19-admin-workspace-roles.jpg",
+          "note": "Staff tools show Posted notices and Verification queue; no multi-tab Admin Workspace."
+        },
+        "final": {
+          "status": "diff",
+          "image": "shots/batch6/final/19-admin-workspace-roles.jpg",
+          "note": "Staff tools cover Verification & Posted notices; no multi-tab Admin Workspace."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch6/current/19-admin-workspace-roles.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "20-dynamic-island-live-class",
+      "title": "Dynamic Island / Live Class Radar",
+      "diffSummary": "Orig A, Refined & Final expand the top Dynamic Island for live class countdowns; Current App renders LiveRadarBanner in Chats/Campus.",
+      "summary": "Orig A, Refined & Final expand the top Dynamic Island for live class countdowns; Current App renders LiveRadarBanner in Chats/Campus.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/20-dynamic-island-live-class.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Dynamic Island live class pill in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/20-dynamic-island-live-class.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/20-dynamic-island-live-class.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "diff",
+          "image": "shots/batch6/current/20-dynamic-island-live-class.jpg",
+          "note": "Current App uses an inline LiveRadarBanner inside Chats rather than a Dynamic Island pill."
+        }
+      }
+    },
+    {
+      "id": "21-offline-mode-banner",
+      "title": "Offline Mode Banner & Saved Content",
+      "diffSummary": "Orig A, Refined, Final & Current App surface a persistent \"Offline · showing saved content\" indicator when connectivity drops; absent in Orig B.",
+      "summary": "Orig A, Refined, Final & Current App surface a persistent \"Offline · showing saved content\" indicator when connectivity drops; absent in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/21-offline-mode-banner.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Offline mode banner in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/21-offline-mode-banner.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/21-offline-mode-banner.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "diff",
+          "image": "shots/batch6/current/21-offline-mode-banner.jpg",
+          "note": "OfflinePill is rendered in App.tsx:2631 inside gx-stage-scroll (transform:translateY(0) anchors it at the bottom of the scroll container)."
+        }
+      }
+    },
+    {
+      "id": "22-data-states-empty-error",
+      "title": "Data State: Error & Retry Fallback",
+      "diffSummary": "Orig A, Refined & Final support instant Error/Empty/Skeleton preview states; Current App renders StateBlock on empty/error collections; absent in Orig B.",
+      "summary": "Orig A, Refined & Final support instant Error/Empty/Skeleton preview states; Current App renders StateBlock on empty/error collections; absent in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch6/origA/22-data-states-empty-error.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Error/Retry fallback state toggle in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch6/refined/22-data-states-empty-error.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch6/final/22-data-states-empty-error.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "diff",
+          "image": "shots/batch6/current/22-data-states-empty-error.jpg",
+          "note": "Empty/no-match StateBlock in Search (mock backend stays healthy unless offline)."
+        }
+      }
+    }
+  ]
+}

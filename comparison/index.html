@@ -60,14 +60,14 @@
 <header>
   <div>
     <h1>GSU Connect — 5-Interface Side-by-Side Comparison</h1>
-    <div class="sub">98 scenarios · 98 with cross-build differences · Click any screenshot to zoom</div>
+    <div class="sub">120 scenarios · 120 with cross-build differences · Click any screenshot to zoom</div>
   </div>
   <div class="controls">
     <input id="q" type="search" placeholder="Filter screens or notes…">
     <button class="pill on" data-col="origA">Original A</button><button class="pill on" data-col="origB">Original B</button><button class="pill on" data-col="refined">Refined</button><button class="pill on" data-col="final">Final</button><button class="pill on" data-col="current">GSU Connect</button>
   </div>
 </header>
-<div class="batchbar"><button class="bnav on" data-batch="batch1">Entry, Authentication &amp; Account Verification Gates <span>18</span></button><button class="bnav " data-batch="batch2">Pulse Feed, Moments, Whispers &amp; Post Interactions <span>20</span></button><button class="bnav " data-batch="batch3">Chats, Swipe/Slide Gestures, Long-Press &amp; Group Creation <span>20</span></button><button class="bnav " data-batch="batch4">Campus Tab, Notice Board, Timetable, Calendar, Library, GPA &amp; Focus <span>20</span></button><button class="bnav " data-batch="batch5">Explore, People, Market &amp; Rides, Profile, Settings, Search, Notifications &amp; Verification <span>20</span></button></div>
+<div class="batchbar"><button class="bnav on" data-batch="batch1">Entry, Authentication &amp; Account Verification Gates <span>18</span></button><button class="bnav " data-batch="batch2">Pulse Feed, Moments, Whispers &amp; Post Interactions <span>20</span></button><button class="bnav " data-batch="batch3">Chats, Swipe/Slide Gestures, Long-Press &amp; Group Creation <span>20</span></button><button class="bnav " data-batch="batch4">Campus Tab, Notice Board, Timetable, Calendar, Library, GPA &amp; Focus <span>20</span></button><button class="bnav " data-batch="batch5">Explore, People, Market &amp; Rides, Profile, Settings, Search, Notifications &amp; Verification <span>20</span></button><button class="bnav " data-batch="batch6">Remaining Surfaces: Media Viewers, Terms, Create Hub, Remaining Settings, Admin &amp; System States <span>22</span></button></div>
 <main>
     <section class="batch-sec" id="sec-batch1" data-batch-sec="batch1">
       <div class="batch-head">
@@ -7568,6 +7568,1689 @@
               <div class="cell-note">
                 <div class="cell-sub"></div>
                 <p></p>
+              </div>
+            </div></div>
+          </article>
+    </section>
+    <section class="batch-sec" id="sec-batch6" data-batch-sec="batch6">
+      <div class="batch-head">
+        <div>
+          <div class="eyebrow">Batch 6 of 6</div>
+          <h2>Remaining Surfaces: Media Viewers, Terms, Create Hub, Remaining Settings, Admin &amp; System States</h2>
+          <p>Exhaustive final batch covering everything outside Batches 1–5: avatar &amp; post photo fullscreen viewers, Terms of use, + Create hub &amp; Staff Notice composer, long-press quick actions, File preview, Market listing detail &amp; Ride seat request, Study streak &amp; Push pre-prompt sheets, Privacy/Language/Blocked/Help/About, Sign out &amp; Delete account confirmations, Admin Workspace, Dynamic Island / Live Radar, Offline banner, and Error/Empty states.</p>
+        </div>
+        <div class="batch-count">22 scenarios compared</div>
+      </div>
+      
+          <article class="cmp-row" data-diff="1" data-q="profile picture tap: fullscreen viewer vs avatar picker final opens a hero-zoom fullscreen photo viewer when tapping a profile avatar; current app opens avatarpickerdialog via change photo; absent in orig a, orig b &amp; refined.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">01-avatar-fullscreen-viewer</span>
+                <h3>Profile Picture Tap: Fullscreen Viewer vs Avatar Picker</h3>
+              </div>
+              <div class="row-diff-pill">Final opens a hero-zoom fullscreen photo viewer when tapping a profile avatar; Current App opens AvatarPickerDialog via Change photo; absent in Orig A, Orig B &amp; Refined.</div>
+            </div>
+            <p class="row-desc">Final opens a hero-zoom fullscreen photo viewer when tapping a profile avatar; Current App opens AvatarPickerDialog via Change photo; absent in Orig A, Orig B &amp; Refined.</p>
+            <div class="grid5">
+            <div class="col cell-missing" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Tapping a profile avatar does not open a fullscreen viewer in Original A.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Tapping a profile avatar does not open a fullscreen viewer in Original A.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No fullscreen avatar viewer in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No fullscreen avatar viewer in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No fullscreen avatar zoom viewer in Refined.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No fullscreen avatar zoom viewer in Refined.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/01-avatar-fullscreen-viewer.jpg" alt="Final — Profile Picture Tap: Fullscreen Viewer vs Avatar Picker" data-zoom="shots/batch6/final/01-avatar-fullscreen-viewer.jpg" data-cap="Final · Profile Picture Tap: Fullscreen Viewer vs Avatar Picker: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/01-avatar-fullscreen-viewer.jpg" alt="GSU Connect — Profile Picture Tap: Fullscreen Viewer vs Avatar Picker" data-zoom="shots/batch6/current/01-avatar-fullscreen-viewer.jpg" data-cap="GSU Connect · Profile Picture Tap: Fullscreen Viewer vs Avatar Picker: No fullscreen avatar zoom lightbox; Change photo opens AvatarPickerDialog.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No fullscreen avatar zoom lightbox; Change photo opens AvatarPickerDialog.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="post media tap: fullscreen photo lightbox final opens a full-bleed pinch/zoom photo viewer with save/share/library actions on post photo tap; absent in orig a, orig b, refined &amp; current app.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">02-post-photo-viewer</span>
+                <h3>Post Media Tap: Fullscreen Photo Lightbox</h3>
+              </div>
+              <div class="row-diff-pill">Final opens a full-bleed pinch/zoom photo viewer with Save/Share/Library actions on post photo tap; absent in Orig A, Orig B, Refined &amp; Current App.</div>
+            </div>
+            <p class="row-desc">Final opens a full-bleed pinch/zoom photo viewer with Save/Share/Library actions on post photo tap; absent in Orig A, Orig B, Refined &amp; Current App.</p>
+            <div class="grid5">
+            <div class="col cell-missing" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Tapping a post photo does not open a fullscreen lightbox in Original A.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Tapping a post photo does not open a fullscreen lightbox in Original A.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No fullscreen post photo lightbox in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No fullscreen post photo lightbox in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No fullscreen post photo lightbox in Refined.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No fullscreen post photo lightbox in Refined.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/02-post-photo-viewer.jpg" alt="Final — Post Media Tap: Fullscreen Photo Lightbox" data-zoom="shots/batch6/final/02-post-photo-viewer.jpg" data-cap="Final · Post Media Tap: Fullscreen Photo Lightbox: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Feed posts do not open a separate fullscreen zoom photo viewer in Current App.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Feed posts do not open a separate fullscreen zoom photo viewer in Current App.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="terms of use (sheet / subpage) orig a &amp; final open a dedicated legal/terms sheet; current app opens terms of use from about/welcome; refined shows a toast; absent in orig b.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">03-terms-of-use-sheet</span>
+                <h3>Terms of Use (Sheet / Subpage)</h3>
+              </div>
+              <div class="row-diff-pill">Orig A &amp; Final open a dedicated Legal/Terms sheet; Current App opens Terms of use from About/Welcome; Refined shows a toast; absent in Orig B.</div>
+            </div>
+            <p class="row-desc">Orig A &amp; Final open a dedicated Legal/Terms sheet; Current App opens Terms of use from About/Welcome; Refined shows a toast; absent in Orig B.</p>
+            <div class="grid5">
+            <div class="col cell-diff" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/03-terms-of-use-sheet.jpg" alt="Original A — Terms of Use (Sheet / Subpage)" data-zoom="shots/batch6/origA/03-terms-of-use-sheet.jpg" data-cap="Original A · Terms of Use (Sheet / Subpage): Terms &amp; Privacy open the combined Legal sheet.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Terms &amp; Privacy open the combined Legal sheet.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Terms of use sheet inside signed-in app in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Terms of use sheet inside signed-in app in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/03-terms-of-use-sheet.jpg" alt="Refined — Terms of Use (Sheet / Subpage)" data-zoom="shots/batch6/refined/03-terms-of-use-sheet.jpg" data-cap="Refined · Terms of Use (Sheet / Subpage): Terms row shows a toast (&quot;Terms open here&quot;) instead of a full sheet.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Terms row shows a toast (&quot;Terms open here&quot;) instead of a full sheet.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/03-terms-of-use-sheet.jpg" alt="Final — Terms of Use (Sheet / Subpage)" data-zoom="shots/batch6/final/03-terms-of-use-sheet.jpg" data-cap="Final · Terms of Use (Sheet / Subpage): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/03-terms-of-use-sheet.jpg" alt="GSU Connect — Terms of Use (Sheet / Subpage)" data-zoom="shots/batch6/current/03-terms-of-use-sheet.jpg" data-cap="GSU Connect · Terms of Use (Sheet / Subpage): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="create hub (+ fab sheet) all 5 builds open a grouped create sheet on + tap (orig b includes locked class reps options; orig a, refined, final &amp; current app group social, chat &amp; campus life).">
+            <div class="row-head">
+              <div>
+                <span class="row-num">04-create-hub-sheet</span>
+                <h3>Create Hub (+ FAB Sheet)</h3>
+              </div>
+              <div class="row-diff-pill">All 5 builds open a grouped Create sheet on + tap (Orig B includes locked Class Reps options; Orig A, Refined, Final &amp; Current App group Social, Chat &amp; Campus life).</div>
+            </div>
+            <p class="row-desc">All 5 builds open a grouped Create sheet on + tap (Orig B includes locked Class Reps options; Orig A, Refined, Final &amp; Current App group Social, Chat &amp; Campus life).</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/04-create-hub-sheet.jpg" alt="Original A — Create Hub (+ FAB Sheet)" data-zoom="shots/batch6/origA/04-create-hub-sheet.jpg" data-cap="Original A · Create Hub (+ FAB Sheet): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origB/04-create-hub-sheet.jpg" alt="Original B — Create Hub (+ FAB Sheet)" data-zoom="shots/batch6/origB/04-create-hub-sheet.jpg" data-cap="Original B · Create Hub (+ FAB Sheet): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/04-create-hub-sheet.jpg" alt="Refined — Create Hub (+ FAB Sheet)" data-zoom="shots/batch6/refined/04-create-hub-sheet.jpg" data-cap="Refined · Create Hub (+ FAB Sheet): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/04-create-hub-sheet.jpg" alt="Final — Create Hub (+ FAB Sheet)" data-zoom="shots/batch6/final/04-create-hub-sheet.jpg" data-cap="Final · Create Hub (+ FAB Sheet): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/04-create-hub-sheet.jpg" alt="GSU Connect — Create Hub (+ FAB Sheet)" data-zoom="shots/batch6/current/04-create-hub-sheet.jpg" data-cap="GSU Connect · Create Hub (+ FAB Sheet): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="create: official notice composer (staff / dept admin) with staff/dept admin/founder role enabled, orig a, refined, final &amp; current app unlock the notice composer; absent in orig b.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">05-create-notice-composer</span>
+                <h3>Create: Official Notice Composer (Staff / Dept Admin)</h3>
+              </div>
+              <div class="row-diff-pill">With Staff/Dept Admin/Founder role enabled, Orig A, Refined, Final &amp; Current App unlock the Notice composer; absent in Orig B.</div>
+            </div>
+            <p class="row-desc">With Staff/Dept Admin/Founder role enabled, Orig A, Refined, Final &amp; Current App unlock the Notice composer; absent in Orig B.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/05-create-notice-composer.jpg" alt="Original A — Create: Official Notice Composer (Staff / Dept Admin)" data-zoom="shots/batch6/origA/05-create-notice-composer.jpg" data-cap="Original A · Create: Official Notice Composer (Staff / Dept Admin): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Staff Notice composer in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Staff Notice composer in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/05-create-notice-composer.jpg" alt="Refined — Create: Official Notice Composer (Staff / Dept Admin)" data-zoom="shots/batch6/refined/05-create-notice-composer.jpg" data-cap="Refined · Create: Official Notice Composer (Staff / Dept Admin): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/05-create-notice-composer.jpg" alt="Final — Create: Official Notice Composer (Staff / Dept Admin)" data-zoom="shots/batch6/final/05-create-notice-composer.jpg" data-cap="Final · Create: Official Notice Composer (Staff / Dept Admin): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/05-create-notice-composer.jpg" alt="GSU Connect — Create: Official Notice Composer (Staff / Dept Admin)" data-zoom="shots/batch6/current/05-create-notice-composer.jpg" data-cap="GSU Connect · Create: Official Notice Composer (Staff / Dept Admin): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="long-press + create button quick actions final adds ios spring quick-action menus when long-pressing the + create fab or tab bar items; absent in orig a, orig b, refined &amp; current app.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">06-create-longpress-quickactions</span>
+                <h3>Long-Press + Create Button Quick Actions</h3>
+              </div>
+              <div class="row-diff-pill">Final adds iOS spring quick-action menus when long-pressing the + Create FAB or tab bar items; absent in Orig A, Orig B, Refined &amp; Current App.</div>
+            </div>
+            <p class="row-desc">Final adds iOS spring quick-action menus when long-pressing the + Create FAB or tab bar items; absent in Orig A, Orig B, Refined &amp; Current App.</p>
+            <div class="grid5">
+            <div class="col cell-missing" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No long-press quick-action menu on + Create button in Original A.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No long-press quick-action menu on + Create button in Original A.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No long-press quick actions on + FAB in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No long-press quick actions on + FAB in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No long-press quick actions on + Create button in Refined.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No long-press quick actions on + Create button in Refined.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/06-create-longpress-quickactions.jpg" alt="Final — Long-Press + Create Button Quick Actions" data-zoom="shots/batch6/final/06-create-longpress-quickactions.jpg" data-cap="Final · Long-Press + Create Button Quick Actions: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No long-press quick-action menu on + Create button in Current App.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No long-press quick-action menu on + Create button in Current App.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="library / chat file preview modal refined opens a file preview sheet with save offline &amp; share; current app opens filepreviewmodal; orig a &amp; final trigger preview/download toast; absent in orig b.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">07-file-preview-sheet</span>
+                <h3>Library / Chat File Preview Modal</h3>
+              </div>
+              <div class="row-diff-pill">Refined opens a File preview sheet with Save offline &amp; Share; Current App opens FilePreviewModal; Orig A &amp; Final trigger preview/download toast; absent in Orig B.</div>
+            </div>
+            <p class="row-desc">Refined opens a File preview sheet with Save offline &amp; Share; Current App opens FilePreviewModal; Orig A &amp; Final trigger preview/download toast; absent in Orig B.</p>
+            <div class="grid5">
+            <div class="col cell-diff" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/07-file-preview-sheet.jpg" alt="Original A — Library / Chat File Preview Modal" data-zoom="shots/batch6/origA/07-file-preview-sheet.jpg" data-cap="Original A · Library / Chat File Preview Modal: Tapping a library file triggers a preview toast rather than a modal preview sheet.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Tapping a library file triggers a preview toast rather than a modal preview sheet.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No File preview modal in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No File preview modal in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/07-file-preview-sheet.jpg" alt="Refined — Library / Chat File Preview Modal" data-zoom="shots/batch6/refined/07-file-preview-sheet.jpg" data-cap="Refined · Library / Chat File Preview Modal: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/07-file-preview-sheet.jpg" alt="Final — Library / Chat File Preview Modal" data-zoom="shots/batch6/final/07-file-preview-sheet.jpg" data-cap="Final · Library / Chat File Preview Modal: Saved files open via inline preview toast; no FilePreviewModal sheet.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Saved files open via inline preview toast; no FilePreviewModal sheet.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/07-file-preview-sheet.jpg" alt="GSU Connect — Library / Chat File Preview Modal" data-zoom="shots/batch6/current/07-file-preview-sheet.jpg" data-cap="GSU Connect · Library / Chat File Preview Modal: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="explore market: listing detail screen orig a &amp; refined push a full seller listing detail screen (orig b opens item detail/toast); final &amp; current app launch-gate market.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">08-explore-market-listing-detail</span>
+                <h3>Explore Market: Listing Detail Screen</h3>
+              </div>
+              <div class="row-diff-pill">Orig A &amp; Refined push a full seller Listing detail screen (Orig B opens item detail/toast); Final &amp; Current App launch-gate Market.</div>
+            </div>
+            <p class="row-desc">Orig A &amp; Refined push a full seller Listing detail screen (Orig B opens item detail/toast); Final &amp; Current App launch-gate Market.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/08-explore-market-listing-detail.jpg" alt="Original A — Explore Market: Listing Detail Screen" data-zoom="shots/batch6/origA/08-explore-market-listing-detail.jpg" data-cap="Original A · Explore Market: Listing Detail Screen: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origB/08-explore-market-listing-detail.jpg" alt="Original B — Explore Market: Listing Detail Screen" data-zoom="shots/batch6/origB/08-explore-market-listing-detail.jpg" data-cap="Original B · Explore Market: Listing Detail Screen: Tapping a Market listing shows a detail/contact sheet or toast.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Tapping a Market listing shows a detail/contact sheet or toast.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/08-explore-market-listing-detail.jpg" alt="Refined — Explore Market: Listing Detail Screen" data-zoom="shots/batch6/refined/08-explore-market-listing-detail.jpg" data-cap="Refined · Explore Market: Listing Detail Screen: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Campus Market is launch-gated (&quot;Coming soon&quot;) in Final.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Campus Market is launch-gated (&quot;Coming soon&quot;) in Final.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Campus Market is launch-gated in Current App.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Campus Market is launch-gated in Current App.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="explore rides: request a seat sheet orig a &amp; refined open a request a seat bottom sheet with pickup points; orig b joins inline; final &amp; current app launch-gate rides.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">09-explore-rides-request-sheet</span>
+                <h3>Explore Rides: Request a Seat Sheet</h3>
+              </div>
+              <div class="row-diff-pill">Orig A &amp; Refined open a Request a seat bottom sheet with pickup points; Orig B joins inline; Final &amp; Current App launch-gate Rides.</div>
+            </div>
+            <p class="row-desc">Orig A &amp; Refined open a Request a seat bottom sheet with pickup points; Orig B joins inline; Final &amp; Current App launch-gate Rides.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/09-explore-rides-request-sheet.jpg" alt="Original A — Explore Rides: Request a Seat Sheet" data-zoom="shots/batch6/origA/09-explore-rides-request-sheet.jpg" data-cap="Original A · Explore Rides: Request a Seat Sheet: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origB/09-explore-rides-request-sheet.jpg" alt="Original B — Explore Rides: Request a Seat Sheet" data-zoom="shots/batch6/origB/09-explore-rides-request-sheet.jpg" data-cap="Original B · Explore Rides: Request a Seat Sheet: Joining a ride triggers an inline confirmation toast rather than a pickup sheet.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Joining a ride triggers an inline confirmation toast rather than a pickup sheet.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/09-explore-rides-request-sheet.jpg" alt="Refined — Explore Rides: Request a Seat Sheet" data-zoom="shots/batch6/refined/09-explore-rides-request-sheet.jpg" data-cap="Refined · Explore Rides: Request a Seat Sheet: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Rides &amp; errands is launch-gated (&quot;Coming soon&quot;) in Final.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Rides &amp; errands is launch-gated (&quot;Coming soon&quot;) in Final.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Rides &amp; errands is launch-gated in Current App.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Rides &amp; errands is launch-gated in Current App.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="campus: study streak sheet final &amp; current app open a study streak sheet with 7-day flame &amp; sprint cta; orig a shows a streak toast; absent as a sheet in orig b &amp; refined.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">10-campus-streak-sheet</span>
+                <h3>Campus: Study Streak Sheet</h3>
+              </div>
+              <div class="row-diff-pill">Final &amp; Current App open a Study streak sheet with 7-day flame &amp; sprint CTA; Orig A shows a streak toast; absent as a sheet in Orig B &amp; Refined.</div>
+            </div>
+            <p class="row-desc">Final &amp; Current App open a Study streak sheet with 7-day flame &amp; sprint CTA; Orig A shows a streak toast; absent as a sheet in Orig B &amp; Refined.</p>
+            <div class="grid5">
+            <div class="col cell-diff" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/10-campus-streak-sheet.jpg" alt="Original A — Campus: Study Streak Sheet" data-zoom="shots/batch6/origA/10-campus-streak-sheet.jpg" data-cap="Original A · Campus: Study Streak Sheet: Tapping the flame shows a streak summary toast rather than a sheet.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Tapping the flame shows a streak summary toast rather than a sheet.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Study streak sheet in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Study streak sheet in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Study streak sheet in Refined.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Study streak sheet in Refined.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/10-campus-streak-sheet.jpg" alt="Final — Campus: Study Streak Sheet" data-zoom="shots/batch6/final/10-campus-streak-sheet.jpg" data-cap="Final · Campus: Study Streak Sheet: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/10-campus-streak-sheet.jpg" alt="GSU Connect — Campus: Study Streak Sheet" data-zoom="shots/batch6/current/10-campus-streak-sheet.jpg" data-cap="GSU Connect · Campus: Study Streak Sheet: Renders Study streak as an inline progress card on Campus rather than a separate sheet.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Renders Study streak as an inline progress card on Campus rather than a separate sheet.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="push notification pre-prompt sheet final (&quot;notices on your phone&quot;) &amp; current app (pushprepgate) present a soft pre-permission sheet before the os prompt; absent in orig a, orig b &amp; refined.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">11-push-prep-sheet</span>
+                <h3>Push Notification Pre-Prompt Sheet</h3>
+              </div>
+              <div class="row-diff-pill">Final (&quot;Notices on your phone&quot;) &amp; Current App (PushPrepGate) present a soft pre-permission sheet before the OS prompt; absent in Orig A, Orig B &amp; Refined.</div>
+            </div>
+            <p class="row-desc">Final (&quot;Notices on your phone&quot;) &amp; Current App (PushPrepGate) present a soft pre-permission sheet before the OS prompt; absent in Orig A, Orig B &amp; Refined.</p>
+            <div class="grid5">
+            <div class="col cell-missing" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Push notification pre-prompt sheet in Original A.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Push notification pre-prompt sheet in Original A.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Push pre-prompt sheet in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Push pre-prompt sheet in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Push pre-prompt sheet in Refined.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Push pre-prompt sheet in Refined.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/11-push-prep-sheet.jpg" alt="Final — Push Notification Pre-Prompt Sheet" data-zoom="shots/batch6/final/11-push-prep-sheet.jpg" data-cap="Final · Push Notification Pre-Prompt Sheet: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">PushPrepGate only opens automatically when notification permission is default and not dismissed.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>PushPrepGate only opens automatically when notification permission is default and not dismissed.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="settings: privacy &amp; access orig a, refined, final &amp; current app provide visibility scopes &amp; online/read-receipt toggles; orig b triggers a toast placeholder.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">12-settings-privacy-access</span>
+                <h3>Settings: Privacy &amp; Access</h3>
+              </div>
+              <div class="row-diff-pill">Orig A, Refined, Final &amp; Current App provide visibility scopes &amp; online/read-receipt toggles; Orig B triggers a toast placeholder.</div>
+            </div>
+            <p class="row-desc">Orig A, Refined, Final &amp; Current App provide visibility scopes &amp; online/read-receipt toggles; Orig B triggers a toast placeholder.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/12-settings-privacy-access.jpg" alt="Original A — Settings: Privacy &amp; Access" data-zoom="shots/batch6/origA/12-settings-privacy-access.jpg" data-cap="Original A · Settings: Privacy &amp; Access: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origB/12-settings-privacy-access.jpg" alt="Original B — Settings: Privacy &amp; Access" data-zoom="shots/batch6/origB/12-settings-privacy-access.jpg" data-cap="Original B · Settings: Privacy &amp; Access: Privacy &amp; blocked row shows a toast placeholder on Profile.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Privacy &amp; blocked row shows a toast placeholder on Profile.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/12-settings-privacy-access.jpg" alt="Refined — Settings: Privacy &amp; Access" data-zoom="shots/batch6/refined/12-settings-privacy-access.jpg" data-cap="Refined · Settings: Privacy &amp; Access: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/12-settings-privacy-access.jpg" alt="Final — Settings: Privacy &amp; Access" data-zoom="shots/batch6/final/12-settings-privacy-access.jpg" data-cap="Final · Settings: Privacy &amp; Access: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/12-settings-privacy-access.jpg" alt="GSU Connect — Settings: Privacy &amp; Access" data-zoom="shots/batch6/current/12-settings-privacy-access.jpg" data-cap="GSU Connect · Settings: Privacy &amp; Access: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="settings: language picker orig a, refined, final &amp; current app push a language selector with nigerian languages marked coming soon; orig b uses an inline hausa switch.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">13-settings-language</span>
+                <h3>Settings: Language Picker</h3>
+              </div>
+              <div class="row-diff-pill">Orig A, Refined, Final &amp; Current App push a Language selector with Nigerian languages marked Coming soon; Orig B uses an inline Hausa switch.</div>
+            </div>
+            <p class="row-desc">Orig A, Refined, Final &amp; Current App push a Language selector with Nigerian languages marked Coming soon; Orig B uses an inline Hausa switch.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/13-settings-language.jpg" alt="Original A — Settings: Language Picker" data-zoom="shots/batch6/origA/13-settings-language.jpg" data-cap="Original A · Settings: Language Picker: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origB/13-settings-language.jpg" alt="Original B — Settings: Language Picker" data-zoom="shots/batch6/origB/13-settings-language.jpg" data-cap="Original B · Settings: Language Picker: Inline &quot;Hausa harshe&quot; switch on Profile instead of a Language picker page.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Inline &quot;Hausa harshe&quot; switch on Profile instead of a Language picker page.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/13-settings-language.jpg" alt="Refined — Settings: Language Picker" data-zoom="shots/batch6/refined/13-settings-language.jpg" data-cap="Refined · Settings: Language Picker: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/13-settings-language.jpg" alt="Final — Settings: Language Picker" data-zoom="shots/batch6/final/13-settings-language.jpg" data-cap="Final · Settings: Language Picker: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/13-settings-language.jpg" alt="GSU Connect — Settings: Language Picker" data-zoom="shots/batch6/current/13-settings-language.jpg" data-cap="GSU Connect · Settings: Language Picker: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="settings: blocked people orig a, refined &amp; current app provide a dedicated blocked people management page; absent as a dedicated screen in orig b &amp; final.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">14-settings-blocked-people</span>
+                <h3>Settings: Blocked People</h3>
+              </div>
+              <div class="row-diff-pill">Orig A, Refined &amp; Current App provide a dedicated Blocked people management page; absent as a dedicated screen in Orig B &amp; Final.</div>
+            </div>
+            <p class="row-desc">Orig A, Refined &amp; Current App provide a dedicated Blocked people management page; absent as a dedicated screen in Orig B &amp; Final.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/14-settings-blocked-people.jpg" alt="Original A — Settings: Blocked People" data-zoom="shots/batch6/origA/14-settings-blocked-people.jpg" data-cap="Original A · Settings: Blocked People: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No dedicated Blocked people screen in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No dedicated Blocked people screen in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/14-settings-blocked-people.jpg" alt="Refined — Settings: Blocked People" data-zoom="shots/batch6/refined/14-settings-blocked-people.jpg" data-cap="Refined · Settings: Blocked People: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No dedicated Blocked people screen in Final Prototype.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No dedicated Blocked people screen in Final Prototype.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/14-settings-blocked-people.jpg" alt="GSU Connect — Settings: Blocked People" data-zoom="shots/batch6/current/14-settings-blocked-people.jpg" data-cap="GSU Connect · Settings: Blocked People: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="settings: help, faq &amp; &quot;who runs this&quot; orig a, refined, final &amp; current app include help &amp; faq with the independent student-built gsu disclaimer; orig b shows a toast.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">15-settings-help-faq</span>
+                <h3>Settings: Help, FAQ &amp; &quot;Who Runs This&quot;</h3>
+              </div>
+              <div class="row-diff-pill">Orig A, Refined, Final &amp; Current App include Help &amp; FAQ with the independent student-built GSU disclaimer; Orig B shows a toast.</div>
+            </div>
+            <p class="row-desc">Orig A, Refined, Final &amp; Current App include Help &amp; FAQ with the independent student-built GSU disclaimer; Orig B shows a toast.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/15-settings-help-faq.jpg" alt="Original A — Settings: Help, FAQ &amp; &quot;Who Runs This&quot;" data-zoom="shots/batch6/origA/15-settings-help-faq.jpg" data-cap="Original A · Settings: Help, FAQ &amp; &quot;Who Runs This&quot;: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origB/15-settings-help-faq.jpg" alt="Original B — Settings: Help, FAQ &amp; &quot;Who Runs This&quot;" data-zoom="shots/batch6/origB/15-settings-help-faq.jpg" data-cap="Original B · Settings: Help, FAQ &amp; &quot;Who Runs This&quot;: Help &amp; who runs this shows a toast placeholder on Profile.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Help &amp; who runs this shows a toast placeholder on Profile.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/15-settings-help-faq.jpg" alt="Refined — Settings: Help, FAQ &amp; &quot;Who Runs This&quot;" data-zoom="shots/batch6/refined/15-settings-help-faq.jpg" data-cap="Refined · Settings: Help, FAQ &amp; &quot;Who Runs This&quot;: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/15-settings-help-faq.jpg" alt="Final — Settings: Help, FAQ &amp; &quot;Who Runs This&quot;" data-zoom="shots/batch6/final/15-settings-help-faq.jpg" data-cap="Final · Settings: Help, FAQ &amp; &quot;Who Runs This&quot;: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/15-settings-help-faq.jpg" alt="GSU Connect — Settings: Help, FAQ &amp; &quot;Who Runs This&quot;" data-zoom="shots/batch6/current/15-settings-help-faq.jpg" data-cap="GSU Connect · Settings: Help, FAQ &amp; &quot;Who Runs This&quot;: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="settings: about gsu connect final &amp; current app push a dedicated about screen with app version, terms of use &amp; privacy policy links; orig a &amp; refined fold this into help.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">16-settings-about</span>
+                <h3>Settings: About GSU Connect</h3>
+              </div>
+              <div class="row-diff-pill">Final &amp; Current App push a dedicated About screen with app version, Terms of use &amp; Privacy Policy links; Orig A &amp; Refined fold this into Help.</div>
+            </div>
+            <p class="row-desc">Final &amp; Current App push a dedicated About screen with app version, Terms of use &amp; Privacy Policy links; Orig A &amp; Refined fold this into Help.</p>
+            <div class="grid5">
+            <div class="col cell-missing" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">About &amp; Who runs GSU Connect are folded into Help rather than a separate About screen.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>About &amp; Who runs GSU Connect are folded into Help rather than a separate About screen.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No separate About screen in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No separate About screen in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">About / Who runs GSU Connect is inside Help rather than a dedicated About screen.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>About / Who runs GSU Connect is inside Help rather than a dedicated About screen.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/16-settings-about.jpg" alt="Final — Settings: About GSU Connect" data-zoom="shots/batch6/final/16-settings-about.jpg" data-cap="Final · Settings: About GSU Connect: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/16-settings-about.jpg" alt="GSU Connect — Settings: About GSU Connect" data-zoom="shots/batch6/current/16-settings-about.jpg" data-cap="GSU Connect · Settings: About GSU Connect: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="sign out confirmation alert orig a, refined, final &amp; current app present a destructive sign out confirmation dialog; orig b signs out directly from profile.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">17-settings-signout-confirm</span>
+                <h3>Sign Out Confirmation Alert</h3>
+              </div>
+              <div class="row-diff-pill">Orig A, Refined, Final &amp; Current App present a destructive Sign out confirmation dialog; Orig B signs out directly from Profile.</div>
+            </div>
+            <p class="row-desc">Orig A, Refined, Final &amp; Current App present a destructive Sign out confirmation dialog; Orig B signs out directly from Profile.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/17-settings-signout-confirm.jpg" alt="Original A — Sign Out Confirmation Alert" data-zoom="shots/batch6/origA/17-settings-signout-confirm.jpg" data-cap="Original A · Sign Out Confirmation Alert: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origB/17-settings-signout-confirm.jpg" alt="Original B — Sign Out Confirmation Alert" data-zoom="shots/batch6/origB/17-settings-signout-confirm.jpg" data-cap="Original B · Sign Out Confirmation Alert: Inline Sign out button on Profile acts immediately/via toast without a confirmation modal.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Inline Sign out button on Profile acts immediately/via toast without a confirmation modal.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/17-settings-signout-confirm.jpg" alt="Refined — Sign Out Confirmation Alert" data-zoom="shots/batch6/refined/17-settings-signout-confirm.jpg" data-cap="Refined · Sign Out Confirmation Alert: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/17-settings-signout-confirm.jpg" alt="Final — Sign Out Confirmation Alert" data-zoom="shots/batch6/final/17-settings-signout-confirm.jpg" data-cap="Final · Sign Out Confirmation Alert: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/17-settings-signout-confirm.jpg" alt="GSU Connect — Sign Out Confirmation Alert" data-zoom="shots/batch6/current/17-settings-signout-confirm.jpg" data-cap="GSU Connect · Sign Out Confirmation Alert: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="delete account &amp; data confirmation (ndpa) orig a, refined, final &amp; current app confirm permanent account &amp; data deletion in data &amp; storage; absent in orig b.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">18-settings-delete-account-confirm</span>
+                <h3>Delete Account &amp; Data Confirmation (NDPA)</h3>
+              </div>
+              <div class="row-diff-pill">Orig A, Refined, Final &amp; Current App confirm permanent account &amp; data deletion in Data &amp; storage; absent in Orig B.</div>
+            </div>
+            <p class="row-desc">Orig A, Refined, Final &amp; Current App confirm permanent account &amp; data deletion in Data &amp; storage; absent in Orig B.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/18-settings-delete-account-confirm.jpg" alt="Original A — Delete Account &amp; Data Confirmation (NDPA)" data-zoom="shots/batch6/origA/18-settings-delete-account-confirm.jpg" data-cap="Original A · Delete Account &amp; Data Confirmation (NDPA): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Delete account flow in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Delete account flow in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/18-settings-delete-account-confirm.jpg" alt="Refined — Delete Account &amp; Data Confirmation (NDPA)" data-zoom="shots/batch6/refined/18-settings-delete-account-confirm.jpg" data-cap="Refined · Delete Account &amp; Data Confirmation (NDPA): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/18-settings-delete-account-confirm.jpg" alt="Final — Delete Account &amp; Data Confirmation (NDPA)" data-zoom="shots/batch6/final/18-settings-delete-account-confirm.jpg" data-cap="Final · Delete Account &amp; Data Confirmation (NDPA): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/18-settings-delete-account-confirm.jpg" alt="GSU Connect — Delete Account &amp; Data Confirmation (NDPA)" data-zoom="shots/batch6/current/18-settings-delete-account-confirm.jpg" data-cap="GSU Connect · Delete Account &amp; Data Confirmation (NDPA): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="admin workspace &amp; posted notices (staff/founder) current app (founder persona) adds a full multi-tab admin workspace (reports, roles, groups, departments); orig a, refined &amp; final show staff posted notices.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">19-admin-workspace-roles</span>
+                <h3>Admin Workspace &amp; Posted Notices (Staff/Founder)</h3>
+              </div>
+              <div class="row-diff-pill">Current App (founder persona) adds a full multi-tab Admin Workspace (Reports, Roles, Groups, Departments); Orig A, Refined &amp; Final show Staff Posted Notices.</div>
+            </div>
+            <p class="row-desc">Current App (founder persona) adds a full multi-tab Admin Workspace (Reports, Roles, Groups, Departments); Orig A, Refined &amp; Final show Staff Posted Notices.</p>
+            <div class="grid5">
+            <div class="col cell-diff" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/19-admin-workspace-roles.jpg" alt="Original A — Admin Workspace &amp; Posted Notices (Staff/Founder)" data-zoom="shots/batch6/origA/19-admin-workspace-roles.jpg" data-cap="Original A · Admin Workspace &amp; Posted Notices (Staff/Founder): Staff tools show Posted notices and Verification queue; no multi-tab Admin Workspace.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Staff tools show Posted notices and Verification queue; no multi-tab Admin Workspace.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Admin workspace in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Admin workspace in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/19-admin-workspace-roles.jpg" alt="Refined — Admin Workspace &amp; Posted Notices (Staff/Founder)" data-zoom="shots/batch6/refined/19-admin-workspace-roles.jpg" data-cap="Refined · Admin Workspace &amp; Posted Notices (Staff/Founder): Staff tools show Posted notices and Verification queue; no multi-tab Admin Workspace.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Staff tools show Posted notices and Verification queue; no multi-tab Admin Workspace.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/19-admin-workspace-roles.jpg" alt="Final — Admin Workspace &amp; Posted Notices (Staff/Founder)" data-zoom="shots/batch6/final/19-admin-workspace-roles.jpg" data-cap="Final · Admin Workspace &amp; Posted Notices (Staff/Founder): Staff tools cover Verification &amp; Posted notices; no multi-tab Admin Workspace.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Staff tools cover Verification &amp; Posted notices; no multi-tab Admin Workspace.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/19-admin-workspace-roles.jpg" alt="GSU Connect — Admin Workspace &amp; Posted Notices (Staff/Founder)" data-zoom="shots/batch6/current/19-admin-workspace-roles.jpg" data-cap="GSU Connect · Admin Workspace &amp; Posted Notices (Staff/Founder): ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="dynamic island / live class radar orig a, refined &amp; final expand the top dynamic island for live class countdowns; current app renders liveradarbanner in chats/campus.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">20-dynamic-island-live-class</span>
+                <h3>Dynamic Island / Live Class Radar</h3>
+              </div>
+              <div class="row-diff-pill">Orig A, Refined &amp; Final expand the top Dynamic Island for live class countdowns; Current App renders LiveRadarBanner in Chats/Campus.</div>
+            </div>
+            <p class="row-desc">Orig A, Refined &amp; Final expand the top Dynamic Island for live class countdowns; Current App renders LiveRadarBanner in Chats/Campus.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/20-dynamic-island-live-class.jpg" alt="Original A — Dynamic Island / Live Class Radar" data-zoom="shots/batch6/origA/20-dynamic-island-live-class.jpg" data-cap="Original A · Dynamic Island / Live Class Radar: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Dynamic Island live class pill in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Dynamic Island live class pill in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/20-dynamic-island-live-class.jpg" alt="Refined — Dynamic Island / Live Class Radar" data-zoom="shots/batch6/refined/20-dynamic-island-live-class.jpg" data-cap="Refined · Dynamic Island / Live Class Radar: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/20-dynamic-island-live-class.jpg" alt="Final — Dynamic Island / Live Class Radar" data-zoom="shots/batch6/final/20-dynamic-island-live-class.jpg" data-cap="Final · Dynamic Island / Live Class Radar: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/20-dynamic-island-live-class.jpg" alt="GSU Connect — Dynamic Island / Live Class Radar" data-zoom="shots/batch6/current/20-dynamic-island-live-class.jpg" data-cap="GSU Connect · Dynamic Island / Live Class Radar: Current App uses an inline LiveRadarBanner inside Chats rather than a Dynamic Island pill.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Current App uses an inline LiveRadarBanner inside Chats rather than a Dynamic Island pill.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="offline mode banner &amp; saved content orig a, refined, final &amp; current app surface a persistent &quot;offline · showing saved content&quot; indicator when connectivity drops; absent in orig b.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">21-offline-mode-banner</span>
+                <h3>Offline Mode Banner &amp; Saved Content</h3>
+              </div>
+              <div class="row-diff-pill">Orig A, Refined, Final &amp; Current App surface a persistent &quot;Offline · showing saved content&quot; indicator when connectivity drops; absent in Orig B.</div>
+            </div>
+            <p class="row-desc">Orig A, Refined, Final &amp; Current App surface a persistent &quot;Offline · showing saved content&quot; indicator when connectivity drops; absent in Orig B.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/21-offline-mode-banner.jpg" alt="Original A — Offline Mode Banner &amp; Saved Content" data-zoom="shots/batch6/origA/21-offline-mode-banner.jpg" data-cap="Original A · Offline Mode Banner &amp; Saved Content: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Offline mode banner in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Offline mode banner in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/21-offline-mode-banner.jpg" alt="Refined — Offline Mode Banner &amp; Saved Content" data-zoom="shots/batch6/refined/21-offline-mode-banner.jpg" data-cap="Refined · Offline Mode Banner &amp; Saved Content: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/21-offline-mode-banner.jpg" alt="Final — Offline Mode Banner &amp; Saved Content" data-zoom="shots/batch6/final/21-offline-mode-banner.jpg" data-cap="Final · Offline Mode Banner &amp; Saved Content: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/21-offline-mode-banner.jpg" alt="GSU Connect — Offline Mode Banner &amp; Saved Content" data-zoom="shots/batch6/current/21-offline-mode-banner.jpg" data-cap="GSU Connect · Offline Mode Banner &amp; Saved Content: OfflinePill is rendered in App.tsx:2631 inside gx-stage-scroll (transform:translateY(0) anchors it at the bottom of the scroll container).">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>OfflinePill is rendered in App.tsx:2631 inside gx-stage-scroll (transform:translateY(0) anchors it at the bottom of the scroll container).</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="data state: error &amp; retry fallback orig a, refined &amp; final support instant error/empty/skeleton preview states; current app renders stateblock on empty/error collections; absent in orig b.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">22-data-states-empty-error</span>
+                <h3>Data State: Error &amp; Retry Fallback</h3>
+              </div>
+              <div class="row-diff-pill">Orig A, Refined &amp; Final support instant Error/Empty/Skeleton preview states; Current App renders StateBlock on empty/error collections; absent in Orig B.</div>
+            </div>
+            <p class="row-desc">Orig A, Refined &amp; Final support instant Error/Empty/Skeleton preview states; Current App renders StateBlock on empty/error collections; absent in Orig B.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/origA/22-data-states-empty-error.jpg" alt="Original A — Data State: Error &amp; Retry Fallback" data-zoom="shots/batch6/origA/22-data-states-empty-error.jpg" data-cap="Original A · Data State: Error &amp; Retry Fallback: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Error/Retry fallback state toggle in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Error/Retry fallback state toggle in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/refined/22-data-states-empty-error.jpg" alt="Refined — Data State: Error &amp; Retry Fallback" data-zoom="shots/batch6/refined/22-data-states-empty-error.jpg" data-cap="Refined · Data State: Error &amp; Retry Fallback: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/final/22-data-states-empty-error.jpg" alt="Final — Data State: Error &amp; Retry Fallback" data-zoom="shots/batch6/final/22-data-states-empty-error.jpg" data-cap="Final · Data State: Error &amp; Retry Fallback: ">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p></p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-diff">Different</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch6/current/22-data-states-empty-error.jpg" alt="GSU Connect — Data State: Error &amp; Retry Fallback" data-zoom="shots/batch6/current/22-data-states-empty-error.jpg" data-cap="GSU Connect · Data State: Error &amp; Retry Fallback: Empty/no-match StateBlock in Search (mock backend stays healthy unless offline).">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Empty/no-match StateBlock in Search (mock backend stays healthy unless offline).</p>
               </div>
             </div></div>
           </article>
