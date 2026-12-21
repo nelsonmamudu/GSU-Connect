@@ -12,9 +12,11 @@ import React, { useEffect, useRef } from 'react';
  * reduced transparency and increased contrast.
  *
  * Mount it as the FIRST child of a positioned glass element. Later siblings
- * paint above it, so text and controls are never covered.
+ * paint above it, so text and controls are never covered. A caller may pass
+ * `style` to tune one surface (the tab bar concentrates its bend on the rim);
+ * the quality gates in glass.css still hide the layer wholesale.
  */
-export const GlassBend: React.FC<{ className?: string }> = ({ className = '' }) => {
+export const GlassBend: React.FC<{ className?: string; style?: React.CSSProperties }> = ({ className = '', style }) => {
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -41,5 +43,5 @@ export const GlassBend: React.FC<{ className?: string }> = ({ className = '' }) 
     };
   }, []);
 
-  return <span ref={ref} aria-hidden="true" className={`gx-bend ${className}`} />;
+  return <span ref={ref} aria-hidden="true" className={`gx-bend ${className}`} style={style} />;
 };

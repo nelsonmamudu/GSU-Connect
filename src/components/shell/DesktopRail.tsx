@@ -70,9 +70,19 @@ export const DesktopRail: React.FC<DesktopRailProps> = ({
               }}
               className={`group relative flex min-h-[44px] w-full items-center gap-3 rounded-[12px] px-3.5 py-2 text-left text-[15px] leading-tight transition-colors ${focusRing} ${
                 active
-                  ? 'bg-tint-bg font-semibold text-brand shadow-[inset_0_0_0_0.5px_var(--glass-edge)]'
+                  ? 'bg-tint-bg font-semibold text-brand'
                   : 'font-medium text-ink-2 hover:bg-fill hover:text-ink'
               }`}
+              style={
+                active
+                  ? {
+                      // Same rim light as the floating bar's selection lens:
+                      // bright top rim, soft opposite shade, hairline edge.
+                      boxShadow:
+                        'inset 0 1px 0 var(--glass-top), inset 0 -1px 1px rgba(0, 0, 0, 0.06), inset 0 0 0 0.5px var(--glass-edge)',
+                    }
+                  : undefined
+              }
             >
               <Icon
                 className={`h-[22px] w-[22px] shrink-0 ${
