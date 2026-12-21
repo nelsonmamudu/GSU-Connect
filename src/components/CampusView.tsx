@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Calculator,
@@ -17,7 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { formatClock12Lower, formatCompactLevelLabel, type Announcement, type AppUser, type CalendarEvent, type ChatThread } from '../types';
-import { GlassSheet } from './ui/Glass';
+import { GlassSheet, usePrefersReducedMotion } from './ui/Glass';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
 import { SkeletonRows } from './ui/DataState';
@@ -31,6 +31,16 @@ import {
   sortEventsChronologically,
   toMinutes,
 } from '../lib/campusSchedule';
+import {
+  CHECKIN_CODE_LENGTH,
+  CHECKIN_CODE_STEP_SECONDS,
+  checkinSecondsLeft,
+  checkinStepForTime,
+  checkinWindowEndsAtMs,
+  deriveCheckinCode,
+  friendlyCheckinSubmitError,
+  normalizeCheckinCode,
+} from '../lib/classCheckinHelpers';
 import './campus.css';
 import { listActiveFocusParticipants, subscribeToFocusPresence } from '../services/focusPresenceService';
 import {
@@ -42,6 +52,7 @@ import {
   submitClassCheckin,
   type ActiveClassCheckinSession,
   type CheckinRosterResult,
+  type OpenedCheckinSession,
 } from '../services/classCheckinService';
 
 export type CampusToolSection = 'timetable' | 'materials' | 'gpa' | 'partners';
@@ -162,6 +173,158 @@ function Door({
   );
 }
 
+/**
+ * The lecturer side of the rotating check-in code.
+ *
+ * The creator holds the per-session secret, so this component derives each
+ * 20 second code locally with no round trip. The server clock anchor
+ * (server_now_ms) keeps the countdown right even when this device clock is
+ * wrong. Students never receive the secret. The tick lives here so the
+ * 250ms updates re-render only this small subtree, not the whole campus.
+ */
+function HostRotatingCheckinCode({
+  session,
+  active,
+  reduceMotion,
+  rosterLoading,
+  onRefreshRoster,
+}: {
+  session: OpenedCheckinSession;
+  active: boolean;
+  reduceMotion: boolean;
+  rosterLoading: boolean;
+  onRefreshRoster: () => void;
+}) {
+  const [tickMs, setTickMs] = useState(() => Date.now());
+  const [derived, setDerived] = useState<{ sessionId: string; step: number; code: string } | null>(null);
+  const [codeCopied, setCodeCopied] = useState(false);
+  const clockOffsetRef = useRef(0);
+  const refreshedForStepRef = useRef<number | null>(null);
+  const hostSessionSecret = session.code_secret ?? null;
+  const hostSessionServerNowMs = session.server_now_ms ?? null;
+  const hostSessionCodeStep = session.code_step ?? null;
+
+  useEffect(() => {
+    if (typeof hostSessionServerNowMs === 'number') {
+      clockOffsetRef.current = hostSessionServerNowMs - Date.now();
+    }
+  }, [session.id, hostSessionServerNowMs]);
+
+  useEffect(() => {
+    if (!active) return;
+    setTickMs(Date.now());
+    const timer = window.setInterval(() => setTickMs(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [active, session.id]);
+
+  const adjustedNowMs = tickMs + clockOffsetRef.current;
+  const hostStep = checkinStepForTime(adjustedNowMs);
+  const hostSecondsLeft = checkinSecondsLeft(adjustedNowMs);
+  const hostCountdownFraction = Math.min(
+    1,
+    Math.max(0, (checkinWindowEndsAtMs(hostStep) - adjustedNowMs) / (CHECKIN_CODE_STEP_SECONDS * 1000)),
+  );
+  const hostRingCircumference = 2 * Math.PI * 18;
+  const hostDisplayCode =
+    derived && derived.sessionId === session.id && derived.step === hostStep ? derived.code : session.code;
+
+  useEffect(() => {
+    setCodeCopied(false);
+  }, [session.id, hostStep]);
+
+  useEffect(() => {
+    if (!hostSessionSecret) {
+      setDerived(null);
+      return;
+    }
+    let cancelled = false;
+    void deriveCheckinCode(hostSessionSecret, hostStep)
+      .then((code) => {
+        if (!cancelled) setDerived({ sessionId: session.id, step: hostStep, code });
+      })
+      .catch(() => {
+        if (!cancelled) setDerived(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session.id, hostSessionSecret, hostStep]);
+
+  // Roster viewers who are not the creator get no secret. Their screen shows
+  // the server current code, so it refreshes once when the step turns.
+  useEffect(() => {
+    if (hostSessionSecret || typeof hostSessionCodeStep !== 'number') return;
+    if (hostStep === hostSessionCodeStep) return;
+    if (refreshedForStepRef.current === hostStep) return;
+    refreshedForStepRef.current = hostStep;
+    onRefreshRoster();
+  }, [hostSessionSecret, hostSessionCodeStep, hostStep, onRefreshRoster]);
+
+  return (
+    <div className="rounded-[22px] bg-brand-soft p-4 text-center ring-[0.5px] ring-brand/25">
+      <p className="text-[12px] font-semibold text-brand-ink">Share this check-in code in class</p>
+      <p className="mt-1 font-mono text-[32px] font-bold tracking-[0.26em] text-brand">
+        <span
+          key={`${session.id}:${hostStep}`}
+          className={reduceMotion ? undefined : 'checkin-code-enter'}
+        >
+          {hostDisplayCode}
+        </span>
+      </p>
+      <div className="mt-2 flex items-center justify-center gap-2 text-[12px] font-semibold text-ink-2">
+        <span className="relative grid h-11 w-11 place-items-center" aria-hidden="true">
+          <svg width="44" height="44" viewBox="0 0 44 44" focusable="false">
+            <circle cx="22" cy="22" r="18" fill="none" strokeWidth="4" style={{ stroke: 'rgb(0 0 0 / 12%)' }} />
+            <circle
+              cx="22"
+              cy="22"
+              r="18"
+              fill="none"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray={hostRingCircumference}
+              strokeDashoffset={hostRingCircumference * (1 - hostCountdownFraction)}
+              transform="rotate(-90 22 22)"
+              style={
+                reduceMotion
+                  ? { stroke: 'var(--brand-fill)' }
+                  : { stroke: 'var(--brand-fill)', transition: 'stroke-dashoffset 250ms linear' }
+              }
+            />
+          </svg>
+          <span className="absolute inset-0 flex items-center justify-center text-[12px] font-bold leading-none">{hostSecondsLeft}</span>
+        </span>
+        <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>New code in {hostSecondsLeft} seconds</span>
+      </div>
+      <p className="mt-1 text-[12px] text-ink-2">
+        {session.course_code}
+        {session.venue ? ` · ${session.venue}` : ''} · expires{' '}
+        {formatClock12Lower(new Date(session.expires_at))}
+      </p>
+      <div className="mt-3 flex justify-center gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={!hostDisplayCode}
+          onClick={() => {
+            void navigator.clipboard.writeText(hostDisplayCode);
+            setCodeCopied(true);
+            window.setTimeout(() => setCodeCopied(false), 1800);
+          }}
+        >
+          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+          {codeCopied ? 'Copied' : 'Copy code'}
+        </Button>
+        <Button size="sm" variant="gray" loading={rosterLoading} onClick={() => onRefreshRoster()}>
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          Refresh
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 const CampusViewBody: React.FC<CampusViewProps> = ({
   currentUser,
   calendarEvents = [],
@@ -197,7 +360,6 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
   const [hostStarting, setHostStarting] = useState(false);
   const [hostRoster, setHostRoster] = useState<CheckinRosterResult | null>(null);
   const [rosterLoading, setRosterLoading] = useState(false);
-  const [codeCopied, setCodeCopied] = useState(false);
   const [focusClassmates, setFocusClassmates] = useState(0);
 
   const canManageCheckin = ['lecturer', 'class_rep', 'dept_admin', 'faculty_admin', 'founder'].includes(
@@ -372,9 +534,9 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
   const handleSubmitLiveCheckin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeSession || checkinSubmitting) return;
-    const code = checkinCodeDraft.trim().toUpperCase();
-    if (code.length < 4) {
-      setCheckinError('Enter the session code shown by your lecturer.');
+    const code = normalizeCheckinCode(checkinCodeDraft);
+    if (code.length !== CHECKIN_CODE_LENGTH) {
+      setCheckinError('Enter the 6 character code shown by your lecturer.');
       return;
     }
     setCheckinSubmitting(true);
@@ -396,7 +558,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
       }
       setCheckinCodeDraft('');
     } catch (err) {
-      setCheckinError(err instanceof Error ? err.message : 'Could not submit class check-in.');
+      setCheckinError(friendlyCheckinSubmitError(err) || 'Could not submit class check-in.');
     } finally {
       setCheckinSubmitting(false);
     }
@@ -455,6 +617,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
     }
   };
 
+  const reduceMotion = usePrefersReducedMotion();
   return (
     <div className="campus-root">
       {!hideHeader && (
@@ -686,36 +849,13 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
 
           {hostRoster ? (
             <div className="space-y-4">
-              <div className="rounded-[22px] bg-brand-soft p-4 text-center ring-[0.5px] ring-brand/25">
-                <p className="text-[12px] font-semibold text-brand-ink">Share this check-in code in class</p>
-                <p className="mt-1 font-mono text-[32px] font-bold tracking-[0.26em] text-brand">
-                  {hostRoster.session.code}
-                </p>
-                <p className="mt-1 text-[12px] text-ink-2">
-                  {hostRoster.session.course_code}
-                  {hostRoster.session.venue ? ` · ${hostRoster.session.venue}` : ''} · expires{' '}
-                  {formatClock12Lower(new Date(hostRoster.session.expires_at))}
-                </p>
-                <div className="mt-3 flex justify-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      void navigator.clipboard.writeText(hostRoster.session.code);
-                      setCodeCopied(true);
-                      window.setTimeout(() => setCodeCopied(false), 1800);
-                    }}
-                  >
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    {codeCopied ? 'Copied' : 'Copy code'}
-                  </Button>
-                  <Button size="sm" variant="gray" loading={rosterLoading} onClick={() => void handleRefreshRoster()}>
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Refresh
-                  </Button>
-                </div>
-              </div>
-
+              <HostRotatingCheckinCode
+                session={hostRoster.session}
+                active={checkinOpen}
+                reduceMotion={reduceMotion}
+                rosterLoading={rosterLoading}
+                onRefreshRoster={() => void handleRefreshRoster()}
+              />
               <div>
                 <div className="mb-2 flex items-center justify-between px-1">
                   <h3 className="text-[13px] font-semibold text-ink-2">
@@ -787,15 +927,18 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                     id="checkin-code-input"
                     type="text"
                     required
-                    maxLength={8}
+                    maxLength={CHECKIN_CODE_LENGTH}
+                    autoComplete="off"
+                    autoCapitalize="characters"
                     value={checkinCodeDraft}
                     onChange={(e) => {
-                      setCheckinCodeDraft(e.target.value.toUpperCase());
+                      setCheckinCodeDraft(normalizeCheckinCode(e.target.value).slice(0, CHECKIN_CODE_LENGTH));
                       if (checkinError) setCheckinError(null);
                     }}
                     placeholder="ABC123"
                     className="h-[52px] w-full rounded-[16px] bg-fill px-4 text-center font-mono text-[22px] font-bold uppercase tracking-[0.25em] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus"
                   />
+                  <p className="mt-1.5 px-1 text-[12px] text-ink-2">The code changes every 20 seconds.</p>
                 </div>
                 <Button type="submit" className="w-full" loading={checkinSubmitting}>
                   <Check className="h-4 w-4" aria-hidden="true" />
@@ -806,7 +949,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
           ) : canManageCheckin && !checkinBackendUnavailable ? (
             <form onSubmit={(e) => void handleStartHostSession(e)} className="space-y-3">
               <p className="px-1 text-[13px] text-ink-2">
-                Open a live check-in session for {currentUser.department}. Students enter the generated code to record attendance.
+                Open a live check-in session for {currentUser.department}. The code changes every 20 seconds. Students type the code shown on screen to record attendance.
               </p>
               <div className="space-y-2.5">
                 <input

@@ -670,6 +670,16 @@
   text-align: center;
 }
 
+.checkin-code-enter {
+  animation: checkin-code-in 0.35s ease-out;
+}
+
+@keyframes checkin-code-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (max-width: 360px) {
   .campus-root .hero {
     padding: 17px;
@@ -682,7 +692,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-pulse {
+  .hero-pulse,
+  .checkin-code-enter {
     animation: none;
   }
 
