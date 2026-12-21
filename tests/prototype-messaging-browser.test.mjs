@@ -31,7 +31,7 @@ test('prototype messaging actions, device deletion and root Search ownership',as
   const bubble=(p,id)=>p.locator(`[data-chat-bubble="${id}"]`);
   const menu=p=>p.getByRole('dialog',{name:'Message actions',exact:true});
   async function dm(p){await p.locator('button[class*="min-h-[76px]"]',{hasText:'Ibrahim Sani'}).first().click();await bubble(p,'m3').waitFor();}
-  async function actions(p,id='m3'){await bubble(p,id).focus();await p.keyboard.press('Shift+F10');await menu(p).waitFor();return menu(p);}
+  async function actions(p,id='m3'){await bubble(p,id).focus();await p.keyboard.press('Shift+F10');await menu(p).waitFor();await menu(p).evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished)));return menu(p);}
   async function shot(p,name){if(process.env.CAPTURE_MESSAGING_DIR){await mkdir(process.env.CAPTURE_MESSAGING_DIR,{recursive:true});await p.screenshot({path:`${process.env.CAPTURE_MESSAGING_DIR}/${name}.png`,animations:'disabled'});}}
 
   for(const settings of [{width:393},{width:320,height:640,dark:true,xl:true},{width:1280}])await t.test('anchored menu geometry, literal commands and focus '+JSON.stringify(settings),async t=>{
@@ -58,7 +58,7 @@ test('prototype messaging actions, device deletion and root Search ownership',as
     const tile=bubble(p,'source-doc').getByRole('button',{name:'Download ENV203-lab-template.docx',exact:true});const target=await tile.boundingBox();assert.ok(target.height>=44&&target.width>=44);
     await tile.getByText('184 KB',{exact:true}).waitFor();
     assert.equal(await bubble(p,'source-doc').locator('p').evaluate(e=>getComputedStyle(e).fontSize),'16px');
-    await p.getByRole('button',{name:'Chat info',exact:true}).click();await p.getByRole('region',{name:'Chat info',exact:true}).getByRole('button',{name:'Conversation options',exact:true}).click();await p.getByRole('group',{name:'Conversation actions',exact:true}).waitFor();
+    await p.getByRole('button',{name:'Chat info',exact:true}).click();const info=p.getByRole('region',{name:'Group info',exact:true});await info.waitFor();await info.getByRole('button',{name:'More chat info actions',exact:true}).click();await info.getByRole('button',{name:'Conversation options',exact:true}).click();await p.getByRole('group',{name:'Conversation actions',exact:true}).waitFor();
     await p.keyboard.press('Escape');await p.getByRole('dialog').waitFor({state:'detached'});
   });
 

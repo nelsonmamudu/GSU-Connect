@@ -145,7 +145,7 @@ test('People profiles and account settings batch',async t=>{
   });
 
   await t.test('saved bookmarks and successful unstar update the visible list without nested buttons',async t=>{
-    const p=await pageFor(t,{query:'?page=saved'});await p.evaluate(()=>localStorage.setItem('gsu_post_saved_v1:u-me',JSON.stringify(['saved-post'])));await p.reload();await p.getByRole('button',{name:/Revision notes for CSC 205/}).click();await p.getByRole('status',{name:'Fixture result'}).filter({hasText:'Post saved-post'}).waitFor();await button(p,'Unstar message from Yusuf Adamu').click();await p.getByRole('region',{name:'Starred messages'}).waitFor({state:'detached'});assert.equal(await button(p,'Remove starred message').count(),0);
+    const p=await pageFor(t,{query:'?page=saved'});await p.evaluate(()=>localStorage.setItem('gsu_post_saved_v1:u-me',JSON.stringify(['saved-post'])));await p.reload();await p.getByRole('button',{name:/Revision notes for CSC 205/}).click();await p.getByRole('status',{name:'Fixture result'}).filter({hasText:'Post saved-post'}).waitFor();await button(p,'Remove starred message').click();await p.getByRole('region',{name:'Starred messages'}).waitFor({state:'detached'});assert.equal(await button(p,'Remove starred message').count(),0);
   });
 
   await t.test('admin-only presets stay hidden for members and staff tools follow grants',async t=>{
