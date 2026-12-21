@@ -21,7 +21,18 @@ export interface ActiveClassCheckinSession {
 
 export interface OpenedCheckinSession {
   id: string;
+  /** Current rotating code at the moment the server answered. */
   code: string;
+  /**
+   * Per-session secret. Present only for the creator (from open, or from the
+   * roster when the caller created the session). Null for other roster
+   * viewers. Never present in list_active_class_checkin_sessions.
+   */
+  code_secret?: string | null;
+  code_step?: number;
+  code_step_seconds?: number;
+  code_window_ends_at?: string;
+  server_now_ms?: number;
   course_code: string;
   course_title: string;
   venue: string;
