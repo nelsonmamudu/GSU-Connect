@@ -307,7 +307,11 @@ export function GlassSheet({
 
   return (
     <OverlayPortal>
-    <div className="fixed inset-0 z-[70] flex items-end justify-center px-2 pb-[max(8px,env(safe-area-inset-bottom,0px))]">
+    <div
+      aria-hidden={open ? undefined : true}
+      inert={open ? undefined : true}
+      className="fixed inset-0 z-[70] flex items-end justify-center px-2 pb-[max(8px,env(safe-area-inset-bottom,0px))]"
+    >
       <button
         type="button"
         aria-label="Close"

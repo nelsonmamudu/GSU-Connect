@@ -32,15 +32,19 @@ export function AnchoredActions({open, label, anchor, children, dim = true, onCl
       const originY = viewport?.offsetTop ?? 0;
       const source = anchor?.isConnected ? anchor.getBoundingClientRect() : null;
       const box = dialog.getBoundingClientRect();
+      // The pop animation scales the dialog on mount. Measure its layout box so
+      // placement is not clamped against the smaller transformed rect.
+      const boxWidth = dialog.offsetWidth || box.width;
+      const boxHeight = dialog.offsetHeight || box.height;
       const sent = Boolean(anchor?.classList.contains('gx-bubble-me'));
-      const preferredLeft = source ? (!dim || sent ? source.right - originX - box.width : source.left - originX) : 12;
-      const left = Math.max(12, Math.min(width - box.width - 12, preferredLeft));
+      const preferredLeft = source ? (!dim || sent ? source.right - originX - boxWidth : source.left - originX) : 12;
+      const left = Math.max(12, Math.min(width - boxWidth - 12, preferredLeft));
       const preferredTop = source ? dim ? source.top - originY - 30
-        : source.bottom - originY + 8 + box.height <= height - 30 ? source.bottom - originY + 8
-          : Math.max(70, source.top - originY - box.height - 8) : 70;
-      const top = Math.max(12, Math.min(height - box.height - 12, preferredTop));
-      const originXInMenu = source ? Math.max(0, Math.min(box.width, source.left + source.width / 2 - (originX + left))) : box.width / 2;
-      const originYInMenu = source ? Math.max(0, Math.min(box.height, source.top + source.height / 2 - (originY + top))) : 0;
+        : source.bottom - originY + 8 + boxHeight <= height - 30 ? source.bottom - originY + 8
+          : Math.max(70, source.top - originY - boxHeight - 8) : 70;
+      const top = Math.max(12, Math.min(height - boxHeight - 12, preferredTop));
+      const originXInMenu = source ? Math.max(0, Math.min(boxWidth, source.left + source.width / 2 - (originX + left))) : boxWidth / 2;
+      const originYInMenu = source ? Math.max(0, Math.min(boxHeight, source.top + source.height / 2 - (originY + top))) : 0;
       setPosition({left:originX + left, top:originY + top, originX:originXInMenu, originY:originYInMenu});
     };
     place();

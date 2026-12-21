@@ -23,30 +23,29 @@ test('Notification inbox parity and real read/navigation boundaries',async t=>{
     else await p.goto(base+'/tests/fixtures/remaining-interactions.html?screen=notifications');
     return p;
   }
-  const tab=(p,name)=>p.getByRole('tab',{name,exact:true});
   const mark=p=>p.getByRole('button',{name:'Mark all read',exact:true});
-  const loaded=p=>tab(p,'All').waitFor();
+  const loaded=async p=>{await mark(p).waitFor();await p.getByLabel('Loading notifications…').waitFor({state:'detached'});};
   const clickItem=(p,text)=>p.getByRole('button').filter({has:p.getByText(text,{exact:true})}).click();
-  for(const settings of [{},{width:320,dark:true,xl:true},{width:1280}]) await t.test('three source segments, date groups and readable rows '+JSON.stringify(settings),async t=>{
+  for(const settings of [{},{width:320,dark:true,xl:true},{width:1280}]) await t.test('date groups and readable rows '+JSON.stringify(settings),async t=>{
     const p=await pageFor(t,settings);await loaded(p);
-    assert.deepEqual(await p.getByRole('tab').allTextContents(),['All','Mentions','Notices']);
+    assert.equal(await p.getByRole('tab').count(),0,'the current inbox has no category tabs');
     assert.equal(await p.getByRole('region',{name:'Today notifications'}).getByLabel('Unread',{exact:true}).count(),3);
     assert.equal(await p.getByRole('region',{name:'Earlier notifications'}).getByText('Your account is approved',{exact:true}).count(),1);
     assert.equal(await p.getByText('Turn on push',{exact:true}).count(),0);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   });
-  await t.test('source categories, keyboard selection and account-scoped return filter',async t=>{
-    const p=await pageFor(t);await loaded(p);await tab(p,'All').focus();await p.keyboard.press('ArrowRight');
-    assert.equal(await tab(p,'Mentions').getAttribute('aria-selected'),'true');assert.equal(await p.getByText('Ibrahim Sani sent a message',{exact:true}).count(),1);
-    assert.equal(await p.getByText('Your account is approved',{exact:true}).count(),0);
-    await p.keyboard.press('End');assert.equal(await tab(p,'Notices').getAttribute('aria-selected'),'true');
-    await p.reload();await loaded(p);assert.equal(await tab(p,'Notices').getAttribute('aria-selected'),'true');
-    await p.getByRole('button',{name:'Switch fixture account',exact:true}).click();await loaded(p);assert.equal(await tab(p,'All').getAttribute('aria-selected'),'true');
+  await t.test('inbox rows preserve date groups across reload and account switch',async t=>{
+    const p=await pageFor(t);await loaded(p);
+    await p.reload();await loaded(p);
+    assert.equal(await p.getByRole('region',{name:'Today notifications'}).getByLabel('Unread',{exact:true}).count(),3);
+    assert.equal(await p.getByRole('region',{name:'Earlier notifications'}).getByText('Your account is approved',{exact:true}).count(),1);
+    await p.getByRole('button',{name:'Switch fixture account',exact:true}).click();await loaded(p);
+    assert.equal(await p.getByRole('region',{name:'Today notifications'}).getByLabel('Unread',{exact:true}).count(),3);
   });
   await t.test('read-all failure is retryable and successful refresh is authoritative',async t=>{
     const p=await pageFor(t);await loaded(p);state.notificationReadError=true;await mark(p).click();await p.getByRole('alert').filter({hasText:'Could not mark all read'}).waitFor();
     assert.equal(await p.getByLabel('Unread',{exact:true}).count(),3);state.notificationReadError=false;state.notificationReadDelayMs=200;
-    await mark(p).evaluate(el=>{el.click();el.click();});await p.getByText('You’re all caught up',{exact:true}).waitFor();
+    await mark(p).evaluate(el=>{el.click();el.click();});await p.waitForFunction(()=>document.querySelectorAll('[aria-label="Unread"]').length===0);
     assert.equal(state.notificationWrites.length,2);assert.equal(await p.getByLabel('Unread',{exact:true}).count(),0);assert.equal(await mark(p).isDisabled(),true);
   });
   await t.test('a new notification during mark-all stays unread after reconciliation',async t=>{
@@ -55,12 +54,12 @@ test('Notification inbox parity and real read/navigation boundaries',async t=>{
     assert.equal(state.notificationWrites.length,1);
     state.notificationRows.unshift({...state.notificationRows[0],id:'new-row',title:'New arrival',read_at:null});
     await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
-    await p.getByText('New arrival',{exact:true}).waitFor();assert.equal(await p.getByLabel('Unread',{exact:true}).count(),1);await p.getByText('1 unread',{exact:true}).waitFor();
+    await p.getByText('New arrival',{exact:true}).waitFor();assert.equal(await p.getByLabel('Unread',{exact:true}).count(),1);assert.equal(await mark(p).isEnabled(),true);
   });
   await t.test('older in-flight refresh cannot undo a successful read-all',async t=>{
     const p=await pageFor(t);await loaded(p);state.notificationDelayMs=600;
-    await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await mark(p).click();
-    await p.getByText('You’re all caught up',{exact:true}).waitFor();await p.waitForTimeout(900);
+    await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));    await mark(p).click();
+    await p.waitForFunction(()=>document.querySelectorAll('[aria-label="Unread"]').length===0);await p.waitForTimeout(900);
     assert.equal(await p.getByLabel('Unread',{exact:true}).count(),0);
   });
   await t.test('opening survives read rejection, preserves unread, and blocks duplicate navigation writes',async t=>{
@@ -80,12 +79,12 @@ test('Notification inbox parity and real read/navigation boundaries',async t=>{
   await t.test('initial load, retry and genuine empty state',async t=>{
     const p=await pageFor(t,{setup:s=>{s.notificationError=true;s.notificationDelayMs=300;}});
     await p.getByLabel('Loading notifications…').waitFor();await p.getByText("Couldn't load notifications",{exact:true}).waitFor();state.notificationError=false;state.notificationRows=[];
-    await p.getByRole('button',{name:'Try again',exact:true}).click();await p.getByText('No notifications yet',{exact:true}).waitFor();assert.equal(await mark(p).isDisabled(),true);
+    await p.getByRole('button',{name:'Try again',exact:true}).click();await p.getByText("You're all caught up",{exact:true}).waitFor();assert.equal(await mark(p).isDisabled(),true);
   });
-  await t.test('empty category is distinct from empty inbox and invalid date stays visible',async t=>{
+  await t.test('invalid date stays visible without being replaced by an empty-inbox claim',async t=>{
     const p=await pageFor(t,{setup:s=>{s.notificationRows=s.notificationRows.filter(n=>n.kind==='notice');s.notificationRows[0].created_at='bad';}});await loaded(p);
-    await p.getByText('Date unavailable',{exact:true}).waitFor();await tab(p,'Mentions').click();await p.getByText('Nothing here',{exact:true}).waitFor();
-    assert.equal(await p.getByText('No notifications yet',{exact:true}).count(),0);
+    await p.getByText('Date unavailable',{exact:true}).waitFor();
+    assert.equal(await p.getByText("You're all caught up",{exact:true}).count(),0);
   });
   await t.test('zero affected rows never fabricates a successful local read-all',async t=>{
     const p=await pageFor(t);await loaded(p);
@@ -105,11 +104,11 @@ test('Notification inbox parity and real read/navigation boundaries',async t=>{
     const p=await pageFor(t);await loaded(p);await p.context().setOffline(true);await mark(p).click();
     await p.getByRole('alert').filter({hasText:'Could not mark all read'}).waitFor();await p.getByText("Couldn't load notifications",{exact:true}).waitFor();assert.equal(state.notificationRows.filter(n=>!n.read_at).length,3);
     await p.context().setOffline(false);await p.getByText('Ibrahim Sani sent a message',{exact:true}).waitFor();assert.equal(await p.getByLabel('Unread',{exact:true}).count(),3);
-    await mark(p).click();await p.getByText('You’re all caught up',{exact:true}).waitFor();
+    await mark(p).click();await p.waitForFunction(()=>document.querySelectorAll('[aria-label="Unread"]').length===0);
   });
   for(const method of ['button','hardware']) await t.test('real shell chat destination Back returns to inbox '+method,async t=>{
-    const p=await pageFor(t,{shell:true});await loaded(p);await tab(p,'Mentions').click();await clickItem(p,'Ibrahim Sani sent a message');await p.getByRole('textbox',{name:'Message',exact:true}).waitFor();
+    const p=await pageFor(t,{shell:true});await loaded(p);await clickItem(p,'Ibrahim Sani sent a message');await p.getByRole('textbox',{name:'Message',exact:true}).waitFor();
     if(method==='button')await p.getByRole('button',{name:'Back to notifications',exact:true}).click();else assert.equal(await p.evaluate(async()=>(await import('/src/lib/backButton.ts')).runBackHandlers()),true);
-    await loaded(p);assert.equal(await tab(p,'Mentions').getAttribute('aria-selected'),'true');assert.equal(await p.getByRole('textbox',{name:'Message',exact:true}).count(),0);
+    await loaded(p);assert.equal(await p.getByRole('textbox',{name:'Message',exact:true}).count(),0);
   });
 });

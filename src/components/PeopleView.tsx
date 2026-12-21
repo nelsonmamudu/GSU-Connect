@@ -414,7 +414,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       haptic('selection');
                       setFacultyFilter(option.value);
                     }}
-                    className={`hit-44 inline-flex h-9 min-h-9 shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
+                    className={`hit-44 inline-flex min-h-[44px] shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
                       on ? 'chip-selected' : 'bg-surface text-ink'
                     }`}
                   >
@@ -440,7 +440,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                         haptic('selection');
                         setRoleFilter(option.value);
                       }}
-                      className={`hit-44 inline-flex h-9 min-h-9 shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
+                      className={`hit-44 inline-flex min-h-[44px] shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
                         on ? 'chip-selected' : 'bg-surface text-ink'
                       }`}
                     >
@@ -466,7 +466,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       haptic('selection');
                       setStudyLevelFilter(lvl);
                     }}
-                    className={`hit-44 inline-flex h-9 min-h-9 shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
+                    className={`hit-44 inline-flex min-h-[44px] shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
                       on ? 'chip-selected' : 'bg-surface text-ink'
                     }`}
                   >

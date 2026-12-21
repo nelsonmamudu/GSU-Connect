@@ -845,8 +845,43 @@ const PushedChatInfoPage: React.FC<PushedChatInfoPageProps> = ({
   onPreviewFile,
   onError,
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [moreOpen, setMoreOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  useEffect(() => {
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      const opener = openerRef.current;
+      queueMicrotask(() => {
+        if (!opener?.isConnected || topModal() || document.querySelector('[data-info-page="true"]')) return;
+        if (opener.closest('[hidden], [inert]') || !opener.getClientRects().length) return;
+        opener.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+  useEffect(() => {
+    if (!pageActive) return;
+    const frame = requestAnimationFrame(() => {
+      const section = sectionRef.current;
+      if (section && !section.contains(document.activeElement)) section.focus({ preventScroll: true });
+    });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      const section = sectionRef.current;
+      if (!section || !section.getClientRects().length || section.closest('[hidden], [inert]') || topModal()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      onCloseRef.current();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [pageActive]);
   const [inviteQuery, setInviteQuery] = useState('');
   const [inviteSelection, setInviteSelection] = useState<Set<string>>(() => new Set());
   const [inviting, setInviting] = useState(false);
@@ -901,7 +936,7 @@ const PushedChatInfoPage: React.FC<PushedChatInfoPageProps> = ({
   );
 
   return (
-    <section data-info-page="true" data-page-active={pageActive ? 'true' : 'false'} aria-label={title} className="absolute inset-0 z-30 flex flex-col bg-bg">
+    <section ref={sectionRef} tabIndex={-1} data-info-page="true" data-page-active={pageActive ? 'true' : 'false'} aria-label={title} className="absolute inset-0 z-30 flex flex-col bg-bg outline-none">
       <header className="glass-bar sticky top-0 z-20 flex min-h-[52px] shrink-0 items-center gap-2 px-2.5 pt-[env(safe-area-inset-top,0px)]">
         <button type="button" onClick={onClose} aria-label="Back to chat" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-brand"><ChevronLeft className="h-[22px] w-[22px]" aria-hidden="true" /></button>
         <h2 className="min-w-0 flex-1 text-center text-[17px] font-semibold text-ink">{title}</h2>

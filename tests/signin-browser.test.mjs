@@ -153,7 +153,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
   assert.equal(resetBodies[0].identifier,'UG25/QAT/9101');
   assert.equal(resetBodies[0].captchaToken,'fixture-turnstile-token');
   await page.getByText(/If an account matches, we’ve sent a reset link to/).waitFor();
-  await page.getByText(/UG•••/).waitFor();
+  await page.getByText(/U•••/).waitFor();
   await page.getByRole('button', {name:'Open Mail'}).waitFor();
   assert.equal(await page.getByRole('button', {name:/Resend link/}).count(),0,'final zip has no resend control');
   await page.getByRole('button', {name:'Back to sign in'}).click();
@@ -479,6 +479,7 @@ test('Signing in with the right password lands on the workspace: tabs render, th
         confirmed_at:new Date().toISOString(), app_metadata:{provider:'email'}, user_metadata:{},
       }));
     }
+    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
       return res.end(JSON.stringify({status:'active', is_alumni:false, is_exempt:false,
         verify_deadline:null, alumni_verified_at:null, expires_at:null}));

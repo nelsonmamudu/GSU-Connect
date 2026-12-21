@@ -85,6 +85,7 @@ function gatesDouble() {
       state.signOuts += 1;
       return res.writeHead(204).end();
     }
+    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
       if (state.accountStatusFail) return res.writeHead(500).end(JSON.stringify({message: 'boom'}));
       return res.end(JSON.stringify(state.accountStatus));

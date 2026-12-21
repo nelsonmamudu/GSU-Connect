@@ -51,14 +51,13 @@ test('launch-scope profile actions and hidden feed on mobile and desktop', async
       const composer=page.getByRole('dialog',{name:'New whisper'});
       await composer.waitFor();
       await composer.getByText(/Anonymous to students\. Authorized moderators can identify authors through a recorded serious-safety lookup/).waitFor({state:'visible'});
-      await composer.getByText(/authorized moderators can identify you through a recorded serious-safety lookup/).waitFor({state:'visible'});
       assert.match(await composer.getByLabel('Whisper text').getAttribute('placeholder'),/no names, harassment, or personal details/);
       await composer.getByRole('button',{name:'Close New whisper'}).click();
       await composer.waitFor({state:'hidden'});
 
       // Whispers room locks identity to anonymous: no named-post or poll switches inside it.
       await page.getByRole('button',{name:'Fixture whispers room'}).click();
-      await page.getByRole('button',{name:'Whisper something'}).click();
+      await page.getByRole('button',{name:'Write a post',exact:true}).click();
       const whisperComposer=page.getByRole('dialog',{name:'New whisper'});
       await whisperComposer.waitFor();
       assert.equal(await whisperComposer.getByRole('button',{name:'Switch to named post'}).count(),0);

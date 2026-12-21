@@ -48,6 +48,7 @@ function signupDouble() {
     lookups: [],
     signups: [],
     profilePatches: [],
+    proofAttaches: [],
     checkProfile: profileRow({id_card_path: 'u-new/verification.png'}),
     profile: profileRow({id_card_path: 'u-new/verification.png'}),
   };
@@ -85,6 +86,7 @@ function signupDouble() {
       }));
     }
     if (req.method === 'POST' && url.startsWith('/auth/v1/logout')) return res.writeHead(204).end();
+    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
       return res.end(JSON.stringify(accountStatusRow()));
     }
@@ -102,6 +104,10 @@ function signupDouble() {
     if (req.method === 'PATCH' && url.startsWith('/rest/v1/profiles')) {
       state.profilePatches.push(JSON.parse(body || '{}'));
       return res.end(JSON.stringify([{id: 'u-new'}]));
+    }
+    if (req.method === 'POST' && url === '/rest/v1/rpc/attach_own_proof') {
+      state.proofAttaches.push(JSON.parse(body || '{}'));
+      return res.end('null');
     }
     if (req.method === 'GET' && url.startsWith('/storage/v1/object/sign')) return res.end(JSON.stringify({signedURL: '/storage/v1/object/sign/id-cards/u-new/x?token=t'}));
     if (req.method === 'POST' && url.startsWith('/storage/v1/object/')) {
@@ -200,9 +206,9 @@ test('Step 3 submit with a proof file creates the account and lands on the pendi
   assert.ok(request.data.policy_version, 'policy version is carried on the account');
   assert.ok(!JSON.stringify(request.data).includes('CedarRiver2048'), 'the password never rides along in metadata');
 
-  // The proof was stored against the new account id.
-  assert.equal(state.profilePatches.length, 1, 'the id_card_path patch was applied');
-  assert.match(String(state.profilePatches[0].id_card_path), /^u-new\//);
+  // The proof was stored against the new account id via attach_own_proof.
+  assert.equal(state.proofAttaches.length, 1, 'attach_own_proof was called once');
+  assert.match(String(state.proofAttaches[0].p_path), /^u-new\//);
 
   // No secret reaches storage in the browser.
   const persisted = await page.evaluate(() => {
@@ -236,7 +242,8 @@ test('Step 3 submit with the proof upload failing still creates the account and 
   // The account is created anyway; the proof never made it, and the gate says so.
   await page.getByRole('heading', {name: 'Your account is in review'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(state.signups.length, 1);
-  assert.equal(state.profilePatches.length, 0, 'the id_card_path patch must not be applied on a failed upload');
+  assert.equal(state.profilePatches.length, 0, 'no profile patch on a failed upload');
+  assert.equal(state.proofAttaches.length, 0, 'attach_own_proof must not be called on a failed upload');
   await page.getByText(/Account created\. Proof not submitted: Upload failed\./).waitFor({state: 'visible', timeout: 10000});
   await page.getByRole('button', {name: 'Edit my details'}).click();
   await page.getByRole('button', {name: 'Add proof'}).waitFor({state: 'visible'});

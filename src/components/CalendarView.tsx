@@ -185,6 +185,14 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
   const deleteLock = useRef(false);
   const rsvpLock = useRef(false);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  const [narrowCal, setNarrowCal] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 389px)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 389px)');
+    const update = () => setNarrowCal(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
   const events = useMemo(() => incomingEvents.filter(event => !removedIds.has(event.id)), [incomingEvents, removedIds]);
   const canManage = usePermissions(currentUser).canEditTimetable;
@@ -565,7 +573,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
     'min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[16px] text-ink outline-none placeholder:text-ink-2 focus:ring-2 focus:ring-brand/40';
 
   return (
-    <div className={mode === 'timetable' ? 'tt-screen' : 'cal-screen'}>
+    <div className={mode === 'timetable' ? 'tt-screen' : 'cal-screen'} style={mode === 'calendar' && narrowCal ? { marginInline: -16 } : undefined}>
       {error && events.length === 0 && (
         <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
           <StateBlock
@@ -605,9 +613,9 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
                 </button>
               </div>
             </div>
-            <div className="cal" role="grid" aria-label={monthLabel}>
+            <div className="cal" role="grid" aria-label={monthLabel} style={narrowCal ? { gridTemplateColumns: 'repeat(7,minmax(44px,1fr))', paddingInline: 0, gap: 2 } : undefined}>
               {WEEKDAYS.map((weekday) => <span key={weekday.key} className="h" role="columnheader">{weekday.letter}</span>)}
-              <div key={`${viewYear}-${viewMonth}-${monthDirection}`} className={`cal-grid-animate ${monthDirection === 'previous' ? 'from-previous' : ''}`}>
+              <div key={`${viewYear}-${viewMonth}-${monthDirection}`} className={`cal-grid-animate ${monthDirection === 'previous' ? 'from-previous' : ''}`} style={narrowCal ? { gridTemplateColumns: 'repeat(7,minmax(44px,1fr))', gap: 2 } : undefined}>
                 {cells.map((key) => {
                   const inMonth = Number(key.slice(5, 7)) === viewMonth + 1 && Number(key.slice(0, 4)) === viewYear;
                   const dayNum = Number(key.slice(8, 10));

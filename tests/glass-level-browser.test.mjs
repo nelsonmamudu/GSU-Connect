@@ -48,8 +48,10 @@ test('Glass level slider adjusts .glass / .glass-strong / .glass-bar alphas clea
   const box = await slider.boundingBox();
   assert.ok(box && box.height >= 44 - 0.5, `slider height must be >= 44px, got ${box?.height}`);
 
-  // Default 60 = exact baseline alphas in light (0.56 / 0.84 / 0.94) and aria-valuetext "Balanced".
+  // Default 55 = exact baseline alphas in light (0.545 / 0.8325 / 0.935) and aria-valuetext "Balanced".
+  assert.equal(await slider.inputValue(), '55');
   assert.equal(await slider.getAttribute('aria-valuetext'), 'Balanced');
+  assert.equal(await page.getByRole('button', { name: 'Reset' }).count(), 0, 'Reset is hidden at the default level');
   const readAlphas = () =>
     page.evaluate(() => ({
       glass: getComputedStyle(document.querySelector('[data-testid="glass-probe"]')).backgroundColor,
@@ -58,26 +60,26 @@ test('Glass level slider adjusts .glass / .glass-strong / .glass-bar alphas clea
       blur: getComputedStyle(document.querySelector('[data-testid="glass-probe"]')).backdropFilter,
     }));
 
-  const at60Light = await readAlphas();
-  assert.ok(Math.abs(parseAlpha(at60Light.glass) - 0.56) < 0.005, `expected 0.56 at 60, got ${at60Light.glass}`);
-  assert.ok(Math.abs(parseAlpha(at60Light.strong) - 0.84) < 0.005, `expected 0.84 at 60, got ${at60Light.strong}`);
-  assert.ok(Math.abs(parseAlpha(at60Light.bar) - 0.94) < 0.005, `expected 0.94 at 60, got ${at60Light.bar}`);
+  const at55Light = await readAlphas();
+  assert.ok(Math.abs(parseAlpha(at55Light.glass) - 0.545) < 0.005, `expected 0.545 at 55, got ${at55Light.glass}`);
+  assert.ok(Math.abs(parseAlpha(at55Light.strong) - 0.8325) < 0.005, `expected 0.8325 at 55, got ${at55Light.strong}`);
+  assert.ok(Math.abs(parseAlpha(at55Light.bar) - 0.935) < 0.005, `expected 0.935 at 55, got ${at55Light.bar}`);
 
   // Move slider to 0 (Clearer).
   await slider.fill('0');
   assert.equal(await slider.getAttribute('aria-valuetext'), 'Clearer');
   const at0Light = await readAlphas();
-  assert.ok(parseAlpha(at0Light.glass) < parseAlpha(at60Light.glass), `0 (${at0Light.glass}) < 60 (${at60Light.glass})`);
+  assert.ok(parseAlpha(at0Light.glass) < parseAlpha(at55Light.glass), `0 (${at0Light.glass}) < 55 (${at55Light.glass})`);
   assert.ok(Math.abs(parseAlpha(at0Light.glass) - 0.38) < 0.005, `expected 0.38 at 0, got ${at0Light.glass}`);
 
   // Move slider to 100 (Frosted).
   await slider.fill('100');
   assert.equal(await slider.getAttribute('aria-valuetext'), 'Frosted');
   const at100Light = await readAlphas();
-  assert.ok(parseAlpha(at100Light.glass) > parseAlpha(at60Light.glass), `100 (${at100Light.glass}) > 60 (${at60Light.glass})`);
+  assert.ok(parseAlpha(at100Light.glass) > parseAlpha(at55Light.glass), `100 (${at100Light.glass}) > 55 (${at55Light.glass})`);
   assert.ok(Math.abs(parseAlpha(at100Light.glass) - 0.68) < 0.005, `expected 0.68 at 100, got ${at100Light.glass}`);
 
-  // Reset button returns slider to 60 and meets 44x44 target.
+  // Reset button returns slider to 55 and meets 44x44 target.
   const resetBtn = page.getByRole('button', { name: 'Reset' });
   const resetBox = await resetBtn.boundingBox();
   assert.ok(
@@ -85,15 +87,16 @@ test('Glass level slider adjusts .glass / .glass-strong / .glass-bar alphas clea
     `Reset button must be >= 44x44, got ${resetBox?.width}x${resetBox?.height}`,
   );
   await resetBtn.click();
-  assert.equal(await slider.inputValue(), '60');
+  assert.equal(await slider.inputValue(), '55');
   assert.equal(await slider.getAttribute('aria-valuetext'), 'Balanced');
+  assert.equal(await page.getByRole('button', { name: 'Reset' }).count(), 0, 'Reset hides again at the default level');
 
-  // Verify dark mode default 60 = exact baseline 0.55 / 0.84 / 0.94.
+  // Verify dark mode default 55 = exact baseline 0.535 / 0.8325 / 0.935.
   await page.getByRole('button', { name: 'Dark', exact: true }).click();
-  const at60Dark = await readAlphas();
-  assert.ok(Math.abs(parseAlpha(at60Dark.glass) - 0.55) < 0.005, `expected dark 0.55 at 60, got ${at60Dark.glass}`);
-  assert.ok(Math.abs(parseAlpha(at60Dark.strong) - 0.84) < 0.005, `expected dark 0.84 at 60, got ${at60Dark.strong}`);
-  assert.ok(Math.abs(parseAlpha(at60Dark.bar) - 0.94) < 0.005, `expected dark 0.94 at 60, got ${at60Dark.bar}`);
+  const at55Dark = await readAlphas();
+  assert.ok(Math.abs(parseAlpha(at55Dark.glass) - 0.535) < 0.005, `expected dark 0.535 at 55, got ${at55Dark.glass}`);
+  assert.ok(Math.abs(parseAlpha(at55Dark.strong) - 0.8325) < 0.005, `expected dark 0.8325 at 55, got ${at55Dark.strong}`);
+  assert.ok(Math.abs(parseAlpha(at55Dark.bar) - 0.935) < 0.005, `expected dark 0.935 at 55, got ${at55Dark.bar}`);
 
   // Turning on Reduce transparency disables the slider, shows the explanation note,
   // and forces .glass opaque (alpha = 1, backdrop-filter = none) regardless of slider level.
