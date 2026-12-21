@@ -26,6 +26,7 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   privacy: 'Privacy & access',
   security: 'Account security',
   blocked: 'Blocked people',
+  muted: 'Muted people',
   saved: 'Saved',
   help: 'Help & FAQ',
   about: 'About',

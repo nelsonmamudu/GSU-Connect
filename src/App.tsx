@@ -1293,6 +1293,18 @@ function MainApp() {
     };
   }, [isApproved, uid, userDept, userLevel, userRole]);
 
+  // Saved posts and reactions live on the account now. Load them once per
+  // sign-in so the device mirror matches the server on this phone too, and
+  // move any older device-only data up on the first sign-in.
+  useEffect(() => {
+    if (!isApproved || !uid) return;
+    let alive = true;
+    void import('./services/postEngagementService')
+      .then((m) => (alive ? m.loadPostEngagement(uid) : null))
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [isApproved, uid]);
+
   // Refresh broadcast group chats when Chats tab opens and every 60s while visible
   useEffect(() => {
     if (!isApproved || !uid || activeTab !== 'chats') return;
@@ -2357,6 +2369,13 @@ function MainApp() {
     workspaceHandleRef.current?.retryAll();
   };
 
+  // After a mute change the server-side visibility rule changes, so the
+  // loaded Pulse posts are stale until the feed is read again. The mute
+  // screens call this once their write has been confirmed.
+  const refreshConfessionsAfterMute = () => {
+    workspaceHandleRef.current?.retryAll();
+  };
+
 
   const pushedRoutes: PushedRoutesProps = {
     activeTab: activeTab,
@@ -2411,6 +2430,7 @@ function MainApp() {
     presenceNowMs: presenceNowMs,
     onlineUserIds: onlineUserIds,
     onProfileUpdated: refreshOwnProfile,
+    onMutesChanged: refreshConfessionsAfterMute,
     onNavigate: (tab) => {
       setChatSettingsEntry(null);
       if (tab === 'settings/saved') setSavedReturnTab(activeTab === 'profile' ? 'profile' : 'settings');

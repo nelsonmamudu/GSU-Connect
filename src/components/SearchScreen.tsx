@@ -20,6 +20,7 @@ import {
   type ChatThread,
 } from '../types';
 import { openOrCreateDmChat, searchPeople } from '../services/supabaseService';
+import { fetchTrendingTopics } from '../services/postEngagementService';
 import { ListGroup, ListRow } from './ui/ListGroup';
 import { StateBlock } from './ui/StateBlock';
 import { RoleBadge } from './RoleBadge';
@@ -236,7 +237,17 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
         (c) => c.type === 'dm' && (c.participantIds || []).includes(selectedUser.uid) && (c.participantIds || []).includes(currentUser.uid),
       )
     : undefined;
-  const trendingTerms = ['Registration deadline', 'Biochemistry Week', 'Harmattan', 'CSC 205 quiz', 'Study night'];
+  // Real trending topics from recent Pulse posts in this account's scope.
+  // The server applies the same visibility rule as the feed and returns an
+  // empty list until enough posts name a topic, so this stays quiet then.
+  const [trendingTerms, setTrendingTerms] = useState<string[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetchTrendingTopics(6)
+      .then((topics) => { if (alive) setTrendingTerms(topics.map((topic) => topic.term)); })
+      .catch(() => { if (alive) setTrendingTerms([]); });
+    return () => { alive = false; };
+  }, []);
 
   const commitAnd = (fn: () => void) => {
     remember(query);
@@ -365,8 +376,11 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
 
             <section aria-label="Trending on campus" className="space-y-2">
               <h2 className="px-1 text-[20px] font-bold text-ink">Trending on campus</h2>
+              {trendingTerms !== null && trendingTerms.length === 0 ? (
+                <p className="px-1 text-[13px] text-ink-2">Not enough campus posts yet to show topics. Topics appear here as students post.</p>
+              ) : (
               <div className="flex flex-wrap gap-2">
-                {trendingTerms.map((term) => (
+                {(trendingTerms ?? []).map((term) => (
                   <button
                     key={term}
                     type="button"
@@ -378,6 +392,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                   </button>
                 ))}
               </div>
+              )}
             </section>
           </>
         ) : !hasResults ? (

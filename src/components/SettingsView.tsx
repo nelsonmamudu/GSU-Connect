@@ -30,6 +30,7 @@ import {
   Sun,
   Trash2,
   Vibrate,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { APP_VERSION } from '../lib/appVersion';
@@ -81,6 +82,7 @@ import { useBodyScrollLock } from '../lib/scrollLock';
 import { liteModeReason, useLiteMode, type LiteModeSetting } from '../lib/liteMode';
 import { clearOfflineLibrary, useOfflineLibrary } from '../lib/offlineLibrary';
 import { readSavedPostIds } from '../lib/postEngagement';
+import { fetchMutedUserIds, setMuted } from '../services/postEngagementService';
 import { pluralise } from '../utils/pluralise';
 import {
   ACCENT_SWATCHES,
@@ -140,6 +142,8 @@ export interface SettingsViewProps {
   onOpenPost?: (postId: string) => void;
   approvedUsers?: AppUser[];
   onProfileUpdated?: () => void;
+  /** Re-read the feed after a mute change so hidden posts leave at once. */
+  onMutesChanged?: () => void;
   onOpenStudyPartners?: () => void;
 }
 
@@ -178,6 +182,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   onOpenPost,
   approvedUsers = [],
   onProfileUpdated,
+  onMutesChanged,
   onOpenStudyPartners,
 }) => {
   const live = useRef(true);
@@ -187,6 +192,18 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const [actionError, setActionError] = useState<string | null>(null);
   const [blockedOverride, setBlockedOverride] = useState<string[] | null>(null);
   useEffect(() => { setBlockedOverride(null); }, [currentUser.blockedUsers]);
+  const [mutedIds, setMutedIds] = useState<string[] | null>(null);
+  const [mutedLoadError, setMutedLoadError] = useState(false);
+  const [unmuteBusyId, setUnmuteBusyId] = useState<string | null>(null);
+  const unmuteLock = useRef(false);
+  useEffect(() => {
+    if (page !== 'muted' && page !== 'privacy' && page !== 'root') return;
+    let alive = true;
+    fetchMutedUserIds(currentUser.uid)
+      .then((ids) => { if (alive) { setMutedIds(ids); setMutedLoadError(false); } })
+      .catch(() => { if (alive) setMutedLoadError(true); });
+    return () => { alive = false; };
+  }, [page, currentUser.uid]);
   const [notifRetry, setNotifRetry] = useState(0);
   const [notifLoadError, setNotifLoadError] = useState(false);
   const toast = useToast();
@@ -1222,6 +1239,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           <GroupLabel>Blocked people</GroupLabel>
           <ListGroup>
             <ListRow icon={Shield} tone="gray" title="Manage blocked people" subtitle={`${blockedIds.length} blocked`} chevron onClick={() => onNavigate('settings/blocked')} />
+            <ListRow icon={VolumeX} tone="gray" title="Manage muted people" subtitle={mutedIds === null ? 'Loading muted people' : `${mutedIds.length} muted`} chevron onClick={() => onNavigate('settings/muted')} />
           </ListGroup>
         </section>
       </div>
@@ -1600,6 +1618,75 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                     }}
                   >
                     Unblock
+                  </Button>
+                }
+              />
+            );
+          })}
+        </ListGroup>
+      );
+  } else if (page === 'muted') {
+    body =
+      mutedLoadError ? (
+        <StateBlock
+          kind="error"
+          icon={VolumeX}
+          title="Could not load muted people"
+          body="Check your connection and try again. Your other settings are not affected."
+          actionLabel="Try again"
+          onAction={() => {
+            setMutedLoadError(false);
+            setMutedIds(null);
+            fetchMutedUserIds(currentUser.uid)
+              .then((ids) => { if (live.current) setMutedIds(ids); })
+              .catch(() => { if (live.current) setMutedLoadError(true); });
+          }}
+        />
+      ) : mutedIds === null ? (
+        <StateBlock kind="empty" icon={VolumeX} title="Loading muted people" body="Please wait a moment." />
+      ) : mutedIds.length === 0 ? (
+        <StateBlock
+          kind="empty"
+          icon={VolumeX}
+          title="No muted people"
+          body="Muted people's Pulse posts and comments stay hidden from you. Their chat messages still arrive normally. They aren't told."
+        />
+      ) : (
+        <ListGroup plain>
+          {mutedIds.map((id) => {
+            const person = approvedUsers.find((u) => u.uid === id);
+            return (
+              <ListRow
+                key={id}
+                wrap
+                leading={
+                  <UserAvatar
+                    name={person?.fullName || 'GSU member'}
+                    photoURL={person?.photoURL}
+                    avatarId={person?.avatarId}
+                    size="md"
+                    fallbackClassName={avatarGradientClass(id)}
+                  />
+                }
+                title={person?.fullName || 'Muted member'}
+                subtitle={person ? `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}` : undefined}
+                trailing={
+                  <Button
+                    variant="gray"
+                    size="sm"
+                    disabled={unmuteBusyId !== null}
+                    onClick={() => {
+                      if (unmuteLock.current) return;
+                      unmuteLock.current = true;
+                      setActionError(null);
+                      setUnmuteBusyId(id);
+                      void setMuted(currentUser.uid, id, false)
+                        .then((next) => { if (live.current) { setMutedIds(next); onMutesChanged?.(); showSavedToast('Person unmuted.'); } })
+                        .catch(() => { if (live.current) setActionError('Could not unmute this person. Please try again.'); })
+                        .finally(() => { unmuteLock.current = false; if (live.current) setUnmuteBusyId(null); });
+                    }}
+                  >
+                    Unmute
                   </Button>
                 }
               />

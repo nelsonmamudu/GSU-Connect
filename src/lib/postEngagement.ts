@@ -1,13 +1,16 @@
-// Per-device Pulse bookmarks & reshare marks (Final §7.1 ACT.save / ACT.repost).
-// Kept in a tiny module with a window event so Pulse feed cards, the pushed
-// Post screen and Profile → Saved stay in sync without a new server table.
+// Offline mirror for Pulse saved posts and reactions, plus the on-device
+// reshare marks (Final §7.1 ACT.save / ACT.repost).
+//
+// The signed-in account in Supabase is where saved posts and reactions
+// live now (see services/postEngagementService); this module keeps the
+// device copy that lets the feed, the pushed Post screen and Profile →
+// Saved render instantly and work offline. A window event keeps the
+// screens in sync while the app runs. Reshare marks never left the device
+// and stay here only.
 import { useCallback, useEffect, useState } from 'react';
 
 const SAVED_PREFIX = 'gsu_post_saved_v1:';
 const REPOST_PREFIX = 'gsu_post_reposts_v1:';
-// Per-device emoji reactions on Pulse posts. Server-side post reactions would
-// need a new RPC (confessions UPDATE is admin-only), so like bookmarks this
-// stays on-device and honest about it.
 const REACTIONS_PREFIX = 'gsu_post_reactions_v1:';
 const EVENT = 'gsu:post-engagement';
 
@@ -61,9 +64,10 @@ export function readPostReactions(uid: string): Record<string, string> {
 }
 
 /**
- * Set (or, with the same emoji or `null`, clear) this device's reaction on a
- * post. Mirrors `toggleSavedPost`: quota failures throw so the caller can say
- * the truth instead of claiming a save.
+ * Set (or, with the same emoji or `null`, clear) the mirrored reaction on a
+ * post. Server writes go through services/postEngagementService, which calls
+ * this only after the server confirms. Quota failures throw so the caller
+ * can say the truth instead of claiming a save.
  */
 export function setPostReaction(
   uid: string,

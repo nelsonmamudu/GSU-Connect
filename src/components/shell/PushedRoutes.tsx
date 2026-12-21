@@ -115,6 +115,8 @@ export interface PushedRoutesProps {
   presenceNowMs: number;
   onlineUserIds: Set<string>;
   onProfileUpdated: () => void;
+  /** Re-read the feed after a mute change so hidden posts leave at once. */
+  onMutesChanged?: () => void;
   onNavigate: (tab: AppTab) => void;
   onAddSchedule?: () => void;
   onOpenFocusRoom?: () => void;
@@ -287,6 +289,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
         nowMs={p.presenceNowMs}
         onOpenPost={p.onOpenPost}
         onOpenChat={p.onStartDm}
+        onMutesChanged={p.onMutesChanged}
       />
     );
   }
@@ -422,6 +425,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
         onOpenPost={p.onOpenPost}
         approvedUsers={approvedUsers}
         onProfileUpdated={p.onProfileUpdated}
+        onMutesChanged={p.onMutesChanged}
         onOpenStudyPartners={p.onOpenStudyPartners}
       />
     );

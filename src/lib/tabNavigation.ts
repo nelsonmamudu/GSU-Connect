@@ -26,6 +26,7 @@ export type SettingsSubpage =
   | 'privacy'
   | 'security'
   | 'blocked'
+  | 'muted'
   | 'saved'
   | 'help'
   | 'about';

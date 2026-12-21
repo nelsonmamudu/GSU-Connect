@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, MapPin, MessageCircle, MoreHorizontal, UserRound } from 'lucide-react';
+import { BookOpen, MapPin, MessageCircle, MoreHorizontal, UserRound, VolumeX } from 'lucide-react';
 import type { AppUser, CampusConfession } from '../types';
 import { formatCompactLevelLabel, formatShortTime } from '../types';
 import { setStudyPartnerInvite, listOutgoingStudyPartnerInvites, openOrCreateDmChat, toggleBlockUser } from '../services/supabaseService';
+import { fetchMutedUserIds, setMuted } from '../services/postEngagementService';
 import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
 import { HeroZoomViewer } from './ui/HeroZoomViewer';
@@ -16,6 +17,8 @@ interface PersonProfileScreenProps {
   nowMs: number;
   onOpenPost: (postId: string) => void;
   onOpenChat: (chatId: string) => void;
+  /** Re-read the feed after a mute change so hidden posts leave at once. */
+  onMutesChanged?: () => void;
 }
 
 export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
@@ -25,12 +28,15 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
   nowMs,
   onOpenPost,
   onOpenChat,
+  onMutesChanged,
 }) => {
   const [tab, setTab] = useState<'posts' | 'about'>('posts');
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [blocked, setBlocked] = useState(Boolean(currentUser.blockedUsers?.includes(person.uid)));
   const [blocking, setBlocking] = useState(false);
+  const [muted, setMutedState] = useState(false);
+  const [muting, setMuting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [zoomAvatarRect, setZoomAvatarRect] = useState<DOMRect | null>(null);
@@ -40,6 +46,14 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
     let live = true;
     listOutgoingStudyPartnerInvites(currentUser.uid)
       .then((ids) => { if (live) setConnected(ids.includes(person.uid)); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [currentUser.uid, person.uid]);
+
+  useEffect(() => {
+    let live = true;
+    fetchMutedUserIds(currentUser.uid)
+      .then((ids) => { if (live) setMutedState(ids.includes(person.uid)); })
       .catch(() => undefined);
     return () => { live = false; };
   }, [currentUser.uid, person.uid]);
@@ -86,6 +100,22 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
     }
   };
 
+  const handleMute = async () => {
+    if (muting || person.uid === currentUser.uid) return;
+    setMuting(true);
+    setError(null);
+    try {
+      const ids = await setMuted(currentUser.uid, person.uid, !muted);
+      setMutedState(ids.includes(person.uid));
+      setMoreOpen(false);
+      onMutesChanged?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update the mute.');
+    } finally {
+      setMuting(false);
+    }
+  };
+
   const handleMessage = async () => {
     if (person.uid === currentUser.uid || blocked) return;
     setError(null);
@@ -104,6 +134,12 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
             <button type="button" role="menuitem" disabled={blocking} onClick={() => void handleBlock()} className="min-h-[44px] rounded-[14px] px-4 text-left text-[14px] font-semibold text-danger">
               {blocking ? 'Saving…' : blocked ? 'Unblock' : 'Block'} {person.fullName.split(/\s+/)[0]}
             </button>
+            {person.uid !== currentUser.uid && (
+              <button type="button" role="menuitem" disabled={muting} onClick={() => void handleMute()} className="flex min-h-[44px] items-center gap-2 rounded-[14px] px-4 text-left text-[14px] font-semibold text-ink-2">
+                <VolumeX className="h-[16px] w-[16px] shrink-0" aria-hidden="true" />
+                {muting ? 'Saving…' : muted ? 'Unmute' : 'Mute'} {person.fullName.split(/\s+/)[0]}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -142,6 +178,11 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
         </button>
       </div>
       {error && <p role="alert" className="mx-4 rounded-[16px] bg-danger-bg px-3.5 py-2.5 text-[13px] text-danger">{error}</p>}
+      {muted && (
+        <p className="mx-4 rounded-[16px] bg-fill px-3.5 py-2.5 text-[13px] leading-snug text-ink-2">
+          {person.fullName.trim().split(/\s+/)[0]} is muted. Their Pulse posts and comments are hidden from you. Their chat messages still arrive normally.
+        </p>
+      )}
 
       <div className="px-4 pb-1">
         <div role="tablist" aria-label="Profile sections" className="glass flex rounded-full p-1">
