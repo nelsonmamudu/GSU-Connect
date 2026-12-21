@@ -46,9 +46,9 @@ test('localDateKey uses the device local day rather than UTC', () => {
 });
 
 test('formatTime12 and daysUntil format timetable values', () => {
-  assert.equal(formatTime12('09:00'), '9:00 AM');
-  assert.equal(formatTime12('14:30'), '2:30 PM');
-  assert.equal(formatTime12('00:05'), '12:05 AM');
+  assert.equal(formatTime12('09:00'), '9:00 am');
+  assert.equal(formatTime12('14:30'), '2:30 pm');
+  assert.equal(formatTime12('00:05'), '12:05 am');
   assert.equal(formatTime12(''), '');
   const now = new Date(2026, 11, 5, 9, 0);
   assert.equal(daysUntil('2026-12-05', now), 0);

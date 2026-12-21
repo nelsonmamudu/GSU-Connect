@@ -1,0 +1,689 @@
+{
+  "batchId": "batch5",
+  "batchLabel": "Batch 5 of 5",
+  "batchTitle": "Explore, People, Market & Rides, Profile, Settings, Search, Notifications & Verification",
+  "batchDescription": "Side-by-side comparison of Explore (People directory, Filters, Market & Rides vs Launch Gates), Person Profiles, Global Search, Notifications Centre, Own Profile & QR Member/Connect Card, Settings & subpages, Saved content, and the Staff Verification Queue.",
+  "generatedAt": "2026-12-20T04:14:25.224Z",
+  "rows": [
+    {
+      "id": "01-explore-people",
+      "title": "Explore Root: People & Study Buddies",
+      "diffSummary": "All 5 builds open Explore on the People directory with Search/Filters, Study Buddies, and People/Market/Rides switching.",
+      "summary": "All 5 builds open Explore on the People directory with Search/Filters, Study Buddies, and People/Market/Rides switching.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/01-explore-people.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch5/origB/01-explore-people.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/01-explore-people.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/01-explore-people.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/01-explore-people.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "02-explore-people-filter",
+      "title": "Explore: Directory Filters (Sheet vs Chips)",
+      "diffSummary": "Orig A & Orig B filter inline via directory chips; Refined & Final open a dedicated Filters bottom sheet; Current App toggles an inline Faculty & Role filter sheet.",
+      "summary": "Orig A & Orig B filter inline via directory chips; Refined & Final open a dedicated Filters bottom sheet; Current App toggles an inline Faculty & Role filter sheet.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "image": "shots/batch5/origA/02-explore-people-filter.jpg",
+          "note": "Filters inline via directory chips instead of a dedicated Filters bottom sheet."
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch5/origB/02-explore-people-filter.jpg",
+          "note": "Filters inline via directory chips; no Filters bottom sheet."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/02-explore-people-filter.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/02-explore-people-filter.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/02-explore-people-filter.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "03-explore-market",
+      "title": "Explore: Campus Market (Live vs Launch Gate)",
+      "diffSummary": "Orig A, Orig B & Refined render full student marketplace listings; Final & Current App replace Market with a \"Coming soon\" launch gate + Notify me.",
+      "summary": "Orig A, Orig B & Refined render full student marketplace listings; Final & Current App replace Market with a \"Coming soon\" launch gate + Notify me.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/03-explore-market.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch5/origB/03-explore-market.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/03-explore-market.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "diff",
+          "image": "shots/batch5/final/03-explore-market.jpg",
+          "note": "Launch-gated \"Coming soon\" card with Notify me toggle instead of live listings."
+        },
+        "current": {
+          "status": "diff",
+          "image": "shots/batch5/current/03-explore-market.jpg",
+          "note": "Launch-gated \"Coming soon\" screen when LAUNCH_SCOPE.marketplace is false."
+        }
+      }
+    },
+    {
+      "id": "04-explore-rides",
+      "title": "Explore: Rides & Errands (Live vs Launch Gate)",
+      "diffSummary": "Orig A, Orig B & Refined render live carpool/errand requests; Final & Current App replace Rides with a \"Coming soon\" launch gate.",
+      "summary": "Orig A, Orig B & Refined render live carpool/errand requests; Final & Current App replace Rides with a \"Coming soon\" launch gate.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/04-explore-rides.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch5/origB/04-explore-rides.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/04-explore-rides.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "diff",
+          "image": "shots/batch5/final/04-explore-rides.jpg",
+          "note": "Launch-gated \"Coming soon\" card instead of live rides."
+        },
+        "current": {
+          "status": "diff",
+          "image": "shots/batch5/current/04-explore-rides.jpg",
+          "note": "Launch-gated \"Coming soon\" screen when LAUNCH_SCOPE.ridesErrands is false."
+        }
+      }
+    },
+    {
+      "id": "05-person-profile",
+      "title": "Person Profile Screen",
+      "diffSummary": "Orig A, Orig B, Refined & Final push a full classmate profile; Current App opens a Contact info sheet from Explore People (PersonProfileScreen is pushed from Search/Posts).",
+      "summary": "Orig A, Orig B, Refined & Final push a full classmate profile; Current App opens a Contact info sheet from Explore People (PersonProfileScreen is pushed from Search/Posts).",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/05-person-profile.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch5/origB/05-person-profile.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/05-person-profile.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/05-person-profile.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "diff",
+          "image": "shots/batch5/current/05-person-profile.jpg",
+          "note": "Explore People opens a \"Contact info\" GlassSheet instead of pushing the full PersonProfileScreen."
+        }
+      }
+    },
+    {
+      "id": "06-search-empty",
+      "title": "Global Search (Recents & Suggestions)",
+      "diffSummary": "Orig A, Refined, Final & Current push a dedicated Search screen with recent queries; Orig B triggers a toast placeholder on Search tap.",
+      "summary": "Orig A, Refined, Final & Current push a dedicated Search screen with recent queries; Orig B triggers a toast placeholder on Search tap.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/06-search-empty.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch5/origB/06-search-empty.jpg",
+          "note": "Search icon shows a toast (\"Search: people, posts, courses\") with no dedicated Search screen."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/06-search-empty.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/06-search-empty.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/06-search-empty.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "07-search-results",
+      "title": "Global Search: Live Query (\"CSC\")",
+      "diffSummary": "Orig A, Refined, Final & Current return grouped matches across people, notices, chats, posts & files; absent in Orig B.",
+      "summary": "Orig A, Refined, Final & Current return grouped matches across people, notices, chats, posts & files; absent in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/07-search-results.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No interactive search results screen in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/07-search-results.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/07-search-results.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/07-search-results.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "08-notifications-centre",
+      "title": "Notifications Centre",
+      "diffSummary": "Orig A, Refined, Final & Current push a grouped Notifications screen with Mark all read; Orig B presents notifications inside a bottom sheet.",
+      "summary": "Orig A, Refined, Final & Current push a grouped Notifications screen with Mark all read; Orig B presents notifications inside a bottom sheet.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/08-notifications-centre.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch5/origB/08-notifications-centre.jpg",
+          "note": "Opens Notifications inside a bottom sheet rather than a pushed screen."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/08-notifications-centre.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/08-notifications-centre.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/08-notifications-centre.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "09-notifications-mark-read",
+      "title": "Notifications: Mark All Read",
+      "diffSummary": "Orig A, Refined, Final & Current clear unread indicators via Mark all read; absent in Orig B.",
+      "summary": "Orig A, Refined, Final & Current clear unread indicators via Mark all read; absent in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/09-notifications-mark-read.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Mark all read action in Original B’s notification sheet."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/09-notifications-mark-read.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/09-notifications-mark-read.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/09-notifications-mark-read.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "10-profile-me",
+      "title": "Own Profile (\"Me\" + Stats & Badges)",
+      "diffSummary": "All 5 builds show own identity, department/level, stats, badges, and Settings access (Orig B embeds Settings directly below Department League).",
+      "summary": "All 5 builds show own identity, department/level, stats, badges, and Settings access (Orig B embeds Settings directly below Department League).",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/10-profile-me.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch5/origB/10-profile-me.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/10-profile-me.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/10-profile-me.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/10-profile-me.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "11-profile-member-card-flip",
+      "title": "Profile: Member Card Flip (QR Back)",
+      "diffSummary": "Orig B, Refined, Final & Current feature a 3D-flipping GSU Connect Member Card revealing a QR code; Orig A renders a static Member card without flip.",
+      "summary": "Orig B, Refined, Final & Current feature a 3D-flipping GSU Connect Member Card revealing a QR code; Orig A renders a static Member card without flip.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "missing",
+          "image": null,
+          "note": "Member card is static in Original A; does not flip to a QR back."
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch5/origB/11-profile-member-card-flip.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/11-profile-member-card-flip.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/11-profile-member-card-flip.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/11-profile-member-card-flip.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "12-profile-edit-sheet",
+      "title": "Profile: Edit Profile Sheet",
+      "diffSummary": "Orig A, Final & Current open an Edit Profile sheet for name/bio/study courses; Refined confirms via toast; absent in Orig B.",
+      "summary": "Orig A, Final & Current open an Edit Profile sheet for name/bio/study courses; Refined confirms via toast; absent in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/12-profile-edit-sheet.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Edit profile sheet in Original B."
+        },
+        "refined": {
+          "status": "diff",
+          "image": "shots/batch5/refined/12-profile-edit-sheet.jpg",
+          "note": "Edit profile shows a toast (\"Edit profile opens here\") instead of a form sheet."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/12-profile-edit-sheet.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/12-profile-edit-sheet.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "13-settings-root",
+      "title": "Settings Root",
+      "diffSummary": "Orig A, Refined, Final & Current push a grouped iOS-style Settings screen; Orig B embeds Settings rows at the bottom of Profile.",
+      "summary": "Orig A, Refined, Final & Current push a grouped iOS-style Settings screen; Orig B embeds Settings rows at the bottom of Profile.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/13-settings-root.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch5/origB/13-settings-root.jpg",
+          "note": "Settings rows are embedded directly at the bottom of the Profile screen."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/13-settings-root.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/13-settings-root.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/13-settings-root.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "14-settings-appearance",
+      "title": "Settings: Appearance & Liquid Glass",
+      "diffSummary": "Orig A, Refined, Final & Current push an Appearance screen (theme, text size, Liquid Glass tint/transparency); Orig B uses an inline Dark appearance switch.",
+      "summary": "Orig A, Refined, Final & Current push an Appearance screen (theme, text size, Liquid Glass tint/transparency); Orig B uses an inline Dark appearance switch.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/14-settings-appearance.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch5/origB/14-settings-appearance.jpg",
+          "note": "Toggles Dark appearance inline on Profile; no separate Appearance screen."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/14-settings-appearance.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/14-settings-appearance.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/14-settings-appearance.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "15-settings-notifications",
+      "title": "Settings: Notifications & Quiet Hours",
+      "diffSummary": "Orig A, Refined, Final & Current push granular Notification & Quiet Hours controls; absent as a dedicated screen in Orig B.",
+      "summary": "Orig A, Refined, Final & Current push granular Notification & Quiet Hours controls; absent as a dedicated screen in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/15-settings-notifications.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "Only a single inline switch on Profile; no dedicated Notification settings page."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/15-settings-notifications.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/15-settings-notifications.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/15-settings-notifications.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "16-settings-privacy-security",
+      "title": "Settings: Privacy & Account Security",
+      "diffSummary": "Orig A, Refined, Final & Current provide dedicated Privacy / Account Security pages (recovery email, password, sessions); absent in Orig B.",
+      "summary": "Orig A, Refined, Final & Current provide dedicated Privacy / Account Security pages (recovery email, password, sessions); absent in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/16-settings-privacy-security.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "Privacy & blocked row shows a toast only in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/16-settings-privacy-security.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/16-settings-privacy-security.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/16-settings-privacy-security.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "17-settings-data-storage",
+      "title": "Settings: Data Saver & Offline Storage",
+      "diffSummary": "Orig A, Refined, Final & Current expose Lite mode & offline storage management; absent as a dedicated screen in Orig B.",
+      "summary": "Orig A, Refined, Final & Current expose Lite mode & offline storage management; absent as a dedicated screen in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/17-settings-data-storage.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "Data saver row shows a toast only in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/17-settings-data-storage.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/17-settings-data-storage.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/17-settings-data-storage.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "18-saved-content",
+      "title": "Saved Posts & Starred Messages",
+      "diffSummary": "Orig A, Refined, Final & Current open a dedicated Saved screen; Orig B displays an inline toast summary.",
+      "summary": "Orig A, Refined, Final & Current open a dedicated Saved screen; Orig B displays an inline toast summary.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/18-saved-content.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch5/origB/18-saved-content.jpg",
+          "note": "Saved & starred triggers a toast placeholder in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/18-saved-content.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/18-saved-content.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/18-saved-content.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "19-verification-admin-queue",
+      "title": "Verification Queue & Admin Workspace",
+      "diffSummary": "Orig A, Refined, Final & Current unlock a Staff/Founder Verification Queue (Current App adds full Admin Workspace); absent in Orig B.",
+      "summary": "Orig A, Refined, Final & Current unlock a Staff/Founder Verification Queue (Current App adds full Admin Workspace); absent in Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch5/origA/19-verification-admin-queue.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Staff Verification queue in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch5/refined/19-verification-admin-queue.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/19-verification-admin-queue.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/19-verification-admin-queue.jpg",
+          "note": ""
+        }
+      }
+    },
+    {
+      "id": "20-connect-card-sheet",
+      "title": "My Connect Card / Share Sheet",
+      "diffSummary": "Final & Current open a dedicated \"My connect card\" sheet with QR flip & Share card CTA; Refined opens the Share sheet from Profile; absent in Orig A & Orig B.",
+      "summary": "Final & Current open a dedicated \"My connect card\" sheet with QR flip & Share card CTA; Refined opens the Share sheet from Profile; absent in Orig A & Orig B.",
+      "hasDifferences": true,
+      "cells": {
+        "origA": {
+          "status": "missing",
+          "image": null,
+          "note": "No My connect card sheet in Original A."
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Connect card sheet in Original B."
+        },
+        "refined": {
+          "status": "diff",
+          "image": "shots/batch5/refined/20-connect-card-sheet.jpg",
+          "note": "Profile Share opens the general Share sheet rather than a dedicated Connect card sheet."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch5/final/20-connect-card-sheet.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch5/current/20-connect-card-sheet.jpg",
+          "note": ""
+        }
+      }
+    }
+  ]
+}

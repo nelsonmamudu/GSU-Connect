@@ -103,10 +103,10 @@
   --gi: var(--glass-level, 0.6);
   --ga: calc(0.30 + var(--gi) * 0.42);
   --gb: calc(10px + var(--gi) * 16px);
-  --spring: cubic-bezier(0.34, 1.45, 0.5, 1);
-  --spring-soft: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --spring: linear(0, .103, .317, .543, .734, .873, .962, 1.011, 1.032, 1.037, 1.032, 1.024, 1.016, 1.009, 1.004, 1.001, .999, .999, .999, .999, .999, 1, 1 100%);
+  --spring-soft: linear(0, .059, .189, .344, .494, .627, .736, .821, .884, .93, .961, .982, .995, 1.002, 1.005, 1.007, 1.007, 1.006, 1.005, 1.004, 1.003, 1.002, 1.002, 1.001, 1.001, 1, 1 100%);
   --out: cubic-bezier(0.2, 0.9, 0.25, 1);
-  --d-spring: 560ms;
+  --d-spring: 540ms;
   --d-push: 430ms;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Instrument Sans", "Segoe UI", system-ui, sans-serif;
   --serif: "New York", "Newsreader", "Iowan Old Style", Charter, Georgia, serif;

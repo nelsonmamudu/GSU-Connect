@@ -260,7 +260,7 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
           </button>
         }
       />
-      <div className="mx-auto w-full max-w-[720px] px-4 pb-44 pt-1 min-[1000px]:pb-12">
+      <div className="mx-auto w-full max-w-[720px] px-4 pb-10 pt-1 min-[1000px]:pb-12">
         {actionNotice && <p role="alert" className="mb-3 rounded-[16px] bg-warn-bg p-3 text-[14px] text-warn">{actionNotice}</p>}
 
         {loading ? (

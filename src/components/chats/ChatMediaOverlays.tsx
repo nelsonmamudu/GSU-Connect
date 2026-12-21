@@ -1,10 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { topModal, useDialogFocus } from '../../lib/dialogFocus';
 import { Download, Volume2, X } from 'lucide-react';
 import { type ChatMessage, REPORT_REASONS, REPORT_REASON_LABELS, type ReportReason } from '../../types';
 import { getSignedChatFileUrl } from '../../services/supabaseService';
 import { downloadDataUrl } from '../../utils/fileHelpers';
 import { haptic } from '../../lib/haptics';
+import { REDUCE_FADE_MS, SPRING_DEFAULT } from '../../lib/motion';
+import { shouldReduceMotion } from '../../lib/motionPref';
 import { GlassSheet } from '../ui/Glass';
 import { OverlayPortal } from '../ui/OverlayPortal';
 import { VoiceNotePlayer } from '../VoiceNotePlayer';
@@ -22,6 +24,7 @@ export interface LightboxImagePayload {
   src: string;
   fileName: string;
   caption?: string;
+  originRect?: DOMRect | null;
 }
 
 export interface ReportMessageSheetProps {
@@ -220,7 +223,46 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
   onDownloadError,
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [dragY, setDragY] = useState(0);
+  const dragStartRef = useRef<{ pointerId: number; y: number } | null>(null);
   useDialogFocus(true, dialogRef);
+
+  useLayoutEffect(() => {
+    const backdrop = dialogRef.current;
+    const stage = stageRef.current;
+    if (!backdrop || !stage) return;
+    const reduce = shouldReduceMotion();
+    if (reduce) {
+      backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCE_FADE_MS, easing: 'ease-out', fill: 'none' });
+      return;
+    }
+    backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out', fill: 'none' });
+    const rect = image.originRect;
+    if (rect && rect.width > 8 && rect.height > 8) {
+      const target = stage.getBoundingClientRect();
+      const dx = rect.left + rect.width / 2 - (target.left + target.width / 2);
+      const dy = rect.top + rect.height / 2 - (target.top + target.height / 2);
+      const sx = Math.max(0.18, Math.min(0.95, rect.width / Math.max(1, target.width)));
+      const sy = Math.max(0.18, Math.min(0.95, rect.height / Math.max(1, target.height)));
+      stage.animate(
+        [
+          { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`, opacity: 0.7 },
+          { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
+        ],
+        { duration: 540, easing: SPRING_DEFAULT, fill: 'none' },
+      );
+    } else {
+      stage.animate(
+        [
+          { transform: 'scale(0.9)', opacity: 0 },
+          { transform: 'scale(1)', opacity: 1 },
+        ],
+        { duration: 540, easing: SPRING_DEFAULT, fill: 'none' },
+      );
+    }
+  }, [image.src, image.originRect]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && topModal() === dialogRef.current) {
@@ -232,6 +274,9 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  const bgOpacity = Math.max(0.25, 0.9 - Math.min(260, Math.abs(dragY)) / 360);
+
   return (
     <OverlayPortal>
     <div
@@ -241,11 +286,39 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
       aria-modal="true"
       aria-label="Image preview"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 p-4"
+      style={{ backgroundColor: `rgba(0, 0, 0, ${bgOpacity})` }}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4"
     >
       <div
+        ref={stageRef}
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-2xl flex-col items-center gap-3"
+        onPointerDown={(e) => {
+          if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+          dragStartRef.current = { pointerId: e.pointerId, y: e.clientY };
+        }}
+        onPointerMove={(e) => {
+          const drag = dragStartRef.current;
+          if (!drag || drag.pointerId !== e.pointerId) return;
+          const dy = e.clientY - drag.y;
+          if (dy > 0) setDragY(dy);
+        }}
+        onPointerUp={(e) => {
+          const drag = dragStartRef.current;
+          if (!drag || drag.pointerId !== e.pointerId) return;
+          dragStartRef.current = null;
+          if (dragY > 96) {
+            setDragY(0);
+            onClose();
+          } else {
+            setDragY(0);
+          }
+        }}
+        onPointerCancel={() => {
+          dragStartRef.current = null;
+          setDragY(0);
+        }}
+        style={dragY > 0 ? { transform: `translate3d(0, ${dragY}px, 0) scale(${Math.max(0.86, 1 - dragY / 900)})`, transition: 'none' } : { transition: 'transform 420ms var(--spring-soft)' }}
+        className="flex w-full max-w-2xl touch-none flex-col items-center gap-3"
       >
         <div className="flex w-full items-center justify-between text-white">
           <span className="truncate font-mono text-xs">{image.fileName}</span>

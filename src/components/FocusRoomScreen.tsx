@@ -285,7 +285,7 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
                 ['--glass-rgb' as string]: '60,50,100',
               }}
             >
-              <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#4BE0A0]" aria-hidden="true" />
+              <span className="h-2 w-2 shrink-0 gx-pulse-dot rounded-full bg-[#4BE0A0]" aria-hidden="true" />
               <span>{presenceAvailable === null ? 'Checking live focus…' : !presenceAvailable ? 'Live count unavailable' : focusers.length ? `${focusers.length} focusing now` : 'Be the first to focus'}</span>
             </div>
           </header>

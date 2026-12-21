@@ -819,8 +819,8 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                   }`}
                 >
                   {publishMode === 'queue'
-                    ? 'Approval queue — an approver must review this upload.'
-                    : 'Instant publish — your role covers this tier.'}
+                    ? 'Approval queue: an approver must review this upload.'
+                    : 'Instant publish: your role covers this tier.'}
                 </p>
               </div>
 

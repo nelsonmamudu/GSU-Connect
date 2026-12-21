@@ -829,8 +829,26 @@ function MainApp() {
       setActivePostId(target.postId);
       setPostReturnTab(activeTabForLinks.current === 'notifications' ? 'notifications' : 'pulse');
       setActiveTab('post');
+      return;
     }
-  }, [openNotifications]);
+    if (target.kind === 'user') {
+      setAdminPanelOpen(false);
+      if (target.userId === actionAccountRef.current) {
+        setActiveTab('profile');
+      } else {
+        const candidate = approvedUsers.find((user) => user.uid === target.userId);
+        if (candidate) setActivePerson(candidate);
+        else {
+          setActivePerson(null);
+          void import('./services/supabaseService').then(({ fetchProfileById }) => fetchProfileById(target.userId))
+            .then((user) => { if (user) setActivePerson(user); })
+            .catch(() => undefined);
+        }
+        setPersonReturnTab(activeTabForLinks.current);
+        setActiveTab('person');
+      }
+    }
+  }, [openNotifications, approvedUsers]);
 
   /** Drop consumed ?post= / ?notice= / ?chat= params when Back leaves a deep link. */
   const clearDeepLinkQuery = useCallback(() => {
@@ -886,7 +904,7 @@ function MainApp() {
 
   useEffect(() => {
     if (!isApproved) return;
-    const target = parseDeepLink(window.location.search, window.location.hash);
+    const target = parseDeepLink(window.location.search, window.location.hash, window.location.pathname);
     if (target) handleDeepLink(deepLinkToQuery(target));
   }, [isApproved, handleDeepLink]);
 
@@ -907,7 +925,7 @@ function MainApp() {
       // Policy sheets (#sheet-terms / #sheet-privacy) are overlays, not shell routes:
       // a fragment navigation must never step the underlying screen back.
       if (window.location.hash === '#sheet-terms' || window.location.hash === '#sheet-privacy') return;
-      const target = parseDeepLink(window.location.search, window.location.hash);
+      const target = parseDeepLink(window.location.search, window.location.hash, window.location.pathname);
       if (target) {
         handleDeepLink(deepLinkToQuery(target));
       } else {
@@ -2130,11 +2148,10 @@ function MainApp() {
   const adminOpen = Boolean(adminPanelOpen && hasAdminTab);
   const inChatThread = activeTab === 'chats' && activeChatId !== null;
 
-  /* A thread and its pushed Chat info page are both detail screens. iOS hides
-     the tab bar on a push and brings it back on pop, so the bar never covers
-     the rows of the info page. */
+  /* Any pushed screen, open thread, or admin workspace hides the mobile tab bar
+     so the bottom rows are never covered. */
   const hideMobileTabBar =
-    inChatThread || adminOpen || activeTab === 'post' || activeTab === 'new-group';
+    inChatThread || adminOpen || !rootTabPane;
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -2628,8 +2645,6 @@ function MainApp() {
           </React.Suspense>
         ) : null}
 
-        {!isOnline && <OfflinePill />}
-
         {updateReady && (
           <div
             role="status"
@@ -3047,10 +3062,28 @@ function MainApp() {
 
       </div>
 
+      {!isOnline && <OfflinePill />}
+
       <TabBar
         activeTab={activePrimaryTab}
         onSelect={handleSelectPrimaryTab}
         onCreate={() => setCreateOpen(true)}
+        onQuickAction={(action) => {
+          if (action === 'search') {
+            openSearch();
+          } else if (action === 'checkin') {
+            setActiveTab('campus');
+            window.dispatchEvent(new Event('gsu:open-checkin'));
+          } else if (action === 'timetable') {
+            openCampusPush('timetable');
+          } else if (action === 'notices') {
+            openNoticeBoard(null);
+          } else if (action === 'partners') {
+            openCampusPush('partners', { from: 'explore' });
+          } else {
+            handleCreatePick(action);
+          }
+        }}
         unreadChats={totalUnreadCount}
         campusAttention={hasUnreadAnnouncements}
         hidden={hideMobileTabBar}

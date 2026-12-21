@@ -93,9 +93,9 @@ const FIELD_ELEMENT_ID: Record<FieldName, string> = {
 
 const AUTH_TITLES: Record<AuthMode, string> = {
   welcome: 'GSU Connect',
-  login: 'Sign in — GSU Connect',
-  signup: 'Create account — GSU Connect',
-  forgot: 'Reset password — GSU Connect',
+  login: 'Sign in · GSU Connect',
+  signup: 'Create account · GSU Connect',
+  forgot: 'Reset password · GSU Connect',
 };
 
 const AUTH_STEP_PARAM: Record<AuthMode, string> = {
@@ -784,7 +784,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   const offlinePill = !isOnline ? (
     <p role="status" aria-live="polite" className="offline-pill">
-      You&apos;re offline — connect to sign in or create an account
+      You&apos;re offline. Connect to sign in or create an account
     </p>
   ) : null;
 

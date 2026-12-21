@@ -168,6 +168,10 @@ interface GlassSheetProps {
   footer?: React.ReactNode;
   /** Taller sheets for composers and viewers. */
   size?: 'default' | 'tall';
+  /** Morph from the detached bottom-right `+` FAB instead of a flat bottom slide. */
+  morphOrigin?: 'bottom' | 'fab';
+  /** Put the round close button on the left side of the sheet header (e.g. My card). */
+  closePosition?: 'right' | 'left';
 }
 
 interface DragState {
@@ -189,6 +193,8 @@ export function GlassSheet({
   children,
   footer,
   size = 'default',
+  morphOrigin = 'bottom',
+  closePosition = 'right',
 }: GlassSheetProps) {
   const reduce = usePrefersReducedMotion();
   const titleId = useId();
@@ -227,7 +233,7 @@ export function GlassSheet({
     const timer = window.setTimeout(() => {
       setMounted(false);
       setDragY(0);
-    }, reduce ? 120 : 480);
+    }, reduce ? 210 : 480);
     return () => window.clearTimeout(timer);
   }, [open, reduce]);
 
@@ -340,17 +346,24 @@ export function GlassSheet({
         style={{
           height: size === 'tall' ? '90dvh' : 'auto',
           maxHeight: 'calc(100dvh - 24px)',
-          transform: reduce || shown
-            ? `translate3d(0, ${dragY}px, 0)`
-            : open ? 'translate3d(0, 100%, 0)' : 'translate3d(0, 105%, 0)',
-          opacity: reduce ? (shown ? 1 : 0) : 1,
+          transformOrigin: morphOrigin === 'fab' ? 'calc(100% - 46px) calc(100% - 36px)' : '50% 100%',
+          transform: reduce
+            ? 'none'
+            : shown
+              ? `translate3d(0, ${dragY}px, 0) scale(1)`
+              : morphOrigin === 'fab'
+                ? 'translate3d(24px, 48px, 0) scale(0.18)'
+                : open ? 'translate3d(0, 100%, 0)' : 'translate3d(0, 105%, 0)',
+          opacity: reduce ? (shown ? 1 : 0) : morphOrigin === 'fab' ? (shown ? 1 : 0) : 1,
           transition: dragging
             ? 'none'
             : reduce
-              ? 'opacity 120ms ease-out, transform 120ms ease-out'
+              ? 'opacity 170ms ease-out'
               : settlingBack
                 ? 'transform 560ms var(--spring)'
-                : 'transform 430ms var(--out)',
+                : morphOrigin === 'fab'
+                  ? 'transform 540ms var(--spring), opacity 220ms ease-out'
+                  : 'transform 430ms var(--out)',
         }}
       >
         <div
@@ -366,27 +379,55 @@ export function GlassSheet({
             <span aria-hidden="true" className="h-[5px] w-[38px] rounded-full bg-ink-3/35" />
           </div>
           <div className={`flex items-start justify-between gap-3 px-5 pt-1 ${compactHeader ? 'pb-0' : 'pb-3'}`}>
-            <div className="min-w-0 pt-1.5">
-              <h2
-                id={titleId}
-                className="break-words font-display text-[20px] font-bold leading-[1.2] text-ink"
-              >
-                {title}
-              </h2>
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              {action}
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label={`Close ${title}`}
-                className={`gx-press-sm grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing}`}
-              >
-                <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-fill text-ink-2">
-                  <X className="h-[17px] w-[17px]" aria-hidden="true" />
-                </span>
-              </button>
-            </div>
+            {closePosition === 'left' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={`Close ${title}`}
+                  className={`gx-press-sm -ml-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing}`}
+                >
+                  <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-fill text-ink-2">
+                    <X className="h-[17px] w-[17px]" aria-hidden="true" />
+                  </span>
+                </button>
+                <div className="min-w-0 flex-1 pt-2 text-center">
+                  <h2
+                    id={titleId}
+                    className="break-words font-display text-[20px] font-bold leading-[1.2] text-ink"
+                  >
+                    {title}
+                  </h2>
+                </div>
+                <div className="flex min-w-[44px] shrink-0 items-center justify-end gap-1.5">
+                  {action}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="min-w-0 pt-1.5">
+                  <h2
+                    id={titleId}
+                    className="break-words font-display text-[20px] font-bold leading-[1.2] text-ink"
+                  >
+                    {title}
+                  </h2>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {action}
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label={`Close ${title}`}
+                    className={`gx-press-sm grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing}`}
+                  >
+                    <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-fill text-ink-2">
+                      <X className="h-[17px] w-[17px]" aria-hidden="true" />
+                    </span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
           {subtitle && <p className="-mt-1 break-words px-5 pb-3 text-[15px] leading-snug text-ink-2">{subtitle}</p>}
         </div>

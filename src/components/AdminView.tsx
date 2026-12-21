@@ -2405,7 +2405,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <IdCard className="w-5 h-5 text-brand shrink-0" />
                 <div className="min-w-0">
                   <h3 id={idCardModalTitleId} className="text-sm font-bold text-ink truncate">
-                    {idCardModal.user.fullName} — Verification proof
+                    {idCardModal.user.fullName} · Verification proof
                   </h3>
                   <p className="text-xs font-mono text-ink-muted truncate">
                     {idCardModal.user.idNumber}

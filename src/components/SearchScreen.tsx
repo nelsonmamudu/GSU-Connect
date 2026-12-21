@@ -245,7 +245,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
   };
 
   return (
-    <div className="pb-32 min-[1000px]:pb-10">
+    <div className="pb-10 min-[1000px]:pb-10">
       {/* Final `nobar` search header: 42px back circle + glass field */}
       <div className="sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)]">
         <div className="glass-bar">
@@ -306,7 +306,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
             <p className="text-[13px] text-ink-2">Searching campus directory…</p>
             <div aria-hidden="true" className="space-y-2">
               {Array.from({ length: 4 }, (_, index) => (
-                <div key={index} className="flex min-h-[64px] items-center gap-3 rounded-[18px] bg-surface px-3 ring-1 ring-line motion-safe:animate-pulse motion-reduce:animate-none">
+                <div key={index} className="gx-skel flex min-h-[64px] items-center gap-3 rounded-[18px] px-3 ring-1 ring-line">
                   <span className="h-10 w-10 shrink-0 rounded-full bg-fill" />
                   <span className="min-w-0 flex-1 space-y-2">
                     <span className="block h-3 w-2/5 rounded-full bg-fill" />

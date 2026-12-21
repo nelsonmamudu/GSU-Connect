@@ -37,6 +37,7 @@ import { RoleBadge } from './RoleBadge';
 import { DataSaverImg } from './DataSaverImg';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
+import { HeroZoomViewer } from './ui/HeroZoomViewer';
 import { StateBlock } from './ui/StateBlock';
 import { pluralise } from '../utils/pluralise';
 import { SkeletonRows } from './ui/DataState';
@@ -108,6 +109,8 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   const [pollPatch, setPollPatch] = useState<PostPoll | null>(null);
   const [votingIndex, setVotingIndex] = useState<number | null>(null);
   const [mediaSrc, setMediaSrc] = useState<string | null>(null);
+  const [zoomPhotoRect, setZoomPhotoRect] = useState<DOMRect | null>(null);
+  const [zoomPhotoOpen, setZoomPhotoOpen] = useState(false);
 
   const [replies, setReplies] = useState<PostReply[]>([]);
   const [loadingReplies, setLoadingReplies] = useState(true);
@@ -461,14 +464,22 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
         )}
 
         {mediaSrc && (
-          <div className="mt-3 overflow-hidden rounded-[18px]">
+          <button
+            type="button"
+            onClick={(e) => {
+              setZoomPhotoRect(e.currentTarget.getBoundingClientRect());
+              setZoomPhotoOpen(true);
+            }}
+            aria-label="View attached photo"
+            className="mt-3 block w-full overflow-hidden rounded-[18px]"
+          >
             <DataSaverImg
               src={mediaSrc}
               displayWidth={720}
               alt="Attached to post"
               className="max-h-[480px] w-full object-cover"
             />
-          </div>
+          </button>
         )}
 
         <PostActionsBar
@@ -491,6 +502,18 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
         chats={chats}
         onClose={() => setShareOpen(false)}
         onToast={showNote}
+      />
+      <HeroZoomViewer
+        target={
+          zoomPhotoOpen && mediaSrc
+            ? {
+                src: mediaSrc,
+                alt: 'Post photo',
+                originRect: zoomPhotoRect,
+              }
+            : null
+        }
+        onClose={() => setZoomPhotoOpen(false)}
       />
 
       <>

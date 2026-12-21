@@ -12,6 +12,7 @@ import {
 } from '../../lib/tabNavigation';
 import { cssTimeToMs } from '../../lib/cssTime';
 import { haptic } from '../../lib/haptics';
+import { ensureDimOverlay, removeDimOverlay, REDUCE_FADE_MS } from '../../lib/motion';
 import { useEdgeSwipeBack, type SwipeHandoff } from '../../lib/useEdgeSwipeBack';
 import { usePrefersReducedMotion } from '../ui/Glass';
 import { ScreenHeader } from './ScreenHeader';
@@ -30,7 +31,7 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   about: 'About',
 };
 
-const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-44 pt-1 min-[1000px]:pb-12';
+const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-[max(28px,env(safe-area-inset-bottom,0px))] pt-1 min-[1000px]:pb-12';
 /**
  * The page/tab step of the one motion ladder in src/index.css. Read once per
  * transition so the pushed page, the layer underneath and the pop all move on
@@ -90,8 +91,8 @@ function isBackStep(
 function clearDragStyles(el: HTMLElement | null | undefined) {
   if (!el) return;
   el.style.transform = '';
-  el.style.filter = '';
   el.style.boxShadow = '';
+  removeDimOverlay(el);
   delete el.dataset.swiping;
 }
 
@@ -394,6 +395,14 @@ export function PushedShellLayer({
 
     if (motion.kind === 'push-stage') {
       setOutgoing(null);
+      if (reducedMotion && narrow) {
+        if (stage) stage.dataset.resting = 'true';
+        const fade = front?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCE_FADE_MS, easing: 'ease-out', fill: 'none' });
+        const settle = () => { if (!cancelled) setMotion({ kind: 'idle-pushed' }); };
+        const t = window.setTimeout(settle, REDUCE_FADE_MS + 20);
+        fade?.finished.catch(() => undefined).then(settle);
+        return () => { cancelled = true; window.clearTimeout(t); fade?.cancel(); };
+      }
       if (!animate) {
         if (stage) stage.dataset.resting = 'true';
         return;
@@ -425,12 +434,15 @@ export function PushedShellLayer({
         stage.dataset.resting = 'false';
         const anim = stage.animate(
           [
-            { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
-            { transform: 'translate3d(-28%, 0, 0)', filter: 'brightness(0.84)' },
+            { transform: 'translate3d(0%, 0, 0)' },
+            { transform: 'translate3d(-28%, 0, 0)' },
           ],
           { duration: pageMs, easing: pushEase }
         );
         activeAnimations.push(anim);
+        const dm = ensureDimOverlay(stage);
+        const dmAnim = dm?.animate([{ opacity: 0 }, { opacity: 0.16 }], { duration: pageMs, easing: pushEase });
+        if (dmAnim) activeAnimations.push(dmAnim);
         anim.finished.catch(() => undefined).then(settle);
       }
       return () => {
@@ -442,6 +454,14 @@ export function PushedShellLayer({
 
     if (motion.kind === 'push-nested') {
       if (stage) stage.dataset.resting = 'true';
+      if (reducedMotion && narrow) {
+        setOutgoing(null);
+        const fade = front?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCE_FADE_MS, easing: 'ease-out', fill: 'none' });
+        const settle = () => { if (!cancelled) setMotion({ kind: 'idle-pushed' }); };
+        const t = window.setTimeout(settle, REDUCE_FADE_MS + 20);
+        fade?.finished.catch(() => undefined).then(settle);
+        return () => { cancelled = true; window.clearTimeout(t); fade?.cancel(); };
+      }
       const incoming = animate
         ? front?.animate(
             [{ transform: 'translate3d(100%,0,0)' }, { transform: 'translate3d(0,0,0)' }],
@@ -452,6 +472,7 @@ export function PushedShellLayer({
       const settle = () => {
         if (cancelled) return;
         incoming?.cancel();
+        clearDragStyles(out);
         setOutgoing(null);
         setMotion({ kind: 'idle-pushed' });
       };
@@ -460,20 +481,21 @@ export function PushedShellLayer({
         const settleTimer = window.setTimeout(settle, pageMs + 50);
         const anim = out.animate(
           [
-            { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
-            {
-              transform: 'translate3d(-28%, 0, 0)',
-              filter: 'brightness(0.84)',
-            },
+            { transform: 'translate3d(0%, 0, 0)' },
+            { transform: 'translate3d(-28%, 0, 0)' },
           ],
           { duration: pageMs, easing: pushEase }
         );
         activeAnimations.push(anim);
+        const dm = ensureDimOverlay(out);
+        const dmAnim = dm?.animate([{ opacity: 0 }, { opacity: 0.16 }], { duration: pageMs, easing: pushEase });
+        if (dmAnim) activeAnimations.push(dmAnim);
         anim.finished.catch(() => undefined).then(settle);
         return () => {
           cancelled = true;
           window.clearTimeout(settleTimer);
           activeAnimations.forEach((animation) => animation.cancel());
+          clearDragStyles(out);
         };
       }
       settle();
@@ -509,12 +531,22 @@ export function PushedShellLayer({
       if (out) out.style.setProperty('--frozen-scroll', `${Math.round(motion.scrollY)}px`);
       clearDragStyles(out);
 
+      const under = toStage ? stage : front;
+      if (reducedMotion && narrow) {
+        setOutgoing(null);
+        setUnderPreview(null);
+        const fade = under?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCE_FADE_MS, easing: 'ease-out', fill: 'none' });
+        const settle = () => { if (!cancelled) setMotion({ kind: toStage ? 'idle-primary' : 'idle-pushed' }); };
+        const t = window.setTimeout(settle, REDUCE_FADE_MS + 20);
+        fade?.finished.catch(() => undefined).then(settle);
+        return () => { cancelled = true; window.clearTimeout(t); fade?.cancel(); };
+      }
+
       if (!animate) {
         setOutgoing(null);
         return;
       }
 
-      const under = toStage ? stage : front;
       const animations: Animation[] = [];
       if (out) {
         clearDragStyles(out);
@@ -541,11 +573,8 @@ export function PushedShellLayer({
         animations.push(
           under.animate(
             [
-              {
-                transform: `translate3d(${(-28 * (1 - p)).toFixed(3)}%, 0, 0)`,
-                filter: `brightness(${(0.84 + 0.16 * p).toFixed(4)})`,
-              },
-              { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
+              { transform: `translate3d(${(-28 * (1 - p)).toFixed(3)}%, 0, 0)` },
+              { transform: 'translate3d(0%, 0, 0)' },
             ],
             {
               duration: motion.handoff ? remainingMs + 40 : pageMs,
@@ -553,6 +582,18 @@ export function PushedShellLayer({
             }
           )
         );
+        const dm = ensureDimOverlay(under);
+        if (dm) {
+          animations.push(
+            dm.animate(
+              [{ opacity: 0.16 * (1 - p) }, { opacity: 0 }],
+              {
+                duration: motion.handoff ? remainingMs + 40 : pageMs,
+                easing: popEase,
+              }
+            )
+          );
+        }
       }
       const settlePop = () => {
         if (cancelled) return;
@@ -585,10 +626,7 @@ export function PushedShellLayer({
   return (
     <main
       aria-label="Detail screen"
-      // `gx-dock-clear` gives pushed screens (Me, Settings, Post …) the same
-      // dock clearance the stage main carries, so their last row scrolls
-      // clear of the floating tab bar instead of under it.
-      className={`gx-dock-clear relative flex w-full flex-1 flex-col bg-transparent ${
+      className={`relative flex w-full flex-1 flex-col bg-transparent ${
         nestedUnder ? 'min-h-[100dvh]' : ''
       }`}
       data-push-motion={motion.kind}

@@ -3,6 +3,7 @@ import {AnonymousComments, AnonymousCommentReview} from './AnonymousComments';
 import { DoubleTapHeart } from './feed/DoubleTapHeart';
 import { useDoubleTap } from '../lib/useDoubleTap';
 import { DataSaverImg } from './DataSaverImg';
+import { HeroZoomViewer } from './ui/HeroZoomViewer';
 import {listCommentCounts} from '../services/anonymousComments';
 import {
   ArrowLeft,
@@ -334,6 +335,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const [notInterestedIds, setNotInterestedIds] = useState<Set<string>>(() => new Set());
   const [undoNotInterestedId, setUndoNotInterestedId] = useState<string | null>(null);
   const [detailPostId, setDetailPostId] = useState<string | null>(null);
+  const [zoomMedia, setZoomMedia] = useState<{ src: string; alt: string; originRect?: DOMRect | null } | null>(null);
   const [legacyVotes, setLegacyVotes] = useState<Record<string, number>>(() => readLegacyVotes());
   const [pollPatches, setPollPatches] = useState<Record<string, PostPoll>>({});
   const [votingPollKey, setVotingPollKey] = useState<string | null>(null);
@@ -1128,7 +1130,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                         row.accessed_at
                       ).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
                   )
-                  .join(' — ')}
+                  .join(' · ')}
               </span>
             ) : (
               <span>No one has looked up this author yet.</span>
@@ -1190,14 +1192,25 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           </p>
 
           {postMedia[post.id] && (
-            <div className="relative z-[1]">
+            <button
+              type="button"
+              onClick={(e) => {
+                setZoomMedia({
+                  src: postMedia[post.id],
+                  alt: 'Attached to whisper',
+                  originRect: e.currentTarget.getBoundingClientRect(),
+                });
+              }}
+              aria-label="View attached whisper photo"
+              className="relative z-[1] mt-2 block w-full overflow-hidden rounded-[16px]"
+            >
               <DataSaverImg
                 src={postMedia[post.id]}
                 displayWidth={480}
                 alt="Attached to whisper"
-                className="mt-2 max-h-80 w-full rounded-[16px] object-cover"
+                className="max-h-80 w-full object-cover"
               />
-            </div>
+            </button>
           )}
 
           <div className="relative z-[1]">
@@ -1336,6 +1349,13 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               ref={doubleTap.surfaceRef}
               onPointerOver={doubleTap.onSurfacePointerDown}
               onPointerDown={doubleTap.onSurfacePointerDown}
+              onClick={(e) => {
+                setZoomMedia({
+                  src: postMedia[post.id],
+                  alt: 'Photo attached to this post',
+                  originRect: e.currentTarget.getBoundingClientRect(),
+                });
+              }}
               data-double-tap-target={post.id}
             >
               <DataSaverImg
@@ -1675,7 +1695,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           title: 'New whisper',
           subtitle:
             'Anonymous to students. Authorized moderators can identify authors through a recorded serious-safety lookup. Posts vanish from the feed after 7 days.',
-          placeholder: 'Whisper something honest — no names, harassment, or personal details…',
+          placeholder: 'Whisper something honest. No names, harassment, or personal details…',
           submit: 'Post',
         }
       : pollOpen
@@ -2810,6 +2830,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         chats={chats}
         onClose={() => setShareTarget(null)}
         onToast={showToastNote}
+      />
+
+      <HeroZoomViewer
+        target={zoomMedia}
+        onClose={() => setZoomMedia(null)}
       />
     </div>
   );

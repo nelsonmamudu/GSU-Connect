@@ -192,8 +192,8 @@ test('signup returns duplicate IDs to Details and offers proof or skip', () => {
   assert.match(gate, /Account created/);
   assert.match(gate, /ID card added as proof/);
   assert.match(gate, /Proof not uploaded yet/);
-  assert.match(gate, /Still pending — proof received\./);
-  assert.match(gate, /Not submitted — complete your proof to finish verification\./);
+  assert.match(gate, /Still pending\. Proof received\./);
+  assert.match(gate, /Not submitted\. Complete your proof to finish verification\./);
   assert.match(screen, /onSignupSessionState\?\.\('submitting'\)/);
   assert.match(screen, /clearSignupDraft\(\);[\s\S]*onSignupSessionState\?\.\('complete'\);[\s\S]*onSignupSessionState\?\.\('idle'\)/);
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');

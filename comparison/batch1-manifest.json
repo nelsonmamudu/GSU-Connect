@@ -1,0 +1,682 @@
+{
+  "batchId": "batch1",
+  "batchLabel": "Batch 1 of 5",
+  "batchTitle": "Entry, Authentication & Account Verification Gates",
+  "batchDescription": "Side-by-side comparison of signed-out onboarding, legal sheets, sign-in states, password recovery, 3-step account creation, and pending/rejected/suspended gates.",
+  "rows": [
+    {
+      "id": "01-welcome",
+      "title": "Welcome / Landing Screen",
+      "diffSummary": "Visual hierarchy & entry CTAs shift from card collage (Orig B / Refined) to floating glass notices + dual doors (Orig A / Final / Current).",
+      "summary": "First screen a signed-out student sees. Compares branding, disclaimer placement, and entry buttons.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "badge": "Floating cards",
+          "image": "shots/batch1/origA/01-welcome.jpg",
+          "title": "GSU Connect + 3 glass floats",
+          "note": "Green campus badge + 3 floating glass preview cards. Primary CTA: Create account; secondary: Sign in."
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "Photo collage",
+          "image": "shots/batch1/origB/01-welcome.jpg",
+          "title": "Photo cards + live count",
+          "note": "3 tilted photo cards + \"3,204 students online\" pill. CTAs: \"Continue with matric number\" & \"I’m staff or an alumnus\" (no separate Sign up)."
+        },
+        "refined": {
+          "status": "diff",
+          "badge": "Gradient cards",
+          "image": "shots/batch1/refined/01-welcome.jpg",
+          "title": "Gradient floats + 1,204 online",
+          "note": "Colored gradient cards (no photos) + \"1,204 students online\". Reintroduces \"Create an account\" button."
+        },
+        "final": {
+          "status": "diff",
+          "badge": "Avatars + icon",
+          "image": "shots/batch1/final/01-welcome.jpg",
+          "title": "Refined floats + classmate faces",
+          "note": "Combines floating glass cards, app icon, overlapping classmate avatars, and clickable Terms/Privacy links."
+        },
+        "current": {
+          "status": "ok",
+          "badge": "Live app",
+          "image": "shots/batch1/current/01-welcome.jpg",
+          "title": "GSU Connect Welcome",
+          "note": "Production welcome screen with campus previews, Create account / Sign in, and in-app legal links."
+        }
+      }
+    },
+    {
+      "id": "02-welcome-dark",
+      "title": "Welcome · Dark Theme",
+      "diffSummary": "Original B has no pre-login dark toggle; Original A, Refined, Final, and Current App support dark welcome surfaces.",
+      "summary": "Dark theme rendering on the signed-out Welcome screen.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch1/origA/02-welcome-dark.jpg",
+          "title": "Dark wash",
+          "note": "Deep forest-black canvas with dark translucent glass cards."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "No dark mode toggle on the Welcome screen (dark theme toggle only appears inside Profile after sign-in)."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch1/refined/02-welcome-dark.jpg",
+          "title": "Dark canvas",
+          "note": "Dark background with glowing gradient cards and glass pill."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch1/final/02-welcome-dark.jpg",
+          "title": "Dark Liquid Glass",
+          "note": "Dark #070A08 canvas with luminous dark-glass notification cards."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/02-welcome-dark.jpg",
+          "title": "Dark Welcome",
+          "note": "Production dark theme applied via html.dark token set."
+        }
+      }
+    },
+    {
+      "id": "03-legal-privacy",
+      "title": "Legal / Privacy Policy Sheet",
+      "diffSummary": "Original B & Refined have non-interactive footer text; Original A, Final & Current App open in-app sheets.",
+      "summary": "Tapping Privacy Policy / Terms on the Welcome screen before signing up.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "badge": "Combined sheet",
+          "image": "shots/batch1/origA/03-legal-privacy.jpg",
+          "title": "Terms & Privacy sheet",
+          "note": "Opens a combined legal bottom sheet over Welcome."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "Footer text (\"Who runs this · Privacy · Help\") is static non-clickable text."
+        },
+        "refined": {
+          "status": "missing",
+          "note": "Footer links (\"Who runs this · Privacy · Help\") are styled bold spans with no click handler."
+        },
+        "final": {
+          "status": "diff",
+          "badge": "Dedicated sheet",
+          "image": "shots/batch1/final/03-legal-privacy.jpg",
+          "title": "Privacy Policy sheet",
+          "note": "Dedicated Privacy Policy sheet (separate from Terms) with clear retention & moderation disclosures."
+        },
+        "current": {
+          "status": "ok",
+          "badge": "Dedicated sheet",
+          "image": "shots/batch1/current/03-legal-privacy.jpg",
+          "title": "Privacy Policy modal",
+          "note": "In-app Privacy Policy sheet accessible prior to registration."
+        }
+      }
+    },
+    {
+      "id": "04-signin-empty",
+      "title": "Sign In · Default Form",
+      "diffSummary": "Original A includes a Face ID button; Original B has a pre-typed format hint; Final adds a prototype shortcuts card.",
+      "summary": "Initial empty state of the Sign In screen.",
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "badge": "+ Face ID",
+          "image": "shots/batch1/origA/04-signin-empty.jpg",
+          "title": "Sign in + Face ID",
+          "note": "Grouped inset ID + Password fields, Forgot password?, Sign in CTA, and \"Sign in with Face ID\"."
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "Pre-filled hint",
+          "image": "shots/batch1/origB/04-signin-empty.jpg",
+          "title": "Welcome back",
+          "note": "Only Matric number + Password; shows \"Looks right. Example: 22/CS/0412\" helper under input."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch1/refined/04-signin-empty.jpg",
+          "title": "Welcome back",
+          "note": "Separate rounded cards for Matric/Staff ID and Password, Forgot password?, and tip note."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch1/final/04-signin-empty.jpg",
+          "title": "Sign in (grouped inset)",
+          "note": "iOS grouped inset fields (#si-id / #si-pw), right-aligned Forgot password?, plus prototype shortcuts box."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/04-signin-empty.jpg",
+          "title": "Live Sign in",
+          "note": "Production sign-in form accepting matric number, staff ID, or verified email."
+        }
+      }
+    },
+    {
+      "id": "05-signin-filled",
+      "title": "Sign In · Filled + Show Password",
+      "diffSummary": "All 5 builds include an eye icon to toggle password visibility while typing.",
+      "summary": "Form filled with credentials and password visibility toggled ON.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch1/origA/05-signin-filled.jpg",
+          "title": "Password revealed",
+          "note": "Eye-off icon active, plaintext password visible inside grouped row."
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch1/origB/05-signin-filled.jpg",
+          "title": "Password revealed",
+          "note": "Eye toggle reveals password in rounded surface field."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch1/refined/05-signin-filled.jpg",
+          "title": "Password revealed",
+          "note": "Password revealed; 8+ char password ready to submit."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch1/final/05-signin-filled.jpg",
+          "title": "Password revealed",
+          "note": "Floating field label stays visible above entered text with eye-off toggle."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/05-signin-filled.jpg",
+          "title": "Password revealed",
+          "note": "Password visible with production field styling."
+        }
+      }
+    },
+    {
+      "id": "06-signin-validation",
+      "title": "Sign In · Field Validation (Empty ID)",
+      "diffSummary": "Original B skips validation completely; Original A, Refined, Final & Current flag empty fields inline.",
+      "summary": "Behavior when submitting or blurring with an empty identifier field.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch1/origA/06-signin-validation.jpg",
+          "title": "Red field + helper",
+          "note": "Highlights ID row in red and prints \"Enter your matric number, staff ID or email.\""
+        },
+        "origB": {
+          "status": "missing",
+          "note": "No validation check — tapping Sign in with empty fields immediately enters the \"Checking you in…\" screen."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch1/refined/06-signin-validation.jpg",
+          "title": "Blur validation",
+          "note": "Red inset ring and inline red helper under ID input on blur."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch1/final/06-signin-validation.jpg",
+          "title": "Shake + red border",
+          "note": "Shakes the grouped inset card, turns ID row red, and shows error message below."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/06-signin-validation.jpg",
+          "title": "Inline validation",
+          "note": "Displays inline validation error immediately when identifier is left empty."
+        }
+      }
+    },
+    {
+      "id": "07-signin-busy",
+      "title": "Sign In · Submitting / Busy State",
+      "diffSummary": "Original B navigates to a full-screen \"Checking you in…\" view; the other 4 keep the user on the form with a busy button.",
+      "summary": "Feedback while credentials are being verified.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch1/origA/07-signin-busy.jpg",
+          "title": "Busy CTA",
+          "note": "Button switches to muted busy style reading \"Signing in…\"."
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "Full-screen step",
+          "image": "shots/batch1/origB/07-signin-busy.jpg",
+          "title": "Checking you in…",
+          "note": "Replaces the form with a dedicated progress-bar screen (\"Confirming your student status…\")."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch1/refined/07-signin-busy.jpg",
+          "title": "Button spinner",
+          "note": "Button enters busy state with \"Signing in…\" label."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch1/final/07-signin-busy.jpg",
+          "title": "Spinner + disabled CTA",
+          "note": "Button embeds an animated SVG spinner beside \"Signing in\"."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/07-signin-busy.jpg",
+          "title": "Production busy CTA",
+          "note": "Submit button disables and shows loading indicator until auth endpoint responds."
+        }
+      }
+    },
+    {
+      "id": "08-signin-error",
+      "title": "Sign In · Wrong Credentials Error",
+      "diffSummary": "Original B never errors; Final & Current render a banner card while Original A & Refined use inline red text.",
+      "summary": "Error feedback when password/ID is rejected.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch1/origA/08-signin-error.jpg",
+          "title": "Shake + inline error",
+          "note": "Group shakes and shows red error text below fields."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "No wrong-credentials error state; any submission transitions into Pulse after 1.4s."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch1/refined/08-signin-error.jpg",
+          "title": "Soft red alert pill",
+          "note": "Tinted red box with alert icon above Sign in button."
+        },
+        "final": {
+          "status": "diff",
+          "badge": "Error banner",
+          "image": "shots/batch1/final/08-signin-error.jpg",
+          "title": "Red banner + both fields",
+          "note": "Highlights both fields red, shakes card, and adds generic anti-enumeration error banner."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/08-signin-error.jpg",
+          "title": "Generic auth error",
+          "note": "Vague error preventing account enumeration (\"wrong password, unknown ID, or unverified email\")."
+        }
+      }
+    },
+    {
+      "id": "09-forgot",
+      "title": "Forgot Password",
+      "diffSummary": "Original B’s \"Forgot password?\" button has no click handler; all other 4 have dedicated reset screens.",
+      "summary": "Starting password recovery from Sign in.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch1/origA/09-forgot.jpg",
+          "title": "Reset password",
+          "note": "Single ID input + \"Send reset link\" CTA; mentions 1-hour expiry."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "\"Forgot password?\" button renders on Sign in but has no onClick handler."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch1/refined/09-forgot.jpg",
+          "title": "Reset password",
+          "note": "Reuses Sign in screen layout with password field hidden."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch1/final/09-forgot.jpg",
+          "title": "Forgot password",
+          "note": "Grouped inset ID input + \"Send reset link\"; specifies recovery email."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/09-forgot.jpg",
+          "title": "Forgot password",
+          "note": "Production password-reset request screen (#forgotIdentifier)."
+        }
+      }
+    },
+    {
+      "id": "10-forgot-sent",
+      "title": "Forgot Password · Reset Link Sent",
+      "diffSummary": "Original A & Final show a dedicated confirmation card/icon; Refined swaps text in place; Current shows live confirmation.",
+      "summary": "Post-submission confirmation screen for password reset.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch1/origA/10-forgot-sent.jpg",
+          "title": "Check your inbox",
+          "note": "Large mail icon empty-state view + \"Back to sign in\" button."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "No password reset flow implemented."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch1/refined/10-forgot-sent.jpg",
+          "title": "Check your inbox",
+          "note": "Minimal confirmation message + \"Back to sign in\" secondary button."
+        },
+        "final": {
+          "status": "diff",
+          "badge": "Masked email",
+          "image": "shots/batch1/final/10-forgot-sent.jpg",
+          "title": "Check your inbox card",
+          "note": "Shows masked recovery address (a•••@gmail.com), 30-min expiry, \"Open Mail\", and \"Back to sign in\"."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/10-forgot-sent.jpg",
+          "title": "Reset confirmation",
+          "note": "Live confirmation state after submitting forgot-password request."
+        }
+      }
+    },
+    {
+      "id": "11-signup-step1-student",
+      "title": "Create Account · Step 1 (Student)",
+      "diffSummary": "Major structural shift: Original A starts with Proof; Refined skips Student/Staff split; Final & Current start with Details + Student/Staff.",
+      "summary": "First step of the 3-step registration wizard for students.",
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "badge": "Proof first",
+          "image": "shots/batch1/origA/11-signup-step1-student.jpg",
+          "title": "Step 1: Verification proof",
+          "note": "Starts with Student/Staff segment + ID card / Admission letter / Vouch + file dropzone."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "No Create account flow in Original B (Welcome routes directly to Sign in)."
+        },
+        "refined": {
+          "status": "diff",
+          "badge": "No role split",
+          "image": "shots/batch1/refined/11-signup-step1-student.jpg",
+          "title": "Step 1: How will we verify you?",
+          "note": "Simple 3-row picker (ID card, Admission letter, Colleague vouch); tapping a row advances."
+        },
+        "final": {
+          "status": "ok",
+          "badge": "Details first",
+          "image": "shots/batch1/final/11-signup-step1-student.jpg",
+          "title": "Step 1: Your details",
+          "note": "Student/Staff segment, Full name, Matric, searchable Department sheet trigger, and Level chips."
+        },
+        "current": {
+          "status": "ok",
+          "badge": "Details + Role",
+          "image": "shots/batch1/current/11-signup-step1-student.jpg",
+          "title": "Step 1: Student details",
+          "note": "Role path (Student vs Staff) followed by full name, matric number, department picker, and level."
+        }
+      }
+    },
+    {
+      "id": "12-signup-step1-staff",
+      "title": "Create Account · Step 1 (Staff)",
+      "diffSummary": "Original A, Final, and Current App differentiate Staff onboarding; Refined has no Staff option in Sign up.",
+      "summary": "Staff / Lecturer path during registration step 1.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch1/origA/12-signup-step1-staff.jpg",
+          "title": "Staff verification",
+          "note": "Switches proof options to \"GSU staff email (@gsu.edu.ng)\" or \"Colleague vouch\"."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "\"I’m staff or an alumnus\" on Welcome opens the same matric Sign in form."
+        },
+        "refined": {
+          "status": "missing",
+          "note": "Sign up Step 1 has no Student vs. Staff role selector."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch1/final/12-signup-step1-staff.jpg",
+          "title": "Staff details",
+          "note": "Toggles Step 1 role segment to Staff."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/12-signup-step1-staff.jpg",
+          "title": "Staff path (Step 1)",
+          "note": "Student / Staff segmented pill switches Step 1 to Staff ID and Department or office."
+        }
+      }
+    },
+    {
+      "id": "13-signup-step2",
+      "title": "Create Account · Step 2",
+      "diffSummary": "Original A & Refined put personal details in Step 2; Final & Current put recovery email, password strength, and consent checkboxes in Step 2.",
+      "summary": "Second step of registration across the builds.",
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "badge": "Details in step 2",
+          "image": "shots/batch1/origA/13-signup-step2.jpg",
+          "title": "Step 2: Your details",
+          "note": "Full name, Matric no., Department <select>, and Level segmented control."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "No Create account wizard."
+        },
+        "refined": {
+          "status": "diff",
+          "badge": "Details in step 2",
+          "image": "shots/batch1/refined/13-signup-step2.jpg",
+          "title": "Step 2: Your details",
+          "note": "Pre-filled sample inputs for Name, Matric, Department, and Level."
+        },
+        "final": {
+          "status": "ok",
+          "badge": "Security in step 2",
+          "image": "shots/batch1/final/13-signup-step2.jpg",
+          "title": "Step 2: Secure your account",
+          "note": "Recovery email, password with 4-bar strength meter, and 2 required consent checkboxes."
+        },
+        "current": {
+          "status": "ok",
+          "badge": "Security in step 2",
+          "image": "shots/batch1/current/13-signup-step2.jpg",
+          "title": "Step 2: Secure your account",
+          "note": "Recovery email, password with 4-bar strength meter, and 2 required 18+ / Terms consent checkboxes."
+        }
+      }
+    },
+    {
+      "id": "14-signup-step3",
+      "title": "Create Account · Step 3",
+      "diffSummary": "Original A ends with security; Refined ends with summary review; Final & Current end with skippable proof.",
+      "summary": "Final step of registration before submission.",
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "badge": "Security step",
+          "image": "shots/batch1/origA/14-signup-step3.jpg",
+          "title": "Step 3: Secure it",
+          "note": "Recovery email, password + 4-bar strength meter, and single Terms toggle."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "No Create account wizard."
+        },
+        "refined": {
+          "status": "diff",
+          "badge": "Summary table",
+          "image": "shots/batch1/refined/14-signup-step3.jpg",
+          "title": "Step 3: Review and submit",
+          "note": "Read-only grouped summary of Name, Matric, Dept, Level, and Proof."
+        },
+        "final": {
+          "status": "ok",
+          "badge": "Skippable proof",
+          "image": "shots/batch1/final/14-signup-step3.jpg",
+          "title": "Step 3: Add proof",
+          "note": "Optional ID card / Admission letter / Colleague vouch with explicit \"Skip for now\" button."
+        },
+        "current": {
+          "status": "ok",
+          "badge": "Skippable proof",
+          "image": "shots/batch1/current/14-signup-step3.jpg",
+          "title": "Step 3: Add proof",
+          "note": "Optional ID card / Admission letter / Colleague vouch with \"Submit without proof\" and \"Skip for now\"."
+        }
+      }
+    },
+    {
+      "id": "15-signup-complete",
+      "title": "Create Account · Post-Submit Transition",
+      "diffSummary": "All 4 builds with sign-up transition straight from Step 3 submission into the Pending Review gate (no separate intermediate confirmation card).",
+      "summary": "Screen shown immediately after submitting Step 3 of registration.",
+      "cells": {
+        "origA": {
+          "status": "missing",
+          "note": "Transitions directly from Step 3 into the Pending Review gate (see row 16)."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "No sign-up flow."
+        },
+        "refined": {
+          "status": "missing",
+          "note": "Submits straight to the Pending gate with a brief toast (\"Account created · sent for review\")."
+        },
+        "final": {
+          "status": "missing",
+          "note": "Submits straight to the Pending gate with a confirmation toast (see row 16)."
+        },
+        "current": {
+          "status": "ok",
+          "badge": "Auto-signs in",
+          "image": "shots/batch1/current/15-signup-complete.jpg",
+          "title": "Post-submit → In review",
+          "note": "Auto-signs in after Step 3 and opens \"Your account is in review\" with Account created checked."
+        }
+      }
+    },
+    {
+      "id": "16-gate-pending",
+      "title": "Verification Gate · Pending Review",
+      "diffSummary": "All except Original B provide a Pending gate with a step timeline; Final adds \"Ask a classmate to vouch\".",
+      "summary": "What an unapproved student sees after signing up or signing in.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch1/origA/16-gate-pending.jpg",
+          "title": "Under review",
+          "note": "Gold card + 3-step timeline + Check status / Correct my details / Sign out."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "Not built as an interactive screen in Original B (appears only in Blueprint notes)."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch1/refined/16-gate-pending.jpg",
+          "title": "Checking your details",
+          "note": "Floating hourglass icon + 4-step checklist + Correct my details / Sign out."
+        },
+        "final": {
+          "status": "diff",
+          "badge": "+ Vouch CTA",
+          "image": "shots/batch1/final/16-gate-pending.jpg",
+          "title": "In review + Vouch option",
+          "note": "4-step timeline, account summary rows, Edit details, \"Ask a classmate to vouch\", and Sign out."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/16-gate-pending.jpg",
+          "title": "Pending verification",
+          "note": "Live pending gate with status timeline, correction sheet, and sign out."
+        }
+      }
+    },
+    {
+      "id": "17-gate-rejected",
+      "title": "Verification Gate · Registration Rejected",
+      "diffSummary": "Original A includes an inline file replacement dropzone; Refined, Final & Current show reviewer reason + resubmit flow.",
+      "summary": "Screen shown when a reviewer rejects a registration.",
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "badge": "+ Inline upload",
+          "image": "shots/batch1/origA/17-gate-rejected.jpg",
+          "title": "Not approved + dropzone",
+          "note": "Red reason card, inline file upload dropzone, Resubmit, Correct details, and Sign out."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "Not built as an interactive screen in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch1/refined/17-gate-rejected.jpg",
+          "title": "Registration not approved",
+          "note": "Red alert icon, reviewer note in body copy, \"Fix and resubmit\", and Sign out."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch1/final/17-gate-rejected.jpg",
+          "title": "Not approved + Appeal",
+          "note": "Dedicated reviewer reason card, account summary, \"Correct details and resubmit\", and \"Appeal\"."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/17-gate-rejected.jpg",
+          "title": "Registration rejected",
+          "note": "Live rejected gate displaying reviewer note and resubmission path."
+        }
+      }
+    },
+    {
+      "id": "18-gate-suspended",
+      "title": "Verification Gate · Account Suspended",
+      "diffSummary": "Original A & Final display the suspension reason & duration/appeal; Refined & Current focus on reason + support contact.",
+      "summary": "Screen shown when an account is suspended.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch1/origA/18-gate-suspended.jpg",
+          "title": "Account suspended",
+          "note": "Grey lock hero, Reason card with end date, \"Appeal this decision\", and Sign out."
+        },
+        "origB": {
+          "status": "missing",
+          "note": "Not built as an interactive screen in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch1/refined/18-gate-suspended.jpg",
+          "title": "Account suspended",
+          "note": "Red ban icon, calm explanation, \"Email support\", and Sign out."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch1/final/18-gate-suspended.jpg",
+          "title": "Account suspended",
+          "note": "Grey lock hero, Reason card, account details, \"Contact support\", and Sign out."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch1/current/18-gate-suspended.jpg",
+          "title": "Account suspended",
+          "note": "Live suspended gate reading lifecycle RPC with support contact and sign out."
+        }
+      }
+    }
+  ]
+}

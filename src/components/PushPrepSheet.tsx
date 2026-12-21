@@ -71,7 +71,7 @@ export const PushPrepSheet: React.FC<PushPrepSheetProps> = ({
         <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">
           {settings
             ? 'Android is blocking GSU Connect notifications, so messages and notices will not reach this phone until they are switched back on in system settings.'
-            : 'Notices, messages and replies reach this phone only if you allow notifications — otherwise you have to open the app to find them.'}
+            : 'Notices, messages and replies reach this phone only if you allow notifications, otherwise you have to open the app to find them.'}
         </p>
       </div>
       {settings && (

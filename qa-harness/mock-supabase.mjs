@@ -10,7 +10,11 @@
  *   MOCK_PORT=54322 node qa-harness/mock-supabase.mjs
  */
 import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const __dir = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.MOCK_PORT || 54321);
 /** Whose session the app should boot with. Set by the capture script. */
 let persona = process.env.MOCK_PERSONA || 'student';
@@ -159,11 +163,14 @@ const events = [
   { id: 'e4', title: 'CSC 201 Test', description: 'Mid-semester test', department: 'Computer Science', venue: 'Exam Hall 1', start_time: `${dateOnly(6)}T09:00:00`, end_time: `${dateOnly(6)}T11:00:00`, created_by: 'u-okafor' },
 ];
 
+const resEnvelope = (title, category, fileSizeBytes) =>
+  `__GSU_META__:${JSON.stringify({ __gsu: 1, title, category, faculty: 'Science', fileSizeBytes })}`;
+
 const resources = [
-  { id: 'r1', uploaded_by: 'u-okafor', title: 'CSC 205 Data Structures — past questions 2019–2024', department: 'Computer Science', level: '200', course_code: 'CSC 205', downloads: 342, file_url: 'https://example.invalid/csc205-past-questions.pdf', created_at: iso(60 * 24 * 12), approval_status: 'approved' },
-  { id: 'r2', uploaded_by: 'u-ibrahim', title: 'ENV 201 Soil Sampling Lab Report Template', department: 'Environmental Management', level: '200', course_code: 'ENV 201', downloads: 128, file_url: 'https://example.invalid/env201-template.docx', created_at: iso(60 * 24 * 3), approval_status: 'approved' },
-  { id: 'r3', uploaded_by: 'u-yusuf', title: 'ENV 203 Lecture Notes — Wetlands', department: 'Environmental Management', level: '200', course_code: 'ENV 203', downloads: 96, file_url: 'https://example.invalid/env203-wetlands.pdf', created_at: iso(60 * 24 * 20), approval_status: 'approved' },
-  { id: 'r4', uploaded_by: 'u-halima', title: 'GST 201 Communication Skills summary', department: 'General Studies', level: '100', course_code: 'GST 201', downloads: 211, file_url: 'https://example.invalid/gst201.pdf', created_at: iso(60 * 24 * 30), approval_status: 'approved' },
+  { id: 'r1', uploaded_by: 'u-okafor', title: resEnvelope('CSC 205 Data Structures — past questions 2019–2024', 'Past Questions', 2516582), department: 'Computer Science', level: '200', course_code: 'CSC 205', downloads: 342, file_url: 'https://example.invalid/csc205-past-questions.pdf', created_at: iso(60 * 24 * 12), approval_status: 'approved' },
+  { id: 'r2', uploaded_by: 'u-ibrahim', title: resEnvelope('ENV 201 Soil Sampling Lab Report Template', 'Handouts', 1258291), department: 'Environmental Management', level: '200', course_code: 'ENV 201', downloads: 128, file_url: 'https://example.invalid/env201-template.docx', created_at: iso(60 * 24 * 3), approval_status: 'approved' },
+  { id: 'r3', uploaded_by: 'u-yusuf', title: resEnvelope('ENV 203 Lecture Notes — Wetlands', 'Lecture Notes', 983040), department: 'Environmental Management', level: '200', course_code: 'ENV 203', downloads: 96, file_url: 'https://example.invalid/env203-wetlands.pdf', created_at: iso(60 * 24 * 20), approval_status: 'approved' },
+  { id: 'r4', uploaded_by: 'u-halima', title: resEnvelope('GST 201 Communication Skills past questions', 'Past Questions', 1887436), department: 'General Studies', level: '100', course_code: 'GST 201', downloads: 211, file_url: 'https://example.invalid/gst201.pdf', created_at: iso(60 * 24 * 30), approval_status: 'approved' },
 ];
 
 const envelope = (category, text) =>
@@ -201,10 +208,16 @@ const statuses = [
   { id: 's2', user_id: 'u-fatima', content: 'Moot court this Friday.', bg_color: '#1d4ed8', created_at: iso(200), expires_at: day(1), viewed_by: [] },
 ];
 
+const momentsList = [
+  { id: 'mom-1', author_id: 'u-ibrahim', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-1.webm`, poster_url: null, duration_seconds: 6, created_at: iso(20), expires_at: day(1) },
+  { id: 'mom-2', author_id: 'u-fatima', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-2.webm`, poster_url: null, duration_seconds: 6, created_at: iso(65), expires_at: day(1) },
+];
+
 const appSettings = [
   { key: 'allowed_email_domain', value: 'gsu.edu.ng' },
   { key: 'current_session_end_year', value: '2027' },
   { key: 'graduation_class_year', value: '2026' },
+  { key: 'policy_version', value: '2026-12-01' },
 ];
 
 const notifications = [
@@ -243,7 +256,7 @@ const TABLE = {
   message_reports: () => reports,
   marketplace_listings: () => [],
   rides_errands: () => [],
-  moments: () => [],
+  moments: () => momentsList,
   calls: () => [],
   role_grants: () => [],
   account_recovery: () => [],
@@ -315,6 +328,14 @@ function applyQuery(rows, url) {
   return out;
 }
 
+const noticeAckCounts = {
+  '00000000-0000-4000-8000-0000000000a1': { count: 14, mine: false },
+  '00000000-0000-4000-8000-0000000000a2': { count: 9, mine: false },
+  '00000000-0000-4000-8000-0000000000a3': { count: 27, mine: true },
+  '00000000-0000-4000-8000-0000000000a4': { count: 6, mine: false },
+  '00000000-0000-4000-8000-0000000000a5': { count: 18, mine: true },
+};
+
 const notificationPrefs = { push_enabled: false, notices: true, chats: true, moderation: true, quiet_hours_start: null, quiet_hours_end: null };
 
 const rpcResults = {
@@ -325,6 +346,7 @@ const rpcResults = {
   identifier_available: true,
   resolve_login: null,
   get_my_account_status: { status: 'active', is_alumni: false, is_exempt: false, verify_deadline: null },
+  active_app_session: true,
   check_own_entry: null,
   elevated_workspace_access: ['founder', 'admin'].includes(persona),
   founder_account: ['founder', 'admin'].includes(persona) ? 'u-me' : null,
@@ -503,6 +525,13 @@ const server = createServer(async (req, res) => {
       target.splice(0, target.length, ...JSON.parse(JSON.stringify(rows)));
     }
     persona = 'student';
+    Object.assign(noticeAckCounts, {
+      '00000000-0000-4000-8000-0000000000a1': { count: 14, mine: false },
+      '00000000-0000-4000-8000-0000000000a2': { count: 9, mine: false },
+      '00000000-0000-4000-8000-0000000000a3': { count: 27, mine: true },
+      '00000000-0000-4000-8000-0000000000a4': { count: 6, mine: false },
+      '00000000-0000-4000-8000-0000000000a5': { count: 18, mine: true },
+    });
     return json(res, 200, { ok: true });
   }
 
@@ -516,6 +545,37 @@ const server = createServer(async (req, res) => {
   if (path === '/__signup-feedback') {
     signupFeedback = body || null;
     return json(res, 200, { ok: true });
+  }
+
+  if (path.startsWith('/__moment/')) {
+    const fname = path.replace('/__moment/', '').replace(/[^a-zA-Z0-9._-]/g, '');
+    if (!['mock-moment-1.webm', 'mock-moment-2.webm'].includes(fname)) {
+      res.writeHead(404); res.end('not found'); return;
+    }
+    const buf = readFileSync(join(__dir, fname));
+    const range = req.headers.range;
+    if (range) {
+      const [s, e] = range.replace(/bytes=/, '').split('-');
+      const start = parseInt(s, 10) || 0;
+      const end = e ? parseInt(e, 10) : buf.length - 1;
+      res.writeHead(206, {
+        'Content-Range': `bytes ${start}-${end}/${buf.length}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': end - start + 1,
+        'Content-Type': 'video/webm',
+        'Access-Control-Allow-Origin': '*',
+      });
+      res.end(buf.subarray(start, end + 1));
+    } else {
+      res.writeHead(200, {
+        'Content-Length': buf.length,
+        'Content-Type': 'video/webm',
+        'Accept-Ranges': 'bytes',
+        'Access-Control-Allow-Origin': '*',
+      });
+      res.end(buf);
+    }
+    return;
   }
 
   /* ---- Auth ---- */
@@ -565,15 +625,25 @@ const server = createServer(async (req, res) => {
   if (path === '/auth/v1/logout') return json(res, 204);
   if (path === '/auth/v1/recover') return json(res, 200, {});
   if (path === '/auth/v1/signup') {
+    const email = body?.email || 'ug25qat9101@gsuconnect.app';
     return json(res, 200, {
-      id: 'u-new',
-      email: body?.email,
-      aud: 'authenticated',
-      role: 'authenticated',
-      created_at: new Date().toISOString(),
-      app_metadata: { provider: 'email', providers: ['email'] },
-      user_metadata: {},
-      identities: [],
+      access_token: 'local-access-token',
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: 'local-refresh-token',
+      user: {
+        id: 'u-me',
+        email,
+        aud: 'authenticated',
+        role: 'authenticated',
+        email_confirmed_at: new Date().toISOString(),
+        confirmed_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        app_metadata: { provider: 'email', providers: ['email'] },
+        user_metadata: body?.data || {},
+        identities: [],
+      },
     });
   }
   if (path.startsWith('/auth/v1/')) return json(res, 200, {});
@@ -782,6 +852,23 @@ const server = createServer(async (req, res) => {
       }
       if (name === 'notifications_unread_count') {
         return json(res, 200, notifications.filter((n) => !n.read_at).length);
+      }
+      if (name === 'notice_ack_state') {
+        const ids = Array.isArray(body?.p_notices) ? body.p_notices : [];
+        return json(res, 200, ids.map((id) => {
+          const entry = noticeAckCounts[id] || { count: 0, mine: false };
+          return { notice_id: id, acknowledged_count: entry.count, acknowledged_by_me: entry.mine };
+        }));
+      }
+      if (name === 'acknowledge_notice') {
+        const id = body?.p_notice;
+        if (id) {
+          const entry = noticeAckCounts[id] || { count: 0, mine: false };
+          if (!entry.mine) { entry.mine = true; entry.count += 1; }
+          noticeAckCounts[id] = entry;
+          return json(res, 200, entry.count);
+        }
+        return json(res, 200, 0);
       }
       if (name === 'notifications_page') {
         return json(res, 200, notifications.filter((n) => n.user_id === 'u-me'));

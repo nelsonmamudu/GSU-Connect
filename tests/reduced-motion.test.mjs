@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
-const LIMIT_MS = 5;
+const LIMIT_MS = 175;
+const NORMAL_MIN_MS = 200;
 
 // These need a chromium binary: CI runs them in the browser-fixtures job; set
 // CHROMIUM_PATH when running locally. Fail with a sentence rather than a stack trace.
@@ -18,7 +19,7 @@ if (!process.env.CHROMIUM_PATH) {
   throw new Error('CHROMIUM_PATH is not set: the reduced-motion check needs a Chromium binary.');
 }
 
-test('OS prefers-reduced-motion leaves nothing animating', async (t) => {
+test('OS prefers-reduced-motion clamps animations and transitions to 170ms fades', async (t) => {
   const server = await createServer({
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://fixture.invalid'),
@@ -54,7 +55,7 @@ test('OS prefers-reduced-motion leaves nothing animating', async (t) => {
     }
   });
 
-  const slow = await page.evaluate(() => {
+  const slow = await page.evaluate((limitMs) => {
     const out = [];
     for (const el of document.querySelectorAll('*')) {
       const cs = getComputedStyle(el);
@@ -65,7 +66,7 @@ test('OS prefers-reduced-motion leaves nothing animating', async (t) => {
         ? parseFloat(cs.transitionDuration) * 1000
         : 0;
       const worst = Math.max(anim, trans);
-      if (worst > 5) {
+      if (worst > limitMs) {
         out.push({
           cls: (el.className || el.tagName).toString().slice(0, 40),
           ms: Math.round(worst),
@@ -73,21 +74,43 @@ test('OS prefers-reduced-motion leaves nothing animating', async (t) => {
       }
     }
     return out;
-  });
+  }, LIMIT_MS);
 
-  assert.deepEqual(slow, [], `still animating under reduce: ${slow.map((s) => `${s.cls} ${s.ms}ms`).join(', ')}`);
+  assert.deepEqual(slow, [], `exceeded 170ms fade cap under reduce: ${slow.map((s) => `${s.cls} ${s.ms}ms`).join(', ')}`);
+  const loopAndPop = await page.evaluate(() => {
+    const pick = (sel) => {
+      const el = document.querySelector(sel);
+      const cs = el ? getComputedStyle(el) : null;
+      return cs ? { name: cs.animationName, ms: Math.round(parseFloat(cs.animationDuration) * 1000) } : null;
+    };
+    return {
+      pulse: pick('.gx-pulse-dot'),
+      shimmer: pick('.gx-shimmer'),
+      heart: pick('.gx-heart-pop'),
+      menuPop: pick('.gx-menu-pop'),
+      sheetEnter: pick('.gx-sheet-enter'),
+    };
+  });
+  assert.equal(loopAndPop.pulse?.name, 'none');
+  assert.equal(loopAndPop.shimmer?.name, 'none');
+  assert.equal(loopAndPop.heart?.name, 'none');
+  assert.equal(loopAndPop.menuPop?.name, 'fadeOnly');
+  assert.equal(loopAndPop.menuPop?.ms, 170);
+  assert.equal(loopAndPop.sheetEnter?.name, 'fadeOnly');
+  assert.equal(loopAndPop.sheetEnter?.ms, 170);
+
   await page.evaluate(() => document.documentElement.setAttribute('data-native-shell', 'true'));
-  const nativeSlow = await page.evaluate(() => Array.from(document.querySelectorAll('*')).flatMap((el) => {
+  const nativeSlow = await page.evaluate((limitMs) => Array.from(document.querySelectorAll('*')).flatMap((el) => {
     const cs = getComputedStyle(el);
     const anim = cs.animationName !== 'none' ? parseFloat(cs.animationDuration) * 1000 : 0;
     const trans = cs.transitionProperty !== 'none' ? parseFloat(cs.transitionDuration) * 1000 : 0;
     const ms = Math.max(anim, trans);
-    return ms > 5 ? [{ cls: (el.className || el.tagName).toString().slice(0, 40), ms: Math.round(ms) }] : [];
-  }));
-  assert.deepEqual(nativeSlow, [], `native shell still animating under OS reduce: ${JSON.stringify(nativeSlow)}`);
+    return ms > limitMs ? [{ cls: (el.className || el.tagName).toString().slice(0, 40), ms: Math.round(ms) }] : [];
+  }), LIMIT_MS);
+  assert.deepEqual(nativeSlow, [], `native shell exceeded 170ms fade cap under OS reduce: ${JSON.stringify(nativeSlow)}`);
 
-  // And the same page without the preference really does animate, so the test is
-  // not passing because nothing was ever animating in the first place.
+  // And the same page without the preference really does animate with springs, so the
+  // test is not passing because nothing was ever animating in the first place.
   const normal = await browser.newPage({ viewport: { width: 430, height: 900 }, reducedMotion: 'no-preference' });
   t.after(() => normal.close());
   await normal.goto(`http://127.0.0.1:${port}/tests/fixtures/touch-targets.html`);
@@ -104,10 +127,10 @@ test('OS prefers-reduced-motion leaves nothing animating', async (t) => {
     return { name: cs.animationName, ms: parseFloat(cs.animationDuration) * 1000 };
   });
   assert.equal(active.name, 'menuPop', 'the menu pop must animate when motion is allowed');
-  assert.ok(active.ms > LIMIT_MS, `expected a real duration, got ${active.ms}ms`);
+  assert.ok(active.ms >= NORMAL_MIN_MS, `expected a real spring duration, got ${active.ms}ms`);
 });
 
-test('in-app html[data-reduce-motion="true"] collapses animations on Pulse WITHOUT OS media query (including native shell)', async (t) => {
+test('in-app html[data-reduce-motion="true"] clamps Pulse animations to 170ms fades WITHOUT OS media query (including native shell)', async (t) => {
   const server = await createServer({
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://fixture.invalid'),
@@ -138,7 +161,7 @@ test('in-app html[data-reduce-motion="true"] collapses animations on Pulse WITHO
   await page.goto(`http://127.0.0.1:${port}/tests/fixtures/pulse-motion.html`);
   await page.getByRole('tablist', { name: 'Pulse sections' }).waitFor();
 
-  // Converse first: without data-reduce-motion="true", .gx-press keeps its zip duration.
+  // Converse first: without data-reduce-motion="true", .gx-press keeps its 300ms spring duration.
   const normalPressMs = await page.evaluate(() => {
     document.documentElement.removeAttribute('data-reduce-motion');
     const el = document.querySelector('.gx-press');
@@ -148,7 +171,7 @@ test('in-app html[data-reduce-motion="true"] collapses animations on Pulse WITHO
       .map((s) => parseFloat(s.trim()) * 1000);
     return Math.max(...durations);
   });
-  assert.ok(normalPressMs >= 100, `expected normal .gx-press transition duration >= 100ms without attribute, got ${normalPressMs}ms`);
+  assert.ok(normalPressMs >= 200, `expected normal .gx-press transition duration >= 200ms without attribute, got ${normalPressMs}ms`);
 
   // Set data-reduce-motion="true" on <html> WITHOUT emulating the OS media query
   // (and verify both web and native-shell modes).
@@ -169,7 +192,7 @@ test('in-app html[data-reduce-motion="true"] collapses animations on Pulse WITHO
     }, nativeShell);
     await rmPage.goto(`http://127.0.0.1:${port}/tests/fixtures/pulse-motion.html`);
     await rmPage.getByRole('tablist', { name: 'Pulse sections' }).waitFor();
-    await rmPage.waitForTimeout(100);
+    await rmPage.waitForTimeout(220);
     // Also click a segment tab via DOM click and open+close GlassSheet under Reduce motion
     // to verify transitionend/sheet exit handlers never hang.
     await rmPage.evaluate(() => {
@@ -182,7 +205,7 @@ test('in-app html[data-reduce-motion="true"] collapses animations on Pulse WITHO
       document.querySelector('[data-testid="close-sheet"]')?.click();
     });
     await rmPage.getByRole('dialog', { name: 'Motion test sheet' }).waitFor({ state: 'detached' });
-    await rmPage.waitForTimeout(100);
+    await rmPage.waitForTimeout(220);
 
     const check = await rmPage.evaluate(() => {
       const running = document
@@ -209,11 +232,11 @@ test('in-app html[data-reduce-motion="true"] collapses animations on Pulse WITHO
     assert.deepEqual(
       check.running,
       [],
-      `running animations after 100ms on Pulse (nativeShell=${nativeShell}): ${JSON.stringify(check.running)}`,
+      `running animations after 220ms on Pulse (nativeShell=${nativeShell}): ${JSON.stringify(check.running)}`,
     );
     assert.ok(
-      check.maxPressMs >= 0 && check.maxPressMs <= 0.01 + 1e-6,
-      `expected .gx-press transition-duration <= 0.01ms (nativeShell=${nativeShell}), got ${check.maxPressMs}ms`,
+      check.maxPressMs >= 0 && check.maxPressMs <= LIMIT_MS,
+      `expected .gx-press transition-duration <= ${LIMIT_MS}ms (nativeShell=${nativeShell}), got ${check.maxPressMs}ms`,
     );
   }
 });

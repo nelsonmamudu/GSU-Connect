@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { haptic } from './haptics';
+import { ensureDimOverlay, removeDimOverlay, setDimOpacity } from './motion';
 
 export interface SwipeHandoff {
   /** 0..1 fraction of the screen width already dragged when the finger lifted. */
@@ -95,7 +96,7 @@ export function useEdgeSwipeBack({
       }
       if (under) {
         under.style.transform = '';
-        under.style.filter = '';
+        removeDimOverlay(under);
         delete under.dataset.swiping;
       }
     };
@@ -111,7 +112,7 @@ export function useEdgeSwipeBack({
       if (under) {
         under.dataset.swiping = 'true';
         under.style.transform = `translate3d(${(-28 * (1 - progress)).toFixed(3)}%, 0, 0)`;
-        under.style.filter = `brightness(${(0.84 + 0.16 * progress).toFixed(4)})`;
+        setDimOpacity(under, 0.16 * (1 - progress));
       }
     };
 
@@ -235,18 +236,21 @@ export function useEdgeSwipeBack({
         animations.push(
           under.animate(
             [
-              {
-                transform: `translate3d(${-28 * (1 - progress)}%, 0, 0)`,
-                filter: `brightness(${0.84 + 0.16 * progress})`,
-              },
-              {
-                transform: 'translate3d(-28%, 0, 0)',
-                filter: 'brightness(0.84)',
-              },
+              { transform: `translate3d(${-28 * (1 - progress)}%, 0, 0)` },
+              { transform: 'translate3d(-28%, 0, 0)' },
             ],
             { duration, easing }
           )
         );
+        const dm = ensureDimOverlay(under);
+        if (dm) {
+          animations.push(
+            dm.animate(
+              [{ opacity: 0.16 * (1 - progress) }, { opacity: 0.16 }],
+              { duration, easing }
+            )
+          );
+        }
       }
       clearStyles();
       if (animations.length === 0) {

@@ -116,8 +116,8 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
           manual
             ? profile.status === 'pending'
               ? ready
-                ? 'Still pending — proof received.'
-                : 'Not submitted — complete your proof to finish verification.'
+                ? 'Still pending. Proof received.'
+                : 'Not submitted. Complete your proof to finish verification.'
               : `Account ${profile.status}.`
             : '',
         );
@@ -288,7 +288,7 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
       setDisplayLevel(editLevel as AcademicLevel);
       if (isRejected) {
         await submitAttached();
-        setFeedback({ type: 'info', text: 'Resubmitted — your request is back in the review queue.' });
+        setFeedback({ type: 'info', text: 'Resubmitted. Your request is back in the review queue.' });
         await check();
       } else {
         setFeedback({ type: 'info', text: 'Details updated. Your reviewer will see the corrected information.' });
@@ -355,7 +355,7 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
       if (isRejected) {
         stage = 'submit';
         await submitAttached();
-        setFeedback({ type: 'info', text: 'Replacement submitted — your request is back in the review queue.' });
+        setFeedback({ type: 'info', text: 'Replacement submitted. Your request is back in the review queue.' });
         await check();
       } else {
         setFeedback({ type: 'info', text: 'Proof uploaded. Waiting for review.' });
@@ -462,7 +462,7 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
   const hasProof = Boolean(attachedFileName || hasIdCard);
 
   const appealMailto = `mailto:${'support@gsuconnect.com'}?subject=${encodeURIComponent(
-    `${isSuspended ? 'Account suspension appeal' : 'Account appeal'} — ${user.idNumber}`,
+    `${isSuspended ? 'Account suspension appeal' : 'Account appeal'} · ${user.idNumber}`,
   )}&body=${encodeURIComponent(
     `Hello GSU Connect support,\n\nI would like to appeal the decision on my account (${user.idNumber}).\n\nWhat happened:\n`,
   )}`;
@@ -712,7 +712,7 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
               type="button"
               className="btn hit-44 g glassb glass live"
               style={{ height: 54 }}
-              onClick={() => { haptic('light'); window.location.href = `mailto:support@gsuconnect.com?subject=${encodeURIComponent(`Account support — ${user.idNumber}`)}`; }}
+              onClick={() => { haptic('light'); window.location.href = `mailto:support@gsuconnect.com?subject=${encodeURIComponent(`Account support · ${user.idNumber}`)}`; }}
             >
               <Mail size={19} aria-hidden="true" />
               Contact support

@@ -95,7 +95,7 @@ export const SavedScreen: React.FC<SavedScreenProps> = ({
   }
 
   return (
-    <div data-shell-screen="saved" className="mx-auto w-full max-w-[720px] space-y-5 px-4 pb-32 pt-3 min-[1000px]:pb-12">
+    <div data-shell-screen="saved" className="mx-auto w-full max-w-[720px] space-y-5 px-4 pb-10 pt-3 min-[1000px]:pb-12">
       {error && <p role="alert" className="rounded-[16px] bg-danger-bg px-4 py-3 text-[14px] text-danger">{error}</p>}
       {savedPosts.length > 0 && <section aria-label="Saved posts">
         <h2 className="mb-2 px-1 text-[14px] font-semibold text-ink-2">Posts</h2>

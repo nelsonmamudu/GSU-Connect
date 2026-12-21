@@ -420,7 +420,7 @@ const CreateGroupBody: React.FC<CreateGroupModalProps> = ({
                   })}
                 </div>
               ) : (
-                <p className="px-1 text-[13px] text-ink-2">{page ? 'Nobody yet — pick from the list' : 'Nobody yet — pick from the list, or invite people later.'}</p>
+                <p className="px-1 text-[13px] text-ink-2">{page ? 'Nobody yet. Pick from the list.' : 'Nobody yet. Pick from the list, or invite people later.'}</p>
               )}
 
               <div className="relative">

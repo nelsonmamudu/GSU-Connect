@@ -6,20 +6,23 @@ import {
   Check,
   ChevronRight,
   Clock,
+  Copy,
   Flame,
   MapPin,
   Megaphone,
   MessageCircle,
   QrCode,
+  RefreshCw,
   Timer,
   Users,
 } from 'lucide-react';
-import type { Announcement, AppUser, CalendarEvent, ChatThread } from '../types';
+import { formatClock12Lower, formatCompactLevelLabel, type Announcement, type AppUser, type CalendarEvent, type ChatThread } from '../types';
 import { GlassSheet } from './ui/Glass';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
 import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
+import { Button } from './ui/Button';
 import { haptic } from '../lib/haptics';
 import {
   classifyTodayEvents,
@@ -30,6 +33,16 @@ import {
 } from '../lib/campusSchedule';
 import './campus.css';
 import { listActiveFocusParticipants, subscribeToFocusPresence } from '../services/focusPresenceService';
+import {
+  closeClassCheckinSession,
+  fetchClassCheckinRoster,
+  isCheckinBackendUnavailableError,
+  listActiveClassCheckinSessions,
+  openClassCheckinSession,
+  submitClassCheckin,
+  type ActiveClassCheckinSession,
+  type CheckinRosterResult,
+} from '../services/classCheckinService';
 
 export type CampusToolSection = 'timetable' | 'materials' | 'gpa' | 'partners';
 
@@ -170,7 +183,65 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
   const [checkinOpen, setCheckinOpen] = useState(false);
   const [checkinStorageFailed, setCheckinStorageFailed] = useState(false);
   const [checkins, setCheckins] = useState<Record<string, string>>(() => readCheckins(currentUser.uid));
+  const [liveSessions, setLiveSessions] = useState<ActiveClassCheckinSession[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [checkinBackendUnavailable, setCheckinBackendUnavailable] = useState(false);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [checkinCodeDraft, setCheckinCodeDraft] = useState('');
+  const [checkinSubmitting, setCheckinSubmitting] = useState(false);
+  const [checkinError, setCheckinError] = useState<string | null>(null);
+  const [hostCourseCode, setHostCourseCode] = useState('');
+  const [hostCourseTitle, setHostCourseTitle] = useState('');
+  const [hostVenue, setHostVenue] = useState('');
+  const [hostDuration, setHostDuration] = useState<30 | 60 | 90>(60);
+  const [hostStarting, setHostStarting] = useState(false);
+  const [hostRoster, setHostRoster] = useState<CheckinRosterResult | null>(null);
+  const [rosterLoading, setRosterLoading] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
   const [focusClassmates, setFocusClassmates] = useState(0);
+
+  const canManageCheckin = ['lecturer', 'class_rep', 'dept_admin', 'faculty_admin', 'founder'].includes(
+    currentUser.role,
+  );
+
+  useEffect(() => {
+    const onOpenCheckin = () => setCheckinOpen(true);
+    window.addEventListener('gsu:open-checkin', onOpenCheckin);
+    return () => window.removeEventListener('gsu:open-checkin', onOpenCheckin);
+  }, []);
+
+  const refreshLiveSessions = React.useCallback(async () => {
+    setSessionsLoading(true);
+    setCheckinError(null);
+    try {
+      const items = await listActiveClassCheckinSessions();
+      setLiveSessions(items);
+      setCheckinBackendUnavailable(false);
+      if (items.length > 0 && !items.some((s) => s.id === selectedSessionId)) {
+        setSelectedSessionId(items[0].id);
+      }
+      const mySession = items.find((s) => s.is_creator);
+      if (mySession) {
+        const roster = await fetchClassCheckinRoster(mySession.id);
+        setHostRoster(roster);
+      } else {
+        setHostRoster(null);
+      }
+    } catch (err) {
+      if (isCheckinBackendUnavailableError(err)) {
+        setCheckinBackendUnavailable(true);
+      } else {
+        setCheckinError(err instanceof Error ? err.message : 'Could not load active check-in sessions.');
+      }
+    } finally {
+      setSessionsLoading(false);
+    }
+  }, [selectedSessionId]);
+
+  useEffect(() => {
+    if (!checkinOpen) return;
+    void refreshLiveSessions();
+  }, [checkinOpen, refreshLiveSessions]);
 
   useEffect(() => {
     let active = true;
@@ -278,7 +349,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
   const doCheckin = () => {
     if (!nextClass || !checkinKey) return;
     haptic('medium');
-    const stamp = new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const stamp = formatClock12Lower(new Date());
     const next = { ...checkins, [checkinKey]: stamp };
     setCheckins(next);
     try {
@@ -286,6 +357,101 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
       setCheckinStorageFailed(false);
     } catch {
       setCheckinStorageFailed(true);
+    }
+  };
+
+  useEffect(() => {
+    if (!checkinOpen || !nextClass) return;
+    if (!hostCourseCode) setHostCourseCode(nextClass.courseCode || '');
+    if (!hostCourseTitle) setHostCourseTitle(nextClass.title || '');
+    if (!hostVenue) setHostVenue(nextClass.venue || '');
+  }, [checkinOpen, nextClass, hostCourseCode, hostCourseTitle, hostVenue]);
+
+  const activeSession = liveSessions.find((s) => s.id === selectedSessionId) ?? liveSessions[0] ?? null;
+
+  const handleSubmitLiveCheckin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeSession || checkinSubmitting) return;
+    const code = checkinCodeDraft.trim().toUpperCase();
+    if (code.length < 4) {
+      setCheckinError('Enter the session code shown by your lecturer.');
+      return;
+    }
+    setCheckinSubmitting(true);
+    setCheckinError(null);
+    try {
+      const res = await submitClassCheckin(activeSession.id, code);
+      haptic('success');
+      const stamp = formatClock12Lower(new Date(res.checked_in_at));
+      setLiveSessions((prev) =>
+        prev.map((s) =>
+          s.id === activeSession.id
+            ? { ...s, checked_in_at: res.checked_in_at, attendee_count: s.attendee_count + 1 }
+            : s,
+        ),
+      );
+      if (checkinKey) {
+        const next = { ...checkins, [checkinKey]: stamp };
+        setCheckins(next);
+      }
+      setCheckinCodeDraft('');
+    } catch (err) {
+      setCheckinError(err instanceof Error ? err.message : 'Could not submit class check-in.');
+    } finally {
+      setCheckinSubmitting(false);
+    }
+  };
+
+  const handleStartHostSession = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (hostStarting || !canManageCheckin) return;
+    const code = hostCourseCode.trim();
+    if (code.length < 2) {
+      setCheckinError('Enter a course code (for example CSC 205).');
+      return;
+    }
+    setHostStarting(true);
+    setCheckinError(null);
+    try {
+      const opened = await openClassCheckinSession({
+        courseCode: code,
+        courseTitle: hostCourseTitle.trim(),
+        venue: hostVenue.trim(),
+        level: currentUser.role === 'class_rep' ? currentUser.level : null,
+        durationMinutes: hostDuration,
+      });
+      haptic('success');
+      setHostRoster({ session: opened, attendees: [] });
+      await refreshLiveSessions();
+    } catch (err) {
+      setCheckinError(err instanceof Error ? err.message : 'Could not open check-in session.');
+    } finally {
+      setHostStarting(false);
+    }
+  };
+
+  const handleRefreshRoster = async () => {
+    if (!hostRoster || rosterLoading) return;
+    setRosterLoading(true);
+    try {
+      const next = await fetchClassCheckinRoster(hostRoster.session.id);
+      setHostRoster(next);
+    } catch (err) {
+      setCheckinError(err instanceof Error ? err.message : 'Could not refresh attendance roster.');
+    } finally {
+      setRosterLoading(false);
+    }
+  };
+
+  const handleCloseHostSession = async () => {
+    if (!hostRoster) return;
+    try {
+      await closeClassCheckinSession(hostRoster.session.id);
+      haptic('light');
+      setHostRoster(null);
+      await refreshLiveSessions();
+    } catch (err) {
+      setCheckinError(err instanceof Error ? err.message : 'Could not close check-in session.');
     }
   };
 
@@ -348,18 +514,24 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
               <p className="hero-no-class">Your next class will appear here when it’s on your timetable.</p>
             )}
             <div className="hero-actions">
-              {nextClass ? (
+              {nextClass || liveSessions.length > 0 || canManageCheckin ? (
                 <button
                   type="button"
                   className="hero-action-primary min-h-[44px]"
-                  aria-label={`Check in to ${nextClass.courseCode || nextClass.title}`}
+                  aria-label={
+                    nextClass
+                      ? `Check in to ${nextClass.courseCode || nextClass.title}`
+                      : 'Open class check-in'
+                  }
                   onClick={() => {
                     haptic('light');
                     setCheckinOpen(true);
                   }}
                 >
                   <QrCode aria-hidden="true" />
-                  <span className="hero-action-label">Check in</span>
+                  <span className="hero-action-label">
+                    {canManageCheckin && !nextClass && liveSessions.length === 0 ? 'Host check-in' : 'Check in'}
+                  </span>
                 </button>
               ) : (
                 <p className="hero-no-class" data-testid="checkin-no-class">
@@ -502,41 +674,234 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
         open={checkinOpen}
         onClose={() => setCheckinOpen(false)}
         title="Class check-in"
-        subtitle={nextClass ? courseTitle(nextClass) : 'No class scheduled'}
+        subtitle={activeSession ? `${activeSession.course_code}${activeSession.course_title ? ` · ${activeSession.course_title}` : ''}` : nextClass ? courseTitle(nextClass) : `${currentUser.department} attendance`}
+        size="tall"
       >
-        {nextClass && (
-          checkedAt ? (
-            <StateBlock
-              icon={Check}
-              title="You're checked in"
-              body={`${courseTitle(nextClass)} · ${checkedAt} · ${nextClass.venue || 'Venue TBA'}. ${checkinStorageFailed ? 'Kept in memory only because device storage is unavailable.' : 'Marked on this device for this session only.'} This is not official attendance.`}
-              actionLabel="Done"
-              onAction={() => setCheckinOpen(false)}
-            />
-          ) : (
-            <div className="checkin-sheet-content">
-              <div className="checkin-code">
-                <div className="checkin-frame"><QrCode aria-hidden="true" /></div>
-                <p>Show this screen to your lecturer or class rep</p>
+        <div className="space-y-4">
+          {checkinError && (
+            <p role="alert" className="rounded-[14px] bg-danger-bg px-3.5 py-2.5 text-[13px] font-medium text-danger">
+              {checkinError}
+            </p>
+          )}
+
+          {hostRoster ? (
+            <div className="space-y-4">
+              <div className="rounded-[22px] bg-brand-soft p-4 text-center ring-[0.5px] ring-brand/25">
+                <p className="text-[12px] font-semibold text-brand-ink">Share this check-in code in class</p>
+                <p className="mt-1 font-mono text-[32px] font-bold tracking-[0.26em] text-brand">
+                  {hostRoster.session.code}
+                </p>
+                <p className="mt-1 text-[12px] text-ink-2">
+                  {hostRoster.session.course_code}
+                  {hostRoster.session.venue ? ` · ${hostRoster.session.venue}` : ''} · expires{' '}
+                  {formatClock12Lower(new Date(hostRoster.session.expires_at))}
+                </p>
+                <div className="mt-3 flex justify-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(hostRoster.session.code);
+                      setCodeCopied(true);
+                      window.setTimeout(() => setCodeCopied(false), 1800);
+                    }}
+                  >
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    {codeCopied ? 'Copied' : 'Copy code'}
+                  </Button>
+                  <Button size="sm" variant="gray" loading={rosterLoading} onClick={() => void handleRefreshRoster()}>
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Refresh
+                  </Button>
+                </div>
               </div>
-              <ListGroup>
-                <ListRow
-                  icon={MapPin}
-                  tone="green"
-                  title={nextClass.venue || 'Venue to be announced'}
-                  subtitle={startEnd(nextClass)}
-                />
-              </ListGroup>
-              <button type="button" className="checkin-confirm min-h-[50px]" onClick={doCheckin}>
-                <Check aria-hidden="true" />
-                Check in{nextClass.courseCode ? ` to ${nextClass.courseCode}` : ''}
-              </button>
-              <p className="checkin-disclaimer">
-                Saved on this device for this session. Official attendance is confirmed by your department.
-              </p>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between px-1">
+                  <h3 className="text-[13px] font-semibold text-ink-2">
+                    Attendance roster ({hostRoster.attendees.length})
+                  </h3>
+                </div>
+                {hostRoster.attendees.length > 0 ? (
+                  <ListGroup plain>
+                    {hostRoster.attendees.map((row) => (
+                      <ListRow
+                        key={row.student_id}
+                        title={row.full_name}
+                        subtitle={row.id_number || formatCompactLevelLabel(row.level)}
+                        value={formatClock12Lower(new Date(row.checked_in_at))}
+                      />
+                    ))}
+                  </ListGroup>
+                ) : (
+                  <p className="rounded-[18px] bg-fill px-4 py-3 text-[13px] text-ink-2">
+                    No students checked in yet.
+                  </p>
+                )}
+              </div>
+
+              <Button variant="dangerSolid" className="w-full" onClick={() => void handleCloseHostSession()}>
+                End check-in session
+              </Button>
             </div>
-          )
-        )}
+          ) : activeSession ? (
+            activeSession.checked_in_at ? (
+              <StateBlock
+                icon={Check}
+                title="You're checked in"
+                body={`${activeSession.course_code} · ${formatClock12Lower(new Date(activeSession.checked_in_at))} · ${activeSession.venue || 'Venue TBA'}. Your attendance is recorded for ${activeSession.creator_name}.`}
+                actionLabel="Done"
+                onAction={() => setCheckinOpen(false)}
+              />
+            ) : (
+              <form onSubmit={(e) => void handleSubmitLiveCheckin(e)} className="space-y-4">
+                {liveSessions.length > 1 && (
+                  <div className="flex flex-wrap gap-2">
+                    {liveSessions.map((session) => (
+                      <button
+                        key={session.id}
+                        type="button"
+                        onClick={() => setSelectedSessionId(session.id)}
+                        className={`min-h-[44px] rounded-full px-3.5 text-[13px] font-semibold ${
+                          session.id === activeSession.id ? 'bg-brand text-on-brand' : 'bg-fill text-ink'
+                        }`}
+                      >
+                        {session.course_code}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <ListGroup>
+                  <ListRow
+                    icon={MapPin}
+                    tone="green"
+                    title={activeSession.venue || 'Venue TBA'}
+                    subtitle={`${activeSession.creator_name} · ends ${formatClock12Lower(new Date(activeSession.expires_at))}`}
+                  />
+                </ListGroup>
+                <div>
+                  <label htmlFor="checkin-code-input" className="mb-1.5 block px-1 text-[13px] font-semibold text-ink-2">
+                    Enter 6-character code from your lecturer
+                  </label>
+                  <input
+                    id="checkin-code-input"
+                    type="text"
+                    required
+                    maxLength={8}
+                    value={checkinCodeDraft}
+                    onChange={(e) => {
+                      setCheckinCodeDraft(e.target.value.toUpperCase());
+                      if (checkinError) setCheckinError(null);
+                    }}
+                    placeholder="ABC123"
+                    className="h-[52px] w-full rounded-[16px] bg-fill px-4 text-center font-mono text-[22px] font-bold uppercase tracking-[0.25em] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus"
+                  />
+                </div>
+                <Button type="submit" className="w-full" loading={checkinSubmitting}>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  Confirm check-in
+                </Button>
+              </form>
+            )
+          ) : canManageCheckin && !checkinBackendUnavailable ? (
+            <form onSubmit={(e) => void handleStartHostSession(e)} className="space-y-3">
+              <p className="px-1 text-[13px] text-ink-2">
+                Open a live check-in session for {currentUser.department}. Students enter the generated code to record attendance.
+              </p>
+              <div className="space-y-2.5">
+                <input
+                  type="text"
+                  required
+                  value={hostCourseCode}
+                  onChange={(e) => setHostCourseCode(e.target.value)}
+                  placeholder="Course code (e.g. CSC 205)"
+                  aria-label="Course code"
+                  className="h-[46px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus"
+                />
+                <input
+                  type="text"
+                  value={hostCourseTitle}
+                  onChange={(e) => setHostCourseTitle(e.target.value)}
+                  placeholder="Topic or course title (optional)"
+                  aria-label="Course title"
+                  className="h-[46px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus"
+                />
+                <input
+                  type="text"
+                  value={hostVenue}
+                  onChange={(e) => setHostVenue(e.target.value)}
+                  placeholder="Venue (e.g. Lecture Hall B)"
+                  aria-label="Venue"
+                  className="h-[46px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus"
+                />
+                <div className="flex items-center gap-2 pt-1">
+                  <span className="text-[13px] font-semibold text-ink-2">Open for</span>
+                  {([30, 60, 90] as const).map((mins) => (
+                    <button
+                      key={mins}
+                      type="button"
+                      onClick={() => setHostDuration(mins)}
+                      className={`min-h-[44px] rounded-full px-3.5 text-[13px] font-semibold ${
+                        hostDuration === mins ? 'bg-brand text-on-brand' : 'bg-fill text-ink'
+                      }`}
+                    >
+                      {mins} min
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Button type="submit" className="w-full" loading={hostStarting}>
+                Start class check-in
+              </Button>
+            </form>
+          ) : nextClass ? (
+            checkedAt ? (
+              <StateBlock
+                icon={Check}
+                title="You're checked in"
+                body={`${courseTitle(nextClass)} · ${checkedAt} · ${nextClass.venue || 'Venue TBA'}. ${checkinStorageFailed ? 'Kept in memory only because device storage is unavailable.' : 'Marked on this device for this session.'}`}
+                actionLabel="Done"
+                onAction={() => setCheckinOpen(false)}
+              />
+            ) : (
+              <div className="checkin-sheet-content">
+                <div className="checkin-code">
+                  <div className="checkin-frame"><QrCode aria-hidden="true" /></div>
+                  <p>
+                    {sessionsLoading
+                      ? 'Checking for a live class session…'
+                      : 'No live lecturer code active right now. You can log a personal check-in below.'}
+                  </p>
+                </div>
+                <ListGroup>
+                  <ListRow
+                    icon={MapPin}
+                    tone="green"
+                    title={nextClass.venue || 'Venue to be announced'}
+                    subtitle={startEnd(nextClass)}
+                  />
+                </ListGroup>
+                <button type="button" className="checkin-confirm min-h-[50px]" onClick={doCheckin}>
+                  <Check aria-hidden="true" />
+                  Check in{nextClass.courseCode ? ` to ${nextClass.courseCode}` : ''}
+                </button>
+                <p className="checkin-disclaimer">
+                  {checkinBackendUnavailable
+                    ? 'Saved on this device for this session.'
+                    : 'Personal check-in until your lecturer opens a live code.'}
+                </p>
+              </div>
+            )
+          ) : (
+            <StateBlock
+              icon={QrCode}
+              title="No active check-in session"
+              body={`When a lecturer or class rep opens check-in for ${currentUser.department}, it will appear here.`}
+              actionLabel="Refresh"
+              onAction={() => void refreshLiveSessions()}
+            />
+          )}
+        </div>
       </GlassSheet>
     </div>
   );

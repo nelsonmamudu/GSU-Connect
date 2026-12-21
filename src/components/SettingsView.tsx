@@ -650,7 +650,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   };
 
   const ndpaMailtoHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-    `NDPA Account & Data Deletion Request — ${currentUser.idNumber}`
+    `NDPA Account & Data Deletion Request · ${currentUser.idNumber}`
   )}&body=${encodeURIComponent(
     `Hello GSU Connect Support,\n\nUnder the Nigeria Data Protection Act (NDPA), please permanently delete my GSU Connect account and associated personal data.\n\nFull Name: ${currentUser.fullName}\nMatric / Staff ID: ${currentUser.idNumber}\nDepartment: ${currentUser.department}\n\nThank you.`
   )}`;
@@ -1274,15 +1274,15 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                           </span>
                         </p>
                         {recoveryStatus !== null && (
-                          <p>Confirm the link we sent to this address — it stays unverified until you do.</p>
+                          <p>Confirm the link we sent to this address. It stays unverified until you do.</p>
                         )}
                       </>
                     ) : (
-                      <p>No verified recovery email yet — add one so we can reach you.</p>
+                      <p>No verified recovery email yet. Add one so we can reach you.</p>
                     )}
                     {pendingRecovery && (
                       <p className="font-medium text-warn">
-                        Pending: {maskEmail(pendingRecovery)} — open the link we sent there.
+                        Pending: {maskEmail(pendingRecovery)}. Open the link we sent there.
                       </p>
                     )}
                   </div>
@@ -1338,7 +1338,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                       <div role="alert" className="space-y-2 rounded-[14px] bg-warn-bg p-3 text-[13px] text-warn">
                         <p>
                           For your security, sign in again before changing your verified recovery
-                          address — this session is too old.
+                          address. This session is too old.
                         </p>
                         <Button size="sm" variant="gray" onClick={() => void signOutUser('local')}>
                           Sign in again
@@ -1670,6 +1670,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           </a>
         </div>
         <p className="px-3 pt-1 text-center text-[13px] leading-relaxed text-ink-2">Independent and student-built. Not affiliated with, endorsed by or operated by Gombe State University.</p>
+        <p className="px-3 text-center text-[12px] leading-relaxed text-ink-3">Typography uses Noto Sans, Noto Serif, and Noto Sans Mono (SIL Open Font License 1.1).</p>
       </div>
     );
   }

@@ -23,10 +23,12 @@ export function greetingForHour(date = new Date()): string {
 export function AvatarButton({
   user,
   active,
+  online = true,
   onClick,
 }: {
   user: AppUser;
   active?: boolean;
+  online?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -39,7 +41,7 @@ export function AvatarButton({
       aria-label={`Open your profile, ${user.fullName}`}
       aria-current={active ? 'page' : undefined}
       title="Your profile"
-      className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full transition-shadow ${focusRing} ${
+      className={`gx-press relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-shadow ${focusRing} ${
         active ? 'ring-2 ring-brand ring-offset-2 ring-offset-bg' : ''
       }`}
     >
@@ -49,6 +51,7 @@ export function AvatarButton({
         avatarId={user.avatarId}
         size="md"
         roundedClass="rounded-full"
+        online={online}
         fallbackClassName="bg-brand-fill text-on-brand"
       />
     </button>
@@ -217,6 +220,9 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                 {showCapsule && (
                   <div className="glass ds-header-capsule shrink-0">
                     {contextual}
+                    {contextual && showBell && onOpenNotifications && (
+                      <span aria-hidden="true" className="h-5 w-[0.5px] shrink-0 bg-line-strong" />
+                    )}
                     {showBell &&
                       (onOpenNotifications ? (
                         <Suspense

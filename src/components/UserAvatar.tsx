@@ -52,6 +52,8 @@ interface UserAvatarProps {
   avatarId?: string;
   size?: UserAvatarSize;
   roundedClass?: string;
+  variant?: 'circle' | 'squircle';
+  online?: boolean;
   fallbackClassName?: string;
   className?: string;
 }
@@ -126,7 +128,9 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   photoURL,
   avatarId,
   size = 'md',
-  roundedClass = 'rounded-full',
+  roundedClass,
+  variant = 'circle',
+  online = false,
   fallbackClassName,
   className = '',
 }) => {
@@ -140,39 +144,56 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   const preset = avatarId ? PRESET_AVATARS.find((p) => p.id === avatarId) : undefined;
   const sizeClass = SIZE_CLASSES[size];
   const iconSizeClass = ICON_SIZE_CLASSES[size];
+  const shapeClass = roundedClass ?? (variant === 'squircle' ? 'rounded-[30%]' : 'rounded-full');
   const resolvedFallback = fallbackClassName ?? avatarGradientClass(name);
+  const onlineRingClass = online ? 'ring-[1.5px] ring-[#34c759] ring-offset-1 ring-offset-bg' : '';
+  const onlineDot = online ? (
+    <span
+      aria-label="Online"
+      className="pointer-events-none absolute -bottom-0.5 -right-0.5 z-10 h-2.5 w-2.5 rounded-full bg-[#34c759] ring-2 ring-[var(--bg)]"
+    />
+  ) : null;
 
   if (cleanPhoto && !imgError) {
     return (
-      <div
-        className={`relative overflow-hidden shrink-0 ${sizeClass} ${roundedClass} bg-sunken dark:bg-sunken ${className}`}
-      >
-        <AvatarPhoto
-          src={cleanPhoto}
-          alt={name || 'GSU Member'}
-          onFailure={() => setImgError(true)}
-        />
+      <div className={`relative shrink-0 ${sizeClass} ${className}`}>
+        <div
+          className={`relative h-full w-full overflow-hidden ${shapeClass} ${onlineRingClass} bg-sunken dark:bg-sunken`}
+        >
+          <AvatarPhoto
+            src={cleanPhoto}
+            alt={name || 'GSU Member'}
+            onFailure={() => setImgError(true)}
+          />
+        </div>
+        {onlineDot}
       </div>
     );
   }
 
   if (preset) {
     return (
-      <div
-        className={`relative overflow-hidden shrink-0 ${sizeClass} ${roundedClass} bg-gradient-to-br ${preset.gradientClass} text-white flex items-center justify-center shadow-resting ${className}`}
-        aria-label={`${name || 'GSU Member'} avatar`}
-      >
-        {renderPresetAvatarIcon(preset.iconKey, iconSizeClass)}
+      <div className={`relative shrink-0 ${sizeClass} ${className}`}>
+        <div
+          className={`relative flex h-full w-full items-center justify-center overflow-hidden ${shapeClass} ${onlineRingClass} bg-gradient-to-br ${preset.gradientClass} text-white shadow-resting`}
+          aria-label={`${name || 'GSU Member'} avatar`}
+        >
+          {renderPresetAvatarIcon(preset.iconKey, iconSizeClass)}
+        </div>
+        {onlineDot}
       </div>
     );
   }
 
   return (
-    <div
-      className={`relative overflow-hidden shrink-0 ${sizeClass} ${roundedClass} ${resolvedFallback} font-semibold flex items-center justify-center ${className}`}
-      style={{ fontSize: `calc(${INITIALS_PX[size]}px / var(--ts, 1))` }}
-    >
-      {getInitials(name)}
+    <div className={`relative shrink-0 ${sizeClass} ${className}`}>
+      <div
+        className={`relative flex h-full w-full items-center justify-center overflow-hidden ${shapeClass} ${onlineRingClass} ${resolvedFallback} font-semibold`}
+        style={{ fontSize: `calc(${INITIALS_PX[size]}px / var(--ts, 1))` }}
+      >
+        {getInitials(name)}
+      </div>
+      {onlineDot}
     </div>
   );
 };
