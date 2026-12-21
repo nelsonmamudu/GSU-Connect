@@ -56,11 +56,13 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
     await t.test(`thread and composer geometry ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);
       const style=await bubble(page,'m-edit').evaluate(e=>({radius:getComputedStyle(e).borderRadius,tail:getComputedStyle(e,'::before').content}));
-      assert.equal(style.radius,'20px');assert.ok(['none','normal','""'].includes(style.tail));
+      assert.equal(style.radius,'22px 22px 8px');assert.ok(['none','normal','""'].includes(style.tail));
       assert.equal(await page.locator('.gx-chat-wallpaper').evaluate(e=>getComputedStyle(e).backgroundImage.includes('url(')),false);
       const form=page.getByRole('form',{name:'Message composer'});
       for(const label of ['Take a photo','Record voice note']){
-        const box=await form.getByRole('button',{name:label,exact:true}).boundingBox();assert.ok(box.width>=44&&box.height>=44);
+        const button=form.getByRole('button',{name:label,exact:true});
+        if(settings.xl&&label==='Take a photo'){assert.equal(await button.count(),0,'camera moves into the attach menu at XL text');continue;}
+        const box=await button.boundingBox();assert.ok(box.width>=44&&box.height>=44);
       }
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
       await shot(page,`thread-${settings.width}${settings.dark?'-dark-xl':''}-idle`);
@@ -76,12 +78,15 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
       const items=tray.getByRole('group',{name:'Attach to message'}).getByRole('button');
       assert.deepEqual(await items.allTextContents(),['Photo','Camera','File','Poll','Location','Contact'],'source grid; unsupported capabilities explain restrictions rather than fake a send');
       const boxes=await items.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}}));
-      assert.ok(boxes.every(r=>r.w>=44&&r.h>=44));assert.ok(Math.abs(boxes[0].y-boxes[2].y)<1&&boxes[3].y>boxes[0].y,'three-column grid');
+      assert.ok(boxes.every(r=>r.w>=44&&r.h>=44));
+      if(settings.xl)assert.ok(Math.abs(boxes[0].y-boxes[1].y)<1&&boxes[2].y>boxes[0].y,'two-column grid at XL text');
+      else assert.ok(Math.abs(boxes[0].y-boxes[2].y)<1&&boxes[3].y>boxes[0].y,'three-column grid');
       await shot(page,`attach-${settings.width}${settings.dark?'-dark-xl':''}`);
       await page.keyboard.press('Escape');await tray.waitFor({state:'detached'});
       await page.waitForFunction(e=>document.activeElement===e,await attach(page).elementHandle());
       const menu=await actions(page,'m-edit');
-      const reactions=menu.getByRole('group',{name:'React to message'}).getByRole('button');assert.equal(await reactions.count(),6);
+      await menu.locator('.gx-emoji-pop').evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished)));
+      const reactions=menu.getByRole('group',{name:'React to message'}).getByRole('button');assert.equal(await reactions.count(),7,'six quick reactions plus More reactions');
       const last=reactions.last();await last.focus();
       assert.equal(await last.evaluate(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.right<=p.right+1&&r.left>=p.left-1}),true,'off-screen reactions scroll into view without shrinking');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);

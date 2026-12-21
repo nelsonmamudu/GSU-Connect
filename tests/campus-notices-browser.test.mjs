@@ -53,7 +53,7 @@ test('Campus and notice board production flows',async t=>{
       await page.getByRole('button',{name:/Notice board/i}).click();
       await openNotice(page).waitFor();await noOverflow(page);
       const summary=page.locator('[data-notice-summary="n-school"]');
-      assert.equal(await summary.locator('.line-clamp-2').evaluate(e=>getComputedStyle(e).webkitLineClamp),'2');
+      assert.equal(await summary.locator('.notice-preview').evaluate(e=>getComputedStyle(e).webkitLineClamp),'2');
       assert.equal(await page.getByRole('button',{name:'Acknowledge',exact:true}).count(),0,'board is summary-first');
       await shot(page,`notices-${settings.width}${settings.dark?'-dark-xl':''}`);
       await openNotice(page).click();const screen=detail(page);await screen.waitFor();
@@ -77,22 +77,26 @@ test('Campus and notice board production flows',async t=>{
     await page.getByRole('button',{name:'Clear notice search',exact:true}).click();assert.equal(await page.locator('[data-notice-summary]').count(),3);
   });
 
-  await t.test('acknowledgement is a guarded real write; failure retries and returning updates the summary',async t=>{
-    const page=await pageFor(t,{query:'?notices'});await openNotice(page).click();const screen=detail(page),ack=screen.getByRole('button',{name:'Acknowledge',exact:true});await ack.waitFor();
+  await t.test('opening a notice records its acknowledgement; failure retries and returning updates the summary',async t=>{
+    const page=await pageFor(t,{query:'?notices'});    await page.waitForLoadState('networkidle');
+    assert.equal(await openNotice(page).getByLabel('Unread notice').count(),1);
     state.noticeAckError='Acknowledgement could not be saved.';state.noticeAckDelayMs=300;
-    await ack.click();assert.equal(await screen.getByRole('button',{name:'Saving…',exact:true}).isDisabled(),true);
+    await openNotice(page).click();const screen=detail(page);
+    const saving=screen.getByRole('button',{name:'Saving…',exact:true});await saving.waitFor();assert.equal(await saving.isDisabled(),true);
     await screen.getByRole('alert').filter({hasText:state.noticeAckError}).waitFor();assert.equal(state.noticeAcks.size,0);
-    state.noticeAckError=null;await ack.click();await screen.getByRole('button',{name:'Acknowledged',exact:true}).waitFor();
+    state.noticeAckError=null;await screen.getByRole('button',{name:'Acknowledge',exact:true}).click();await screen.getByRole('button',{name:'Acknowledged',exact:true}).waitFor();
     assert.equal(state.noticeAckRequests,2);assert.equal(state.noticeAcks.has('n-school'),true);
-    await screen.getByRole('button',{name:'Back to notice board',exact:true}).click();assert.match(await openNotice(page).innerText(),/Acknowledged/);
+    await screen.getByRole('button',{name:'Back to notice board',exact:true}).click();assert.equal(await openNotice(page).getByLabel('Unread notice').count(),0);
   });
 
-  await t.test('a delayed acknowledgement updates only its notice while another detail keeps its own state and PDF link',async t=>{
-    const page=await pageFor(t,{query:'?notices'});await openNotice(page).click();state.noticeAckDelayMs=800;
+  await t.test('acknowledgement stays scoped to its notice and another detail keeps its own state and PDF link',async t=>{
+    const page=await pageFor(t,{query:'?notices'});await page.waitForLoadState('networkidle');state.noticeAckDelayMs=800;
     const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/rest/v1/rpc/acknowledge_notice');
-    await detail(page).getByRole('button',{name:'Acknowledge',exact:true}).click();
+    await openNotice(page).click();await response;
+    assert.equal(state.noticeAcks.has('n-school'),true);assert.equal(state.noticeAcks.has('n-dept'),false);
+    state.noticeAckError='Second notice not acknowledged.';state.noticeAckDelayMs=0;
     await detail(page).getByRole('button',{name:'Back to notice board',exact:true}).click();await openNotice(page,'ENV 203 laboratory preparation').click();
-    const screen=detail(page);await response;
+    const screen=detail(page);await screen.getByRole('alert').filter({hasText:state.noticeAckError}).waitFor();
     await screen.getByRole('button',{name:'Acknowledge',exact:true}).waitFor();
     assert.equal(await screen.getByRole('button',{name:'Acknowledged',exact:true}).count(),0);
     const pdf=screen.getByRole('link',{name:'Open attached PDF',exact:true});await pdf.waitFor();assert.match(await pdf.getAttribute('href'),/^data:application\/pdf/);
@@ -103,9 +107,9 @@ test('Campus and notice board production flows',async t=>{
   await t.test('receipt-load error is not mislabeled unread, and status retry recovers',async t=>{
     const page=await pageFor(t,{query:'?notices'});state.noticeStateError=true;
     await page.reload();await openNotice(page).click();const screen=detail(page);
-    await screen.getByRole('button',{name:'Retry acknowledgement status',exact:true}).waitFor();
+    const retry=screen.getByRole('alert').getByRole('button',{name:'Retry',exact:true});await retry.waitFor();
     assert.equal(await screen.getByLabel('Not yet acknowledged',{exact:true}).count(),0);
-    state.noticeStateError=false;await screen.getByRole('button',{name:'Retry acknowledgement status',exact:true}).click();
+    state.noticeStateError=false;await retry.click();
     await screen.getByRole('button',{name:'Acknowledge',exact:true}).waitFor();
   });
 
@@ -161,10 +165,10 @@ test('Campus and notice board production flows',async t=>{
     const sheet=page.getByRole('dialog',{name:'Class check-in',exact:true});await sheet.getByRole('button',{name:'Check in to ENV 203',exact:true}).click();await sheet.getByText(/Kept in memory only because device storage is unavailable.*This is not official attendance/).waitFor();
   });
 
-  await t.test('Today offers Timetable even on a free day; loading or error cannot claim a free day',async t=>{
-    const page=await pageFor(t,{query:'?empty'});const today=page.getByRole('region',{name:"Today's schedule",exact:true});await today.getByText('A free day.',{exact:true}).waitFor();
-    await today.getByRole('button',{name:'Timetable',exact:true}).click();assert.equal(await page.getByRole('status',{name:'Navigation result',exact:true}).textContent(),'timetable');
-    for(const mode of ['loading','error']){await page.goto(base+'/tests/fixtures/campus-notices.html?'+mode);assert.equal(await page.getByText('A free day.',{exact:true}).count(),0);}
+  await t.test('Today offers Timetable even on a free day; loading or error cannot claim zero classes',async t=>{
+    const page=await pageFor(t,{query:'?empty'});const today=page.getByRole('region',{name:'Up next',exact:true});await today.getByText('0 classes today',{exact:true}).waitFor();await today.getByText('NO UPCOMING CLASS',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'See timetable',exact:true}).click();assert.equal(await page.getByRole('status',{name:'Navigation result',exact:true}).textContent(),'timetable');
+    for(const mode of ['loading','error']){await page.goto(base+'/tests/fixtures/campus-notices.html?'+mode);assert.equal(await page.getByText('0 classes today',{exact:true}).count(),0);assert.equal(await page.getByText('NO UPCOMING CLASS',{exact:true}).count(),0);}
   });
 
   await t.test('class check-ins are account-local and do not inherit the legacy shared key',async t=>{

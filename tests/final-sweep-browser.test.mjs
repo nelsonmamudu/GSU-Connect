@@ -143,10 +143,10 @@ test('Final sweep: remaining schedule, notice, card and shell routes', async t =
   for(const motion of [false,true])await t.test(`Settings destination rows retain their shell stack; motion=${motion}`,async t=>{
     const {p}=await pageFor(t,{shell:true,motion,width:320,dark:true,xl:true});await button(p.getByRole('navigation',{name:'Primary navigation'}),'Campus').click();
     await p.getByRole('button',{name:'Open your profile, Amina Bello Musa',exact:true}).click();await button(p,'Profile settings').click();
-    for(const name of [/^Appearance /,/^Notifications /,/^Language /,/^Data saver & storage/,/^Privacy & access /,/^Account security/,/^Blocked people /,/^Saved /,/^Bookmarks /,/^Help & FAQ/,/^About GSU Connect/]) {
+    for(const name of [/^Appearance /,/^Notifications /,/^Language /,/^Data & storage/,/^Privacy & access /,/^Account security/,/^Saved messages/,/^Help & FAQ/,/^About GSU Connect/]) {
       await p.getByRole('button',{name}).click();await button(p,'Back to Settings').waitFor();
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-      if(String(name).includes('Data saver'))assert.equal(await p.locator('[data-storage-size]').evaluate(e=>getComputedStyle(e).whiteSpace),'nowrap');
+      if(String(name).includes('Data & storage'))assert.equal(await p.locator('[data-storage-size]').evaluate(e=>getComputedStyle(e).whiteSpace),'nowrap');
       await capture(p,`settings-${String(name).replace(/[^a-z]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()}-motion-${motion}`);
       await button(p,'Back to Settings').click();await p.getByRole('heading',{name:'Settings',exact:true}).waitFor();
     }
@@ -154,7 +154,7 @@ test('Final sweep: remaining schedule, notice, card and shell routes', async t =
   });
   await t.test('Search → notice → Search preserves the query and its owning-tab return',async t=>{
     const {p}=await pageFor(t,{shell:true});const nav=p.getByRole('navigation',{name:'Primary navigation'});
-    await button(nav,'Explore').click();await p.getByRole('button',{name:/Name, department or course code/}).first().click();
+    await button(nav,'Explore').click();await p.getByRole('button',{name:'Search people, notices, files',exact:true}).click();
     const search=p.getByRole('searchbox');await search.fill('registration');
     await p.getByRole('region',{name:'Notice results'}).getByRole('button').first().click();
     const d=dialog(p,'Notice detail');await d.waitFor();await back(p);await d.waitFor({state:'detached'});
