@@ -34,10 +34,18 @@ async function run(item) {
   let text = '';
   child.stdout.on('data', data => { text += data; });
   child.stderr.on('data', data => { text += data; });
+  // One wedged suite used to hang the whole job for an hour with no output.
+  // Kill it instead and record it as a failure that names the file.
+  const limitMs = Number(process.env.ACCEPTANCE_SUITE_TIMEOUT_MS) || 240000;
+  const timer = setTimeout(() => {
+    text += `\nSuite timed out after ${limitMs} ms and was killed.\n`;
+    child.kill('SIGKILL');
+  }, limitMs);
   const exitCode = await new Promise(resolve => {
     child.once('error', error => { text += String(error); resolve(1); });
     child.once('exit', (code, signal) => { if(signal) text += `\nProcess terminated by ${signal}\n`; resolve(code ?? 1); });
   });
+  clearTimeout(timer);
   await writeFile(path.join(output, log), text);
   const number = name => Number([...text.matchAll(new RegExp(`^# ${name} (\\d+)`, 'gm'))].at(-1)?.[1] || 0);
   const result = {...item, exitCode, durationMs:Date.now()-began, tests:number('tests'), passed:number('pass'), failed:number('fail'), skipped:number('skipped'), log};
