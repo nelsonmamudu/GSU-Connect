@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { usePrefersReducedMotion } from '../components/ui/Glass';
 import { cssTimeToMs } from './cssTime';
+import { ensureDimOverlay, removeDimOverlay } from './motion';
 import { useEdgeSwipeBack, type SwipeHandoff } from './useEdgeSwipeBack';
 
 interface Options {
@@ -65,6 +66,7 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
     const list = listRef.current;
     if (!list) return;
     list.getAnimations().forEach((a) => a.cancel());
+    removeDimOverlay(list);
     list.style.position = '';
     list.style.left = '';
     list.style.top = '';
@@ -74,7 +76,6 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
     list.style.pointerEvents = '';
     list.style.overflow = '';
     list.style.transform = '';
-    list.style.filter = '';
     list.style.boxShadow = '';
     list.style.removeProperty('--list-scroll');
     delete list.dataset.threadFrozen;
@@ -159,9 +160,15 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
 
   useLayoutEffect(() => {
     if (!active) return;
-    if (reducedMotion || !isNarrow()) {
+    if (!isNarrow()) {
       window.scrollTo({ top: 0, behavior: 'auto' });
       return;
+    }
+    if (reducedMotion) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      const thread = threadRef.current;
+      const anim = thread?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, easing: 'ease-out', fill: 'none' });
+      return () => anim?.cancel();
     }
     removeOverlay();
     const list = listRef.current;
@@ -177,16 +184,19 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
       { duration: motion.duration, easing: motion.easing },
     );
     const anim = list.animate(
-      [
-        { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
-        { transform: 'translate3d(-28%, 0, 0)', filter: 'brightness(0.84)' },
-      ],
+      [{ transform: 'translate3d(0%, 0, 0)' }, { transform: 'translate3d(-28%, 0, 0)' }],
       { duration: motion.duration, easing: motion.easing }
+    );
+    const dm = ensureDimOverlay(list);
+    const dmAnim = dm?.animate(
+      [{ opacity: 0 }, { opacity: 0.16 }],
+      { duration: motion.duration, easing: motion.easing },
     );
     // Freeze through the flight, then clear the WAAPI transforms for the live list.
     const timer = window.setTimeout(() => {
       incoming.cancel();
       anim.cancel();
+      dmAnim?.cancel();
       restoreList();
       listRectRef.current = null;
     }, motion.duration + 50);
@@ -194,6 +204,7 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
       .then(() => {
         window.clearTimeout(timer);
         incoming.cancel();
+        dmAnim?.cancel();
         restoreList();
         listRectRef.current = null;
       });
@@ -201,6 +212,7 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
       window.clearTimeout(timer);
       incoming.cancel();
       anim.cancel();
+      dmAnim?.cancel();
       restoreList();
       listRectRef.current = null;
     };
@@ -213,9 +225,14 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
     popSnapshotRef.current = null;
     const list = listRef.current;
     restoreList();
-    if (!snap || reducedMotion || !isNarrow()) {
+    if (!snap || !isNarrow()) {
       window.scrollTo({ top: listScrollRef.current, behavior: 'auto' });
       return;
+    }
+    if (reducedMotion) {
+      window.scrollTo({ top: listScrollRef.current, behavior: 'auto' });
+      const anim = list?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, easing: 'ease-out', fill: 'none' });
+      return () => anim?.cancel();
     }
     const { rect, handoff } = snap;
     const clone = snap.node;
@@ -243,13 +260,15 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
     );
     const a2 = list?.animate(
       [
-        {
-          transform: `translate3d(${(-28 * (1 - p)).toFixed(3)}%, 0, 0)`,
-          filter: `brightness(${(0.84 + 0.16 * p).toFixed(4)})`,
-        },
-        { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
+        { transform: `translate3d(${(-28 * (1 - p)).toFixed(3)}%, 0, 0)` },
+        { transform: 'translate3d(0%, 0, 0)' },
       ],
       { duration: handoff ? remainingMs + 40 : motion.duration, easing: motion.easing }
+    );
+    const dm = ensureDimOverlay(list);
+    const a3 = dm?.animate(
+      [{ opacity: 0.16 * (1 - p) }, { opacity: 0 }],
+      { duration: handoff ? remainingMs + 40 : motion.duration, easing: motion.easing },
     );
     let settled = false;
     const settlePop = () => {
@@ -268,6 +287,7 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
       window.clearTimeout(popTimer);
       a1.cancel();
       a2?.cancel();
+      a3?.cancel();
       settlePop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

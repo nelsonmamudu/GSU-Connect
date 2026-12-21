@@ -31,7 +31,7 @@ export function SectionTitle({
       <h2
         className={
           size === 'sm'
-            ? 'text-[13px] font-medium uppercase leading-none tracking-[0.05em] text-ink-2'
+            ? 'text-[13px] font-semibold leading-none text-ink-2'
             : 'font-display text-[20px] font-bold leading-tight text-ink'
         }
       >

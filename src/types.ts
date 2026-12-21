@@ -1129,6 +1129,15 @@ export function getCustomGroupAccessKeys(
   return ['all', `dept:${department}`, `deptLevel:${department}|${level}`];
 }
 
+/** "9:15 am" / "1:22 pm" — lowercase am/pm, no leading zero on hours. */
+export function formatClock12Lower(date: Date): string {
+  const h24 = date.getHours();
+  const m = String(date.getMinutes()).padStart(2, '0');
+  const suffix = h24 >= 12 ? 'pm' : 'am';
+  const h12 = h24 % 12 || 12;
+  return `${h12}:${m} ${suffix}`;
+}
+
 export function formatShortTime(ts?: Timestamp | string | number | null): string {
   const parsed = toAppTimestamp(ts);
   if (!parsed) return 'Just now';
@@ -1140,43 +1149,30 @@ export function formatShortTime(ts?: Timestamp | string | number | null): string
     date.getFullYear() === now.getFullYear();
 
   if (sameDay) {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return formatClock12Lower(date);
   }
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 /**
- * Clock time for a message bubble, always a time.
- *
- * formatShortTime doubles as a list timestamp and rightly shows a date for an
- * old chat row. Inside a thread the messages are already grouped under a date
- * divider, so every bubble showing '9 Dec' made the column read as repetition
- * — the prototype prints the clock time on each bubble instead.
+ * Clock time for a message bubble, always a time ("9:15 am").
  */
 export function formatBubbleTime(ts?: Timestamp | string | number | null): string {
   const parsed = toAppTimestamp(ts);
   if (!parsed) return 'Just now';
-  return parsed.toDate().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return formatClock12Lower(parsed.toDate());
 }
 
 export function formatDateTime(ts?: Timestamp | string | number | null): string {
   const parsed = toAppTimestamp(ts);
   if (!parsed) return 'Just now';
   const date = parsed.toDate();
-  return date.toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return `${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${formatClock12Lower(date)}`;
 }
 
 /**
  * Day label for an item in a list you read at a glance — 'Today · 9:15 am',
  * 'Yesterday', 'Mon', or a date once it is a week old.
- *
- * A bare '9 Dec, 18:46' makes the reader do the arithmetic to answer the one
- * question that matters: is this new? The prototype answers it for them.
  */
 export function formatRelativeDay(ts?: Timestamp | string | number | null): string {
   const parsed = toAppTimestamp(ts);
@@ -1185,7 +1181,7 @@ export function formatRelativeDay(ts?: Timestamp | string | number | null): stri
   const now = new Date();
   const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const dayDiff = Math.round((startOf(now) - startOf(date)) / 86_400_000);
-  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const time = formatClock12Lower(date);
   if (dayDiff === 0) return `Today · ${time}`;
   if (dayDiff === 1) return 'Yesterday';
   if (dayDiff > 1 && dayDiff < 7) return date.toLocaleDateString('en-GB', { weekday: 'short' });
@@ -1237,8 +1233,8 @@ export function getInitials(fullName: string): string {
 export function formatFileSize(bytes: number): string {
   const safe = Math.max(0, Number.isFinite(bytes) ? bytes : 0);
   if (safe < 1024) return `${safe} B`;
-  if (safe < 1024 * 1024) return `${(safe / 1024).toFixed(1)} KB`;
-  return `${(safe / (1024 * 1024)).toFixed(2)} MB`;
+  if (safe < 1024 * 1024) return `${(safe / 1024).toFixed(1).replace(/\.0$/, '')} KB`;
+  return `${(safe / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')} MB`;
 }
 
 /**

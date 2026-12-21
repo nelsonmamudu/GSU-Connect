@@ -141,15 +141,15 @@ test('item 7: staff accounts see "Staff ID", students see "Matric"', () => {
 });
 
 // ── Item 8 — Me screen member-card flip ────────────────────────────────────
-test('item 8: the Me hero flips in place between card faces', () => {
+test('item 8: the Me screen opens the 3D connect card sheet with flip & gloss sweep', () => {
   const profile = read('src/components/ProfileView.tsx');
-  assert.match(profile, /const \[heroFlipped, setHeroFlipped\] = useState\(false\)/);
-  assert.match(profile, /function MemberCardFaceFront\(/);
-  assert.match(profile, /function MemberCardFaceBack\(/);
-  assert.match(profile, /aria-label="Member card, tap to flip"/);
+  assert.match(profile, /const \[cardFlipped, setCardFlipped\] = useState\(false\)/);
+  assert.match(profile, /<RotatingConnectCard[\s\S]*flipped=\{cardFlipped\}/);
+  const card = read('src/components/ConnectCard.tsx');
+  assert.match(card, /gx-card-shine-sweep/);
   const index = read('src/index.css');
   assert.match(index, /@keyframes cardShine/);
-  assert.match(index, /\.gx-card-shine/);
+  assert.match(index, /\.gx-card-shine-sweep/);
 });
 
 // ── Item 9 — Pulse anchored menu gestures ──────────────────────────────────
@@ -348,34 +348,26 @@ test('follow-up A3: Settings renders the Accent row — four swatches, tint slid
 
 // ── Follow-up B — Me card back: Share to connect, no QR claim ──────────────
 test('follow-up B: the Me card back promises sharing, not a scanner', () => {
-  // Comment-stripped so the hero's own doc comment can't skew index order.
+  const card = readCode('src/components/ConnectCard.tsx');
+  assert.ok(!/Scan to connect/.test(card), 'no scanner exists, so no scan claim');
+  assert.match(card, /Share to connect/);
   const profile = readCode('src/components/ProfileView.tsx');
-  assert.ok(!/Scan to connect/.test(profile), 'no scanner exists, so no scan claim');
-  assert.match(profile, /Share to connect/);
-  // Share is the main action under the hero; Open connect card stays the
-  // secondary route to the sheet, both before the stats grid.
-  const memberCard = profile.indexOf('aria-label="Member card"');
-  const shareIdx = profile.indexOf('setShareOpen(true)');
-  const openIdx = profile.indexOf('Open connect card');
+  const myCardIdx = profile.indexOf('onClick={openConnectCard}');
+  const editIdx = profile.indexOf('onClick={openEditProfile}', myCardIdx);
   const statsIdx = profile.indexOf('aria-label="Profile statistics"');
-  assert.ok(memberCard >= 0 && shareIdx > memberCard && openIdx > shareIdx && statsIdx > openIdx);
-  // The docs describe the tap-to-flip card and no longer say `My card`.
-  const inv = read('docs/product-invariants.md');
-  assert.match(inv, /flips it in place/);
-  assert.ok(!/My card/.test(inv), 'the sheet is named My connect card only');
+  assert.ok(myCardIdx >= 0 && editIdx > myCardIdx && statsIdx > editIdx);
+  assert.match(profile, /title="My card"/);
 });
 
-// ── Follow-up C — dock clearance for every screen ───────────────────────────
-test('follow-up C: every screen scrolls clear of the floating tab bar', () => {
+// ── Follow-up C — dock clearance for primary stage & safe-area bottom for pushed ─
+test('follow-up C: primary stage clears the floating dock; pushed routes clear safe-area bottom', () => {
   const pushed = readCode('src/components/shell/PushedShellLayer.tsx');
-  // Pushed screens (Me, Settings, Post …) carry the same dock clearance
-  // token as the stage main, so their last row clears the tab bar.
-  assert.match(pushed, /aria-label="Detail screen"[\s\S]{0,240}gx-dock-clear/);
-  assert.match(pushed, /VIEW_PADDING = '[^']*pb-44/);
+  assert.match(pushed, /VIEW_PADDING = '[^']*pb-\[max\(28px,env\(safe-area-inset-bottom,0px\)\)\]/);
   const app = readCode('src/App.tsx');
   assert.match(app, /const viewPadding = '[^']*pb-44/);
   assert.match(app, /const campusViewPadding =[\s\S]{0,200}pb-44/);
   assert.match(app, /gx-dock-clear flex w-full flex-1/, 'the stage main keeps its dock clearance');
+  assert.match(app, /hideMobileTabBar/, 'pushed routes hide the mobile dock');
   const notif = readCode('src/components/NotificationCentre.tsx');
-  assert.match(notif, /pb-44/, 'notifications clear the dock too');
+  assert.match(notif, /pb-10/, 'notifications pad cleanly without dock gap');
 });

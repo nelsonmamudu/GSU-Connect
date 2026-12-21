@@ -114,7 +114,7 @@ export function ProofDropzone({
             <p className="text-[13px] font-semibold text-ink leading-snug">{title}</p>
             {required !== undefined && (
               <p className="text-[12px] text-ink-muted mt-0.5">
-                {required ? 'Required' : 'Optional now — you can add it later'}
+                {required ? 'Required' : 'Optional now, you can add it later'}
               </p>
             )}
           </div>

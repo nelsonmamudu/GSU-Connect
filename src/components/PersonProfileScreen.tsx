@@ -5,6 +5,7 @@ import { formatCompactLevelLabel, formatShortTime } from '../types';
 import { setStudyPartnerInvite, listOutgoingStudyPartnerInvites, openOrCreateDmChat, toggleBlockUser } from '../services/supabaseService';
 import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
+import { HeroZoomViewer } from './ui/HeroZoomViewer';
 import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
 
@@ -32,6 +33,8 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
   const [blocking, setBlocking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [zoomAvatarRect, setZoomAvatarRect] = useState<DOMRect | null>(null);
+  const [zoomAvatarOpen, setZoomAvatarOpen] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -94,7 +97,7 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
   };
 
   return (
-    <div data-shell-screen="person" className="mx-auto w-full max-w-[720px] space-y-4 pb-32 min-[1000px]:pb-12">
+    <div data-shell-screen="person" className="mx-auto w-full max-w-[720px] space-y-4 pb-10 min-[1000px]:pb-12">
       {moreOpen && (
         <div role="menu" aria-label={`${person.fullName} profile actions`} className="flex justify-end">
           <div className="glass rounded-[18px] p-1 shadow-float">
@@ -105,9 +108,23 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
         </div>
       )}
       <section className="flex flex-col items-center px-5 pb-1 pt-2 text-center">
-        <div className="rounded-full p-[3px] ring-2 ring-tint-2 ring-offset-4 ring-offset-bg">
-          <UserAvatar name={person.fullName} photoURL={person.photoURL} avatarId={person.avatarId} size="2xl" roundedClass="rounded-full" className="!h-[94px] !w-[94px] !text-[30px]" />
-        </div>
+        {person.photoURL ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              setZoomAvatarRect(e.currentTarget.getBoundingClientRect());
+              setZoomAvatarOpen(true);
+            }}
+            aria-label={`View ${person.fullName}'s photo`}
+            className="gx-press min-h-[44px] min-w-[44px] rounded-full p-[3px] ring-2 ring-tint-2 ring-offset-4 ring-offset-bg"
+          >
+            <UserAvatar name={person.fullName} photoURL={person.photoURL} avatarId={person.avatarId} size="2xl" roundedClass="rounded-full" className="!h-[94px] !w-[94px] !text-[30px]" />
+          </button>
+        ) : (
+          <div className="rounded-full p-[3px] ring-2 ring-tint-2 ring-offset-4 ring-offset-bg">
+            <UserAvatar name={person.fullName} photoURL={person.photoURL} avatarId={person.avatarId} size="2xl" roundedClass="rounded-full" className="!h-[94px] !w-[94px] !text-[30px]" />
+          </div>
+        )}
         <h2 className="t-t2 mt-4 break-words text-ink">{person.fullName}</h2>
         <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2">
           <RoleBadge role={person.role} />
@@ -173,6 +190,21 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
           {!person.studyCourses?.length && !person.studySpot?.trim() && !person.studyBio?.trim() && <StateBlock kind="empty" icon={BookOpen} title="No study profile yet" body="Courses and study details will appear here when shared." />}
         </div>
       )}
+
+      <HeroZoomViewer
+        target={
+          zoomAvatarOpen && person.photoURL
+            ? {
+                src: person.photoURL,
+                alt: person.fullName,
+                caption: person.fullName,
+                originRect: zoomAvatarRect,
+                circular: true,
+              }
+            : null
+        }
+        onClose={() => setZoomAvatarOpen(false)}
+      />
     </div>
   );
 };

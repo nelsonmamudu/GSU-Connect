@@ -629,7 +629,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
     copyLock.current = true;
     try {
       await navigator.clipboard.writeText(
-        `${item.title}\n\n${item.body}\n— ${item.authorName} (${item.scope})`
+        `${item.title}\n\n${item.body}\n- ${item.authorName} (${item.scope})`
       );
       if (!live.current) return;
       setCopiedId(item.id);
@@ -653,7 +653,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
   };
 
   const handleShareNotice = async (item: Announcement) => {
-    const text = `${item.title}\n\n${item.body}\n— ${item.authorName} (${noticeScopeLabel(item)})`;
+    const text = `${item.title}\n\n${item.body}\n- ${item.authorName} (${noticeScopeLabel(item)})`;
     try {
       if (navigator.share) {
         await navigator.share({ title: item.title, text, url: window.location.href });

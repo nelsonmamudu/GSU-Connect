@@ -71,7 +71,8 @@ test('Final §3.5 / §4.3: lazy PushedShellLayer keeps pop alive and leaves no r
   assert.doesNotMatch(mainCol[1], /z-\[?\d+\]?/);
 
   assert.match(layer, /-28/);
-  assert.match(layer, /brightness\(0\.84\)|brightness\$\{/);
+  assert.match(layer, /ensureDimOverlay/);
+  assert.match(layer, /removeDimOverlay/);
   // Push/pop use the zip timing/easing tokens and parse CSS time units before
   // passing the duration to WAAPI.
   assert.match(layer, /--d-push/);
@@ -93,7 +94,7 @@ test('Final §3.5 GlassSheet: touch drag works on mobile and exit is not cut off
   const glass = read('src/components/ui/Glass.tsx');
   assert.doesNotMatch(glass, /\}, 240\);/);
   assert.match(glass, /onTransitionEnd=/);
-  assert.match(glass, /reduce \? 120 : 480/);
+  assert.match(glass, /reduce \? 210 : 480/);
   assert.match(glass, /transform 560ms var\(--spring\)/);
   assert.match(glass, /touchAction: 'none'/);
   assert.match(glass, /travelled >= 110 && !state\.crossedThreshold/);

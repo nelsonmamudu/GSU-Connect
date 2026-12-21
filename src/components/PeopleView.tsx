@@ -605,7 +605,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       photoURL={person.photoURL}
                       avatarId={person.avatarId}
                       size="chat"
-                      roundedClass="rounded-full"
+                      variant="squircle"
                       className={isPartners || isZipExplore ? '!h-[48px] !w-[48px]' : '!h-11 !w-11'}
                     />
                     {/* Presence is shown only for currently online classmates. */}

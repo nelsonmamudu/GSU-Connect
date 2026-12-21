@@ -44,13 +44,13 @@ export function toMinutes(hhmm?: string | null): number | null {
   return h * 60 + m;
 }
 
-/** "09:00" → "9:00 AM"; "14:30" → "2:30 PM". Falls back to the raw string. */
+/** "09:00" -> "9:00 am"; "14:30" -> "2:30 pm". Falls back to the raw string. */
 export function formatTime12(hhmm?: string | null): string {
   const mins = toMinutes(hhmm);
   if (mins === null) return hhmm || '';
   const h24 = Math.floor(mins / 60);
   const m = String(mins % 60).padStart(2, '0');
-  const suffix = h24 >= 12 ? 'PM' : 'AM';
+  const suffix = h24 >= 12 ? 'pm' : 'am';
   const h12 = h24 % 12 || 12;
   return `${h12}:${m} ${suffix}`;
 }

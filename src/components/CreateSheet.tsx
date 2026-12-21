@@ -287,6 +287,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
         onClose={onClose}
         title="Create"
         size="tall"
+        morphOrigin="fab"
       >
         <div className="space-y-5 px-1 pb-8 pt-1">
           <TileGrid title="Social" items={social} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />

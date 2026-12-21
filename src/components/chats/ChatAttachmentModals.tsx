@@ -290,7 +290,7 @@ export const ChatAttachmentModals: React.FC<ChatAttachmentModalsProps> = ({
                       1
                     </span>
                     <span>
-                      View Once enabled — intended for one opening. Recipients
+                      View Once enabled, intended for one opening. Recipients
                       may still capture a copy.
                     </span>
                   </div>

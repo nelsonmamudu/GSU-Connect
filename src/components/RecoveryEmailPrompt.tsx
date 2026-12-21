@@ -115,7 +115,7 @@ export function RecoveryEmailPrompt({
     // only in the pending challenge / verified binding server-side.
     forgetSignupKey();
     trackFunnel('recovery_email_sent', { mode });
-    setMessage(`Verification link sent to ${masked}. It expires in 60 minutes — check your spam folder.`);
+    setMessage(`Verification link sent to ${masked}. It expires in 60 minutes. Check your spam folder.`);
     setMode('sent');
     setPassword('');
     setNewEmail('');
@@ -186,7 +186,7 @@ export function RecoveryEmailPrompt({
   const body = reauthRequired ? (
     <>
       <Alert variant="warn">
-        For your security, sign in again before changing your verified recovery address — the current session is too old to make this change.
+        For your security, sign in again before changing your verified recovery address. The current session is too old to make this change.
       </Alert>
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={() => { void signOutUser('local'); }}>
@@ -246,7 +246,7 @@ export function RecoveryEmailPrompt({
           ? <>We sent a verification link to <span className="break-all font-semibold text-ink">{shownMasked}</span>. Confirm it to make this your verified recovery inbox.</>
           : 'Add a verified recovery inbox so password reset links reach the inbox you choose, not just the address you signed up with.'}
       </p>
-      <p className="text-[12px] text-ink-muted">Check your spam folder — the link expires in 60 minutes.</p>
+      <p className="text-[12px] text-ink-muted">Check your spam folder. The link expires in 60 minutes.</p>
       {resendCheck.widget}
       {message && <Alert variant="error">{message}</Alert>}
       <div className="flex flex-wrap items-center gap-2 pt-0.5">

@@ -14,22 +14,14 @@ const card = readFileSync(new URL('../src/components/ConnectCard.tsx', import.me
 const invariantsDoc = readFileSync(new URL('../docs/product-invariants.md', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
-test('Profile member card and Open connect card action open the 3D sheet', () => {
+test('Profile My card button opens the 3D rotating connect card sheet', () => {
   assert.match(profile, /import \{ RotatingConnectCard \} from '\.\/ConnectCard';/);
   assert.match(profile, /setProfileSheet\('card'\)/);
-  assert.doesNotMatch(profile, /action="My card"/);
-  assert.match(profile, /Open connect card/);
-  const memberCard = profile.indexOf('aria-label="Member card"');
-  const openCardAction = profile.indexOf('Open connect card', memberCard);
-  const stats = profile.indexOf('aria-label="Profile statistics"');
-  assert.ok(memberCard >= 0 && openCardAction > memberCard && stats > openCardAction);
+  assert.match(profile, />\s*My card\s*</);
   assert.match(profile, /open=\{profileSheet === 'card'\}/);
-  assert.match(profile, /title="My connect card"/);
+  assert.match(profile, /title="My card"/);
+  assert.match(profile, /closePosition="left"/);
   assert.match(profile, /<RotatingConnectCard/);
-  // Final §7.15 inline green/gold Member card hero previews identity and opens
-  // the sheet — it never flattens away the rotating card.
-  assert.match(profile, /aria-label="Member card"/);
-  assert.match(profile, /GSU Connect · Member/);
   // The static-only ConnectCardFront must not replace RotatingConnectCard on Profile.
   assert.doesNotMatch(profile, /<ConnectCardFront/);
 });
@@ -48,8 +40,9 @@ test('the connect card genuinely rotates in 3D and swaps instantly under reduced
 });
 
 test('the connect card keeps its verified share back, disclaimer and Share card action', () => {
-  assert.match(card, /Share to connect\./);
-  assert.doesNotMatch(card, /Scan to connect\./, 'no scanner exists, so the card must not promise one');
+  assert.match(card, /Share to connect/);
+  assert.doesNotMatch(card, /Scan to connect/, 'no scanner exists, so the card must not promise one');
+  assert.doesNotMatch(card, /<svg[^>]*qr/i, 'no QR matrix inside the card');
   assert.match(card, /Not an official GSU ID\. Independent student-built community\./);
   assert.match(profile, /handleShareCard/);
   assert.match(profile, />\s*Share card\s*</);

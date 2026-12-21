@@ -217,7 +217,7 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
               maxLength={200}
               value={radarNoteDraft}
               onChange={(e) => onNoteChange(e.target.value)}
-              placeholder="e.g., Dr. Bello just arrived — attendance sheet moving now"
+              placeholder="e.g., Dr. Bello just arrived, attendance sheet moving now"
               className="glass-field min-h-[44px] w-full rounded-xl border border-line px-3 text-sm text-ink focus:border-brand focus:outline-none"
             />
           </div>

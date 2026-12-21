@@ -112,7 +112,7 @@ export const StreakCard: React.FC<StreakCardProps> = ({ streak, points, badges }
             return (
               <span
                 key={badge.id}
-                title={`${badge.name} — ${badge.evidence}`}
+                title={`${badge.name}: ${badge.evidence}`}
                 className="inline-flex items-center gap-1.5 rounded-full bg-brand-subtle px-2.5 py-1 text-[12px] font-bold text-brand-strong"
               >
                 <Icon className="h-3 w-3" aria-hidden="true" />
@@ -125,7 +125,7 @@ export const StreakCard: React.FC<StreakCardProps> = ({ streak, points, badges }
             return (
               <span
                 key={badge.id}
-                title={`Locked — ${badge.evidence}`}
+                title={`Locked: ${badge.evidence}`}
                 className="inline-flex items-center gap-1.5 rounded-full border border-line bg-sunken px-2.5 py-1 text-[12px] font-semibold text-ink-muted"
               >
                 <Icon className="h-3 w-3" aria-hidden="true" />

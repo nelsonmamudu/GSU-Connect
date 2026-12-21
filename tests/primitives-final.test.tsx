@@ -155,7 +155,7 @@ test('Data states: layout-matched shimmer skeletons, 76px empty tile, floating o
   assert.match(err, /Try again/);
 
   const offline = renderToStaticMarkup(<OfflinePill />);
-  assert.match(offline, /bottom-\[104px\]/);
+  assert.match(offline, /top-\[calc\(env\(safe-area-inset-top,0px\)\+52px\)\]/);
   assert.match(offline, /\bglass\b/);
   assert.match(offline, /rounded-full/);
   assert.match(offline, /You&#x27;re offline · showing saved content/);

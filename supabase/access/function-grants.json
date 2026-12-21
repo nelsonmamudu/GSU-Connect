@@ -4545,6 +4545,116 @@
         "authenticated": true
       },
       "question": null
+    },
+    {
+      "signature": "open_class_checkin_session(text,text,text,text,integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts:61"
+      ],
+      "guard": "reads auth.uid() and enforces approved lecturer/class_rep/admin role inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "close_class_checkin_session(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts:74"
+      ],
+      "guard": "reads auth.uid() and verifies session owner or department authority inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "list_active_class_checkin_sessions()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts:50"
+      ],
+      "guard": "reads auth.uid() and scopes active sessions to caller department/level without exposing code_secret",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "submit_class_checkin(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts:81"
+      ],
+      "guard": "reads auth.uid() and validates department, level, expiry, and session code inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "fetch_class_checkin_roster(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts:91"
+      ],
+      "guard": "reads auth.uid() and restricts attendance roster + code to session creator or scoped staff",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
     }
   ]
 }

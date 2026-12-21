@@ -65,14 +65,14 @@ export function SkeletonRows({
 }
 
 /**
- * Final §5 offline banner: floating glass capsule above the tab bar (above the
- * bottom edge on wide layouts). The sr-only tail avoids promising an outbox.
+ * Final §5 / Part 2 offline banner: floating glass capsule pinned at the top
+ * under the navigation header so it never collides with the bottom dock.
  */
 export function OfflinePill({ className = '' }: { className?: string }) {
   return (
     <div
       role="status"
-      className={`pointer-events-none fixed inset-x-0 bottom-[104px] z-40 flex justify-center px-4 min-[1000px]:bottom-6 min-[1000px]:left-[240px] ${className}`}
+      className={`pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+52px)] z-40 flex justify-center px-4 min-[1000px]:top-4 min-[1000px]:left-[240px] ${className}`}
     >
       <div className="glass pointer-events-auto inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-gold-ink">
         <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />

@@ -36,9 +36,9 @@ test('device deletion cache rejects malformed, unavailable and non-string entrie
   assert.deepEqual([...readHiddenMessages({getItem:()=>JSON.stringify(['m1','m1',null,1,'',{},'x'.repeat(201),'m2'])},'key')],['m1','m2']);
 });
 
-test('message clock uses the reference two-digit twelve-hour format and keeps unknown times honest', () => {
+test('message clock uses lowercase twelve-hour format and keeps unknown times honest', () => {
   // Local wall time, independent of the test host timezone.
-  assert.equal(formatBubbleTime(new Date(2026,11,7,9,5).getTime()),'09:05 AM');
-  assert.equal(formatBubbleTime(new Date(2026,11,7,16,19).getTime()),'04:19 PM');
+  assert.equal(formatBubbleTime(new Date(2026,11,7,9,5).getTime()),'9:05 am');
+  assert.equal(formatBubbleTime(new Date(2026,11,7,16,19).getTime()),'4:19 pm');
   assert.equal(formatBubbleTime(null),'Just now');
 });

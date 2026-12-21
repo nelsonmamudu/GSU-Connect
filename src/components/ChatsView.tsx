@@ -508,6 +508,24 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     src: string;
     fileName: string;
     caption?: string;
+    originRect?: DOMRect | null;
+  } | null>(null);
+  const [realtimeNewMsgIds, setRealtimeNewMsgIds] = useState<Set<string>>(() => new Set());
+  const seenMsgIdsRef = useRef<Set<string>>(new Set());
+  const threadSeededRef = useRef(false);
+  const swipeThresholdCrossedRef = useRef(false);
+  const [voiceLocked, setVoiceLocked] = useState(false);
+  const [voiceSlideDx, setVoiceSlideDx] = useState(0);
+  const [voiceSlideHint, setVoiceSlideHint] = useState<'cancel' | 'lock' | null>(null);
+  const voiceHoldRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startedAt: number;
+    timerId: number | null;
+    held: boolean;
+    cancelled: boolean;
+    locked: boolean;
   } | null>(null);
   const [profileModalUid, setProfileModalUid] = useState<string | null>(null);
   const [profileModalSnapshot, setProfileModalSnapshot] = useState<AppUser | null>(null);
@@ -1145,6 +1163,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     setUnseenBelowCount(0);
     isNearBottomRef.current = true;
     prevMessageCountRef.current = 0;
+    threadSeededRef.current = false;
+    seenMsgIdsRef.current.clear();
+    setRealtimeNewMsgIds(new Set());
+    setVoiceLocked(false);
+    setVoiceSlideDx(0);
+    setVoiceSlideHint(null);
     cancelVoiceRecording();
     if (!activeChatId) {
       setMessages([]);
@@ -1163,6 +1187,25 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
     const roomHandle = subscribeToChatRoom(activeChatId, currentUser, userMap, {
       onMessages: (list) => {
+        if (!threadSeededRef.current) {
+          threadSeededRef.current = true;
+          seenMsgIdsRef.current = new Set(list.map((m) => m.id));
+        } else {
+          const fresh: string[] = [];
+          for (const m of list) {
+            if (!seenMsgIdsRef.current.has(m.id)) {
+              seenMsgIdsRef.current.add(m.id);
+              fresh.push(m.id);
+            }
+          }
+          if (fresh.length > 0) {
+            setRealtimeNewMsgIds((prev) => {
+              const next = new Set(prev);
+              for (const id of fresh) next.add(id);
+              return next;
+            });
+          }
+        }
         setPendingMessageIds(new Set());
         setMessages(list);
         setMessagesError(null);
@@ -1923,7 +1966,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setSafetyAction(null);
       if (action === 'leave') { setGroupInfoOpen(false); onSelectChat(null); }
       if (action === 'report') {
-        setReportBanner('Thanks — admins will review this');
+        setReportBanner('Thanks, admins will review this');
         if (reportTimerRef.current !== null) window.clearTimeout(reportTimerRef.current);
         reportTimerRef.current = window.setTimeout(() => setReportBanner(null), 4000);
       }
@@ -2776,7 +2819,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const title = getChatDisplayTitle(chat);
     const peer = getDmPeer(chat);
     const px = size === 'tile' ? 60 : 54;
-    const radius = size === 'tile' && chat.type !== 'dm' ? 'rounded-[20px]' : 'rounded-full';
+    const radius = chat.type !== 'dm' ? (size === 'tile' ? 'rounded-[20px]' : 'rounded-[18px]') : 'rounded-full';
     if (chat.type !== 'dm') {
       const spec =
         isOfficialChat(chat)
@@ -3291,7 +3334,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       );
     }
     const Icon = isOfficialChat(activeChat) ? Megaphone : activeChat.type === 'department' ? GraduationCap : activeChat.type === 'general' ? Globe : Users;
-    return <span aria-hidden="true" className={`h-9 w-9 shrink-0 place-items-center rounded-full text-white ${className}`}
+    return <span aria-hidden="true" className={`h-9 w-9 shrink-0 place-items-center rounded-[12px] text-white ${className}`}
       style={{background:isOfficialChat(activeChat) ? '#0b3d2e' : activeChat.type==='department' ? 'linear-gradient(135deg,#058c5c,#2fd48c)' : 'linear-gradient(135deg,#e0457b,#ff9ec0)'}}>
       <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
     </span>;
@@ -4458,6 +4501,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       className={`flex flex-col transition-colors duration-500 ${
                         isMine ? 'items-end' : 'items-start'
                       } mt-[3px] ${!isDeleted && groupedReactions.length ? 'mb-3' : ''} ${
+                        realtimeNewMsgIds.has(msg.id) ? 'gx-msg-in' : ''
+                      } ${
                         isHighlighted ? 'rounded-[20px] bg-brand-soft p-1.5 -mx-1.5' : ''
                       }`}
                     >
@@ -4491,7 +4536,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           style={
                             dragOffset > 0
                               ? { transform: `translateX(${dragOffset}px)`, transition: 'none' }
-                              : { transition: 'transform 180ms ease-out' }
+                              : { transition: 'transform 540ms var(--spring)' }
                           }
                           onTouchStart={
                             !isMsgPending && !isDmBlocked && !isDeleted
@@ -4499,6 +4544,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                   if ((e.target as HTMLElement).closest('button, a, input, textarea')) return;
                                   startLongPress(msg.id);
                                   if (e.touches.length === 1) {
+                                    swipeThresholdCrossedRef.current = false;
                                     swipeStartRef.current = {
                                       msgId: msg.id,
                                       x: e.touches[0].clientX,
@@ -4520,7 +4566,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               clearLongPressTimer();
                             }
                             if (dy < 28 && dx > 10) {
-                              setSwipeOffset({ msgId: msg.id, x: Math.min(72, dx) });
+                              const damped = dx <= 48 ? dx : 48 + Math.min(24, (dx - 48) * 0.35);
+                              if (dx >= 48 && !swipeThresholdCrossedRef.current) {
+                                swipeThresholdCrossedRef.current = true;
+                                haptic('light');
+                              }
+                              setSwipeOffset({ msgId: msg.id, x: damped });
                             }
                           }}
                           onTouchEnd={() => {
@@ -4528,11 +4579,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             if (swipeOffset?.msgId === msg.id && swipeOffset.x >= 48) {
                               startReplyToMessage(msg);
                             }
+                            swipeThresholdCrossedRef.current = false;
                             swipeStartRef.current = null;
                             setSwipeOffset(null);
                           }}
                           onTouchCancel={() => {
                             clearLongPressTimer();
+                            swipeThresholdCrossedRef.current = false;
                             swipeStartRef.current = null;
                             setSwipeOffset(null);
                           }}
@@ -4693,7 +4746,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               <div className="relative group rounded-xl overflow-hidden bg-black/20">
                                 <button
                                   type="button"
-                                  onClick={() =>
+                                  onClick={(e) =>
                                     setLightboxImage({
                                       src: msg.mediaData!,
                                       fileName: msg.fileName || 'gsu-photo.jpg',
@@ -4701,6 +4754,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                         msg.text && msg.text !== `Photo: ${msg.fileName}`
                                           ? msg.text
                                           : undefined,
+                                      originRect: e.currentTarget.getBoundingClientRect(),
                                     })
                                   }
                                   className="block w-full text-left cursor-pointer"
@@ -5215,7 +5269,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   type="button"
                   onClick={jumpToBottom}
                   aria-label="Scroll to latest messages"
-                  className="absolute bottom-4 right-4 z-10 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[13px] font-bold text-ink shadow-overlay"
+                  className="glass gx-press absolute bottom-4 right-4 z-10 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[13px] font-bold text-ink shadow-float"
                 >
                   <ChevronDown className="w-4 h-4 text-brand" />
                   <span>
@@ -5340,15 +5394,24 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   <Trash2 className="h-5 w-5" aria-hidden="true" />
                 </button>
 
-                <div className="flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-2 rounded-full border border-coral/25 bg-coral-soft px-4">
-                  {/* The dot carries the 'live' signal, so the word can go on a
-                      narrow screen. It was truncating to 'Reco…' beside the
-                      timer, which reads as a rendering fault rather than a
-                      deliberate label. */}
+                <div
+                  className="flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-2 rounded-full border border-coral/25 bg-coral-soft px-4"
+                  style={
+                    voiceSlideDx < 0
+                      ? { transform: `translateX(${Math.max(-96, voiceSlideDx)}px)`, transition: 'none' }
+                      : { transition: 'transform 320ms var(--spring-soft)' }
+                  }
+                >
                   <span className="inline-flex min-w-0 items-center gap-2 text-[14px] font-semibold text-coral-ink">
                     <span className="h-2 w-2 shrink-0 gx-pulse-dot rounded-full bg-coral-fill" aria-hidden="true" />
                     <span className="sr-only">Recording</span>
-                    <span className="hidden truncate sm:inline" aria-hidden="true">Recording…</span>
+                    <span className="hidden truncate sm:inline" aria-hidden="true">
+                      {voiceSlideHint === 'cancel'
+                        ? 'Release to cancel'
+                        : voiceSlideHint === 'lock' || voiceLocked
+                          ? 'Locked · tap send'
+                          : 'Slide left to cancel'}
+                    </span>
                   </span>
                   <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-coral-ink">
                     {formatAudioDuration(recordingSec)} / {formatAudioDuration(MAX_VOICE_NOTE_SECONDS)}
@@ -5517,14 +5580,98 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => {
-                        haptic('light');
-                        setAttachmentMenuOpen(false);
-                        startVoiceRecording();
+                      onPointerDown={(e) => {
+                        if (sendingVoice || e.button !== 0) return;
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        const hold = {
+                          pointerId: e.pointerId,
+                          startX: e.clientX,
+                          startY: e.clientY,
+                          startedAt: Date.now(),
+                          timerId: null as number | null,
+                          held: false,
+                          cancelled: false,
+                          locked: false,
+                        };
+                        hold.timerId = window.setTimeout(() => {
+                          if (!voiceHoldRef.current || voiceHoldRef.current.pointerId !== e.pointerId) return;
+                          voiceHoldRef.current.held = true;
+                          haptic('medium');
+                          setAttachmentMenuOpen(false);
+                          setVoiceLocked(false);
+                          setVoiceSlideDx(0);
+                          setVoiceSlideHint(null);
+                          void startVoiceRecording();
+                        }, 180);
+                        voiceHoldRef.current = hold;
+                      }}
+                      onPointerMove={(e) => {
+                        const hold = voiceHoldRef.current;
+                        if (!hold || hold.pointerId !== e.pointerId || !hold.held || hold.cancelled || hold.locked) return;
+                        const dx = e.clientX - hold.startX;
+                        const dy = e.clientY - hold.startY;
+                        if (dx < -10) setVoiceSlideDx(dx);
+                        if (dx <= -72) {
+                          hold.cancelled = true;
+                          setVoiceSlideHint('cancel');
+                          haptic('warning');
+                          setVoiceSlideDx(0);
+                          cancelVoiceRecording();
+                          return;
+                        }
+                        if (dy <= -64) {
+                          hold.locked = true;
+                          setVoiceLocked(true);
+                          setVoiceSlideHint('lock');
+                          setVoiceSlideDx(0);
+                          haptic('success');
+                        } else if (dx < -24) {
+                          setVoiceSlideHint('cancel');
+                        } else if (dy < -24) {
+                          setVoiceSlideHint('lock');
+                        } else {
+                          setVoiceSlideHint(null);
+                        }
+                      }}
+                      onPointerUp={(e) => {
+                        const hold = voiceHoldRef.current;
+                        if (!hold || hold.pointerId !== e.pointerId) return;
+                        if (hold.timerId !== null) window.clearTimeout(hold.timerId);
+                        voiceHoldRef.current = null;
+                        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                          e.currentTarget.releasePointerCapture(e.pointerId);
+                        }
+                        setVoiceSlideDx(0);
+                        if (!hold.held) {
+                          // Short tap fallback: open standard locked recording controls
+                          haptic('light');
+                          setAttachmentMenuOpen(false);
+                          setVoiceLocked(true);
+                          void startVoiceRecording();
+                          return;
+                        }
+                        if (hold.cancelled || hold.locked) {
+                          setVoiceSlideHint(null);
+                          return;
+                        }
+                        // Released after hold without locking: send immediately if >= 1s, else preview
+                        setVoiceSlideHint(null);
+                        if (Date.now() - recordingStartedAtRef.current >= 900) {
+                          void sendVoiceRecordingNow();
+                        } else {
+                          stopAndPreviewVoiceRecording();
+                        }
+                      }}
+                      onPointerCancel={() => {
+                        const hold = voiceHoldRef.current;
+                        if (hold?.timerId !== null && hold?.timerId !== undefined) window.clearTimeout(hold.timerId);
+                        voiceHoldRef.current = null;
+                        setVoiceSlideDx(0);
+                        setVoiceSlideHint(null);
                       }}
                       disabled={sendingVoice}
-                      aria-label="Record voice note"
-                      className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand disabled:opacity-40"
+                      aria-label="Hold or tap to record voice note"
+                      className="gx-press grid h-11 w-11 shrink-0 touch-none place-items-center rounded-full bg-brand-fill text-on-brand disabled:opacity-40"
                     >
                       <Mic className="h-5 w-5" aria-hidden="true" />
                     </button>
