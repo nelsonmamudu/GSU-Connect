@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Bookmark, Heart, MessageCircle, Star, Trash2 } from 'lucide-react';
 import type { AppUser, CampusConfession, StarredMessage } from '../types';
 import { formatShortTime } from '../types';
-import { readSavedPostIds, toggleSavedPost } from '../lib/postEngagement';
+import { readSavedPostIds } from '../lib/postEngagement';
+import { serverToggleSavedPost } from '../services/postEngagementService';
 import { toggleConfessionUpvote, unstarMessageForUser } from '../services/supabaseService';
 import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
@@ -38,12 +39,14 @@ export const SavedScreen: React.FC<SavedScreenProps> = ({
   const hasAny = savedPosts.length > 0 || messages.length > 0;
 
   const removeSavedPost = (postId: string) => {
-    try {
-      toggleSavedPost(currentUser.uid, postId);
-      setSavedIds(readSavedPostIds(currentUser.uid));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not remove this bookmark.');
-    }
+    void (async () => {
+      try {
+        await serverToggleSavedPost(currentUser.uid, postId);
+        setSavedIds(readSavedPostIds(currentUser.uid));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not remove this bookmark. Please try again.');
+      }
+    })();
   };
 
   const toggleLike = async (post: CampusConfession) => {

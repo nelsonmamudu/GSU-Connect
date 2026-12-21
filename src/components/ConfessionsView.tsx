@@ -79,7 +79,8 @@ import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { haptic } from '../lib/haptics';
-import { readPostReactions, readSavedPostIds, setPostReaction, toggleSavedPost } from '../lib/postEngagement';
+import { formatCompactCount, readPostReactions, readSavedPostIds } from '../lib/postEngagement';
+import { fetchPostReactionCounts, serverSetPostReaction, serverToggleSavedPost } from '../services/postEngagementService';
 import { pluralise } from '../utils/pluralise';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import { usePermissions } from '../config/permissions';
@@ -321,6 +322,8 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const [anchoredAnchor, setAnchoredAnchor] = useState<HTMLElement | null>(null);
   const [anchoredDeleteConfirm, setAnchoredDeleteConfirm] = useState(false);
   const [postReactions, setPostReactions] = useState<Record<string, string>>({});
+  /** Reaction totals per post and emoji. Counts only, never who reacted. */
+  const [reactionCounts, setReactionCounts] = useState<Record<string, Record<string, number>>>({});
   const postPressTimer = useRef<number | null>(null);
   const postPressStart = useRef<{ x: number; y: number } | null>(null);
   const postPressFired = useRef(false);
@@ -382,6 +385,30 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     () => confessions.filter((c) => c.status === 'approved'),
     [confessions]
   );
+
+  // Reaction totals for the posts on screen. The server answers with counts
+  // only, and only for posts this account may read, so the tray can show how
+  // many people reacted without ever showing who.
+  const approvedIdsKey = useMemo(() => approvedList.map((c) => c.id).join(','), [approvedList]);
+  useEffect(() => {
+    const ids = approvedIdsKey ? approvedIdsKey.split(',') : [];
+    if (!ids.length) {
+      setReactionCounts({});
+      return;
+    }
+    let alive = true;
+    fetchPostReactionCounts(ids)
+      .then((rows) => {
+        if (!alive) return;
+        const next: Record<string, Record<string, number>> = {};
+        for (const row of rows) {
+          (next[row.postId] ??= {})[row.emoji] = row.count;
+        }
+        setReactionCounts(next);
+      })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [approvedIdsKey]);
 
   useEffect(() => {
     if (!LAUNCH_SCOPE.anonymousComments) return;
@@ -2344,7 +2371,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 </p>
               )}
             </div>
-            {/* Emoji / reaction tray — stored on this device (see postEngagement). */}
+            {/* Emoji reaction tray. Reactions live on the account; the tray shows totals only. */}
             <div
               className="flex items-center gap-1 border-b border-line px-2.5 py-2"
               role="group"
@@ -2352,26 +2379,69 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             >
               {POST_REACTION_EMOJIS.map((emoji) => {
                 const active = postReactions[anchoredPost.id] === emoji;
+                const count = reactionCounts[anchoredPost.id]?.[emoji] ?? 0;
                 return (
                   // target-allow: compact zip reaction tray (36px circles at 40px pitch)
                   <button
                     key={emoji}
                     type="button"
-                    aria-label={`React with ${emoji}`}
+                    aria-label={count > 0 ? `React with ${emoji}, ${formatCompactCount(count)} reactions` : `React with ${emoji}`}
                     aria-pressed={active}
                     onClick={() => {
                       haptic('light');
-                      try {
-                        setPostReactions(setPostReaction(currentUser.uid, anchoredPost.id, emoji));
-                      } catch (error) {
-                        showToastNote(error instanceof Error ? error.message : 'Could not save on this device.');
-                      }
+                      const postId = anchoredPost.id;
+                      const tapped = emoji;
+                      const prevMine = postReactions[postId] ?? null;
+                      const nextEmoji = prevMine === tapped ? null : tapped;
+                      // Optimistic on this screen, then confirm with the server.
+                      setPostReactions((prev) => {
+                        const next = { ...prev };
+                        if (nextEmoji === null) delete next[postId];
+                        else next[postId] = nextEmoji;
+                        return next;
+                      });
+                      setReactionCounts((prev) => {
+                        const perPost = { ...(prev[postId] ?? {}) };
+                        if (prevMine && prevMine !== nextEmoji) {
+                          perPost[prevMine] = Math.max(0, (perPost[prevMine] ?? 0) - 1);
+                        }
+                        if (nextEmoji) perPost[nextEmoji] = (perPost[nextEmoji] ?? 0) + 1;
+                        return { ...prev, [postId]: perPost };
+                      });
+                      void (async () => {
+                        try {
+                          const confirmed = await serverSetPostReaction(currentUser.uid, postId, tapped);
+                          if (live.current) setPostReactions(confirmed);
+                        } catch {
+                          if (!live.current) return;
+                          setPostReactions((prev) => {
+                            const next = { ...prev };
+                            if (prevMine === null) delete next[postId];
+                            else next[postId] = prevMine;
+                            return next;
+                          });
+                          setReactionCounts((prev) => {
+                            const perPost = { ...(prev[postId] ?? {}) };
+                            if (prevMine && prevMine !== nextEmoji) {
+                              perPost[prevMine] = (perPost[prevMine] ?? 0) + 1;
+                            }
+                            if (nextEmoji) {
+                              perPost[nextEmoji] = Math.max(0, (perPost[nextEmoji] ?? 0) - 1);
+                            }
+                            return { ...prev, [postId]: perPost };
+                          });
+                          showToastNote('Could not save your reaction. Please try again.');
+                        }
+                      })();
                     }}
-                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[17px] leading-none transition-transform active:scale-90 ${
+                    className={`flex h-9 shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-[17px] leading-none transition-transform active:scale-90 ${
                       active ? 'bg-tint-bg ring-1 ring-brand' : 'hover:bg-sunken'
                     }`}
                   >
                     {emoji}
+                    {count > 0 && (
+                      <span className="text-[11px] font-semibold leading-none text-ink-2">{formatCompactCount(count)}</span>
+                    )}
                   </button>
                 );
               })}
@@ -2432,13 +2502,20 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 aria-pressed={readSavedPostIds(currentUser.uid).has(anchoredPost.id)}
                 onClick={() => {
                   haptic('light');
-                  try {
-                    const nowSaved = toggleSavedPost(currentUser.uid, anchoredPost.id);
-                    showToastNote(nowSaved ? 'Saved on this device' : 'Removed from saved on this device');
-                  } catch (error) {
-                    showToastNote(error instanceof Error ? error.message : 'Could not save on this device.');
-                  }
+                  const postId = anchoredPost.id;
                   closeAnchoredMenu();
+                  void (async () => {
+                    try {
+                      const nowSaved = await serverToggleSavedPost(currentUser.uid, postId);
+                      if (live.current) {
+                        showToastNote(nowSaved ? 'Post saved to your account' : 'Removed from saved posts');
+                      }
+                    } catch (error) {
+                      if (live.current) {
+                        showToastNote(error instanceof Error ? error.message : 'Could not save this post. Please try again.');
+                      }
+                    }
+                  })();
                 }}
                 className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
               >

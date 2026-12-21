@@ -182,7 +182,8 @@ test('Pushed Search keeps recents clearable, offers campus trend chips and shows
   const search = readFileSync(new URL('../src/components/SearchScreen.tsx', import.meta.url), 'utf8');
   assert.match(search, /aria-label="Clear recent searches"/);
   assert.match(search, /Trending on campus/);
-  assert.match(search, /Registration deadline/);
+  assert.match(search, /fetchTrendingTopics\(6\)/);
+  assert.doesNotMatch(search, /Registration deadline/);
   assert.match(search, /Array\.from\(\{ length: 4 \}/);
   assert.match(search, /onOpenNotice\(n\.id\)/);
   assert.match(search, /onOpenPost\(p\.id\)/);
