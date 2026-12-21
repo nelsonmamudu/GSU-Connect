@@ -115,7 +115,13 @@ test('Final §4 chrome: ≥1000px rail, shared [contextual][bell] capsule, tint 
   assert.match(tabs, /h-\[66px\] w-\[66px\]/);
   assert.match(tabs, /h-\[66px\]/);
   assert.match(tabs, /min-\[1000px\]:hidden/);
-  assert.match(tabs, /bg-tint-bg shadow-\[inset_0_0_0_0\.5px_var\(--glass-edge\)\]/);
+  assert.match(tabs, /bg-tint-bg/);
+  // Rim light rides the selection lens: bright top rim, soft opposite shade.
+  assert.match(tabs, /inset 0 1px 0 var\(--glass-top\)/);
+  assert.match(tabs, /inset 0 -1px 1px rgba\(0, 0, 0, 0\.07\)/);
+  // The painted bend concentrates on the tab bar rim via the edge mask.
+  assert.match(tabs, /maskImage: TAB_BEND_MASK/);
+  assert.match(rail, /inset 0 1px 0 var\(--glass-top\)/, 'rail selection carries the same rim light');
   assert.match(tabs, /bg-\[var\(--red-badge\)\]/, 'Chats tab unread count stays a RED system badge (Rule 11)');
 
   const app = read('src/App.tsx');

@@ -63,6 +63,13 @@ const TAB_QUICK_MENUS: Record<PrimaryTab, Array<{ action: TabQuickAction; label:
   ],
 };
 
+/** Rim bands for the painted bend copy: the smear concentrates at the rounded
+ *  edge and fades in from about a third of the bar height, so the middle of
+ *  the bar stays calm while the rim reads bent. Static gradients only, so the
+ *  layer costs no extra per-frame work beyond the bend it already paints. */
+const TAB_BEND_MASK =
+  'linear-gradient(to bottom, #000 0 12px, transparent 34px), linear-gradient(to top, #000 0 12px, transparent 34px), linear-gradient(to right, #000 0 12px, transparent 34px), linear-gradient(to left, #000 0 12px, transparent 34px)';
+
 const FAB_QUICK_MENU: Array<{ action: TabQuickAction; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { action: 'post', label: 'Post', icon: PenLine },
   { action: 'whisper', label: 'Whisper', icon: EyeOff },
@@ -326,7 +333,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                 : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px]'
             }`}
           >
-            <GlassBend />
+            <GlassBend style={{ opacity: 0.8, WebkitMaskImage: TAB_BEND_MASK, maskImage: TAB_BEND_MASK }} />
             <span
               ref={thumbRef}
               aria-hidden="true"
@@ -340,7 +347,16 @@ export const TabBar: React.FC<TabBarProps> = ({
               <span
                 ref={glideRef}
                 aria-hidden="true"
-                className="block h-full w-full rounded-[28px] bg-tint-bg shadow-[inset_0_0_0_0.5px_var(--glass-edge)]"
+                className="block h-full w-full rounded-[28px] bg-tint-bg"
+                style={{
+                  // Rim light on the selection lens: a bright line on the top
+                  // rim, a soft inner shadow on the opposite edge, the hairline
+                  // edge around it, and a gentle lift shadow. Paint only (no
+                  // filter), so it rides the thumb's existing spring for free
+                  // and still reads as glass on the frosted fallback tier.
+                  boxShadow:
+                    'inset 0 1px 0 var(--glass-top), inset 0 -1px 1px rgba(0, 0, 0, 0.07), inset 0 0 0 0.5px var(--glass-edge), 0 6px 14px -7px rgba(20, 30, 28, 0.28)',
+                }}
               />
             </span>
             {PRIMARY_TAB_ITEMS.map((item) => {
