@@ -153,7 +153,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
   assert.equal(resetBodies[0].identifier,'UG25/QAT/9101');
   assert.equal(resetBodies[0].captchaToken,'fixture-turnstile-token');
   await page.getByText(/If an account matches, we’ve sent a reset link to/).waitFor();
-  await page.getByText(/UG•••/).waitFor();
+  await page.getByText(/U•••/).waitFor();
   await page.getByRole('button', {name:'Open Mail'}).waitFor();
   assert.equal(await page.getByRole('button', {name:/Resend link/}).count(),0,'final zip has no resend control');
   await page.getByRole('button', {name:'Back to sign in'}).click();

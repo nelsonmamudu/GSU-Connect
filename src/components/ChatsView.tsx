@@ -3410,7 +3410,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   haptic('light');
                   setListFilter(chip.id);
                 }}
-                className={`hit-44 ds-chip ds-chip-compact gx-press shrink-0 justify-center px-[15px] text-[15px] ${
+                className={`hit-44 ds-chip gx-press shrink-0 justify-center px-[15px] text-[15px] ${
                   active
                     ? isRadar
                       ? '!border-transparent !bg-coral-fill !text-white'

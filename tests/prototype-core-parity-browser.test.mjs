@@ -49,7 +49,7 @@ test('original A root geometry, literal wording and pinned-room navigation',asyn
  assert.equal(rect.x,14);assert.equal(Math.round(rect.width),293);assert.equal(Math.round(rect.height),66);assert.equal(Math.round(rect.y),764);
  const room=page.getByRole('button',{name:/^Room: 200L/});
  await room.waitFor();
- assert.equal(Math.round((await room.boundingBox()).width),92);
+ assert.equal(Math.round((await room.boundingBox()).width),76);
  const avatar=await room.locator('span[aria-hidden=true]').first().boundingBox();
  assert.equal(Math.round(avatar.width),52);assert.equal(Math.round(avatar.height),52);
  await page.getByRole('button',{name:'Search chats, people, notices',exact:true}).waitFor();

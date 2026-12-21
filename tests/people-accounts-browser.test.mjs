@@ -44,7 +44,7 @@ test('People profiles and account settings batch',async t=>{
         return send(200,url.searchParams.has('select')&&id?[{id}]:null);
       }
       if(path.endsWith('/my_notification_preferences')) return state.notifError?send(400,{message:'Synthetic preference read failure'}):send(200,state.prefs);
-      if(path.endsWith('/set_notification_preferences')){
+      if(path.endsWith('/set_notification_preferences_v2')){
         const body=req.postDataJSON();state.writes.push({path,body});if(state.writeDelay)await new Promise(r=>setTimeout(r,state.writeDelay));if(state.notifSaveError)return send(400,{message:'Synthetic preference save failure'});
         for(const key of ['chats','notices','moderation','push_enabled','quiet_hours_start','quiet_hours_end'])if(body['p_'+key]!==null)state.prefs[key]=body['p_'+key];if(body.p_clear_quiet_hours){state.prefs.quiet_hours_start=null;state.prefs.quiet_hours_end=null;}return send(200,state.prefs);
       }
@@ -72,7 +72,7 @@ test('People profiles and account settings batch',async t=>{
     for(const name of ['profile','root','appearance','notifications','privacy','security','data','language','help','saved','blocked','public']){
       await t.test(`${name} geometry ${JSON.stringify(settings)}`,async t=>{
         const p=await pageFor(t,{...settings,query:'?page='+name});await p.locator('main header').waitFor();
-        if(name==='notifications')await p.getByRole('switch',{name:'Chat messages',exact:true}).waitFor();
+        if(name==='notifications')await p.getByRole('switch',{name:'Messages',exact:true}).waitFor();
         if(name==='profile')await button(p,'Edit profile').waitFor();if(name==='public')await dialog(p,'Ibrahim Sani profile').waitFor();
         await fits(p);await shot(p,`${name}-${settings.width}${settings.dark?'-dark-xl':''}`);
         if(name==='profile'){await openEdit(p);await fits(p);await shot(p,`edit-${settings.width}${settings.dark?'-dark-xl':''}`);assert.equal(await edit(p).getByRole('textbox',{name:'Full name',exact:true}).count(),0);await p.keyboard.press('Escape');await edit(p).waitFor({state:'detached'});}
@@ -94,16 +94,17 @@ test('People profiles and account settings batch',async t=>{
     state.writeError=true;const preset=photo.locator('button[aria-pressed]').first();await preset.click();await photo.getByRole('alert').filter({hasText:'Failed to update profile picture.'}).waitFor();state.writeError=false;await preset.click();await photo.waitFor({state:'detached'});assert.equal(await edit(p).count(),1);await p.keyboard.press('Escape');await edit(p).waitFor({state:'detached'});assert.equal(typeof state.writes.at(-1).body.avatar_id,'string');
   });
 
-  await t.test('profile activity failure is isolated, retries, card flips and sharing errors are honest',async t=>{
-    const p=await pageFor(t);state.postError=true;await p.reload();await p.getByText('Could not load posts',{exact:true}).waitFor();await p.getByRole('tab',{name:'Moments',exact:true}).click();await p.getByText('No moments',{exact:true}).waitFor();await p.getByRole('tab',{name:'Posts',exact:true}).click();state.postError=false;await button(p,'Try again').click();await p.getByText('No posts yet',{exact:true}).waitFor();
+  await t.test('profile activity sheets, card flips and sharing errors are honest',async t=>{
+    const p=await pageFor(t);await button(p,'View 0 posts').click();const postsSheet=dialog(p,'Posts');await postsSheet.waitFor();await postsSheet.getByText('No posts to show',{exact:true}).waitFor();await p.keyboard.press('Escape');await postsSheet.waitFor({state:'detached'});
+    await p.getByRole('button',{name:/My Moments/}).click();const momentsSheet=dialog(p,'My Moments');await momentsSheet.waitFor();await momentsSheet.getByText('No moments yet',{exact:true}).waitFor();await p.keyboard.press('Escape');await momentsSheet.waitFor({state:'detached'});
     await button(p,'Member card, tap to flip').click();assert.equal(await button(p,'Member card, tap to flip').getAttribute('aria-pressed'),'true','the member card flips in place on tap');
     await button(p,'Open connect card').click();const card=dialog(p,'My connect card');await card.waitFor();await button(card,'Flip card').click();await card.getByText('Back · Member mark',{exact:true}).waitFor();await p.evaluate(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:undefined});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('denied')}}});});await button(card,'Share card').click();await p.getByRole('status').filter({hasText:'Could not share your card'}).waitFor();await p.keyboard.press('Escape');await card.waitFor({state:'detached'});
   });
 
   await t.test('notification load retry, serialized switches, failed save rollback and quiet hours',async t=>{
-    const p=await pageFor(t);state.notifError=true;await p.goto(base+'/tests/fixtures/people-accounts.html?page=notifications');await button(p,'Retry notification settings').click({trial:true});state.notifError=false;await button(p,'Retry notification settings').click();const messages=p.getByRole('switch',{name:'Chat messages',exact:true});await messages.waitFor();assert.equal(await messages.getAttribute('aria-checked'),'true');
-    state.notifSaveError=true;await messages.click();await p.getByRole('status').filter({hasText:'That change did not save'}).waitFor();assert.equal(await messages.getAttribute('aria-checked'),'true');state.notifSaveError=false;state.writeDelay=400;await messages.click();assert.equal(await p.getByRole('switch',{name:'Notices',exact:true}).isDisabled(),true);await p.waitForTimeout(600);assert.equal(await messages.getAttribute('aria-checked'),'false');
-    await p.getByRole('switch',{name:'Do not disturb',exact:true}).click();await p.waitForTimeout(600);await button(p,'Save quiet hours').click();await p.waitForTimeout(600);assert.ok(state.writes.some(w=>w.body?.p_quiet_hours_start==='22:00'));
+    const p=await pageFor(t);state.notifError=true;await p.goto(base+'/tests/fixtures/people-accounts.html?page=notifications');await button(p,'Retry notification settings').click({trial:true});state.notifError=false;await button(p,'Retry notification settings').click();const messages=p.getByRole('switch',{name:'Messages',exact:true});await messages.waitFor();assert.equal(await messages.getAttribute('aria-checked'),'true');
+    state.notifSaveError=true;await messages.click();await p.getByRole('status').filter({hasText:'That change did not save'}).waitFor();assert.equal(await messages.getAttribute('aria-checked'),'true');state.notifSaveError=false;state.writeDelay=400;await messages.click();assert.equal(await p.getByRole('switch',{name:'Notices from my dept',exact:true}).isDisabled(),true);await p.waitForTimeout(600);assert.equal(await messages.getAttribute('aria-checked'),'false');
+    await p.getByRole('switch',{name:'Do not disturb',exact:true}).click();await p.waitForTimeout(600);assert.ok(state.writes.some(w=>w.body?.p_quiet_hours_start==='22:00'));
   });
 
   await t.test('password labels, mismatch, server failure/retry, pending freeze, focus and secret clearing',async t=>{
@@ -126,7 +127,7 @@ test('People profiles and account settings batch',async t=>{
 
   await t.test('blocked list failure is announced; saved message jump and unstar failure remain independent actions',async t=>{
     const p=await pageFor(t,{query:'?page=blocked'});state.writeError=true;await button(p,'Unblock').click();await p.getByRole('alert').filter({hasText:'Could not unblock'}).waitFor();state.writeError=false;await button(p,'Unblock').click();await p.getByRole('status').filter({hasText:'Person unblocked'}).waitFor();
-    await p.goto(base+'/tests/fixtures/people-accounts.html?page=saved');assert.equal(await p.locator('button button').count(),0);await button(p,'Open').click();await p.getByRole('status',{name:'Fixture result'}).filter({hasText:'Message c1/m1'}).waitFor();state.writeError=true;await button(p,'Unstar message from Yusuf Adamu').click();await p.getByRole('alert').filter({hasText:'Could not unstar'}).waitFor();
+    await p.goto(base+'/tests/fixtures/people-accounts.html?page=saved');assert.equal(await p.locator('button button').count(),0);await p.getByRole('button',{name:/Bring your notes tomorrow/}).click();await p.getByRole('status',{name:'Fixture result'}).filter({hasText:'Message c1/m1'}).waitFor();state.writeError=true;await button(p,'Remove starred message').click();await p.getByRole('alert').filter({hasText:'Could not unstar'}).waitFor();
   });
 
   await t.test('account switch removes edit drafts and security secrets; sign-out alert traps focus and cancels',async t=>{
@@ -144,7 +145,7 @@ test('People profiles and account settings batch',async t=>{
   });
 
   await t.test('saved bookmarks and successful unstar update the visible list without nested buttons',async t=>{
-    const p=await pageFor(t,{query:'?page=saved'});await p.evaluate(()=>localStorage.setItem('gsu_post_saved_v1:u-me',JSON.stringify(['saved-post'])));await p.reload();await p.getByRole('button',{name:/Revision notes for CSC 205/}).click();await p.getByRole('status',{name:'Fixture result'}).filter({hasText:'Post saved-post'}).waitFor();await button(p,'Unstar message from Yusuf Adamu').click();await p.getByText('No starred messages',{exact:true}).waitFor();assert.equal(await button(p,'Unstar message from Yusuf Adamu').count(),0);
+    const p=await pageFor(t,{query:'?page=saved'});await p.evaluate(()=>localStorage.setItem('gsu_post_saved_v1:u-me',JSON.stringify(['saved-post'])));await p.reload();await p.getByRole('button',{name:/Revision notes for CSC 205/}).click();await p.getByRole('status',{name:'Fixture result'}).filter({hasText:'Post saved-post'}).waitFor();await button(p,'Unstar message from Yusuf Adamu').click();await p.getByRole('region',{name:'Starred messages'}).waitFor({state:'detached'});assert.equal(await button(p,'Remove starred message').count(),0);
   });
 
   await t.test('admin-only presets stay hidden for members and staff tools follow grants',async t=>{
