@@ -125,7 +125,7 @@ test('unknown URLs fall through to a real 404 instead of the app shell', () => {
   const sitemap = read('public/sitemap.xml');
   assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
   assert.match(sitemap, /<loc>https:\/\/gsuconnect\.com\/<\/loc>/);
-  assert.match(sitemap, /<loc>https:\/\/gsuconnect\.com\/download<\/loc>/);
+  assert.ok(!sitemap.includes('https://gsuconnect.com/download'), 'the landing page is canonical at / only');
   assert.match(read('public/robots.txt'), /Sitemap: https:\/\/gsuconnect\.com\/sitemap\.xml/);
 });
 
@@ -458,8 +458,10 @@ test('the landing page points at the stable APK link and shows the install route
   }
 });
 
-test('/download has a canonical, structured data, a skip link and a mobile jump menu', () => {
-  assert.match(page, /<link rel="canonical" href="https:\/\/gsuconnect\.com\/download"/);
+test('the landing page is canonical at / with structured data, a skip link and a mobile jump menu', () => {
+  assert.match(page, /<link rel="canonical" href="https:\/\/gsuconnect\.com\/" \/>/);
+  assert.ok(!page.includes('rel="canonical" href="https://gsuconnect.com/download"'));
+  assert.match(page, /<meta property="og:url" content="https:\/\/gsuconnect\.com\/" \/>/);
   assert.match(page, /"@type":\s*"SoftwareApplication"/);
   assert.match(page, /"@type":\s*"FAQPage"/);
   assert.match(page, /twitter:title/);
