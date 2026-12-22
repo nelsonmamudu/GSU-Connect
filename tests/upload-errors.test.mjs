@@ -228,3 +228,26 @@ test('the service uploads public media through the variant path', async () => {
   const helper = service.slice(service.indexOf('async function uploadToStorageBucket'));
   assert.match(helper.slice(0, helper.indexOf('\n}')), /uploadPublicMedia\(supabase/);
 });
+
+test('camera recordings are uploaded under their bare media type', async () => {
+  const prior = globalThis.fetch;
+  let declared, sent;
+  globalThis.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.startsWith('/api/media/presign')) {
+      declared = JSON.parse(init.body).contentType;
+      return json({ ...PRESIGN_OK, contentType: declared });
+    }
+    if (target.startsWith('/api/media/verify')) return json(VERIFY_OK);
+    sent = init.headers['Content-Type'];
+    return new Response(null, { status: 200 });
+  };
+  try {
+    const clip = new Blob(['webm'], { type: 'video/webm;codecs=vp9' });
+    await uploadMediaBlob(clip, { bucket: 'chat-media', path: 'u1/clip.webm' });
+    assert.equal(declared, 'video/webm');
+    assert.equal(sent, 'video/webm');
+  } finally {
+    globalThis.fetch = prior;
+  }
+});

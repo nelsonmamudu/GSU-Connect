@@ -102,7 +102,9 @@ function sanitizeFileName(rawName: string): string {
 }
 
 function effectiveContentType(contentType?: string): string {
-  const clean = (contentType || '').trim();
+  // MediaRecorder types carry codecs (video/webm;codecs=vp9); the upload API
+  // only accepts the bare type.
+  const clean = (contentType || '').split(';')[0].trim();
   return MIME_PATTERN.test(clean) ? clean : DEFAULT_CONTENT_TYPE;
 }
 
