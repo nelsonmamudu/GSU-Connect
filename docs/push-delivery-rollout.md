@@ -44,15 +44,11 @@ The previously committed `dist/index.js` still used the old `markPushed` /
 `pushed_at` path and must not be deployed. Build and verify the bundle before
 deploying.
 
-**Production check, 22 December 2026 (read-only):** `gsu-push-dispatch` is
-**active**, and the deployed `push-send` (version 5, 6 December) is still the old
-worker. It forwards `notification.body` to the lock screen, marks failed sends as
-pushed and disables devices on `INVALID_ARGUMENT`.
-`phase1_private.push_delivery` is empty, so the per-device path has never run
-there. Until this bundle is deployed, the owner can stop the old worker with
-`select cron.alter_job((select jobid from cron.job where jobname = 'gsu-push-dispatch'), active => false);`
-(this stops all push notifications). The five RPCs the new worker calls already
-exist in production with matching signatures.
+**Production, 22 December 2026:** this bundle is deployed as `push-send`
+version 6, replacing the old worker, and `gsu-push-dispatch` is **active**. One
+test push ran through the per-device path: FCM accepted it for one Android
+device, and four registrations that FCM reported as `UNREGISTERED` were
+disabled.
 
 **Deployment order matters:** 20261302 pauses the named `gsu-push-dispatch` cron
 job because the old worker marks failed and no-device notifications pushed.
