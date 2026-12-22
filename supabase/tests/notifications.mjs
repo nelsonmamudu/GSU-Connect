@@ -14,6 +14,10 @@ const migration = readFileSync(
   new URL('../migrations/20261226_notifications.sql', import.meta.url),
   'utf8'
 );
+const privacyFix = readFileSync(
+  new URL('../migrations/20261321_chat_notification_privacy.sql', import.meta.url),
+  'utf8'
+);
 const rollback = readFileSync(
   new URL('../rollbacks/20261226_notifications_down.sql', import.meta.url),
   'utf8'
@@ -299,6 +303,29 @@ const notify = async (db, title) =>
     /does not exist/
   );
   console.log('ok 9 - rollback removes the tables');
+  await db.close();
+}
+
+// 10. With 20261321 the stored chat notification no longer quotes the message.
+{
+  const { db, sql } = await makeDb();
+  await sql(privacyFix);
+  await db.query(
+    `insert into public.messages(id, chat_id, sender_id, content) values ($1, $2, $3, 'My result was withheld')`,
+    [id(65), id(90), author]
+  );
+  await db.query(
+    `insert into public.messages(id, chat_id, sender_id, media_url) values ($1, $2, $3, 'https://example.invalid/a.jpg')`,
+    [id(66), id(90), author]
+  );
+  const { rows } = await db.query(
+    `select user_id, title, body from public.notifications where kind = 'chat' order by user_id`
+  );
+  assert.deepEqual(rows, [
+    { user_id: sciLevel, title: 'Nelson Mamudu', body: 'New message' },
+    { user_id: sciLevel, title: 'Nelson Mamudu', body: 'New message' },
+  ], 'sender name only; muted members and the sender are still skipped');
+  console.log('ok 10 - chat notifications carry no message text');
   await db.close();
 }
 
