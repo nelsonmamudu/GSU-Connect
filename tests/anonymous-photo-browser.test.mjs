@@ -41,8 +41,9 @@ test('photos are offered and uploaded on named posts only',async t=>{
   const submit=page.getByRole('button',{name:'Post',exact:true});
   const openComposer=()=>page.getByRole('button',{name:"What's happening on campus?"}).click();
 
-  // A named draft with a photo, turned into a whisper.
+  // A named draft with a photo and a department audience, turned into a whisper.
   await openComposer();
+  await page.getByRole('group',{name:'Post audience'}).getByRole('button',{name:'My dept'}).click();
   await fileInput.setInputFiles(picture);
   await preview.waitFor();
   await page.getByRole('button',{name:'Switch to anonymous whisper'}).click();
@@ -55,6 +56,8 @@ test('photos are offered and uploaded on named posts only',async t=>{
   assert.equal(uploads.length,0,'nothing is uploaded for a whisper');
   assert.equal(posts[0].post_as,'anonymous');
   assert.equal(posts[0].media_url,null);
+  assert.equal(posts[0].audience,'everyone','the department audience is not carried into a whisper');
+  assert.doesNotMatch(posts[0].content,/"audience"/);
 
   // Named posts keep photos.
   await openComposer();

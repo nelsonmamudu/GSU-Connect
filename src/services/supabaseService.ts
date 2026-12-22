@@ -4841,6 +4841,9 @@ export async function createConfession(
   poll?: PollDraft | null,
   audience: PostAudience = 'everyone'
 ): Promise<ConfessionStatus> {
+  // Whispers offer no audience choice. One left over from a named draft would
+  // tell readers which department the author is in.
+  if (postAs !== 'named') audience = 'everyone';
   const text = clampStr(rawText, 800);
   // A poll carries its question in poll_question, so its caption may be empty.
   if (text.length < 4 && !poll) {
