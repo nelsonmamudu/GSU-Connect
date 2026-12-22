@@ -110,7 +110,8 @@ export function buildFcmPayload(notification: NotificationRow, token: string, or
       token,
       notification: {
         title: notification.title,
-        body: notification.body ?? '',
+        // Older queued chat notifications may still contain raw message text.
+        body: notification.kind === 'chat' ? 'New message' : notification.body ?? '',
       },
       data: {
         link: notification.link ?? '',

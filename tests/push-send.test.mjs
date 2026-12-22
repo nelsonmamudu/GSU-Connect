@@ -131,6 +131,13 @@ test('an unregistered device token is disabled, not retried forever', async () =
   assert.deepEqual(calls.disabled, ['dead-token']);
 });
 
+test('chat push payloads do not expose old message bodies', () => {
+  const payload = buildFcmPayload(notifications[1], 'live-token', 'https://gsuconnect.com');
+  assert.equal(payload.message.notification.body, 'New message');
+  assert.equal(payload.message.data.link, '?chat=def');
+  assert.equal(buildFcmPayload(notifications[0], 'live-token', 'https://gsuconnect.com').message.notification.body, 'Out now');
+});
+
 test('the payload carries the deep link in both data and webpush', () => {
   const payload = buildFcmPayload(notifications[0], 'live-token', 'https://gsuconnect.com');
   assert.equal(payload.message.data.link, '?notice=abc');
