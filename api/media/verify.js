@@ -83,9 +83,24 @@ async function readPrefix(config, key) {
   const response = await b2Fetch(config, 'GET', key, {
     headers: { Range: `bytes=0-${PREFIX_BYTES - 1}` },
   });
-  if (!response.ok) throw new Error(`b2_get_${response.status}`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  return bytes.subarray(0, PREFIX_BYTES);
+  // Anything but 206 means the range was not applied and the body could be the
+  // whole object. B2's S3 API answers 206 to every range request it honours.
+  if (response.status !== 206 || !response.body) {
+    await response.body?.cancel().catch(() => {});
+    throw new Error(`b2_get_${response.status}`);
+  }
+  // Stop at the cap whatever the response claims to contain.
+  const reader = response.body.getReader();
+  const chunks = [];
+  let received = 0;
+  while (received < PREFIX_BYTES) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.byteLength;
+  }
+  await reader.cancel().catch(() => {});
+  return Buffer.concat(chunks).subarray(0, PREFIX_BYTES);
 }
 
 async function copyObject(config, sourceKey, destinationKey, contentType) {

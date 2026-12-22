@@ -28,6 +28,8 @@ class FakeB2 {
     this.objects = new Map();
     this.ops = [];
     this.failNextDelete = false;
+    // Set to a function returning a Response to misbehave on ranged GETs.
+    this.rangeResponse = null;
   }
 
   put(key, bytes, contentType = 'application/octet-stream', reportedSize = bytes.length) {
@@ -73,6 +75,7 @@ class FakeB2 {
       const object = this.objects.get(key);
       if (!object) return new Response(null, { status: 404 });
       const range = header(init, 'range');
+      if (range && this.rangeResponse) return this.rangeResponse(object);
       let bytes = object.bytes;
       if (range) {
         const match = /bytes=(\d+)-(\d+)/.exec(String(range));
@@ -394,6 +397,65 @@ test('a retry after a failed cleanup succeeds and leaves no quarantine object', 
     assert.match(second.body.key, /^resources\/user-1\/[0-9a-f-]{36}\.pdf$/);
     assert.equal(b2.objects.has(quarantineKey), false);
     assert.ok(b2.objects.has(second.body.key));
+  } finally {
+    stub.restore();
+  }
+});
+
+async function uploadPdf(b2) {
+  const signed = await presign({
+    filename: 'notes.pdf',
+    contentType: 'application/pdf',
+    bucket: 'resources',
+    size: PDF.length,
+  });
+  b2.put(signed.body.quarantineKey, PDF, 'application/pdf');
+  return signed.body;
+}
+
+test('refuses to read a whole object when the range is ignored', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const { uploadToken } = await uploadPdf(b2);
+    b2.rangeResponse = (object) => new Response(object.bytes, { status: 200 });
+    const res = await verify({ uploadToken });
+    assert.equal(res.statusCode, 502);
+    assert.equal(b2.ops.filter((op) => op.type === 'copy').length, 0);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('stops reading the ranged response at the prefix size', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const { uploadToken } = await uploadPdf(b2);
+    let pulled = 0;
+    let cancelled = 0;
+    b2.rangeResponse = () => {
+      let first = true;
+      const endless = new ReadableStream({
+        pull(controller) {
+          const chunk = new Uint8Array(1024).fill(0x20);
+          if (first) chunk.set(PDF);
+          first = false;
+          pulled += chunk.length;
+          controller.enqueue(chunk);
+          // Far past the cap: end here so a regression fails instead of hanging.
+          if (pulled >= 1024 * 1024) controller.close();
+        },
+        cancel() { cancelled += 1; },
+      });
+      return new Response(endless, { status: 206 });
+    };
+    const res = await verify({ uploadToken });
+    assert.equal(res.statusCode, 200);
+    assert.ok(cancelled >= 1, 'the rest of the body is cancelled');
+    assert.ok(pulled <= 16 * 1024, `read ${pulled} bytes`);
   } finally {
     stub.restore();
   }
