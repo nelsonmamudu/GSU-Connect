@@ -15,7 +15,7 @@ test('account deletion covers owned anonymous content and queues owned media, pr
       update public.profiles set status='approved', expires_at=null where id in ('${u}','${other}');
       update public.profiles set role='class_rep' where id='${u}';
       select set_config('request.jwt.claims','{"sub":"${u}","role":"authenticated"}',false);
-      insert into public.confessions(id,content,author_id,post_as,media_url) values ('00000000-0000-4000-8000-000000000121','synthetic','${u}','anonymous','https://media.gsuconnect.com/chat-media/${u}/c.jpg'), ('00000000-0000-4000-8000-000000000122','other','${other}','anonymous',null);
+      insert into public.confessions(id,content,author_id,post_as,media_url) values ('00000000-0000-4000-8000-000000000121','synthetic','${u}','anonymous',null), ('00000000-0000-4000-8000-000000000122','other','${other}','anonymous',null), ('00000000-0000-4000-8000-000000000120','signed','${u}','named','https://media.gsuconnect.com/chat-media/${u}/c.jpg');
       insert into phase1_private.confession_comments(id,post_id,author_id,body,status) values ('00000000-0000-4000-8000-000000000131','00000000-0000-4000-8000-000000000122','${u}','Synthetic comment','approved');
       insert into phase1_private.confession_comments(id,post_id,author_id,body,status,parent_id) values ('00000000-0000-4000-8000-000000000132','00000000-0000-4000-8000-000000000122','${other}','Other reply','approved','00000000-0000-4000-8000-000000000131');
       insert into public.resources(id,title,course_code,department,level,file_url,uploaded_by,scope_tier) values ('00000000-0000-4000-8000-000000000133','Synthetic','SYN101','Synthetic','100','https://media.gsuconnect.com/resources/${u}/retained.pdf','${u}','global');
