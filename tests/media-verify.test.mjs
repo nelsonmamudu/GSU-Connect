@@ -584,3 +584,51 @@ test('works with a key that gets 403 for missing objects (no listBuckets)', asyn
     stub.restore();
   }
 });
+
+const ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04, 20, 0, 6, 0, 8, 0]);
+const OLE = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0]);
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+async function promote(bytes, contentType) {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const signed = await presign({ filename: 'file', contentType, bucket: 'resources', size: bytes.length });
+    b2.put(signed.body.quarantineKey, bytes, contentType);
+    return await verify({ uploadToken: signed.body.uploadToken });
+  } finally {
+    stub.restore();
+  }
+}
+
+test('keeps Office documents as Office documents', async () => {
+  for (const [bytes, type, extension] of [
+    [ZIP, DOCX, 'docx'],
+    [ZIP, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx'],
+    [ZIP, 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'pptx'],
+    [ZIP, 'application/zip', 'zip'],
+    [ZIP, 'application/x-zip-compressed', 'zip'],
+    [OLE, 'application/vnd.ms-excel', 'xls'],
+    [OLE, 'application/vnd.ms-powerpoint', 'ppt'],
+    [OLE, 'application/msword', 'doc'],
+    // The declared type never overrides what the bytes are.
+    [PDF, DOCX, 'pdf'],
+  ]) {
+    const res = await promote(bytes, type);
+    assert.equal(res.statusCode, 200, type);
+    assert.match(res.body.key, new RegExp(`\\.${extension}$`), type);
+  }
+});
+
+test('accepts UTF-8 text whose character straddles the 4 KB read, not a truncated file', async () => {
+  // 'é' is two bytes; the first 4096 end between them.
+  const split = Buffer.from(`${'a'.repeat(4095)}é and more`);
+  const ok = await promote(split, 'text/plain');
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.body.contentType, 'text/plain');
+
+  const truncated = Buffer.from('notes: \u00e9').subarray(0, -1);
+  const bad = await promote(truncated, 'text/plain');
+  assert.equal(bad.statusCode, 415);
+});

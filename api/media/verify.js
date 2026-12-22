@@ -151,7 +151,7 @@ async function deleteQuietly(config, key) {
  * Checks one stored object against the bucket's rules. Resolves to null when
  * there is no object, otherwise to { size, type } or { rejection }.
  */
-async function inspectObject(config, key, bucket) {
+async function inspectObject(config, key, { bucket, ctype }) {
   const head = await headObject(config, key);
   if (!head) return null;
   if (head.size === null) throw new Error('b2_head_missing_length');
@@ -164,7 +164,10 @@ async function inspectObject(config, key, bucket) {
   // With a stored Content-Encoding, fetch (and every browser) decodes the body,
   // so the bytes that pass the type check would not be the bytes stored.
   if (head.encoded) return { rejection: UNSUPPORTED };
-  const type = detectMediaType(await readPrefix(config, key));
+  const type = detectMediaType(await readPrefix(config, key), {
+    declaredType: ctype,
+    complete: head.size <= PREFIX_BYTES,
+  });
   if (!type || !ALLOWED_TYPES[bucket].has(type) || !extensionForType(type)) {
     return { rejection: UNSUPPORTED };
   }
@@ -257,7 +260,7 @@ export default async function handler(req, res) {
   const reject = ({ status, error }) => sendJson(res, status, { error });
 
   try {
-    const upload = await inspectObject(config, payload.qkey, bucket);
+    const upload = await inspectObject(config, payload.qkey, payload);
 
     if (upload) {
       if (upload.rejection) {
@@ -268,13 +271,13 @@ export default async function handler(req, res) {
 
       // The PUT URL outlives the first verify. Keeping an object that already
       // passes means a published URL cannot be re-pointed at new bytes.
-      let promoted = await inspectObject(config, finalKey, bucket);
+      let promoted = await inspectObject(config, finalKey, payload);
       if (!promoted || promoted.rejection) {
         await copyObject(config, payload.qkey, finalKey, upload.type);
         // The quarantine object may have been replaced since it was checked.
         // Only this route writes the final key, so check what will be served.
         try {
-          promoted = await inspectObject(config, finalKey, bucket);
+          promoted = await inspectObject(config, finalKey, payload);
           if (!promoted) throw new Error('b2_copy_missing');
         } catch (error) {
           await deleteQuietly(config, finalKey);
@@ -297,7 +300,7 @@ export default async function handler(req, res) {
     // object before failing to answer, report that final object as success.
     for (const extension of candidateExtensions(bucket, payload.ctype)) {
       const finalKey = `${payload.fkey}.${extension}`;
-      const existing = await inspectObject(config, finalKey, bucket);
+      const existing = await inspectObject(config, finalKey, payload);
       if (existing && !existing.rejection) return sendPromoted(finalKey, existing);
     }
 

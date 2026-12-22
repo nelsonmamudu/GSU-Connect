@@ -113,10 +113,26 @@ function ascii(bytes, start = 0, end = bytes.length) {
   return out;
 }
 
-function looksLikeText(bytes) {
+// Office formats share a ZIP or OLE container signature; only the declared type
+// tells them apart. Presign limits it to the bucket's list, and every option is
+// served as a download.
+const ZIP_OFFICE_TYPES = new Set([
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+]);
+const OLE_OFFICE_TYPES = new Set([
+  'application/msword',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.ms-excel',
+]);
+
+function looksLikeText(bytes, complete) {
   if (bytes.length === 0) return false;
   try {
-    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    // In a partial read the last character may be cut in half; streaming mode
+    // holds the incomplete bytes instead of rejecting them.
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: !complete });
   } catch {
     return false;
   }
@@ -129,23 +145,26 @@ function looksLikeText(bytes) {
 }
 
 /**
- * Detects the real media type from the first bytes of an object.
- * Returns null when the bytes match no allowed media signature.
+ * Detects the real media type from the first bytes of an object. `complete`
+ * says whether `input` is the whole object; `declaredType` only picks between
+ * formats that share a container. Returns null when nothing matches.
  */
-export function detectMediaType(input) {
+export function detectMediaType(input, { declaredType, complete = true } = {}) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || []);
   if (bytes.length < 4) return null;
 
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return 'image/jpeg';
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'image/png';
   if (startsWith(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])) return 'application/pdf';
-  if (startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return 'application/msword';
+  if (startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) {
+    return OLE_OFFICE_TYPES.has(declaredType) ? declaredType : 'application/msword';
+  }
   if (
     startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])
     || startsWith(bytes, [0x50, 0x4b, 0x05, 0x06])
     || startsWith(bytes, [0x50, 0x4b, 0x07, 0x08])
   ) {
-    return 'application/zip';
+    return ZIP_OFFICE_TYPES.has(declaredType) ? declaredType : 'application/zip';
   }
 
   if (ascii(bytes, 0, 4) === 'RIFF') {
@@ -182,7 +201,7 @@ export function detectMediaType(input) {
     return layer === 0 ? 'audio/aac' : 'audio/mpeg';
   }
 
-  if (looksLikeText(bytes)) return 'text/plain';
+  if (looksLikeText(bytes, complete)) return 'text/plain';
   return null;
 }
 
