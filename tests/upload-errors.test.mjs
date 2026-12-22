@@ -175,3 +175,56 @@ test('a presign response without an uploadToken fails before any PUT', async () 
   assert.equal(result.ok, false);
   assert.equal(result.calls.length, 1, 'must not attempt the PUT');
 });
+
+test('photo uploads keep their thumbnail and media_assets row', async () => {
+  const { uploadPublicMedia } = await import('../src/lib/mediaStorage.ts');
+  // Just enough canvas for prepareImageVariants.
+  class Bitmap { constructor() { this.width = 2000; this.height = 1000; } close() {} }
+  const canvas = () => ({
+    getContext: () => ({ fillRect() {}, drawImage() {} }),
+    toBlob: (done) => done(new Blob(['jpeg'], { type: 'image/jpeg' })),
+    toDataURL: () => 'data:image/jpeg;base64,AA==',
+  });
+  const stubs = {
+    createImageBitmap: async () => new Bitmap(),
+    ImageBitmap: Bitmap,
+    HTMLImageElement: class {},
+    document: { createElement: canvas },
+  };
+  const before = Object.fromEntries(Object.keys(stubs).map((name) => [name, globalThis[name]]));
+  Object.assign(globalThis, stubs);
+  const priorFetch = globalThis.fetch;
+  let uploads = 0;
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    if (target.startsWith('/api/media/presign')) return json(PRESIGN_OK);
+    if (target.startsWith('/api/media/verify')) {
+      uploads += 1;
+      return json({ ...VERIFY_OK, key: `avatars/u1/${uploads}.jpg`, publicUrl: `https://media.test/${uploads}.jpg` });
+    }
+    return new Response(null, { status: 200 });
+  };
+  const rows = [];
+  const client = { from: (table) => ({ insert: async (row) => { rows.push({ table, row }); return {}; } }) };
+  try {
+    const photo = new Blob([new Uint8Array(64 * 1024)], { type: 'image/jpeg' });
+    const result = await uploadPublicMedia(client, photo, { bucket: 'avatars', path: 'u1/me.jpg' });
+    assert.equal(uploads, 2, 'medium and thumbnail');
+    assert.equal(result.url, 'https://media.test/1.jpg');
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].table, 'media_assets');
+    assert.equal(rows[0].row.key, 'avatars/u1/1.jpg');
+    assert.equal(rows[0].row.thumb_key, 'avatars/u1/2.jpg');
+    assert.equal(rows[0].row.width, 2000);
+  } finally {
+    globalThis.fetch = priorFetch;
+    Object.assign(globalThis, before);
+  }
+});
+
+test('the service uploads public media through the variant path', async () => {
+  const { readFileSync } = await import('node:fs');
+  const service = readFileSync(new URL('../src/services/supabaseService.ts', import.meta.url), 'utf8');
+  const helper = service.slice(service.indexOf('async function uploadToStorageBucket'));
+  assert.match(helper.slice(0, helper.indexOf('\n}')), /uploadPublicMedia\(supabase/);
+});

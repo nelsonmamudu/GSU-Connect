@@ -5,7 +5,8 @@ import { normalizeGpaState, type StoredGpaState } from '../utils/gpaState';
 import { withTimeout } from '../utils/timeout';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { isMediaBucket, uploadMediaBlob } from '../lib/uploadMedia';
+import { isMediaBucket } from '../lib/uploadMedia';
+import { uploadPublicMedia } from '../lib/mediaStorage';
 import { teardownPushForSignOut } from '../lib/pushState';
 import { PRIVATE_CAMPUS_MEDIA } from '../config/storageFlags';
 import { LAUNCH_SCOPE } from '../config/launchScope';
@@ -304,7 +305,7 @@ async function uploadToStorageBucket(
 ): Promise<string> {
   const resolvedType = contentType || fileOrBlob.type || 'application/octet-stream';
   if (isMediaBucket(bucket)) {
-    const { url } = await uploadMediaBlob(fileOrBlob, { bucket, path, contentType: resolvedType });
+    const { url } = await uploadPublicMedia(supabase, fileOrBlob, { bucket, path, contentType: resolvedType });
     return url;
   }
   const { error } = await supabase.storage.from(bucket).upload(path, fileOrBlob, {
