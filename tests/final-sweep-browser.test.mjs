@@ -55,7 +55,7 @@ test('Final sweep: remaining schedule, notice, card and shell routes', async t =
     await p.clock.setFixedTime(new Date('2026-12-10T09:40:00Z'));
     await p.goto(shell?base+path:`${base}/tests/fixtures/${fixture}.html${query}`);
     if(shell) {
-      await button(p,'Sign in').click();await p.getByLabel('Matric number or email').fill('UG25/QAT/9101');
+      await button(p,'Sign in').click();await p.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
       await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();
       await p.getByRole('navigation',{name:'Primary navigation'}).or(dialog(p,'Notice detail')).first().waitFor();
     } else await p.getByRole('heading').first().waitFor();

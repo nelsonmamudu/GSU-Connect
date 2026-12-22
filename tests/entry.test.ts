@@ -114,7 +114,7 @@ test('authentication entry copy and identifier paths exclude phone and include v
   // recovery screen promises a link only conditionally.
   for (const copy of [
     'Welcome back. Use your matric number or email.',
-    'Matric number or email',
+    'Matric number, staff ID or email',
     "ph: 'GSU/20/ENV/0142'",
     'Enter your matric number or email.',
     'Enter your matric number or email. We’ll send a reset link to the verified recovery email on your account.',

@@ -147,6 +147,16 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   const shapeClass = roundedClass ?? (variant === 'squircle' ? 'rounded-[30%]' : 'rounded-full');
   const resolvedFallback = fallbackClassName ?? avatarGradientClass(name);
   const onlineRingClass = online ? 'ring-[1.5px] ring-[#34c759] ring-offset-1 ring-offset-bg' : '';
+  // Ring/border classes passed in className must paint the round inner face,
+  // not the square outer wrapper. Keep sizing utilities on the wrapper.
+  const wrapperExtra: string[] = [];
+  const shapeExtra: string[] = [];
+  for (const token of className.split(/\s+/).filter(Boolean)) {
+    if (/^(?:ring|border|outline)(?:-|$)/.test(token)) shapeExtra.push(token);
+    else wrapperExtra.push(token);
+  }
+  const wrapperClassName = wrapperExtra.join(' ');
+  const shapeExtraClass = shapeExtra.join(' ');
   const onlineDot = online ? (
     <span
       aria-label="Online"
@@ -156,9 +166,9 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 
   if (cleanPhoto && !imgError) {
     return (
-      <div className={`relative shrink-0 ${sizeClass} ${className}`}>
+      <div className={`relative shrink-0 ${sizeClass} ${wrapperClassName}`}>
         <div
-          className={`relative h-full w-full overflow-hidden ${shapeClass} ${onlineRingClass} bg-sunken dark:bg-sunken`}
+          className={`relative h-full w-full overflow-hidden ${shapeClass} ${onlineRingClass} ${shapeExtraClass} bg-sunken dark:bg-sunken`}
         >
           <AvatarPhoto
             src={cleanPhoto}
@@ -173,9 +183,9 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 
   if (preset) {
     return (
-      <div className={`relative shrink-0 ${sizeClass} ${className}`}>
+      <div className={`relative shrink-0 ${sizeClass} ${wrapperClassName}`}>
         <div
-          className={`relative flex h-full w-full items-center justify-center overflow-hidden ${shapeClass} ${onlineRingClass} bg-gradient-to-br ${preset.gradientClass} text-white shadow-resting`}
+          className={`relative flex h-full w-full items-center justify-center overflow-hidden ${shapeClass} ${onlineRingClass} ${shapeExtraClass} bg-gradient-to-br ${preset.gradientClass} text-white shadow-resting`}
           aria-label={`${name || 'GSU Member'} avatar`}
         >
           {renderPresetAvatarIcon(preset.iconKey, iconSizeClass)}
@@ -186,9 +196,9 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   }
 
   return (
-    <div className={`relative shrink-0 ${sizeClass} ${className}`}>
+    <div className={`relative shrink-0 ${sizeClass} ${wrapperClassName}`}>
       <div
-        className={`relative flex h-full w-full items-center justify-center overflow-hidden ${shapeClass} ${onlineRingClass} ${resolvedFallback} font-semibold`}
+        className={`relative flex h-full w-full items-center justify-center overflow-hidden ${shapeClass} ${onlineRingClass} ${shapeExtraClass} ${resolvedFallback} font-semibold`}
         style={{ fontSize: `calc(${INITIALS_PX[size]}px / var(--ts, 1))` }}
       >
         {getInitials(name)}

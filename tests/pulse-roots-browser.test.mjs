@@ -31,7 +31,7 @@ test('Pulse root composition, privacy, actions and states',async t=>{
   for(const hidden of ['Private Law-only update','Pending whisper must not leak'])assert.equal(await p.getByText(hidden,{exact:true}).count(),0);
   const first=await p.locator('main > div > *').first().textContent();assert.ok(!first.includes('Wetlands seminar'),'no invented calendar summary above moments');
   await tabs(p).getByRole('tab',{name:'My dept',exact:true}).click();assert.equal(await named(p).count(),1);assert.equal(await whispers(p).count(),0);await p.getByRole('button',{name:/What's happening on campus\?/}).waitFor();
-  await tabs(p).getByRole('tab',{name:'Whispers',exact:true}).click();assert.equal(await named(p).count(),0);assert.equal(await whispers(p).count(),1);await p.getByText('Anonymous, but never unmoderated',{exact:true}).waitFor();assert.equal(await p.getByRole('tablist',{name:'Whisper categories',exact:true}).count(),0);
+  await tabs(p).getByRole('tab',{name:'Whispers',exact:true}).click();assert.equal(await named(p).count(),0);assert.equal(await whispers(p).count(),1);await p.getByText('Whispers are anonymous to other students, but moderated. Be kind. Reports are reviewed by campus moderators.',{exact:true}).waitFor();assert.equal(await p.getByRole('tablist',{name:'Whisper categories',exact:true}).count(),0);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   assert.deepEqual(requests.filter(url=>/reveal_confession|unmask|confession_author/.test(url)),[],'mixed feed does not identify anonymous authors');
   assert.equal(await p.getByRole('button',{name:/Say something anonymously/}).count(),0,'Whispers follows the zip frame without an inline composer');
@@ -47,7 +47,7 @@ test('Pulse root composition, privacy, actions and states',async t=>{
  });
  await t.test('all empty segments use the source quiet state and never claim caught-up while more pages exist',async t=>{
   const {p}=await pageFor(t,{query:'?empty'});
-  for(const name of ['For you','My dept','Whispers']){await tabs(p).getByRole('tab',{name,exact:true}).click();await p.getByRole('heading',{name:'Campus is quiet',exact:true}).waitFor();await p.getByText('Be the first to share something with campus.',{exact:true}).waitFor();await p.getByRole('button',{name:'Write a post',exact:true}).waitFor();assert.equal(await caught(p).count(),0);}
+  for(const name of ['For you','My dept','Whispers']){await tabs(p).getByRole('tab',{name,exact:true}).click();await p.getByRole('heading',{name:'Campus is quiet',exact:true}).waitFor();await p.getByText('Be the first to share something with campus.',{exact:true}).waitFor();await p.getByRole('button',{name:name==='Whispers'?'Write a whisper':'Write a post',exact:true}).waitFor();assert.equal(await caught(p).count(),0);}
   await p.goto(base+'/tests/fixtures/pulse-roots.html?more');await named(p).first().waitFor();assert.equal(await caught(p).count(),0);await p.getByRole('button',{name:'Load older posts',exact:true}).click();await p.getByRole('status',{name:'Fixture result'}).getByText('Load older',{exact:true}).waitFor();
  });
  await t.test('My dept cannot fall back to another department notice',async t=>{
