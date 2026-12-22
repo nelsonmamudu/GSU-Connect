@@ -80,7 +80,7 @@ test('prototype messaging actions, device deletion and root Search ownership',as
 
   await t.test('Message info has real Sent data and explicitly unconfirmed delivery/read, returns focus',async t=>{
     const p=await pageFor(t);await dm(p);await actions(p);await menu(p).getByRole('button',{name:'Message info',exact:true}).click();
-    const info=p.getByRole('dialog',{name:'Message info',exact:true});await info.waitFor();await info.getByText('Read status comes from synchronized room receipts. The server does not report a separate delivery timestamp.',{exact:true}).waitFor();assert.equal(await info.getByText('09:44 AM',{exact:true}).count(),0);await shot(p,'message-info');
+    const info=p.getByRole('dialog',{name:'Message info',exact:true});await info.waitFor();assert.equal(await info.getByText('Read status comes from synchronized room receipts. The server does not report a separate delivery timestamp.',{exact:true}).count(),0);assert.equal(await info.getByText('09:44 AM',{exact:true}).count(),0);await shot(p,'message-info');
     await p.keyboard.press('Escape');await info.waitFor({state:'detached'});await p.getByRole('button',{name:'Back to chats',exact:true}).waitFor();
   });
 

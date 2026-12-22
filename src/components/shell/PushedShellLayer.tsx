@@ -817,15 +817,14 @@ function PushedHeader({
     return (
       <ScreenHeader
         shellBackAttr={!frozen}
-        title={postTitle}
-        variant="compact"
+        title=""
+        variant="large"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         hideAvatar
         onOpenLink={onOpenLink}
         onBack={onShellBack}
         backLabel={postReturnTab === 'settings/saved' ? 'Back to Saved' : postReturnTab === 'profile' ? 'Back to Profile' : postReturnTab === 'person' ? 'Back to person' : postReturnTab === 'notifications' ? 'Back to Notifications' : postReturnTab === 'search' ? 'Back to Search' : 'Back to Pulse'}
-        actions={<div className="glass ds-header-capsule"><button type="button" aria-label="More post actions" onClick={() => window.dispatchEvent(new Event('gsu:post-more'))} className="grid h-11 w-11 place-items-center rounded-full text-ink-2"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button></div>}
       />
     );
   }
@@ -959,8 +958,8 @@ function PushedHeader({
     return (
       <ScreenHeader
         shellBackAttr={!frozen}
-        title="Me"
-        variant="compact"
+        title=""
+        variant="large"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         hideAvatar
@@ -973,7 +972,7 @@ function PushedHeader({
               onNavigateTab('settings');
             }}
             aria-label="Profile settings"
-            className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill"
+            className="glass grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink"
           >
             <Settings className="h-[22px] w-[22px]" aria-hidden="true" />
           </button>

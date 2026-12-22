@@ -12,7 +12,7 @@ export function DeleteConversationDialog({ onClose, onConfirm }: { onClose: () =
       <div ref={ref} role="dialog" aria-modal="true" aria-label="Delete this chat?" tabIndex={-1} className="glass-strong gx-rim w-[292px] max-w-full max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain rounded-[30px] text-center outline-none">
         <div className="px-5 pb-4 pt-[22px]">
           <h2 className="text-[17px] font-bold text-ink">Delete this chat?</h2>
-          <p className="mt-1 text-[13px] leading-snug text-ink-2">Hide this conversation from this account’s chat list on this device. Messages are not erased and you remain a member. New messages or reopening the conversation can bring it back.</p>
+          <p className="mt-1 text-[13px] leading-snug text-ink-2">This clears the conversation from this device. Others keep their copy.</p>
         </div>
         <div className="flex flex-col gap-2 px-[14px] pb-[14px]">
           <button type="button" onClick={onConfirm} className="min-h-[44px] rounded-full bg-coral-soft px-4 text-[15px] font-semibold text-coral-ink">Delete chat</button>

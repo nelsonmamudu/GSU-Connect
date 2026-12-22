@@ -724,7 +724,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
                 <div className="notice-detail-body">
                   <div className="notice-detail-badges">
                     {(item.approvalStatus === 'approved' || item.status === 'approved') && (
-                      <span className="notice-role-badge"><Check aria-hidden="true" />Verified source</span>
+                      <span className="notice-role-badge"><Check aria-hidden="true" />Official</span>
                     )}
                     <span className="notice-scope-pill">{noticeScopeLabel(item)}</span>
                     {isPendingNotice(item) && <span className="notice-state-label">Pending review</span>}
@@ -829,7 +829,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
 
                 {!isPendingNotice(item) && !isRejectedNotice(item) && (
                     <div className="border-t border-line px-4 py-4">
-                      <p className="mb-3 text-center text-[13px] text-ink-2">Reviewers can see who has read this.</p>
+
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         {item.authorId !== currentUser.uid && (
                           <button

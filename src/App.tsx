@@ -2585,20 +2585,6 @@ function MainApp() {
         ) : stageTab === 'campus' ? (
           <ScreenHeader
             title="Campus"
-            eyebrow={todayLine}
-            subtitle={
-              currentUser.department ? (
-                <span className="block break-words leading-snug">
-                  {currentUser.department}
-                  <span className="text-ink-3">
-                    {' · '}
-                    {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
-                  </span>
-                </span>
-              ) : (
-                'Your classes, notices and study tools'
-              )
-            }
             user={currentUser}
             onOpenProfile={openProfile}
             showBell

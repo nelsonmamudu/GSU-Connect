@@ -17,7 +17,7 @@ export function MessageInfoSheet({message, receipts, queued, onClose}: {
     <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
       {[
         {label:'Read',value:firstRead ? time(firstRead) : 'Not confirmed',Icon:CheckCheck},
-        {label:'Delivered',value:firstRead ? 'Confirmed by read receipt' : 'Not confirmed',Icon:CheckCheck},
+        {label:'Delivered',value:'Not confirmed',Icon:Check},
         {label:'Sent',value:queued ? 'Queued · not sent' : sent ? time(sent) : 'Not available',Icon:Check},
       ].map(({label,value,Icon})=><div key={label} className="flex min-h-[52px] items-center gap-3 border-b border-line px-4 py-3 last:border-0">
         <Icon className={`h-5 w-5 shrink-0 ${label==='Read' ? 'text-blue-ink' : 'text-ink-2'}`} aria-hidden="true" />
@@ -25,6 +25,5 @@ export function MessageInfoSheet({message, receipts, queued, onClose}: {
         <span className="max-w-[55%] text-right text-[14px] text-ink-2">{value}</span>
       </div>)}
     </div>
-    <p className="mt-3 text-[13px] leading-relaxed text-ink-2">Read status comes from synchronized room receipts. The server does not report a separate delivery timestamp.</p>
   </GlassSheet>;
 }

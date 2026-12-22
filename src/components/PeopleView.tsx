@@ -360,6 +360,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           onFiltersOpenChange?.(false);
         }}
         title="Filters"
+        closePosition="left"
         footer={
           <div className="flex gap-2.5">
             <button
@@ -476,7 +477,6 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               })}
             </div>
           </div>
-          <p className="text-[12px] leading-snug text-ink-2">Filters apply immediately to the loaded directory.</p>
         </div>
       </GlassSheet>
       </>}
