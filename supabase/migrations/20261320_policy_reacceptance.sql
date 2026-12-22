@@ -1,4 +1,4 @@
--- 20261314_policy_reacceptance.sql
+-- 20261320_policy_reacceptance.sql
 --
 -- Existing accounts that predate consent capture can accept the current policy
 -- after sign-in. No historical acceptance is backfilled or invented.

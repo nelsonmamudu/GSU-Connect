@@ -74,6 +74,7 @@ function workspaceDouble() {
     }
     if (req.method === 'POST' && url === '/rest/v1/rpc/check_own_entry') return res.end(JSON.stringify(approvedProfile()));
     if (req.method === 'POST' && url === '/rest/v1/rpc/list_departments') return res.end(JSON.stringify(DEPTS));
+    if (req.method === 'POST' && url === '/rest/v1/rpc/has_accepted_current_policy') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/session_end_year') return res.end('2027');
     if (req.method === 'GET' && url.startsWith('/rest/v1/app_settings')) {
       if (url.includes('policy_version')) return res.end(JSON.stringify([{value: '2026-11'}]));

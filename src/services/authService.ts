@@ -53,7 +53,13 @@ export const SIGNUP_POLICY_FALLBACK_VERSION = '';
 /** Whether the signed-in user has accepted the current policy version. */
 export async function hasAcceptedCurrentPolicy(): Promise<boolean> {
   const { data, error } = await withTimeout(supabase.rpc('has_accepted_current_policy'));
-  if (error) throw new Error(error.message);
+  if (error) {
+    // The web app deploys on merge but migrations are applied by hand. Until
+    // 20261320 runs there is nowhere to record an acceptance, so do not hold
+    // everyone at an error screen.
+    if (error.code === 'PGRST202' || error.code === '42883') return true;
+    throw new Error(error.message);
+  }
   return data === true;
 }
 

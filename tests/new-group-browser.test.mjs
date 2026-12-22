@@ -52,12 +52,15 @@ test('New group is a Chats push with real invitation and failure semantics',asyn
   await t.test('New chat handoff is a push, not a second dialog',async t=>{
     const p=await pageFor(t);await p.getByRole('button',{name:'New chat',exact:true}).click();
     await p.getByRole('dialog',{name:'New chat',exact:true}).getByRole('button',{name:/^New group/}).click();await region(p).waitFor();
+    // The sheet may still be running its close transition when the push appears.
+    await p.getByRole('dialog',{name:'New chat',exact:true}).waitFor({state:'hidden'});
     assert.equal(await p.getByRole('dialog').count(),0);await p.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='New group');
     await close(p,'hardware');await p.getByRole('tablist',{name:'Filter conversations'}).waitFor();
   });
   await t.test('Create menu enters the same private push and returns to Chats',async t=>{
     const p=await pageFor(t);await p.getByRole('button',{name:'Create',exact:true}).click();
     await p.getByRole('dialog',{name:'Create',exact:true}).getByRole('button',{name:/New group/}).click();await region(p).waitFor();
+    await p.getByRole('dialog',{name:'Create',exact:true}).waitFor({state:'hidden'});
     assert.equal(await p.getByRole('dialog').count(),0);await close(p);await p.getByRole('tablist',{name:'Filter conversations'}).waitFor();
   });
   await t.test('unavailable saved members cannot be silently omitted or create an empty private group',async t=>{

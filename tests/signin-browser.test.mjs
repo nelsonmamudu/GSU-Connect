@@ -484,6 +484,7 @@ test('Signing in with the right password lands on the workspace: tabs render, th
         verify_deadline:null, alumni_verified_at:null, expires_at:null}));
     }
     if (req.method === 'POST' && url === '/rest/v1/rpc/list_departments') return res.end(JSON.stringify(DEPTS));
+    if (req.method === 'POST' && url === '/rest/v1/rpc/has_accepted_current_policy') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/session_end_year') return res.end('2027');
     if (req.method === 'GET' && url.startsWith('/rest/v1/profiles')) return res.end(JSON.stringify(profileRow));
     if (req.method === 'GET' && url.startsWith('/rest/v1/app_settings')) {

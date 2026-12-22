@@ -77,8 +77,12 @@ function policyDouble() {
       state.signOuts += 1;
       return res.writeHead(204).end();
     }
+    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/has_accepted_current_policy') {
       state.checks += 1;
+      if (state.checkError) {
+        return res.writeHead(state.checkError.status).end(JSON.stringify(state.checkError.body));
+      }
       return res.end(String(state.accepted));
     }
     if (req.method === 'POST' && url === '/rest/v1/rpc/accept_current_policy') {
@@ -179,4 +183,28 @@ test('an already-accepted approved user goes straight into the app', {skip: skip
   await page.getByRole('button', {name: 'Chats'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(await page.getByRole('heading', {name: 'Terms and Privacy Policy'}).count(), 0);
   assert.equal(state.accepts.length, 0);
+});
+
+test('before the migration is applied the app still opens', {skip: skipReason}, async t => {
+  const {state, handler} = policyDouble();
+  state.checkError = {status: 404, body: {code: 'PGRST202', message: 'Could not find the function public.has_accepted_current_policy without parameters in the schema cache'}};
+  const {page, base} = await launchApp(t, handler);
+  await signIn(page, base);
+
+  await page.getByRole('button', {name: 'Chats'}).waitFor({state: 'visible', timeout: 10000});
+  assert.equal(await page.getByRole('heading', {name: 'Terms and Privacy Policy'}).count(), 0);
+});
+
+test('any other failure of the check holds the app and can be retried', {skip: skipReason}, async t => {
+  const {state, handler} = policyDouble();
+  state.accepted = true;
+  state.checkError = {status: 500, body: {code: 'XX000', message: 'database unavailable'}};
+  const {page, base} = await launchApp(t, handler);
+  await signIn(page, base);
+
+  await page.getByRole('heading', {name: /confirm your policy acceptance/}).waitFor({state: 'visible', timeout: 10000});
+  assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0);
+  state.checkError = null;
+  await page.getByRole('button', {name: 'Try again'}).click();
+  await page.getByRole('button', {name: 'Chats'}).waitFor({state: 'visible', timeout: 10000});
 });
