@@ -54,3 +54,22 @@ test('cache misses and HEAD responses carry nosniff', async () => {
     assert.equal(head.headers.get('etag'), null);
   } finally { globalThis.caches = oldCaches; globalThis.fetch = oldFetch; }
 });
+
+test('query parameters never reach B2 or the cache key', async () => {
+  const oldCaches = globalThis.caches, oldFetch = globalThis.fetch;
+  const upstream = [], cacheKeys = [];
+  globalThis.caches = { default: { match: async (key) => { cacheKeys.push(key.url); return null; }, put: async () => {} } };
+  globalThis.fetch = async (url) => {
+    upstream.push(String(url));
+    return new Response('x', { headers: { 'Content-Type': 'text/plain', 'Content-Range': 'bytes 0-0/1' } });
+  };
+  const config = { ...env, B2_ENDPOINT: 'example.invalid', B2_REGION: 'test', B2_APPLICATION_KEY_ID: 'test', B2_APPLICATION_KEY: 'test' };
+  const target = 'https://cdn.example/resources/u1/notes.txt?response-content-type=text%2Fhtml&versionId=abc';
+  try {
+    for (const init of [{}, { method: 'HEAD' }, { headers: { range: 'bytes=0-0' } }]) {
+      await worker.fetch(new Request(target, init), config, { waitUntil: () => {} });
+    }
+    assert.equal(upstream.length, 3);
+    for (const url of [...upstream, ...cacheKeys]) assert.equal(new URL(url).search, '', url);
+  } finally { globalThis.caches = oldCaches; globalThis.fetch = oldFetch; }
+});

@@ -119,6 +119,11 @@ export default {
     const url = new URL(request.url);
     url.protocol = HTTPS_PROTOCOL;
     url.port = HTTPS_PORT;
+    // Never forward query parameters. The upstream request is signed, so S3
+    // would honour them: response-content-type replaces the stored
+    // Content-Type (a .txt upload served as HTML), and versionId reads hidden
+    // versions. Media URLs have no parameters of their own.
+    url.search = '';
 
     const path = url.pathname.replace(/^\/+/, '').replace(/\/+$/, '');
 
