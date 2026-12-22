@@ -151,7 +151,12 @@ create policy "group creator sends invites" on public.chat_invites
     and public.can_invite_to_chat(chat_id, user_id)
   );
 
-revoke update, delete, truncate on public.chat_invites from anon, authenticated;
+-- authenticated keeps UPDATE although no invite can be updated (there is no
+-- UPDATE policy): the client sends invites as an upsert, and Postgres requires
+-- the privilege for ON CONFLICT DO UPDATE even when nothing conflicts. Installed
+-- APKs send the same statement.
+revoke update, delete, truncate on public.chat_invites from anon;
+revoke truncate on public.chat_invites from authenticated;
 grant delete on public.chat_invites to authenticated;
 
 drop policy if exists "chat owner cancels invites" on public.chat_invites;

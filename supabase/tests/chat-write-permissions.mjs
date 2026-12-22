@@ -152,9 +152,12 @@ try {
     `select has_table_privilege('authenticated','public.chat_invites','SELECT') as s,
             has_table_privilege('authenticated','public.chat_invites','INSERT') as i,
             has_table_privilege('authenticated','public.chat_invites','UPDATE') as u,
-            has_table_privilege('authenticated','public.chat_invites','DELETE') as d`
+            has_table_privilege('authenticated','public.chat_invites','DELETE') as d,
+            has_table_privilege('authenticated','public.chat_invites','TRUNCATE') as t,
+            has_table_privilege('anon','public.chat_invites','UPDATE') as anon_u`
   )).rows[0];
-  assert.deepEqual(tableGrants, { s: true, i: true, u: false, d: true });
+  // UPDATE stays for the client's upsert; the UPDATE cases below show RLS refusing.
+  assert.deepEqual(tableGrants, { s: true, i: true, u: true, d: true, t: false, anon_u: false });
 
   // 1. Owner normal actions: rename, send, edit, delete own message; non-owner
   //    member cannot rename or delete the chat; privileged non-owner rename is
@@ -301,6 +304,57 @@ try {
   assert.equal(rows.length, 0, 'approved non-member cannot update another chat message');
   rows = (await q('delete from public.messages where id=$1 returning id', [msg2])).rows;
   assert.equal(rows.length, 0, 'approved non-member cannot delete another chat message');
+
+  // UPDATE paths. The narrowed policies rely on the older row guards to stop
+  // the columns that decide access from being rewritten.
+  const otherChat = id(23);
+  await asPostgres();
+  await q(
+    `insert into public.chats(id,name,created_by,is_group,group_type) values ($1,'Elsewhere',$2,true,'custom')`,
+    [otherChat, outsider]
+  );
+
+  await asUser(invited);
+  await denied(
+    'update public.chat_members set chat_id=$1 where chat_id=$2 and user_id=$3',
+    [otherChat, chat, invited],
+    /cannot be moved/
+  );
+  await denied('update public.messages set chat_id=$1 where id=$2', [otherChat, msg2], /limited to editing the text/);
+  await denied('update public.messages set sender_id=$1 where id=$2', [owner, msg2], /limited to editing the text/);
+  rows = (await q(
+    'update public.chat_members set unread_count=0 where chat_id=$1 and user_id=$2 returning user_id',
+    [chat, owner]
+  )).rows;
+  assert.equal(rows.length, 0, "a member cannot update another member's row");
+  rows = (await q(
+    'update public.chat_members set unread_count=0 where chat_id=$1 and user_id=$2 returning user_id',
+    [chat, invited]
+  )).rows;
+  assert.equal(rows.length, 1, 'a member can update their own row');
+
+  // Taking ownership would get round both the delete rule and the rename guard.
+  await asUser(privileged);
+  await denied('update public.chats set created_by=$1 where id=$2', [privileged, chat], /Only an admin can change who owns/);
+
+  // Invites are answered through the RPCs only.
+  for (const actor of [decliner, owner]) {
+    await asUser(actor);
+    rows = (await q(`update public.chat_invites set status='accepted' where id=$1 returning id`, [invite2])).rows;
+    assert.equal(rows.length, 0, 'no one can update an invite directly');
+  }
+
+  // The statement PostgREST sends for invitePeopleToGroup().
+  const upsertInvite = `insert into public.chat_invites(chat_id,user_id,invited_by,status,created_at,responded_at)
+      values ($1,$2,$3,'pending',now(),null)
+    on conflict (chat_id,user_id) do update set chat_id=excluded.chat_id, user_id=excluded.user_id,
+      invited_by=excluded.invited_by, status=excluded.status, created_at=excluded.created_at,
+      responded_at=excluded.responded_at`;
+  await asUser(owner);
+  await q(upsertInvite, [chat, outsider, owner]);
+  await denied(upsertInvite, [chat, decliner, owner], /row-level security/);
+  await asPostgres();
+  assert.equal((await q('select status from public.chat_invites where id=$1', [invite2])).rows[0].status, 'declined');
 
   // 4. Admin and owner member-management paths.
   await asPostgres();
