@@ -247,7 +247,10 @@ test('rejects a token whose signature does not match', async () => {
       size: PNG.length,
     });
     b2.put(signed.body.quarantineKey, PNG, 'image/png');
-    const tampered = `${signed.body.uploadToken.slice(0, -1)}${signed.body.uploadToken.endsWith('A') ? 'B' : 'A'}`;
+    // Change the first signature character: the last one carries padding bits,
+    // so swapping it can decode to the same bytes.
+    const [claims, signature] = signed.body.uploadToken.split('.');
+    const tampered = `${claims}.${signature.startsWith('A') ? 'B' : 'A'}${signature.slice(1)}`;
     const res = await verify({ uploadToken: tampered });
     assert.equal(res.statusCode, 400);
     assert.equal(b2.ops.length, 0, 'no storage operation runs for a bad signature');
