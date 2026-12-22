@@ -10,6 +10,8 @@ import { readFileSync } from 'node:fs';
 import {
   handlePushSend,
   buildFcmPayload,
+  genericPushBody,
+  GENERIC_PUSH_BODY,
   signServiceAccountJwt,
   deliverableDevicesRequest,
 } from '../supabase/functions/push-send/handler.ts';
@@ -176,6 +178,221 @@ test('devices come from push_deliverable_devices(), never from the table directl
   assert.match(index, /push_devices\?token=in\./);
 });
 
+
+test('a confirmed FCM success finishes only the delivered device', async () => {
+  const { deps, calls } = makeDeps({
+    loadNotifications: async () => [notifications[0]],
+    loadDevices: async () => [{ user_id: 'u1', token: 'live-token' }],
+  });
+  const response = await handlePushSend(request({ notification_ids: ['n1'] }), deps);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.sent, 1);
+  assert.equal(body.failed, 0);
+  assert.deepEqual(calls.states, [['n1', 'live-token', 'delivered']]);
+  assert.deepEqual(calls.pushed, ['n1']);
+  assert.deepEqual(calls.noDevices, []);
+});
+
+test('one failed device retries after its backoff while the other device delivers', async () => {
+  const clock = { now: 1_800_000_000_000 };
+  const rows = new Map();
+  const fcm = { attempts: 0 };
+  const { deps, calls } = makeDeps({
+    now: () => clock.now,
+    loadNotifications: async () => [notifications[0]],
+    loadDevices: async () => [
+      { user_id: 'u1', token: 'flaky-token' },
+      { user_id: 'u1', token: 'live-token' },
+    ],
+    prepareDevice: async (id, token) => {
+      if (!rows.has(`${id}:${token}`)) rows.set(`${id}:${token}`, { state: 'pending', attempts: 0, nextAt: 0 });
+    },
+    claimDevice: async (id, token) => {
+      const row = rows.get(`${id}:${token}`);
+      if (!row || ['delivered', 'permanent_failure'].includes(row.state)) return null;
+      if (row.state === 'retryable_failure' && row.nextAt > clock.now) return null;
+      row.attempts += 1;
+      row.state = 'processing';
+      return `lease-${row.attempts}`;
+    },
+    finishDevice: async (id, token, lease, result) => {
+      const row = rows.get(`${id}:${token}`);
+      assert.equal(lease, `lease-${row.attempts}`);
+      row.state = result;
+      if (result === 'retryable_failure') row.nextAt = clock.now + 60_000;
+      calls.states.push([id, token, result, row.attempts]);
+      if (result === 'delivered') calls.pushed.push(id);
+      return true;
+    },
+    fetch: async (url, init) => {
+      if (String(url).includes('oauth2.googleapis.com')) {
+        return new Response(JSON.stringify({ access_token: 'ya29.test' }), { status: 200 });
+      }
+      const message = JSON.parse(init.body).message;
+      if (message.token === 'flaky-token') {
+        fcm.attempts += 1;
+        if (fcm.attempts === 1) return new Response('unavailable', { status: 503 });
+      }
+      return new Response(JSON.stringify({ name: 'projects/x/messages/1' }), { status: 200 });
+    },
+  });
+
+  await handlePushSend(request({ notification_ids: ['n1'] }), deps);
+  const flaky = rows.get('n1:flaky-token');
+  assert.equal(flaky.state, 'retryable_failure');
+  assert.equal(flaky.attempts, 1);
+  assert.equal(flaky.nextAt, clock.now + 60_000, 'first backoff is one minute');
+  assert.equal(rows.get('n1:live-token').state, 'delivered');
+
+  await handlePushSend(request({ notification_ids: ['n1'] }), deps);
+  assert.equal(flaky.attempts, 1, 'no retry before the backoff');
+
+  clock.now += 60_000;
+  await handlePushSend(request({ notification_ids: ['n1'] }), deps);
+  assert.equal(flaky.attempts, 2);
+  assert.equal(flaky.state, 'delivered');
+});
+
+test('a device gives up after five attempts and does not block another device', async () => {
+  const clock = { now: 1_800_000_000_000 };
+  const backoff = [60_000, 300_000, 1_800_000, 7_200_000];
+  const rows = new Map();
+  const { deps } = makeDeps({
+    now: () => clock.now,
+    loadNotifications: async () => [notifications[0]],
+    loadDevices: async () => [
+      { user_id: 'u1', token: 'flaky-token' },
+      { user_id: 'u1', token: 'live-token' },
+    ],
+    prepareDevice: async (id, token) => {
+      if (!rows.has(`${id}:${token}`)) rows.set(`${id}:${token}`, { state: 'pending', attempts: 0, nextAt: 0 });
+    },
+    claimDevice: async (id, token) => {
+      const row = rows.get(`${id}:${token}`);
+      if (!row || ['delivered', 'permanent_failure'].includes(row.state)) return null;
+      if (row.state === 'retryable_failure' && row.nextAt > clock.now) return null;
+      row.attempts += 1;
+      row.state = 'processing';
+      return `lease-${row.attempts}`;
+    },
+    finishDevice: async (id, token, lease, result) => {
+      const row = rows.get(`${id}:${token}`);
+      assert.equal(lease, `lease-${row.attempts}`);
+      row.state = result;
+      if (result === 'retryable_failure') {
+        if (row.attempts >= 5) row.state = 'permanent_failure';
+        else row.nextAt = clock.now + backoff[row.attempts - 1];
+      }
+      return true;
+    },
+    fetch: async (url, init) => {
+      if (String(url).includes('oauth2.googleapis.com')) {
+        return new Response(JSON.stringify({ access_token: 'ya29.test' }), { status: 200 });
+      }
+      const message = JSON.parse(init.body).message;
+      if (message.token === 'flaky-token') return new Response('unavailable', { status: 503 });
+      return new Response(JSON.stringify({ name: 'projects/x/messages/1' }), { status: 200 });
+    },
+  });
+
+  await handlePushSend(request({ notification_ids: ['n1'] }), deps);
+  const flaky = rows.get('n1:flaky-token');
+  assert.equal(rows.get('n1:live-token').state, 'delivered');
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    if (attempt > 1) {
+      clock.now += backoff[attempt - 2];
+      await handlePushSend(request({ notification_ids: ['n1'] }), deps);
+    }
+    assert.equal(flaky.attempts, attempt);
+    assert.equal(flaky.state, attempt === 5 ? 'permanent_failure' : 'retryable_failure');
+    if (attempt < 5) assert.equal(flaky.nextAt, clock.now + backoff[attempt - 1]);
+  }
+  clock.now += 10 * 60_000;
+  await handlePushSend(request({ notification_ids: ['n1'] }), deps);
+  assert.equal(flaky.attempts, 5, 'a permanently failed device is not retried');
+});
+
+test('a notification for a user with no device is marked done once and never pushed', async () => {
+  const none = { id: 'no-device', user_id: 'u-none', kind: 'chat', title: 'Aisha', body: 'hello', link: '?chat=x' };
+  let fcmCalls = 0;
+  const { deps, calls } = makeDeps({
+    loadNotifications: async () => [none],
+    loadDevices: async () => [],
+    fetch: async (url) => {
+      if (String(url).includes('oauth2.googleapis.com')) {
+        return new Response(JSON.stringify({ access_token: 'ya29.test' }), { status: 200 });
+      }
+      fcmCalls += 1;
+      return new Response('{}', { status: 200 });
+    },
+  });
+  const response = await handlePushSend(request({ notification_ids: ['no-device'] }), deps);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.skipped, 1);
+  assert.equal(body.sent, 0);
+  assert.equal(body.failed, 0);
+  assert.deepEqual(calls.noDevices, ['no-device']);
+  assert.deepEqual(calls.states, []);
+  assert.deepEqual(calls.pushed, []);
+  assert.equal(fcmCalls, 0, 'no FCM send for a user with no device');
+});
+
+test('old queued rows are sent with a generic body and no content in data', async () => {
+  const old = {
+    id: 'old-chat',
+    user_id: 'u1',
+    kind: 'chat',
+    title: 'Aisha',
+    body: 'private message text that must not reach FCM',
+    link: '?chat=abc',
+  };
+  const { deps, calls } = makeDeps({
+    loadNotifications: async () => [old],
+    loadDevices: async () => [{ user_id: 'u1', token: 'live-token' }],
+  });
+  await handlePushSend(request({ notification_ids: ['old-chat'] }), deps);
+  assert.equal(calls.sent.length, 1);
+  const message = calls.sent[0];
+  assert.equal(message.notification.body, 'New message');
+  assert.equal(JSON.stringify(message).includes('private message text'), false);
+  assert.deepEqual(Object.keys(message.data).sort(), ['kind', 'link', 'notification_id']);
+});
+
+test('every notification kind uses a generic body and strips stored text', () => {
+  const expected = {
+    chat: 'New message',
+    notice: 'New notice',
+    moderation: 'New moderation update',
+    system: 'New notification',
+    mention: 'New mention',
+    class_reminder: 'Class reminder',
+    study_streak: 'Study streak update',
+  };
+  assert.deepEqual(GENERIC_PUSH_BODY, expected);
+  for (const [kind, body] of Object.entries(expected)) {
+    const payload = buildFcmPayload(
+      { id: 'n', user_id: 'u1', kind, title: 'Title', body: 'old private text', link: '?chat=x' },
+      'token',
+      'https://gsuconnect.com'
+    );
+    assert.equal(genericPushBody(kind), body);
+    assert.equal(payload.message.notification.body, body);
+    assert.equal(JSON.stringify(payload).includes('old private text'), false);
+    assert.equal('body' in payload.message.data, false);
+  }
+});
+
+test('the committed bundle uses the per-device retry worker and generic bodies', () => {
+  const bundle = readFileSync(new URL('../supabase/functions/push-send/dist/index.js', import.meta.url), 'utf8');
+  for (const rpc of ['prepare_push_device', 'claim_push_device', 'finish_push_device', 'mark_push_no_devices']) {
+    assert.match(bundle, new RegExp(rpc));
+  }
+  assert.match(bundle, /New message/);
+  assert.doesNotMatch(bundle, /markPushed/);
+  assert.doesNotMatch(bundle, /pushed_at/);
+});
 
 test('ambiguous and failed FCM sends remain retryable, and a retry can deliver', async () => {
   let attempts = 0;

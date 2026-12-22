@@ -103,6 +103,25 @@ export async function signServiceAccountJwt(
   return `${unsigned}.${b64url(new Uint8Array(signature))}`;
 }
 
+/**
+ * Notification bodies are always generic on the lock screen. Stored rows can
+ * still hold old message or notice text; never forward `notification.body`.
+ * Keep this map in step with the notification kinds in the app schema.
+ */
+export const GENERIC_PUSH_BODY: Record<string, string> = {
+  chat: 'New message',
+  notice: 'New notice',
+  moderation: 'New moderation update',
+  system: 'New notification',
+  mention: 'New mention',
+  class_reminder: 'Class reminder',
+  study_streak: 'Study streak update',
+};
+
+export function genericPushBody(kind: string): string {
+  return GENERIC_PUSH_BODY[kind] ?? 'New notification';
+}
+
 export function buildFcmPayload(notification: NotificationRow, token: string, origin: string) {
   const link = notification.link ? `${origin}/${notification.link.replace(/^\/+/, '')}` : undefined;
   return {
@@ -110,8 +129,9 @@ export function buildFcmPayload(notification: NotificationRow, token: string, or
       token,
       notification: {
         title: notification.title,
-        body: notification.body ?? '',
+        body: genericPushBody(notification.kind),
       },
+      // Keep data content-free too. Only routing metadata belongs here.
       data: {
         link: notification.link ?? '',
         kind: notification.kind,
@@ -220,19 +240,32 @@ export async function handlePushSend(req: Request, deps: PushDeps): Promise<Resp
           method: 'POST',
           headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
           body: JSON.stringify(buildFcmPayload(notification, token, 'https://gsuconnect.com')),
+          signal: AbortSignal.timeout(10_000),
         });
         if (response.ok) {
           const result = await response.json().catch(() => null) as { name?: unknown } | null;
-          if (typeof result?.name === 'string' && result.name.length > 0) { state = 'delivered'; sent += 1; }
-          else failed += 1;
+          if (typeof result?.name === 'string' && result.name.length > 0) {
+            state = 'delivered';
+            sent += 1;
+          } else {
+            // A 200 without a message name is ambiguous, not proof of success.
+            failed += 1;
+          }
         } else {
           failed += 1;
           const text = await response.text().catch(() => '');
           if (response.status === 404 && /UNREGISTERED/i.test(text)) {
-            state = 'permanent_failure'; deadTokens.push(token);
+            state = 'permanent_failure';
+            deadTokens.push(token);
           }
+          // Every other failure is retryable. A duplicate is safer than a lost
+          // notification; the SQL retry schedule gives up after five attempts.
         }
-      } catch { failed += 1; }
+      } catch {
+        // Network errors, timeouts and unreadable replies are ambiguous. Leave
+        // the device retryable so the dispatcher sends it again.
+        failed += 1;
+      }
       await deps.finishDevice(notification.id, token, lease, state);
     }
   }
