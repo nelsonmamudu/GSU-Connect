@@ -684,7 +684,8 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     setSubmitting(true);
     try {
       let mediaUrl: string | null = null;
-      if (imageFile) {
+      // Signed posts only: an upload's address contains the author's account id.
+      if (postAs === 'named' && imageFile) {
         const compressed = await compressImage(imageFile);
         mediaUrl = await uploadCampusMedia(compressed, 'image', currentUser.uid);
       }
@@ -2251,7 +2252,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             {text.length}/{composerMaxLength}
           </p>
 
-          {imagePreview && (
+          {postAs === 'named' && imagePreview && (
             <div className="relative">
               <img
                 src={imagePreview}
@@ -2269,55 +2270,61 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             </div>
           )}
 
-          <input
-            ref={imageInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => handlePickImage(e.target.files?.[0] || null)}
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => imageInputRef.current?.click()}
-              aria-label="Add a picture"
-              aria-pressed={Boolean(imagePreview)}
-              className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold ${
-                imagePreview ? 'chip-selected' : 'bg-fill text-ink'
-              }`}
-            >
-              <ImagePlus className="h-[18px] w-[18px]" aria-hidden="true" />
-              Photo
-            </button>
-            {postAs === 'named' && (
-              <button
-                type="button"
-                onClick={() => {
-                  haptic('light');
-                  setPollOpen((open) => !open);
-                }}
-                aria-pressed={pollOpen}
-                aria-label={pollOpen ? 'Remove poll' : 'Add a live poll'}
-                className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold ${
-                  pollOpen ? 'chip-selected' : 'bg-fill text-ink'
-                }`}
-              >
-                <BarChart3 className="h-[18px] w-[18px]" aria-hidden="true" />
-                Poll
-              </button>
-            )}
-            {room === 'all' && postAs === 'anonymous' && (
-              <button
-                type="button"
-                onClick={() => setPostAs('named')}
-                aria-label="Switch to named post"
-                className="gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full bg-fill px-4 text-[14px] font-semibold text-ink"
-              >
-                <Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />
-                Named
-              </button>
-            )}
-          </div>
+          {postAs === 'named' && (
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handlePickImage(e.target.files?.[0] || null)}
+            />
+          )}
+          {(postAs === 'named' || room === 'all') && (
+            <div className="flex flex-wrap items-center gap-2">
+              {postAs === 'named' && (
+                <button
+                  type="button"
+                  onClick={() => imageInputRef.current?.click()}
+                  aria-label="Add a picture"
+                  aria-pressed={Boolean(imagePreview)}
+                  className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold ${
+                    imagePreview ? 'chip-selected' : 'bg-fill text-ink'
+                  }`}
+                >
+                  <ImagePlus className="h-[18px] w-[18px]" aria-hidden="true" />
+                  Photo
+                </button>
+              )}
+              {postAs === 'named' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic('light');
+                    setPollOpen((open) => !open);
+                  }}
+                  aria-pressed={pollOpen}
+                  aria-label={pollOpen ? 'Remove poll' : 'Add a live poll'}
+                  className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold ${
+                    pollOpen ? 'chip-selected' : 'bg-fill text-ink'
+                  }`}
+                >
+                  <BarChart3 className="h-[18px] w-[18px]" aria-hidden="true" />
+                  Poll
+                </button>
+              )}
+              {room === 'all' && postAs === 'anonymous' && (
+                <button
+                  type="button"
+                  onClick={() => setPostAs('named')}
+                  aria-label="Switch to named post"
+                  className="gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full bg-fill px-4 text-[14px] font-semibold text-ink"
+                >
+                  <Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />
+                  Named
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2 pt-0.5" role="group" aria-label="Post category">
             {CONFESSION_CATEGORIES.filter((cat) => postAs === 'named' || cat !== 'Shoutout').map((cat) => (
