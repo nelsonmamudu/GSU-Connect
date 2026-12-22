@@ -42,7 +42,7 @@ with `VITE_`, because that prefix ships them to the browser bundle.
 | `npm run build` | Production Vite build |
 | `npm run test:entry` | Entry, funnel, audit-regression and Phase 1 access suites |
 | `npm run test:launch-scope` | Launch-scope render/source assertions |
-| `npm run test:media` | Presign route tests |
+| `npm run test:media` | Upload routes, media Worker and B2 script tests |
 | `npm run test:all` | Lint plus the main suite set |
 
 Several suites talk to a live Supabase project and are meant to be run against

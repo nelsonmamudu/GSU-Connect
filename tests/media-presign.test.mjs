@@ -2,14 +2,14 @@
 //
 // The handler is exercised against a stubbed Supabase Auth surface, so these
 // assertions cover the decisions that matter and never touch B2: who may
-// upload, which key is issued, what the client receives, and — the regression
-// that caused every production upload to fail with "session expired" — which
-// Supabase project the token is validated against.
+// upload, which quarantine key is issued, bucket size/type limits, what the
+// client receives, and — the regression that caused every production upload to
+// fail with "session expired" — which Supabase project the token is validated
+// against.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import handler from '../api/media/presign.js';
-
-const SERVICE_KEY = 'fixture-service-role';
+import { BUCKET_LIMITS } from '../api/_lib/mediaPolicy.js';
 
 function stubFetch({ userId = 'user-1', authFails = false, approved = true, approvalFails = false } = {}) {
   const calls = [];
@@ -41,6 +41,9 @@ function mockRes() {
   };
 }
 
+function tokenPayload(token) {
+  return JSON.parse(Buffer.from(String(token).split('.')[0], 'base64url').toString('utf8'));
+}
 
 // A key is only an anon key if its `ref` claim matches the project in the URL.
 function anonKeyFor(ref, role = 'anon') {
@@ -78,7 +81,13 @@ async function call({ method = 'POST', token = 'valid-token', body } = {}) {
   return res;
 }
 
-const UPLOAD = { filename: 'me.png', contentType: 'image/png', bucket: 'avatars', path: 'me/me.png' };
+const UPLOAD = {
+  filename: 'me.png',
+  contentType: 'image/png',
+  bucket: 'avatars',
+  path: 'me/me.png',
+  size: 1024,
+};
 
 test('answers the CORS preflight', async () => {
   configure();
@@ -170,28 +179,35 @@ test('reports 503 when no complete Supabase pair is configured', async () => {
   assert.equal(res.statusCode, 503);
 });
 
-test('issues a presigned PUT the browser can send straight to B2', async () => {
+test('issues a presigned PUT into the quarantine prefix with a signed upload token', async () => {
   configure();
   const stub = stubFetch({ userId: 'abc-123' });
   try {
     const res = await call({ body: UPLOAD });
     assert.equal(res.statusCode, 200);
 
-    const { uploadUrl, method, key, publicUrl, contentType, expiresIn } = res.body;
+    const { uploadUrl, method, quarantineKey, uploadToken, contentType, expiresIn } = res.body;
     assert.equal(method, 'PUT');
-    assert.equal(key, 'avatars/abc-123/me/me.png', 'the caller own folder is the first segment');
+    assert.match(quarantineKey, /^quarantine\/[0-9a-f-]{36}$/);
     assert.equal(contentType, 'image/png');
     assert.equal(expiresIn, 300);
+    assert.equal(res.body.publicUrl, undefined, 'the public URL comes from verify, not presign');
 
     const url = new URL(uploadUrl);
     assert.equal(url.hostname, 's3.us-west-004.backblazeb2.com', 'upload URL must point at B2');
-    assert.equal(url.pathname, '/gsu-connect-media/avatars/abc-123/me/me.png');
+    assert.equal(url.pathname, `/gsu-connect-media/${quarantineKey}`);
     assert.equal(url.searchParams.get('X-Amz-Algorithm'), 'AWS4-HMAC-SHA256');
     assert.equal(url.searchParams.get('X-Amz-SignedHeaders'), 'content-type;host');
     assert.equal(url.searchParams.get('X-Amz-Content-Sha256'), 'UNSIGNED-PAYLOAD');
     assert.match(url.searchParams.get('X-Amz-Signature') || '', /^[0-9a-f]{64}$/);
 
-    assert.equal(publicUrl, 'https://media.gsuconnect.com/avatars/abc-123/me/me.png');
+    const payload = tokenPayload(uploadToken);
+    assert.equal(payload.uid, 'abc-123');
+    assert.equal(payload.bucket, 'avatars');
+    assert.equal(payload.qkey, quarantineKey);
+    assert.match(payload.fkey, /^avatars\/abc-123\/[0-9a-f-]{36}$/);
+    assert.equal(payload.ctype, 'image/png');
+    assert.equal(payload.size, 1024);
   } finally {
     stub.restore();
   }
@@ -243,27 +259,75 @@ test('rejects an invalid content type', async () => {
   }
 });
 
-test('sanitises the path so it cannot escape the bucket prefix', async () => {
+test('enforces the max size for each bucket', async () => {
   configure();
   const stub = stubFetch();
   try {
+    const cases = [
+      { bucket: 'avatars', filename: 'a.png', contentType: 'image/png' },
+      { bucket: 'chat-media', filename: 'a.png', contentType: 'image/png' },
+      { bucket: 'resources', filename: 'a.pdf', contentType: 'application/pdf' },
+    ];
+    for (const item of cases) {
+      const limit = BUCKET_LIMITS[item.bucket];
+      const atLimit = await call({ body: { ...item, size: limit } });
+      assert.equal(atLimit.statusCode, 200, `${item.bucket} accepts the limit`);
+      const overLimit = await call({ body: { ...item, size: limit + 1 } });
+      assert.equal(overLimit.statusCode, 413, `${item.bucket} rejects one byte over`);
+    }
+    assert.equal((await call({ body: { ...UPLOAD, size: 0 } })).statusCode, 400);
+    assert.equal((await call({ body: { ...UPLOAD, size: undefined } })).statusCode, 400);
+    assert.equal((await call({ body: { ...UPLOAD, size: 1024.5 } })).statusCode, 400);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('rejects a MIME type outside the target bucket allowlist', async () => {
+  configure();
+  const stub = stubFetch();
+  try {
+    for (const body of [
+      { ...UPLOAD, contentType: 'text/html' },
+      { ...UPLOAD, contentType: 'application/pdf' },
+      { ...UPLOAD, bucket: 'chat-media', path: 'x/y', contentType: 'text/plain' },
+      { ...UPLOAD, bucket: 'resources', contentType: 'application/octet-stream' },
+      { ...UPLOAD, bucket: 'resources', contentType: 'video/mp4' },
+    ]) {
+      assert.equal((await call({ body })).statusCode, 400, JSON.stringify(body));
+    }
+  } finally {
+    stub.restore();
+  }
+});
+
+test('ignores the client-supplied path and builds keys on the server', async () => {
+  configure();
+  const stub = stubFetch({ userId: 'user-1' });
+  try {
     const res = await call({ body: { ...UPLOAD, path: '../../etc/../secrets/./passwd.png' } });
     assert.equal(res.statusCode, 200);
-    assert.ok(res.body.key.startsWith('avatars/'), res.body.key);
-    assert.ok(!res.body.key.includes('..'), res.body.key);
+    const payload = tokenPayload(res.body.uploadToken);
+    assert.ok(res.body.quarantineKey.startsWith('quarantine/'));
+    assert.ok(!res.body.quarantineKey.includes('..'));
+    assert.match(payload.fkey, /^avatars\/user-1\/[0-9a-f-]{36}$/);
+    assert.ok(!payload.fkey.includes('secrets'));
     assert.ok(!new URL(res.body.uploadUrl).pathname.includes('..'), 'no traversal in the signed path');
   } finally {
     stub.restore();
   }
 });
 
-test('generates a random key when no path is given', async () => {
+test('generates a fresh random quarantine key and final key on every request', async () => {
   configure();
-  const stub = stubFetch();
+  const stub = stubFetch({ userId: 'user-1' });
   try {
-    const res = await call({ body: { filename: 'me.png', contentType: 'image/png', bucket: 'avatars' } });
-    assert.equal(res.statusCode, 200);
-    assert.match(res.body.key, /^avatars\/user-1\/[0-9a-f-]{36}-me\.png$/);
+    const first = await call({ body: { filename: 'me.png', contentType: 'image/png', bucket: 'avatars', size: 100 } });
+    const second = await call({ body: { filename: 'me.png', contentType: 'image/png', bucket: 'avatars', size: 100 } });
+    assert.equal(first.statusCode, 200);
+    assert.equal(second.statusCode, 200);
+    assert.notEqual(first.body.quarantineKey, second.body.quarantineKey);
+    assert.notEqual(tokenPayload(first.body.uploadToken).fkey, tokenPayload(second.body.uploadToken).fkey);
   } finally {
     stub.restore();
   }
@@ -275,24 +339,26 @@ test('cannot sign a URL inside another account folder', async () => {
   try {
     const res = await call({ body: { ...UPLOAD, path: 'someone-else/avatar.png' } });
     assert.equal(res.statusCode, 200);
-    assert.equal(res.body.key, 'avatars/user-1/someone-else/avatar.png');
-    assert.ok(res.body.key.startsWith('avatars/user-1/'), res.body.key);
+    const payload = tokenPayload(res.body.uploadToken);
+    assert.ok(payload.fkey.startsWith('avatars/user-1/'), payload.fkey);
   } finally {
     stub.restore();
   }
 });
 
-test('refuses every bucket but avatars for an account that is not approved', async () => {
+test('refuses every bucket, avatars included, for an account that is not approved', async () => {
   configure();
   const stub = stubFetch({ approved: false });
   try {
-    const chatMedia = await call({ body: { ...UPLOAD, bucket: 'chat-media', path: 'user-1/photo.png' } });
-    assert.equal(chatMedia.statusCode, 403);
-    const resource = await call({ body: { ...UPLOAD, bucket: 'resources', path: 'user-1/notes.pdf' } });
-    assert.equal(resource.statusCode, 403);
-    const avatar = await call({ body: UPLOAD });
-    assert.equal(avatar.statusCode, 200, 'sign-up still needs the profile photo');
-    assert.ok(avatar.body.key.startsWith('avatars/user-1/'));
+    for (const body of [
+      UPLOAD,
+      { ...UPLOAD, bucket: 'chat-media' },
+      { ...UPLOAD, bucket: 'resources', filename: 'notes.pdf', contentType: 'application/pdf' },
+    ]) {
+      const res = await call({ body });
+      assert.equal(res.statusCode, 403, body.bucket);
+      assert.equal(res.body.uploadUrl, undefined, body.bucket);
+    }
   } finally {
     stub.restore();
   }
@@ -356,15 +422,4 @@ test('accepts a matching project/key pair', async () => {
   } finally {
     stub.restore();
   }
-});
-
-test('rejects a MIME type outside the target bucket allowlist', async () => {
-  configure(); const stub = stubFetch();
-  try {
-    for (const body of [
-      {...UPLOAD, contentType:'text/html'},
-      {...UPLOAD, contentType:'application/pdf'},
-      {...UPLOAD, bucket:'resources', contentType:'application/octet-stream'},
-    ]) assert.equal((await call({body})).statusCode,400);
-  } finally {stub.restore();}
 });

@@ -210,6 +210,7 @@ function chatsDouble() {
         case 'get_my_account_status': return send(200, {status: 'active', is_alumni: false, is_exempt: false, verify_deadline: null});
         case 'check_own_entry': return send(200, meProfile());
         case 'list_departments': return send(200, DEPTS);
+        case 'has_accepted_current_policy': return send(200, true);
         case 'session_end_year': return send(200, '2027');
         case 'entry_config': return send(200, {graduationClassYear: 2026, sessionEndYear: 2027, sessionLabel: '2026/2027'});
         // Suppress the recovery-email nudge so row geometry is stable for long-press tests.

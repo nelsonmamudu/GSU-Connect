@@ -19,6 +19,7 @@ import {
   mediaObjectKey,
   uploadMediaBlob,
   type MediaBucket,
+  type UploadedMedia,
 } from './uploadMedia';
 import { canMakeVariants, prepareImageVariants, thumbPathFor } from './imageVariants';
 
@@ -34,6 +35,38 @@ interface UploadResult {
 
 function messageOf(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'Upload failed.';
+}
+
+/**
+ * Uploads to a public media bucket. Photos also get a thumbnail and a
+ * `media_assets` row, so every public upload has to come through here.
+ */
+export async function uploadPublicMedia(
+  client: SupabaseClient,
+  body: Blob,
+  options: { bucket: MediaBucket; path: string; contentType?: string }
+): Promise<UploadedMedia> {
+  const { bucket, path } = options;
+  const contentType = options.contentType || body.type;
+  const variants = await imageVariantsFor(body, contentType);
+  if (!variants) return uploadMediaBlob(body, { bucket, path, contentType });
+
+  const medium = await uploadMediaBlob(variants.medium, { bucket, path, contentType: 'image/jpeg' });
+  const thumb = await uploadMediaBlob(variants.thumb, {
+    bucket,
+    path: thumbPathFor(path),
+    contentType: 'image/jpeg',
+  });
+  recordMediaAsset(client, {
+    key: medium.key,
+    bucket,
+    width: variants.width,
+    height: variants.height,
+    bytes: variants.medium.size,
+    blur: variants.blur,
+    thumbKey: thumb.key,
+  });
+  return medium;
 }
 
 function mediaFileApi(
@@ -52,30 +85,14 @@ function mediaFileApi(
       }
       try {
         const contentType = options?.contentType || body.type;
-        const variants = await imageVariantsFor(body, contentType);
-        if (variants) {
-          await uploadMediaBlob(variants.medium, { bucket, path, contentType: 'image/jpeg' });
-          const thumbPath = thumbPathFor(path);
-          await uploadMediaBlob(variants.thumb, {
-            bucket,
-            path: thumbPath,
-            contentType: 'image/jpeg',
-          });
-          recordMediaAsset(client, {
-            key: mediaObjectKey(bucket, path),
-            bucket,
-            width: variants.width,
-            height: variants.height,
-            bytes: variants.medium.size,
-            blur: variants.blur,
-            thumbKey: mediaObjectKey(bucket, thumbPath),
-          });
-        } else {
-          await uploadMediaBlob(body, { bucket, path, contentType });
-        }
-        // Callers rebuild the CDN URL from this path via getPublicUrl().
+        const { key: uploadedKey } = await uploadPublicMedia(client, body, { bucket, path, contentType });
+        // The server chose the final key; return that path so callers that
+        // rebuild the CDN URL with getPublicUrl() use the verified object.
+        const relative = uploadedKey.startsWith(`${bucket}/`)
+          ? uploadedKey.slice(bucket.length + 1)
+          : uploadedKey;
         return {
-          data: { path, fullPath: mediaObjectKey(bucket, path), id: mediaObjectKey(bucket, path) },
+          data: { path: relative, fullPath: uploadedKey, id: uploadedKey },
           error: null,
         };
       } catch (error) {

@@ -52,10 +52,14 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
       }
       if(path==='/api/media/presign'){
         const body=request.postDataJSON();state.toolWrites.push({path,body});
-        return state.uploadError?send(503,{error:'Synthetic storage not configured'}):send(200,{uploadUrl:base+'/fixture-upload',key:'resources/'+body.path,publicUrl:base+'/fixture-media/revision.txt'});
+        return state.uploadError?send(503,{error:'Synthetic storage not configured'}):send(200,{uploadUrl:base+'/fixture-upload',uploadToken:'fixture-token',contentType:body.contentType||'text/plain',method:'PUT',expiresIn:300});
       }
       if(path==='/fixture-upload'&&request.method()==='PUT'){
         state.toolWrites.push({path,bytes:request.postDataBuffer()?.length});if(state.toolDelayMs)await new Promise(r=>setTimeout(r,state.toolDelayMs));return send(200,{});
+      }
+      if(path==='/api/media/verify'){
+        state.toolWrites.push({path,body:request.postDataJSON()});
+        return send(200,{key:'resources/u-me/fixture-revision.txt',publicUrl:base+'/fixture-media/revision.txt',contentType:'text/plain',size:1});
       }
       if(path.endsWith('/resources')&&request.method()==='POST'){
         state.toolWrites.push({path,body:request.postDataJSON()});return send(200,{approval_status:state.uploadPending?'pending':'approved'});

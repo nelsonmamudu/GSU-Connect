@@ -5,6 +5,8 @@ import { normalizeGpaState, type StoredGpaState } from '../utils/gpaState';
 import { withTimeout } from '../utils/timeout';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { isMediaBucket } from '../lib/uploadMedia';
+import { uploadPublicMedia } from '../lib/mediaStorage';
 import { teardownPushForSignOut } from '../lib/pushState';
 import { PRIVATE_CAMPUS_MEDIA } from '../config/storageFlags';
 import { LAUNCH_SCOPE } from '../config/launchScope';
@@ -288,28 +290,32 @@ function isDirectUrlOrDataUri(value: string): boolean {
   );
 }
 
+/**
+ * Uploads a file to storage and returns what the owning row should store.
+ *
+ * Public media buckets (avatars, chat-media, resources) go through the
+ * quarantine + verify flow and return only the final public CDN URL. Private
+ * Supabase buckets keep returning the object path for later signed reads.
+ */
 async function uploadToStorageBucket(
   bucket: 'avatars' | 'chat-media' | 'chat-files' | 'resources' | 'notice-attachments',
   path: string,
   fileOrBlob: Blob | File,
   contentType?: string
 ): Promise<string> {
+  const resolvedType = contentType || fileOrBlob.type || 'application/octet-stream';
+  if (isMediaBucket(bucket)) {
+    const { url } = await uploadPublicMedia(supabase, fileOrBlob, { bucket, path, contentType: resolvedType });
+    return url;
+  }
   const { error } = await supabase.storage.from(bucket).upload(path, fileOrBlob, {
-    contentType: contentType || fileOrBlob.type || 'application/octet-stream',
+    contentType: resolvedType,
     upsert: false,
   });
   if (error) {
     throw new Error(error.message);
   }
   return path;
-}
-
-function getPublicStorageUrl(
-  bucket: 'avatars' | 'chat-media' | 'resources' | 'notice-attachments',
-  path: string
-): string {
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-  return data.publicUrl;
 }
 
 /**
@@ -327,8 +333,8 @@ async function storeCampusMedia(
   contentType: string | undefined
 ): Promise<{ bucket: 'chat-media' | 'chat-files'; stored: string }> {
   if (!PRIVATE_CAMPUS_MEDIA) {
-    await uploadToStorageBucket('chat-media', path, file, contentType);
-    return { bucket: 'chat-media', stored: getPublicStorageUrl('chat-media', path) };
+    const publicUrl = await uploadToStorageBucket('chat-media', path, file, contentType);
+    return { bucket: 'chat-media', stored: publicUrl };
   }
   await uploadToStorageBucket('chat-files', path, file, contentType);
   return { bucket: 'chat-files', stored: path };
@@ -1894,8 +1900,12 @@ export async function updateOwnAvatar(
     }
     const ext = input.file.type === 'image/png' ? 'png' : input.file.type === 'image/webp' ? 'webp' : 'jpg';
     const path = `${uid}/${crypto.randomUUID()}_avatar.${ext}`;
-    await uploadToStorageBucket('avatars', path, input.file, input.file.type || 'image/jpeg');
-    payload.photo_url = getPublicStorageUrl('avatars', path);
+    payload.photo_url = await uploadToStorageBucket(
+      'avatars',
+      path,
+      input.file,
+      input.file.type || 'image/jpeg'
+    );
   } else if (input.photoURL === null) {
     payload.photo_url = null;
   } else if (typeof input.photoURL === 'string') {
@@ -3921,8 +3931,7 @@ export async function createAcademicResource(
   const safeName = sanitizeStorageFileName(fileName);
   const path = `${author.uid}/${crypto.randomUUID()}_${safeName}`;
 
-  await uploadToStorageBucket('resources', path, file, mimeType);
-  const publicUrl = getPublicStorageUrl('resources', path);
+  const publicUrl = await uploadToStorageBucket('resources', path, file, mimeType);
 
   const encodedTitle = encodeEnvelope({
     __gsu: 1,
@@ -4003,13 +4012,12 @@ export async function createMarketplaceListing(
     }
     const ext = input.imageFile.type === 'image/png' ? 'png' : 'jpg';
     const path = `${seller.uid}/${crypto.randomUUID()}_listing.${ext}`;
-    await uploadToStorageBucket(
+    imageUrl = await uploadToStorageBucket(
       'chat-media',
       path,
       input.imageFile,
       input.imageFile.type || 'image/jpeg'
     );
-    imageUrl = getPublicStorageUrl('chat-media', path);
   }
 
   const { error } = await supabase.from('marketplace_listings').insert({
@@ -4833,6 +4841,9 @@ export async function createConfession(
   poll?: PollDraft | null,
   audience: PostAudience = 'everyone'
 ): Promise<ConfessionStatus> {
+  // Whispers offer no audience choice. One left over from a named draft would
+  // tell readers which department the author is in.
+  if (postAs !== 'named') audience = 'everyone';
   const text = clampStr(rawText, 800);
   // A poll carries its question in poll_question, so its caption may be empty.
   if (text.length < 4 && !poll) {
