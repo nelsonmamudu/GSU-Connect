@@ -1,7 +1,7 @@
-// Disposable PGlite regression test for 20261313_chat_write_permissions.sql.
+// Disposable PGlite regression test for 20261319_chat_write_permissions.sql.
 //
-// Replays the migration chain up to 20261311, verifies the pre-fix staff rename
-// path, applies 20261313, then checks the chat write rules and normal actions.
+// Replays the migration chain up to 20261318, verifies the pre-fix staff rename
+// path, applies 20261319, then checks the chat write rules and normal actions.
 // Does not contact Supabase.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { replayChain, repoRoot } from './chain/run-chain.mjs';
 import path from 'node:path';
 
 const migration = readFileSync(
-  path.join(repoRoot, 'supabase', 'migrations', '20261313_chat_write_permissions.sql'),
+  path.join(repoRoot, 'supabase', 'migrations', '20261319_chat_write_permissions.sql'),
   'utf8'
 );
 
@@ -37,7 +37,7 @@ const invite4 = id(34);
 const msg1 = id(41);
 const msg2 = id(42);
 
-const { db } = await replayChain({ stopAfter: '20261311_offline_recipients_push_retries.sql' });
+const { db } = await replayChain({ stopAfter: '20261318_saved_posts_reactions_mutes.sql' });
 const q = (sql, args = []) => db.query(sql, args);
 const denied = async (sql, args, pattern) => {
   await assert.rejects(q(sql, args), pattern);
