@@ -9,17 +9,18 @@
 // quarantine key, bucket and server-chosen final key to the uploader's user id.
 // Verify checks the real object size with HEAD and reads only the first bytes
 // for magic-number type detection, then copies the object to its final key with
-// the detected Content-Type and extension, and deletes the quarantine object.
+// the detected Content-Type and extension, checks the copy the same way, and
+// deletes the quarantine object. The copy is what gets served: the quarantine
+// object can still be replaced with the presigned PUT URL while this runs.
 //
-// Retry-safe: if the final object already exists and the quarantine object is
-// already gone, verify succeeds; if the quarantine object still exists after a
-// partial failure, verify repeats the copy and cleanup.
+// Retry-safe: if the quarantine object is already gone and a final object
+// passes, verify succeeds; after a partial failure it repeats the checks. A
+// final object that passes is never overwritten.
 import { blockedOutsideProduction, deploymentLabel, refuseOutsideProduction } from '../_lib/deploymentGuard.js';
 import { applyCors } from '../_lib/cors.js';
 import {
   ALLOWED_TYPES,
   BUCKET_LIMITS,
-  EXTENSION_MIMES,
   detectMediaType,
   extensionForType,
   extensionsForBucket,
@@ -34,6 +35,7 @@ const DEFAULT_ENDPOINT = 'https://s3.us-west-004.backblazeb2.com';
 const DEFAULT_REGION = 'us-west-004';
 const DEFAULT_PUBLIC_BASE = 'https://media.gsuconnect.com';
 const PREFIX_BYTES = 4096;
+const UNSUPPORTED = { status: 415, error: 'Unsupported file type for this bucket' };
 
 function envValue(name, fallback) {
   const value = (process.env[name] || '').trim();
@@ -73,10 +75,20 @@ async function b2Fetch(config, method, key, { headers = {}, payloadHash = sha256
 async function headObject(config, key) {
   const response = await b2Fetch(config, 'HEAD', key);
   if (response.status === 404) return null;
+  // B2 answers 403, not 404, for a missing key when the application key lacks
+  // listBuckets. A key that is really refused then fails on the read or copy.
+  if (response.status === 403) {
+    console.error(JSON.stringify({ stage: 'verify-head', status: 403 }));
+    return null;
+  }
   if (!response.ok) throw new Error(`b2_head_${response.status}`);
   const rawLength = response.headers.get('content-length');
   const length = rawLength === null ? NaN : Number(rawLength);
-  return { size: Number.isFinite(length) && length >= 0 ? length : null };
+  const encoding = (response.headers.get('content-encoding') || '').trim().toLowerCase();
+  return {
+    size: Number.isFinite(length) && length >= 0 ? length : null,
+    encoded: encoding !== '' && encoding !== 'identity',
+  };
 }
 
 async function readPrefix(config, key) {
@@ -121,7 +133,8 @@ async function deleteObject(config, key) {
   throw new Error(`b2_delete_${response.status}`);
 }
 
-async function cleanUpQuarantine(config, key) {
+/** Best-effort delete; the bucket's lifecycle rule catches what is left. */
+async function deleteQuietly(config, key) {
   try {
     await deleteObject(config, key);
   } catch (error) {
@@ -132,6 +145,30 @@ async function cleanUpQuarantine(config, key) {
       })
     );
   }
+}
+
+/**
+ * Checks one stored object against the bucket's rules. Resolves to null when
+ * there is no object, otherwise to { size, type } or { rejection }.
+ */
+async function inspectObject(config, key, bucket) {
+  const head = await headObject(config, key);
+  if (!head) return null;
+  if (head.size === null) throw new Error('b2_head_missing_length');
+  if (head.size < 1) return { rejection: { status: 400, error: 'Uploaded file is empty' } };
+  const limit = BUCKET_LIMITS[bucket];
+  if (head.size > limit) {
+    const error = `File exceeds the ${Math.round(limit / (1024 * 1024))} MB limit for this bucket`;
+    return { rejection: { status: 413, error } };
+  }
+  // With a stored Content-Encoding, fetch (and every browser) decodes the body,
+  // so the bytes that pass the type check would not be the bytes stored.
+  if (head.encoded) return { rejection: UNSUPPORTED };
+  const type = detectMediaType(await readPrefix(config, key));
+  if (!type || !ALLOWED_TYPES[bucket].has(type) || !extensionForType(type)) {
+    return { rejection: UNSUPPORTED };
+  }
+  return { size: head.size, type };
 }
 
 function candidateExtensions(bucket, declaredType) {
@@ -210,68 +247,58 @@ export default async function handler(req, res) {
   }
 
   const bucket = payload.bucket;
-  const limit = BUCKET_LIMITS[bucket];
   const publicBase = envValue('MEDIA_PUBLIC_BASE_URL', DEFAULT_PUBLIC_BASE).replace(/\/+$/, '');
+  const sendPromoted = (key, object) => sendJson(res, 200, {
+    key,
+    publicUrl: publicUrlFor(publicBase, key),
+    contentType: object.type,
+    size: object.size,
+  });
+  const reject = ({ status, error }) => sendJson(res, status, { error });
 
   try {
-    const quarantine = await headObject(config, payload.qkey);
+    const upload = await inspectObject(config, payload.qkey, bucket);
 
-    if (quarantine) {
-      if (quarantine.size === null) {
-        throw new Error('b2_head_missing_length');
+    if (upload) {
+      if (upload.rejection) {
+        await deleteQuietly(config, payload.qkey);
+        return reject(upload.rejection);
       }
-      if (quarantine.size < 1) {
-        await cleanUpQuarantine(config, payload.qkey);
-        return sendJson(res, 400, { error: 'Uploaded file is empty' });
-      }
-      if (quarantine.size > limit) {
-        await cleanUpQuarantine(config, payload.qkey);
-        return sendJson(res, 413, {
-          error: `File exceeds the ${Math.round(limit / (1024 * 1024))} MB limit for this bucket`,
-        });
+      const finalKey = `${payload.fkey}.${extensionForType(upload.type)}`;
+
+      // The PUT URL outlives the first verify. Keeping an object that already
+      // passes means a published URL cannot be re-pointed at new bytes.
+      let promoted = await inspectObject(config, finalKey, bucket);
+      if (!promoted || promoted.rejection) {
+        await copyObject(config, payload.qkey, finalKey, upload.type);
+        // The quarantine object may have been replaced since it was checked.
+        // Only this route writes the final key, so check what will be served.
+        try {
+          promoted = await inspectObject(config, finalKey, bucket);
+          if (!promoted) throw new Error('b2_copy_missing');
+        } catch (error) {
+          await deleteQuietly(config, finalKey);
+          throw error;
+        }
+        if (promoted.rejection || promoted.type !== upload.type) {
+          // Public object first: if this fails, the quarantine object is kept
+          // and a retry runs the checks again.
+          await deleteObject(config, finalKey);
+          await deleteQuietly(config, payload.qkey);
+          return reject(promoted.rejection || UNSUPPORTED);
+        }
       }
 
-      const prefix = await readPrefix(config, payload.qkey);
-      const detectedType = detectMediaType(prefix);
-      if (!detectedType || !ALLOWED_TYPES[bucket].has(detectedType)) {
-        await cleanUpQuarantine(config, payload.qkey);
-        return sendJson(res, 415, { error: 'Unsupported file type for this bucket' });
-      }
-
-      const extension = extensionForType(detectedType);
-      if (!extension) {
-        await cleanUpQuarantine(config, payload.qkey);
-        return sendJson(res, 415, { error: 'Unsupported file type for this bucket' });
-      }
-      const finalKey = `${payload.fkey}.${extension}`;
-
-      await copyObject(config, payload.qkey, finalKey, detectedType);
       await deleteObject(config, payload.qkey);
-
-      return sendJson(res, 200, {
-        key: finalKey,
-        publicUrl: publicUrlFor(publicBase, finalKey),
-        contentType: detectedType,
-        size: quarantine.size,
-      });
+      return sendPromoted(finalKey, promoted);
     }
 
     // The quarantine object is already gone. If a previous attempt copied the
     // object before failing to answer, report that final object as success.
     for (const extension of candidateExtensions(bucket, payload.ctype)) {
       const finalKey = `${payload.fkey}.${extension}`;
-      const existing = await headObject(config, finalKey);
-      if (existing && existing.size !== null && existing.size >= 1) {
-        const detectedType = EXTENSION_MIMES[extension] || payload.ctype;
-        if (ALLOWED_TYPES[bucket].has(detectedType)) {
-          return sendJson(res, 200, {
-            key: finalKey,
-            publicUrl: publicUrlFor(publicBase, finalKey),
-            contentType: detectedType,
-            size: existing.size,
-          });
-        }
-      }
+      const existing = await inspectObject(config, finalKey, bucket);
+      if (existing && !existing.rejection) return sendPromoted(finalKey, existing);
     }
 
     return sendJson(res, 404, { error: 'Upload not found' });

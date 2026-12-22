@@ -30,6 +30,10 @@ class FakeB2 {
     this.failNextDelete = false;
     // Set to a function returning a Response to misbehave on ranged GETs.
     this.rangeResponse = null;
+    // Runs just before a copy reads its source, to model a concurrent PUT.
+    this.beforeCopy = null;
+    // B2 answers 403 here instead when the key lacks listBuckets.
+    this.missingStatus = 404;
   }
 
   put(key, bytes, contentType = 'application/octet-stream', reportedSize = bytes.length) {
@@ -61,12 +65,13 @@ class FakeB2 {
 
     if (method === 'HEAD') {
       const object = this.objects.get(key);
-      if (!object) return new Response(null, { status: 404 });
+      if (!object) return new Response(null, { status: this.missingStatus });
       return new Response(null, {
         status: 200,
         headers: {
           'Content-Type': object.contentType,
           'Content-Length': String(object.reportedSize ?? object.bytes.length),
+          ...(object.encoding ? { 'Content-Encoding': object.encoding } : {}),
         },
       });
     }
@@ -75,7 +80,7 @@ class FakeB2 {
       const object = this.objects.get(key);
       if (!object) return new Response(null, { status: 404 });
       const range = header(init, 'range');
-      if (range && this.rangeResponse) return this.rangeResponse(object);
+      if (range && this.rangeResponse) return this.rangeResponse(object, key);
       let bytes = object.bytes;
       if (range) {
         const match = /bytes=(\d+)-(\d+)/.exec(String(range));
@@ -95,6 +100,7 @@ class FakeB2 {
       const copySource = header(init, 'x-amz-copy-source');
       if (copySource) {
         const sourceKey = this.keyFromCopySource(copySource);
+        this.beforeCopy?.(sourceKey);
         const source = sourceKey ? this.objects.get(sourceKey) : null;
         if (!source) return new Response('', { status: 404 });
         const contentType = header(init, 'content-type') || 'application/octet-stream';
@@ -457,6 +463,121 @@ test('stops reading the ranged response at the prefix size', async () => {
     assert.ok(cancelled >= 1, 'the rest of the body is cancelled');
     assert.ok(pulled <= 16 * 1024, `read ${pulled} bytes`);
   } finally {
+    stub.restore();
+  }
+});
+
+const HTML = Buffer.from('<!doctype html><script>alert(1)</script>');
+
+async function uploadPng(b2, bucket = 'avatars') {
+  const signed = await presign({
+    filename: 'me.png',
+    contentType: 'image/png',
+    bucket,
+    size: PNG.length,
+  });
+  b2.put(signed.body.quarantineKey, PNG, 'image/png');
+  return { ...signed.body, fkey: tokenPayload(signed.body.uploadToken).fkey };
+}
+
+test('checks the promoted object, so a swap between check and copy is not published', async () => {
+  for (const [label, swap, status] of [
+    ['wrong type', (b2, key) => b2.put(key, HTML, 'image/png'), 415],
+    ['oversize', (b2, key) => b2.put(key, PNG, 'image/png', BUCKET_LIMITS.avatars + 1), 413],
+  ]) {
+    configure();
+    const b2 = new FakeB2();
+    const stub = stubFetch(b2);
+    try {
+      const { uploadToken } = await uploadPng(b2);
+      b2.beforeCopy = (source) => swap(b2, source);
+      const res = await verify({ uploadToken });
+      assert.equal(res.statusCode, status, label);
+      assert.equal(res.body.publicUrl, undefined, label);
+      assert.deepEqual([...b2.objects.keys()], [], `${label}: nothing left behind`);
+    } finally {
+      stub.restore();
+    }
+  }
+});
+
+test('rejects a stored Content-Encoding, which fetch would decode before the check', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const { uploadToken, quarantineKey } = await uploadPng(b2);
+    // The fake returns what fetch hands the server after decoding: a clean PNG.
+    b2.objects.get(quarantineKey).encoding = 'gzip';
+    const res = await verify({ uploadToken });
+    assert.equal(res.statusCode, 415);
+    assert.equal(b2.ops.filter((op) => op.type === 'copy').length, 0);
+    assert.equal(b2.objects.has(quarantineKey), false);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('a second verify cannot replace an object that was already published', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const { uploadToken, quarantineKey } = await uploadPng(b2);
+    const first = await verify({ uploadToken });
+    assert.equal(first.statusCode, 200);
+
+    // The presigned URL is still valid: put a different, well-formed PNG.
+    const replacement = Buffer.concat([PNG, Buffer.from([1, 2, 3])]);
+    b2.put(quarantineKey, replacement, 'image/png');
+    const second = await verify({ uploadToken });
+    assert.equal(second.statusCode, 200);
+    assert.equal(second.body.key, first.body.key);
+    assert.deepEqual(b2.objects.get(first.body.key).bytes, PNG, 'published bytes are unchanged');
+    assert.equal(b2.objects.has(quarantineKey), false);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('a failed check of the promoted object does not leave it public', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const { uploadToken, quarantineKey, fkey } = await uploadPng(b2);
+    b2.rangeResponse = (object, key) => (key.startsWith('quarantine/')
+      ? new Response(object.bytes, { status: 206 })
+      : new Response('', { status: 500 }));
+    const first = await verify({ uploadToken });
+    assert.equal(first.statusCode, 502);
+    assert.equal(b2.objects.has(`${fkey}.png`), false, 'unchecked object removed');
+    assert.ok(b2.objects.has(quarantineKey), 'kept for the retry');
+
+    b2.rangeResponse = null;
+    const second = await verify({ uploadToken });
+    assert.equal(second.statusCode, 200);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('works with a key that gets 403 for missing objects (no listBuckets)', async () => {
+  configure();
+  const b2 = new FakeB2();
+  b2.missingStatus = 403;
+  const stub = stubFetch(b2);
+  const log = console.error;
+  console.error = () => {};
+  try {
+    const { uploadToken } = await uploadPng(b2);
+    const first = await verify({ uploadToken });
+    assert.equal(first.statusCode, 200);
+    const retry = await verify({ uploadToken });
+    assert.equal(retry.statusCode, 200);
+    assert.equal(retry.body.key, first.body.key);
+  } finally {
+    console.error = log;
     stub.restore();
   }
 });
