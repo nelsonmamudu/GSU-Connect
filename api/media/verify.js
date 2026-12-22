@@ -190,7 +190,7 @@ export default async function handler(req, res) {
   if (!approval.ok) {
     return sendJson(res, approval.status, { error: approval.error });
   }
-  if (!approval.approved && payload.bucket !== 'avatars') {
+  if (!approval.approved) {
     return sendJson(res, 403, { error: 'Your account is not approved for uploads yet' });
   }
 

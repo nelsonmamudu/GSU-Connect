@@ -131,10 +131,10 @@ export default async function handler(req, res) {
   if (!approval.ok) {
     return sendJson(res, approval.status, { error: approval.error });
   }
-  // Not approved: the profile photo in their own folder is the only thing
-  // sign-up needs. Verification proofs never come through this route (they use
-  // private Supabase Storage), so nothing else is allowed.
-  if (!approval.approved && bucket !== 'avatars') {
+  // False for pending, rejected, suspended and expired accounts, for every
+  // bucket. Sign-up needs nothing here: verification proofs go to private
+  // Supabase Storage, and the profile photo is only offered once approved.
+  if (!approval.approved) {
     return sendJson(res, 403, { error: 'Your account is not approved for uploads yet' });
   }
 

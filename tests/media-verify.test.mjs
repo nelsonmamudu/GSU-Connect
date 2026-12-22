@@ -318,27 +318,27 @@ test('rejects verification by another user', async () => {
   }
 });
 
-test('rejects verify for a non-avatar bucket when the account is not approved', async () => {
-  configure();
-  const b2 = new FakeB2();
-  const state = { approved: true };
-  const stub = stubFetch(b2, state);
-  try {
-    const signed = await presign({
-      filename: 'notes.pdf',
-      contentType: 'application/pdf',
-      bucket: 'resources',
-      size: PDF.length,
-    });
-    const { quarantineKey, uploadToken } = signed.body;
-    b2.put(quarantineKey, PDF, 'application/pdf');
-    state.approved = false;
+test('rejects verify in every bucket once the account is no longer approved', async () => {
+  for (const [bucket, contentType, bytes] of [
+    ['avatars', 'image/png', PNG],
+    ['resources', 'application/pdf', PDF],
+  ]) {
+    configure();
+    const b2 = new FakeB2();
+    const state = { approved: true };
+    const stub = stubFetch(b2, state);
+    try {
+      const signed = await presign({ filename: 'file', contentType, bucket, size: bytes.length });
+      const { quarantineKey, uploadToken } = signed.body;
+      b2.put(quarantineKey, bytes, contentType);
+      state.approved = false;
 
-    const res = await verify({ uploadToken });
-    assert.equal(res.statusCode, 403);
-    assert.equal(b2.ops.length, 0);
-  } finally {
-    stub.restore();
+      const res = await verify({ uploadToken });
+      assert.equal(res.statusCode, 403, bucket);
+      assert.equal(b2.ops.length, 0, bucket);
+    } finally {
+      stub.restore();
+    }
   }
 });
 

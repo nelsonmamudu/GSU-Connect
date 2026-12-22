@@ -346,20 +346,19 @@ test('cannot sign a URL inside another account folder', async () => {
   }
 });
 
-test('refuses every bucket but avatars for an account that is not approved', async () => {
+test('refuses every bucket, avatars included, for an account that is not approved', async () => {
   configure();
   const stub = stubFetch({ approved: false });
   try {
-    const chatMedia = await call({ body: { ...UPLOAD, bucket: 'chat-media', path: 'user-1/photo.png', size: 1024 } });
-    assert.equal(chatMedia.statusCode, 403);
-    const resource = await call({
-      ...UPLOAD,
-      body: { ...UPLOAD, bucket: 'resources', filename: 'notes.pdf', contentType: 'application/pdf', path: 'user-1/notes.pdf', size: 1024 },
-    });
-    assert.equal(resource.statusCode, 403);
-    const avatar = await call({ body: UPLOAD });
-    assert.equal(avatar.statusCode, 200, 'sign-up still needs the profile photo');
-    assert.ok(tokenPayload(avatar.body.uploadToken).fkey.startsWith('avatars/user-1/'));
+    for (const body of [
+      UPLOAD,
+      { ...UPLOAD, bucket: 'chat-media' },
+      { ...UPLOAD, bucket: 'resources', filename: 'notes.pdf', contentType: 'application/pdf' },
+    ]) {
+      const res = await call({ body });
+      assert.equal(res.statusCode, 403, body.bucket);
+      assert.equal(res.body.uploadUrl, undefined, body.bucket);
+    }
   } finally {
     stub.restore();
   }
