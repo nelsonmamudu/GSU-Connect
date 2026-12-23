@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bookmark, Link2, MessageCircle, MoreHorizontal, Repeat2, Users } from 'lucide-react';
+import { Bookmark, Link2, MoreHorizontal, Repeat2 } from 'lucide-react';
 import type { AppUser, ChatThread } from '../types';
 import { sendMessage } from '../services/supabaseService';
 import { GlassSheet } from './ui/Glass';
-import { IconTile } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
 import { haptic } from '../lib/haptics';
 
@@ -87,35 +86,45 @@ const ShareSheetBody: React.FC<ShareSheetProps> = ({
   return (
     <GlassSheet open={open} onClose={() => { if (!lock.current) onClose(); }} title="Share">
       <div className="space-y-3.5 pt-0.5" aria-busy={busy}>
-        <p className="text-[13px] leading-snug text-ink-2">Send a real message to a chat, copy a link, or use your device’s share menu. {(onSave || onRepost) && 'Saved posts and reshare marks stay on this device.'}</p>
+        {shareText && (
+          <p className="line-clamp-2 rounded-[18px] bg-fill px-4 py-3 text-[15px] leading-snug text-ink-2">
+            {shareText}
+          </p>
+        )}
         {busy && <p role="status" className="text-[14px] font-semibold text-ink-2">Sharing… Please wait.</p>}
         {notice && <p role="alert" className="rounded-[14px] bg-danger-bg p-3 text-[14px] text-danger">{notice}</p>}
         {recentChats.length > 0 && (
           <div
-            className="no-scrollbar -mx-5 flex gap-3.5 overflow-x-auto px-5 pb-1"
+            className="no-scrollbar -mx-5 flex gap-4 overflow-x-auto px-5 pb-1"
             role="group"
             aria-label="Send to a chat"
           >
-            {recentChats.map((chat) => (
-              <button
-                key={chat.id}
-                type="button"
-                disabled={busy}
-                onClick={() => void sendToChat(chat)}
-                className="gx-press flex min-h-[44px] w-[72px] shrink-0 flex-col items-center gap-1.5 rounded-[14px] py-0.5 disabled:opacity-50"
-                aria-label={`Send to ${chat.name}`}
-              >
-                <IconTile
-                  icon={chat.type === 'dm' ? MessageCircle : Users}
-                  tone={chat.type === 'dm' ? 'blue' : 'green'}
-                  size="lg"
-                  className="!h-14 !w-14 !rounded-[18px]"
-                />
-                <span className="w-full truncate text-center text-[12px] font-medium text-ink">
-                  {chat.name.split(' ').slice(0, 2).join(' ')}
-                </span>
-              </button>
-            ))}
+            {recentChats.map((chat, index) => {
+              const words = chat.name.trim().split(/\s+/).filter(Boolean);
+              const initials = (words.length > 1 ? words[0][0] + words[1][0] : chat.name.slice(0, 2)).toUpperCase();
+              const backgrounds = ['#0A7A4F', '#C2185B', '#1D4ED8', '#B45309', '#6D28D9'];
+              return (
+                <button
+                  key={chat.id}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void sendToChat(chat)}
+                  className="gx-press flex min-h-[44px] w-[72px] shrink-0 flex-col items-center gap-1.5 rounded-[14px] py-0.5 disabled:opacity-50"
+                  aria-label={`Send to ${chat.name}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid h-14 w-14 place-items-center rounded-full text-[17px] font-bold text-white"
+                    style={{ background: backgrounds[index % backgrounds.length] }}
+                  >
+                    {initials}
+                  </span>
+                  <span className="w-full truncate text-center text-[12px] font-medium text-ink">
+                    {chat.name.split(' ').slice(0, 2).join(' ')}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
 

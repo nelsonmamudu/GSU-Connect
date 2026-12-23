@@ -10,6 +10,7 @@ import {
   BarChart3,
   Bookmark,
   Check,
+  ChevronRight,
   Eye,
   EyeOff,
   Flag,
@@ -147,9 +148,10 @@ type ConfessionViewMode = 'feed' | 'reported' | 'mine';
 
 const REPORT_REASONS = [
   'Harassment or bullying',
-  'Hate speech',
-  'Personal information (doxxing)',
+  'Hate or discrimination',
+  'Impersonation',
   'Spam or scam',
+  'Misinformation about notices',
   'Something else',
 ];
 
@@ -310,6 +312,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const [loadingReports, setLoadingReports] = useState(false);
   const [reportTarget, setReportTarget] = useState<CampusConfession | null>(null);
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportConfirm, setReportConfirm] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
   const [reporting, setReporting] = useState(false);
@@ -2560,6 +2563,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   onClick={() => {
                     setReportError(null);
                     setReportReason(REPORT_REASONS[0]);
+                    setReportConfirm(false);
                     setReportTarget(anchoredPost);
                     closeAnchoredMenu();
                   }}
@@ -2708,6 +2712,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 onClick={() => {
                   setReportError(null);
                   setReportReason(REPORT_REASONS[0]);
+                  setReportConfirm(false);
                   setReportTarget(menuPost);
                   setMenuPost(null);
                 }}
@@ -2848,15 +2853,23 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       {/* Report sheet — Final §4.3 grouped private-report reasons */}
       <GlassSheet
         open={Boolean(reportTarget)}
-        onClose={() => !reporting && setReportTarget(null)}
+        onClose={() => {
+          if (reporting) return;
+          setReportTarget(null);
+          setReportConfirm(false);
+        }}
         title="Report"
         subtitle="Reports are private. Admins review them and may contact you."
-        footer={
+        footer={reportConfirm ? (
           <div className="flex gap-2">
             <button
               type="button"
               disabled={reporting}
-              onClick={() => !actionLocks.current.has('report') && setReportTarget(null)}
+              onClick={() => {
+                if (actionLocks.current.has('report')) return;
+                setReportTarget(null);
+                setReportConfirm(false);
+              }}
               className="gx-press min-h-[44px] flex-1 rounded-full bg-fill text-[15px] font-semibold text-ink"
             >
               Cancel
@@ -2870,42 +2883,51 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               {reporting ? 'Sending…' : 'Send report'}
             </button>
           </div>
-        }
+        ) : undefined}
       >
         {reportError && <p role="alert" className="mb-3 rounded-[14px] bg-danger-bg p-3 text-[14px] text-danger">{reportError}</p>}
-        <ListGroup plain label="Report reason">
-          {REPORT_REASONS.map((reason) => {
-            const selected = reportReason === reason;
-            return (
+        {!reportConfirm ? (
+          <ListGroup plain label="Report reason">
+            {REPORT_REASONS.map((reason) => (
               <button
                 key={reason}
                 type="button"
-                role="radio"
                 disabled={reporting}
-                aria-checked={selected}
                 onClick={() => {
                   haptic('selection');
                   setReportReason(reason);
+                  setReportConfirm(true);
                 }}
                 className="gx-list-row cursor-pointer text-left"
                 style={{ '--row-sep-left': '16px' } as React.CSSProperties}
               >
                 <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{reason}</span>
-                <span
-                  aria-hidden="true"
-                  className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full ${
-                    selected ? 'bg-brand-fill text-on-brand' : 'ring-[1.5px] ring-line'
-                  }`}
-                >
-                  {selected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-                </span>
+                <ChevronRight className="h-[18px] w-[18px] shrink-0 text-ink-3" aria-hidden="true" />
               </button>
-            );
-          })}
-        </ListGroup>
-        <p className="mt-2.5 px-1 text-[12px] leading-snug text-ink-2">
-          The post stays visible for now. Three reports hide it until a moderator reviews it.
-        </p>
+            ))}
+          </ListGroup>
+        ) : (
+          <div className="space-y-3">
+            <div className="rounded-[18px] bg-fill p-3.5">
+              <p className="text-[12px] font-semibold text-ink-2">Reason</p>
+              <p className="mt-0.5 text-[16px] font-medium text-ink">{reportReason}</p>
+            </div>
+            <button
+              type="button"
+              disabled={reporting}
+              onClick={() => {
+                setReportConfirm(false);
+                setReportError(null);
+              }}
+              className="min-h-[44px] text-[14px] font-semibold text-brand cursor-pointer disabled:opacity-60"
+            >
+              Choose another reason
+            </button>
+            <p className="px-1 text-[12px] leading-snug text-ink-2">
+              The post stays visible for now. Three reports hide it until a moderator reviews it.
+            </p>
+          </div>
+        )}
       </GlassSheet>
 
       <PostShareSheet
