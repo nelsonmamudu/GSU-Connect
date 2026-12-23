@@ -27,13 +27,12 @@ test('Bug A: GlassSheet portals to body and the shell main column has no z-index
 
 test('Bug B: composer copy branches on postAs and Pulse rooms lock identity', () => {
   const campus = read('src/components/ConfessionsView.tsx');
-  assert.match(campus, /title:\s*'New whisper'/);
+  assert.match(campus, /title:\s*'Whisper'/);
   assert.match(campus, /title:\s*'New poll'/);
   assert.match(campus, /title:\s*'New post'/);
-  assert.match(campus, /Authorized moderators can identify authors through a recorded serious-safety lookup\. Posts vanish from the feed after 7 days\./);
+  assert.match(campus, /subtitle:\s*'Anonymous to students\.'/);
   assert.doesNotMatch(campus, /Moderators can only see who wrote a post if it is reported/);
   assert.match(campus, /composerCopy\.title/);
-  assert.match(campus, /composerCopy\.subtitle/);
   assert.doesNotMatch(campus, /\[\[poll\]\]\$\{JSON\.stringify/, 'new polls never encode into [[poll]] text');
 });
 
@@ -70,7 +69,7 @@ test('Phase 5 CreateSheet matches Final §7.16 12 tiles and every door routes ho
   assert.match(sheet, /Staff \&(?:amp;)? class reps only/);
   assert.match(sheet, /title="Chat"/);
   assert.match(sheet, /title="More campus tools"/);
-  assert.match(sheet, /grid-cols-2/);
+  assert.match(sheet, /grid-cols-3/);
   assert.doesNotMatch(sheet, /grid-cols-4/);
   assert.doesNotMatch(sheet, /disabled=\{item\.locked\}/, 'locked staff tiles must explain why on tap, not swallow clicks');
 

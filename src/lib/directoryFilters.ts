@@ -2,7 +2,7 @@ import type { AppUser } from '../types';
 
 /** Prototype-facing labels; these group display roles, never grant access. */
 export const DIRECTORY_ROLE_FILTERS = [
-  { value: 'All', label: 'All' },
+  { value: 'All', label: 'Everyone' },
   { value: 'student', label: 'Students' },
   { value: 'lecturer', label: 'Lecturers' },
   { value: 'class_rep', label: 'Class reps' },

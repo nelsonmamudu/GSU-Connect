@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Heart, Loader2, Play, Plus, Send, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Heart, Image as ImageIcon, Loader2, Play, Plus, RefreshCw, Send, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import {
   campusMediaUrlForDisplay,
   createMoment,
@@ -262,6 +262,9 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
+  const [facing, setFacing] = useState<'user' | 'environment'>('user');
+  const [flashOn, setFlashOn] = useState(false);
+  const facingRef = useRef<'user' | 'environment'>('user');
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -628,19 +631,24 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
     return () => document.removeEventListener('keydown', onKey);
   }, [cameraOpen, closeCamera]);
 
-  const openCamera = useCallback(async () => {
+  const openCamera = useCallback(async (forceFacing?: 'user' | 'environment') => {
     // No capture support (or the student declined the camera): fall back to the
     // gallery picker instead of showing a viewfinder that cannot record.
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       inputRef.current?.click();
       return;
     }
+    const nextFacing = forceFacing ?? facingRef.current;
+    facingRef.current = nextFacing;
+    setFacing(nextFacing);
     const version = ++cameraVersion.current;
     setCameraError(null);
+    setCameraReady(false);
     setCameraOpen(true);
     try {
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } },
+        video: { facingMode: nextFacing === 'user' ? 'user' : { ideal: 'environment' }, width: { ideal: 720 }, height: { ideal: 1280 } },
         audio: true,
       });
       if (!live.current || version !== cameraVersion.current) { stream.getTracks().forEach(track => track.stop()); return; }
@@ -650,11 +658,30 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
         await cameraVideoRef.current.play().catch(() => undefined);
       }
       if (live.current && version === cameraVersion.current) setCameraReady(true);
+      if (flashOn) {
+        const track = stream.getVideoTracks()[0] as (MediaStreamTrack & { applyConstraints?: (c: MediaTrackConstraints) => Promise<void> }) | undefined;
+        await track?.applyConstraints?.({ advanced: [{ torch: true } as MediaTrackConstraintSet] }).catch(() => undefined);
+      }
     } catch {
-      if (live.current && version === cameraVersion.current) setCameraError('Camera unavailable. You can still choose a clip from your phone.');
+      if (live.current && version === cameraVersion.current) setCameraError('Camera unavailable. Choose a clip from your phone instead.');
       setCameraReady(false);
     }
-  }, []);
+  }, [flashOn]);
+
+  const flipCamera = useCallback(() => {
+    if (recording) return;
+    haptic('light');
+    const next = facingRef.current === 'user' ? 'environment' : 'user';
+    void openCamera(next);
+  }, [openCamera, recording]);
+
+  const toggleFlash = useCallback(async () => {
+    haptic('light');
+    const next = !flashOn;
+    setFlashOn(next);
+    const track = cameraStreamRef.current?.getVideoTracks()[0] as (MediaStreamTrack & { applyConstraints?: (c: MediaTrackConstraints) => Promise<void> }) | undefined;
+    await track?.applyConstraints?.({ advanced: [{ torch: next } as MediaTrackConstraintSet] }).catch(() => undefined);
+  }, [flashOn]);
 
   const startRecording = useCallback(() => {
     const stream = cameraStreamRef.current;
@@ -746,7 +773,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
     }
     uploadLock.current = true;
     setError(null);
-    setUploading('Checking your video...');
+    setUploading('Uploading…');
     try {
       // A clip from our own viewfinder is timed by the recorder, which is
       // authoritative when the file itself reports no duration.
@@ -760,10 +787,8 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
       if (!duration) {
         throw new Error('That video could not be read. Try another clip.');
       }
-      setUploading('Compressing...');
       const compressed = await compressVideo(file, duration);
       if (!live.current) return;
-      setUploading('Uploading...');
       const mediaUrl = await uploadCampusMedia(compressed, 'video', currentUserId);
       if (!live.current) return;
       await createMoment({
@@ -1216,10 +1241,31 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
-              <span className="glass-dark rounded-full px-3.5 py-2 text-[13px] font-semibold text-white">
-                {recording ? `Recording ${elapsed}s · max ${MOMENT_MAX_SECONDS}s` : 'Video · max 60s'}
-              </span>
-              <span className="h-11 w-11" aria-hidden="true" />
+              {recording && (
+                <span className="glass-dark rounded-full px-3.5 py-2 text-[13px] font-semibold tabular-nums text-white">
+                  {elapsed}s / {MOMENT_MAX_SECONDS}s
+                </span>
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void toggleFlash()}
+                  aria-label={flashOn ? 'Turn flash off' : 'Turn flash on'}
+                  aria-pressed={flashOn}
+                  className={`grid h-11 w-11 place-items-center rounded-full glass-dark ${flashOn ? 'text-[#ffd60a]' : 'text-white'}`}
+                >
+                  <Zap className="h-5 w-5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={flipCamera}
+                  disabled={recording}
+                  aria-label="Flip camera"
+                  className="grid h-11 w-11 place-items-center rounded-full glass-dark text-white disabled:opacity-40"
+                >
+                  <RefreshCw className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div className="relative flex-1 overflow-hidden">
@@ -1228,7 +1274,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                 playsInline
                 muted
                 autoPlay
-                className="h-full w-full object-cover"
+                className={`h-full w-full object-cover ${facing === 'user' ? '-scale-x-100' : ''}`}
               />
               {!cameraReady && (
                 <div className="absolute inset-0 grid place-items-center px-8 text-center">
@@ -1252,7 +1298,19 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
               )}
             </div>
 
-            <div className="flex items-center justify-center gap-6 pb-[calc(env(safe-area-inset-bottom,0px)+28px)] pt-6">
+            <div className="grid grid-cols-3 items-center px-6 pb-[calc(env(safe-area-inset-bottom,0px)+28px)] pt-6">
+              <button
+                type="button"
+                disabled={recording}
+                onClick={() => {
+                  closeCamera();
+                  inputRef.current?.click();
+                }}
+                aria-label="Choose from gallery"
+                className="justify-self-start grid h-12 w-12 place-items-center rounded-full glass-dark text-white disabled:opacity-40"
+              >
+                <ImageIcon className="h-6 w-6" aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 disabled={!cameraReady}
@@ -1261,7 +1319,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                   else startRecording();
                 }}
                 aria-label={recording ? 'Stop recording' : 'Start recording a moment'}
-                className="grid h-[84px] w-[84px] place-items-center rounded-full disabled:opacity-40"
+                className="justify-self-center grid h-[84px] w-[84px] place-items-center rounded-full disabled:opacity-40"
                 style={{ boxShadow: '0 0 0 4px rgba(255,255,255,.9)' }}
               >
                 <span
@@ -1270,10 +1328,8 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                   }`}
                 />
               </button>
+              <span className="h-12 w-12" aria-hidden="true" />
             </div>
-            <p className="pb-6 text-center text-[12px] text-white/55">
-              {recording ? 'Tap to stop · posts for 24 hours' : 'Tap to record · up to 60 seconds'}
-            </p>
           </div>
         </OverlayPortal>
       )}

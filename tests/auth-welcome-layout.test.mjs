@@ -40,7 +40,7 @@ test('Welcome matches the final zip: floating glass cards, hero and copy', () =>
     'Lecture Hall B · 19 min',
     'Your classmates are already here',
     'GSU Connect',
-    'Notices, classmates and study materials for Gombe State University students, in one calm place.',
+    'Notices, classmates and study materials for Gombe State University students.',
     'Create account',
     'Sign in',
     'Independent, student-built. Not affiliated with, endorsed by or operated by Gombe State University.',

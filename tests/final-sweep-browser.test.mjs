@@ -55,7 +55,7 @@ test('Final sweep: remaining schedule, notice, card and shell routes', async t =
     await p.clock.setFixedTime(new Date('2026-12-10T09:40:00Z'));
     await p.goto(shell?base+path:`${base}/tests/fixtures/${fixture}.html${query}`);
     if(shell) {
-      await button(p,'Sign in').click();await p.getByLabel('Matric number or email').fill('UG25/QAT/9101');
+      await button(p,'Sign in').click();await p.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
       await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();
       await p.getByRole('navigation',{name:'Primary navigation'}).or(dialog(p,'Notice detail')).first().waitFor();
     } else await p.getByRole('heading').first().waitFor();
@@ -162,7 +162,7 @@ test('Final sweep: remaining schedule, notice, card and shell routes', async t =
     await button(p,'Back').click();await p.getByRole('heading',{name:'Explore',exact:true}).waitFor();await capture(p,'search-notice-return');
   });
 
-  for(const [tile,title] of [['Post','New post'],['Whisper','New whisper'],['Poll','New poll'],['New chat','New chat'],['New group','New group'],['Event','Add to schedule'],['Share a file','Share a file']])await t.test(`real Create → ${tile} opens its production destination and cancels`,async t=>{
+  for(const [tile,title] of [['Post','New post'],['Whisper','Whisper'],['Poll','New poll'],['New chat','New chat'],['New group','New group'],['Event','Add to schedule'],['Share a file','Share a file']])await t.test(`real Create → ${tile} opens its production destination and cancels`,async t=>{
     const {p,state}=await pageFor(t,{shell:true});await button(p,'Create').click();const create=dialog(p,'Create');await create.waitFor();
     await button(create,tile).click();await create.waitFor({state:'detached'});const d=tile==='New group'?p.getByRole('region',{name:title,exact:true}):dialog(p,title);await d.waitFor();
     await p.keyboard.press('Tab');assert.equal(await d.evaluate(e=>e.contains(document.activeElement)),true);

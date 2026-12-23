@@ -22,7 +22,7 @@ test('unready anonymous feed and voice calls are not exposed through the current
 test('entry copy reflects the approved product promise', () => {
   const source = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
   // Final zip Welcome copy: notices, classmates and study materials.
-  assert.match(source, /Notices, classmates and study materials for Gombe State University students, in one calm place\./);
+  assert.match(source, /Notices, classmates and study materials for Gombe State University students\./);
   assert.match(source, /Your classmates are already here/);
   assert.match(source, /GSU Connect/);
   assert.doesNotMatch(source, /Your campus\. Your people\./);

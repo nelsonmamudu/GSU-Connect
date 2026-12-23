@@ -1,8 +1,5 @@
 @import "tailwindcss" source(none);
-/* The app's sources only. Without this, Tailwind's automatic detection also
- * scans the standalone landing/ project and leaks its classes into the app
- * stylesheet. The fixture and QA harness entries import this file directly,
- * so they have to stay in the source list. */
+
 @source "./";
 @source "../index.html";
 @source "../tests/fixtures";
@@ -14,13 +11,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/*
- * Final RULE 2: ONE sans face for display and body — SF Pro on Apple devices,
- * the platform sans elsewhere, then self-hosted Instrument Sans offline fallback.
- * Bricolage Grotesque and DM Sans were retired with the Final Interface
- * Blueprint; only JetBrains Mono (matric/IDs/timers) is declared here because
- * the vendored copies ship static per weight.
- */
+
 @font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
@@ -50,20 +41,11 @@
   src: url("/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
 }
 
-/*
- * GSU Connect 2.0.
- *
- * Semantic tokens, fonts and Liquid Glass live in styles/tokens.css and
- * styles/glass.css. Content cards and rows below stay solid paint; only floating
- * chrome uses glass, and `scripts/check-glass-budget.mjs` enforces that split.
- *
- * Dark mode is a token swap, never a second set of `dark:` classes.
- */
-@theme {
-  /* Static ramps. Semantic role tokens live in styles/tokens.css so the dark
-     theme swaps them in one place. */
 
-  /* Warm neutrals, so they sit with the paper canvas. */
+@theme {
+  
+
+  
   --color-slate-50: #faf8f3;
   --color-slate-100: #f2efe7;
   --color-slate-200: #e6e1d5;
@@ -76,7 +58,7 @@
   --color-slate-900: #25211b;
   --color-slate-950: #14120f;
 
-  /* GSU emerald ramp */
+  
   --color-emerald-50: #e8f4ee;
   --color-emerald-100: #cfeade;
   --color-emerald-200: #a9dbc5;
@@ -101,7 +83,7 @@
     background: var(--color-canvas);
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
-    /* A stray sub-pixel of layout width otherwise earns a horizontal scrollbar. */
+    
     overflow-x: clip;
   }
 
@@ -127,15 +109,14 @@
     font-family: var(--font-display);
   }
 
-  /* Final §3.6: one SF-Symbols-style stroke set — 1.8pt, round caps/joins.
-     Inline `style={{ strokeWidth }}` still wins for deliberate heavy glyphs. */
+  
   .lucide {
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
-  /* Wrapping: `pretty` pulls a lone last word up; `balance` evens a heading. */
+  
   p,
   li {
     text-wrap: pretty;
@@ -148,7 +129,7 @@
     text-wrap: balance;
   }
 
-  /* One shared focus ring for the hand-rolled buttons that carry none. */
+  
   button:focus-visible:not([class*="ring"]),
   [role="button"]:focus-visible:not([class*="ring"]),
   summary:focus-visible:not([class*="ring"]),
@@ -170,8 +151,7 @@
     caret-color: var(--color-caret);
   }
 
-  /* Touch screens & the Android WebView scroll without a grey bar on the edge;
-     visible thin thumbs are reserved for mouse/trackpad (fine pointer) desktops. */
+  
   * {
     scrollbar-width: none;
   }
@@ -215,8 +195,7 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* A floor, not just the inset: a pinned action needs 12px of air under it on
-   every phone, not only the ones with a home indicator. */
+
 .pb-safe-3 {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
@@ -229,13 +208,7 @@
   padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
 }
 
-/*
- * Elevation. Three tiers, defined once: cards rest, popovers lift, sheets and
- * modals float. Components read shadow-resting / shadow-raised / shadow-overlay
- * rather than picking a size, so "how elevated is this?" has one answer.
- *
- * Every tier is a border plus one soft shadow. Nothing here animates.
- */
+
 @utility shadow-resting {
   box-shadow:
     0 1px 1px 0 rgb(26 24 20 / 0.05),
@@ -243,7 +216,7 @@
     0 2px 6px -2px rgb(26 24 20 / 0.05);
 }
 
-/* Dark surfaces need a touch more shadow to read as lifted at all. */
+
 @utility shadow-resting-dark {
   box-shadow:
     0 1px 2px 0 rgb(0 0 0 / 0.4),
@@ -284,18 +257,8 @@
   }
 }
 
-/* Always-dark surfaces: call sheets, lightboxes, view-once viewers. */
-/*
- * Type hierarchy.
- *
- * Four steps, each distinct in size, weight and tracking so the eye can rank a
- * dense card without reading it: a page title, a card headline, body copy and
- * metadata. Tracking tightens as size grows and relaxes as it shrinks, which is
- * what makes the small steps stay legible instead of feeling cramped.
- *
- * Components should reach for these instead of hand-picking text-xl/font-bold
- * pairs, so every screen ranks content the same way.
- */
+
+
 @utility type-page-title {
   font-family: var(--font-display);
   font-size: calc(2.125rem * var(--ts));
@@ -340,7 +303,7 @@
   color: var(--color-ink-muted);
 }
 
-/* Timestamps want tabular figures but not the uppercase eyebrow treatment. */
+
 @utility type-timestamp {
   font-size: 0.75rem;
   line-height: 1.35;
@@ -396,18 +359,10 @@
   border-color: #4a463f;
 }
 
-/* ==========================================================================
-   Solid Soft surface layer
-   --------------------------------------------------------------------------
-   These are the same class names the screens already use, so no call site had
-   to change when the material did. Every one is paint: a fill, a 1px border,
-   and at most one shadow. Nothing blurs, nothing filters.
-   ========================================================================== */
+
 
 :root {
-  /* Surfaces. Glass tokens (--glass-fill, --glass-top, --glass-shadow, …)
-     are owned by styles/tokens.css and must NOT be flattened to opaque paint
-     here — doing so leaves glass blurring solid white with no shadow. */
+  
   --gx-card: var(--color-surface);
   --gx-glass: var(--glass-fill);
   --gx-glass-strong: var(--glass-fill-strong);
@@ -422,7 +377,7 @@
     0 8px 18px -10px rgba(26, 24, 20, 0.12),
     0 22px 44px -20px rgba(26, 24, 20, 0.24);
 
-  /* Legacy aliases for older inline styles — read the real glass tokens. */
+  
   --glass-fill-weak: var(--color-sunken);
   --glass-chrome-fill: var(--glass-fill);
   --glass-line: var(--glass-edge);
@@ -444,14 +399,7 @@ html.dark {
     0 26px 52px -22px rgba(0, 0, 0, 0.85);
 }
 
-/*
- * Final solid-fill bridge: rich GSU Green (#0A7A4F) with white `--on-brand`
- * stays constant in BOTH themes (no neon-mint dark buttons), while `text-brand`
- * / `border-brand` / `bg-brand/15` use the theme-adaptive `--color-brand`
- * (#0A7A4F light, #4BE0A0 dark). Opacity utilities (`bg-brand/15`) compile to a
- * different selector and are untouched. Phases 2–6 may adopt `bg-brand-fill`
- * directly as views migrate.
- */
+
 .bg-brand {
   background-color: var(--brand-fill);
 }
@@ -460,7 +408,7 @@ html.dark {
   background-color: var(--brand-fill-hover);
 }
 
-/* ---- Content surfaces ---------------------------------------------------- */
+
 
 .glass-card,
 .glass-panel,
@@ -469,15 +417,11 @@ html.dark {
   position: relative;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  /* Final §5 Card: 22 radius, hairline, NO shadow — only hero cards lift. */
+  
   box-shadow: none;
 }
 
-/*
- * Final §3.3 / §5 shape language: cards, inset groups & toolkit tiles 22px,
- * notice 24px, hero 28px, sheets 38px, controls 14px. One-line actions stay
- * full capsules; a multi-line card is never a pill.
- */
+
 .gx-card {
   border-radius: 22px;
 }
@@ -494,7 +438,7 @@ html.dark {
   box-shadow: none;
 }
 
-/* ---- Inset grouped lists (Final §5 Row) ---------------------------------- */
+
 
 .gx-list-group {
   position: relative;
@@ -520,7 +464,7 @@ html.dark {
   background: var(--fill);
 }
 
-/* Hairline starts after the icon tile (16 pad + 30 tile + 12 gap = 58px). */
+
 .gx-list-group > .gx-list-row + .gx-list-row::before,
 .gx-list-group > * + * > .gx-list-row::before {
   content: "";
@@ -536,8 +480,7 @@ html.dark {
   left: 16px;
 }
 
-/* Search uses the source's 17px regular compact result rows, not the
-   16px medium settings-row typography. Keep this scoped to pushed Search. */
+
 .gx-search-results h2 {
   line-height: normal;
 }
@@ -554,7 +497,7 @@ html.dark {
   left: 60px;
 }
 
-/* A card you can press. */
+
 .glass-lift {
   transition:
     transform 180ms var(--spring),
@@ -570,16 +513,9 @@ html.dark {
   }
 }
 
-/* ---- Social surfaces ----------------------------------------------------- */
 
-/*
- * The story rail.
- *
- * Moments are the one place in the product that should feel like a social app
- * rather than an institutional one: a horizontal run of rings with the create
- * affordance first, so "add" is always in reach and never shifts as new stories
- * arrive.
- */
+
+
 .gx-story-rail {
   display: flex;
   gap: 14px;
@@ -595,7 +531,7 @@ html.dark {
   display: none;
 }
 
-/* Final §7.1: gold → tint2 unseen ring; neutral l3 once seen. */
+
 .gx-story-ring {
   background: conic-gradient(var(--gold), var(--tint-2), var(--gold));
 }
@@ -608,12 +544,7 @@ html.dark {
   transform: scale(0.96);
 }
 
-/*
- * Section header for dense lists.
- *
- * A caption, an optional count and an optional trailing action, on one baseline
- * so stacked sections in Chats read as a rhythm instead of a wall of bold text.
- */
+
 .gx-section-head {
   display: flex;
   align-items: baseline;
@@ -632,7 +563,7 @@ html.dark {
   color: var(--color-brand);
 }
 
-/* ---- Wells: inputs, selects, inset panels -------------------------------- */
+
 
 .glass-field {
   background: var(--color-sunken);
@@ -653,11 +584,8 @@ textarea::placeholder {
   background: var(--color-canvas);
 }
 
-/* ---- Floating chrome and overlays --------------------------------------- */
-/* .glass, .glass-strong, .glass-sheet, .gx-sheet, .glass-pop, .glass-pill,
-   .gx-seg, .glass-rail and .glass-chrome get their translucent material from
-   styles/glass.css (with solid low-perf/Lite fallbacks). Never re-declare an
-   opaque `background` on them here: unlayered CSS beats glass.css. */
+
+
 
 .glass-hero,
 .glass-toggle,
@@ -674,15 +602,7 @@ textarea::placeholder {
   border: 0;
 }
 
-/*
- * `glass-chrome` is the one surface that also backs the desktop rail, so it
- * must not hard-code a positioning scheme: an unlayered `position` here beats
- * the rail's `md:fixed`, leaving the nav in normal flow (it still occupied its
- * 16rem, because `md:w-64` applies to flow boxes, while the content padding of
- * the same width held on — squeezing the main column by its own rail).
- * Each caller states its own: the rail is fixed on md+, the chat composer and
- * profile header stay relative.
- */
+
 .glass-sheet,
 .gx-sheet {
   border-radius: 38px;
@@ -715,13 +635,13 @@ textarea::placeholder {
   background: var(--color-sunken);
 }
 
-/* Sheets and dialogs supply their own rounding; only fill in when they don't. */
+
 .glass-sheet:not([class*="rounded"]),
 .lg.lg-sheet:not([class*="rounded"]) {
   border-radius: 38px;
 }
 
-/* ---- The legacy `.lg` surfaces (policy sheets, popovers) ------------------ */
+
 
 .lg {
   position: relative;
@@ -769,7 +689,7 @@ textarea::placeholder {
     width 220ms var(--spring);
 }
 
-/* ---- Grouped lists ------------------------------------------------------ */
+
 
 .gx-row {
   position: relative;
@@ -799,16 +719,13 @@ textarea::placeholder {
   color: var(--color-ink-muted);
 }
 
-/*
- * The rail is the dock's desktop twin, so it speaks the same shape language:
- * 22px panel, 16px rows, and a tinted lozenge on the active destination.
- */
+
 html[data-rail] .app-rail,
 .app-rail .rail-panel {
   border-radius: 22px;
 }
 
-/* Zip press feedback for every interactive control. */
+
 .gx-press,
 .gx-press-sm,
 .press,
@@ -842,9 +759,7 @@ html[data-rail] .app-rail,
   transition: transform var(--d-spring) var(--spring), opacity .2s, background .2s;
 }
 
-/* Invisible 44×44 touch-target expander for compact inline actions where visual
-   box growth would disrupt row alignment. Never stack adjacent .hit-44 controls
-   closer than their expanded 44×44 bounds. */
+
 .hit-44 {
   position: relative;
 }
@@ -861,9 +776,8 @@ html[data-rail] .app-rail,
   transform: translate(-50%, -50%);
 }
 
-/* ---- Floating tab bar --------------------------------------------------- */
-/* The mobile dock is rendered by shell/TabBar.tsx with `.glass` from
-   styles/glass.css — never pin/flatten it into an opaque full-width bar here. */
+
+
 
 .gx-tab-glide {
   position: absolute;
@@ -879,16 +793,15 @@ html.dark .gx-tab-glide {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
-/* Selected pills use a short explicit keyframe rather than @starting-style races. */
+
 @keyframes pillIn { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
 .gx-pill-in {
   animation: pillIn 260ms ease-out both;
 }
 
-/* ---- Segmented control -------------------------------------------------- */
 
-/* Original A: 36px visual track / 32px thumb. The transparent 44px
-   button target extends four pixels above/below without enlarging the material. */
+
+
 .gx-seg {
   position: relative;
   display: flex;
@@ -898,7 +811,7 @@ html.dark .gx-tab-glide {
   isolation: isolate;
 }
 
-/* Pulse keeps the zip's 40px visual segment while each tab retains a 44px hit area. */
+
 .gx-pulse-seg {
   height: 40px;
 }
@@ -941,7 +854,7 @@ html.dark .gx-seg-thumb > span {
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
 }
 
-/* Final §5 Chip: selected fills with GSU Green + white in BOTH themes. */
+
 .chip-selected,
 html.dark .chip-selected {
   background: var(--brand-fill);
@@ -950,7 +863,7 @@ html.dark .chip-selected {
   box-shadow: none;
 }
 
-/* Final §5 Skeleton: shimmer rows using iOS --fill / --fill-2. */
+
 .gx-skel {
   border-radius: 10px;
   background: linear-gradient(90deg, var(--fill) 25%, var(--fill-2) 37%, var(--fill) 63%);
@@ -959,7 +872,7 @@ html.dark .chip-selected {
 }
 
 
-/* ---- Density ------------------------------------------------------------ */
+
 
 [data-density="compact"] .gx-row {
   min-height: 44px;
@@ -971,7 +884,7 @@ html.dark .chip-selected {
   line-height: 1.45;
 }
 
-/* ---- Hub tiles ---------------------------------------------------------- */
+
 
 .neo-tile {
   position: relative;
@@ -997,17 +910,9 @@ html.dark .chip-selected {
   transform: scale(0.985);
 }
 
-.neo-tile-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  color: var(--tile-ink, var(--color-ink));
-  background: var(--tile-bg, var(--color-sunken));
-}
 
-/* Overlay fades and mount transitions use explicit keyframes without @starting-style races. */
+
+
 @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheetIn { from { transform: translateY(100%); } to { transform: none; } }
 .scrim,
@@ -1022,16 +927,16 @@ html.dark .chip-selected {
 html.dark .scrim { background: rgba(0, 0, 0, 0.68); }
 html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
 
-/* Full-screen covers fade the scrim and lift from below with a soft oversized radius. */
+
 .gx-cover-scrim { animation: scrimIn 260ms ease-out both; }
 .gx-cover-panel { will-change: transform, border-radius; }
 
-/* Mounted bottom sheets enter from below; GlassSheet owns interactive drag/exit. */
+
 .gx-sheet-enter {
   animation: sheetIn var(--d-push) var(--out) both;
 }
 
-/* Push/pop dim overlay (replaces filter: brightness()). */
+
 .dm {
   position: absolute;
   inset: 0;
@@ -1043,9 +948,7 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
 
 .gx-push-enter { will-change: transform; }
 
-/* Final §3.5 push/pop parallax layers. Only active during flight or an edge
-   swipe: at rest neither the primary stage nor the pushed screen keeps a
-   transform/filter containing block, so fixed overlays & sticky bars stay free. */
+
 .gx-primary-stage {
   display: flex;
   width: 100%;
@@ -1092,7 +995,7 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
   z-index: 1;
 }
 
-/* Mobile Chat thread (<1000px) push + frozen chat-list parallax. */
+
 @media (max-width: 999px) {
   [data-thread-frozen='true'] {
     display: flex !important;
@@ -1109,9 +1012,7 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
   background-color: var(--bg);
 }
 
-/* Final §3.2 / §10 Dynamic Type reflow: at XL on narrow phones (and any AX1–AX5
-   category), tab labels collapse to icons (buttons keep aria-label) and paired
-   action rows stack so scaled labels never clip or truncate. */
+
 @media (max-width: 400px) {
   :root[data-text-scale='xl'] .gx-tab-label,
   :root[data-text-scale='ax1'] .gx-tab-label,
@@ -1126,7 +1027,7 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
 
 }
 
-/* ---- Verification inset groups ------------------------------------------ */
+
 
 .gx-inset-group {
   overflow: hidden;
@@ -1162,8 +1063,7 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
 }
 
 .gx-inset-label {
-  /* Grows with Android font scaling instead of spilling out of a fixed box
-     into the input; the default layout still starts at 82px. */
+  
   flex: 0 1 auto;
   width: auto;
   min-width: 82px;
@@ -1188,8 +1088,7 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
   background: rgba(255, 59, 48, 0.1);
 }
 
-/* iOS inset-field focus: soft row tint + a 3px brand leading accent bar. Never
-   a floating blue ring (Android WebView marks tapped text inputs focus-visible). */
+
 .gx-inset-row:has(.gx-inset-input:focus-visible)::after {
   content: "";
   position: absolute;
@@ -1218,13 +1117,12 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
   .glass-sheen { overflow: hidden; }
 }
 
-/* Turnstile mounts here: with `interaction-only` it renders nothing until a tap,
-   so the slot must not reserve a grey box. */
+
 .turnstile-host {
   min-height: 0;
 }
 
-/* Camera buttons only mean something where there is a camera. */
+
 .camera-only {
   display: none;
 }
@@ -1246,7 +1144,7 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
   height: 0;
 }
 
-/* ---- Static policy sheets (index.html) ---------------------------------- */
+
 
 .policy-scrim {
   position: fixed;
@@ -1332,10 +1230,7 @@ html.dark .policy-scrim {
   overflow-wrap: anywhere;
 }
 
-/* Inline links keep a 44px vertical hit box like every other control
-   (Task 2k). The line box grows to fit the box: 44px cannot sit inside
-   15px/1.6 leading and overlap with the link on the next line is not an
-   acceptable trade. */
+
 .policy-body a {
   display: inline-flex;
   align-items: center;
@@ -1351,8 +1246,7 @@ html.dark .policy-scrim {
   color: var(--color-ink);
 }
 
-/* Summary-first documents: three plain points, short titled sections, then
-   the complete legal wording in a native expander. */
+
 .policy-points {
   margin: 0 0 16px;
   padding: 14px 14px 14px 30px;
@@ -1456,14 +1350,9 @@ html.dark .policy-scrim {
   margin: 0 0 12px;
 }
 
-/* ---- Fallbacks ---------------------------------------------------------- */
 
-/*
- * Reduced motion (Part 1 spec):
- *   - 170ms opacity fade for sheets, covers, pushed layers, menus, and scrims.
- *   - No transform springs, bounces, stretches, or active press scales.
- *   - Instant Connect Card flip & immediate tab thumb snap (transition: none).
- */
+
+
 @keyframes fadeOnly { from { opacity: 0; } to { opacity: 1; } }
 
 html[data-reduce-motion="true"],
@@ -1581,8 +1470,8 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   }
 }
 
-/* Zip motion primitives. */
-/* Member-card gloss pass: one 900ms light band sweeping ONLY on card flip, never infinite. */
+
+
 @keyframes cardShine { 0% { transform: translateX(-140%) skewX(-16deg); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateX(520%) skewX(-16deg); opacity: 0; } }
 .gx-card-shine { transform: translateX(-140%) skewX(-16deg); opacity: 0; }
 .gx-card-shine-sweep { animation: cardShine 900ms var(--out) 1 both; }
@@ -1611,46 +1500,16 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
 .noscroll::-webkit-scrollbar { display: none; }
 
 
-/* ---- Whispers: deliberately a different room (Blueprint §07) -------------
- * Scoped semantic tokens switch every post card, chip and caption inside the
- * anonymous room to solid night surfaces with AA-readable ink, without
- * touching the rest of Pulse. No blur is added.
- */
-.whisper-room {
-  --color-surface: #1d2327;
-  --color-canvas: #13171a;
-  --color-sunken: #262d32;
-  --color-surface2: #262d32;
-  --color-ink: #f3f6f5;
-  --color-ink-2: #d3dad7;
-  --color-ink-3: #a3ada9;
-  --color-ink-soft: #d3dad7;
-  --color-ink-body: #d3dad7;
-  --color-ink-muted: #a3ada9;
-  --color-line: rgba(255, 255, 255, 0.1);
-  --color-line-strong: rgba(255, 255, 255, 0.2);
-  --color-brand: #4be0a0;
-  --color-brand-ink: #4be0a0;
-  --color-brand-soft: #152b21;
-  --color-brand-subtle: #152b21;
-  --color-on-brand: #ffffff;
-  --color-gold-soft: #2b250f;
-  --color-gold-ink: #ffd45e;
-  --color-coral-soft: rgba(255, 122, 69, 0.16);
-  --color-coral-ink: #ff9d92;
-  --color-sky-soft: rgba(45, 140, 255, 0.18);
-  --color-sky-ink: #8dc0ff;
-  --gx-shadow: none;
-}
 
-/* ===== Phase 4: Final §7.2 chat bubbles & §7.4 Campus timeline ===== */
+
+
+
 .gx-bubble-me {
   background: linear-gradient(160deg, #0c8254, var(--brand-fill));
   color: #fff;
   box-shadow: 0 2px 8px rgba(10, 122, 79, 0.22);
 }
-/* Final §7.2: quiet green/gold ambient thread field, not a repeating doodle.
-   Content bubbles stay solid; blur remains confined to functional chrome. */
+
 .gx-chat-wallpaper {
   background-image:
     radial-gradient(circle at 20% 10%, rgba(10, 122, 79, 0.07), transparent 40%),
@@ -1665,21 +1524,20 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   background: var(--surface);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), 0 0 0 0.5px var(--line);
 }
-.gx-who-0 { color: #b4235a; }
-.gx-who-1 { color: #1d4ed8; }
-.gx-who-2 { color: #9a5300; }
-.gx-who-3 { color: #6d28d9; }
-.gx-who-4 { color: #0e7490; }
-.gx-who-5 { color: #0a7a4f; }
-.dark .gx-who-0 { color: #ff7aa8; }
-.dark .gx-who-1 { color: #7db0ff; }
-.dark .gx-who-2 { color: #ffb35c; }
-.dark .gx-who-3 { color: #c79bff; }
-.dark .gx-who-4 { color: #5fd3e6; }
-.dark .gx-who-5 { color: #4be0a0; }
 
-/* The menu and its reaction bar are sibling glass controls, never nested.
-   Reuse the existing dark-glass blur tier; fallbacks disable it automatically. */
+
+
+
+
+
+.dark 
+.dark 
+.dark 
+.dark 
+.dark 
+.dark 
+
+
 .gx-context-scrim {
   --gx-dark-blur: 8px;
   background: rgba(0, 0, 0, .28);
@@ -1687,20 +1545,13 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   box-shadow: none;
 }
 
-/* The reference uses ordinary line wrapping inside messages. Global prose
-   orphan prevention changes authored chat line breaks and attachment height. */
+
 .gx-message-bubble p { text-wrap: wrap; }
 
-/* Pushed Chat info shares the shell's wash, rather than a dimmed drawer. */
+
 .gx-info-page { background-color:var(--bg); background-image:var(--wash); background-repeat:no-repeat; }
 
-/* ---- Large text: chat header and composer -------------------------------
-   At XL and at the AX sizes the room title and its level line take two or
-   three lines. The header has to own that height, so at large text it becomes
-   opaque with a hairline: scrolled messages and the room-scope note can never
-   read as part of the title. In the composer the camera moves out of the pill
-   (the attachment menu still offers it) so the field keeps a readable width;
-   every control keeps a 44px target. */
+
 :root[data-text-scale='xl'] .gx-chat-header,
 :root[data-text-scale='ax1'] .gx-chat-header,
 :root[data-text-scale='ax2'] .gx-chat-header,
@@ -1730,8 +1581,7 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   padding-right: 2px;
 }
 
-/* At large text three label columns break words ("Cam era", "Loca tion").
-   Two columns keep each label whole and each tile over 44px. */
+
 :root[data-text-scale='xl'] .gx-attach-grid,
 :root[data-text-scale='ax1'] .gx-attach-grid,
 :root[data-text-scale='ax2'] .gx-attach-grid,
@@ -1741,8 +1591,7 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* At large text a 150px name column leaves only "En..." of a real file name.
-   Let the name take the full row and wrap to three lines. */
+
 :root[data-text-scale='xl'] .gx-doc-name,
 :root[data-text-scale='ax1'] .gx-doc-name,
 :root[data-text-scale='ax2'] .gx-doc-name,
@@ -1758,9 +1607,7 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   overflow: hidden;
 }
 
-/* A 38px type tile plus a 44px eye leave the name too little room at 2x, and
-   the card shrinks to the width of its own size label. Drop the decorative
-   tile (the extension still reads from the name) and give the card a floor. */
+
 :root[data-text-scale='xl'] .gx-doc-icon,
 :root[data-text-scale='ax1'] .gx-doc-icon,
 :root[data-text-scale='ax2'] .gx-doc-icon,
@@ -1779,9 +1626,7 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   min-width: 224px;
 }
 
-/* With the tile gone the name still splits works ("Environ / mental").
-   Let the row wrap, put the name on its own full line, and let the preview
-   eye drop to the line below, still 44px. */
+
 :root[data-text-scale='xl'] .gx-doc-row,
 :root[data-text-scale='ax1'] .gx-doc-row,
 :root[data-text-scale='ax2'] .gx-doc-row,
@@ -1814,9 +1659,7 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   word-break: normal;
 }
 
-/* At large text the field grows to three lines and sits over the thread, so
-   bubble text read through the pill and collided with the draft. The pill
-   becomes opaque here; the Attach and Mic circles keep their glass. */
+
 :root[data-text-scale='xl'] .gx-composer-field,
 :root[data-text-scale='ax1'] .gx-composer-field,
 :root[data-text-scale='ax2'] .gx-composer-field,
@@ -1826,7 +1669,7 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   background-color: var(--surface);
 }
 
-/* Large text: section headings and segmented controls can scroll or wrap. */
+
 :root[data-text-scale='xl'] .gx-section-title,
 :root[data-text-scale='ax1'] .gx-section-title,
 :root[data-text-scale='ax2'] .gx-section-title,
@@ -1865,32 +1708,24 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   flex: 0 0 auto;
 }
 
-/* The dock is positioned absolutely (left 14, right 86) so the Create button
-   has its own column. `.glass` sets `position: relative` for the bend layers,
-   and that unlayered rule beat the utility, so the dock grew the full width
-   and the Create button covered the Explore tab. */
+
 .gx-tabbar {
   position: absolute;
 }
 
-/* The month grid is a 7-column spatial control: 7 × 44px is wider than a
-   320px phone, so scaling the numerals to 2x made the row collide. The grid
-   keeps its 44px cells and caps only its numerals, while the day list below
-   scales in full. */
+
 :root[data-text-scale='xl'] .gx-cal-day,
 :root[data-text-scale='ax1'] .gx-cal-day,
 :root[data-text-scale='ax2'] .gx-cal-day,
 :root[data-text-scale='ax3'] .gx-cal-day,
 :root[data-text-scale='ax4'] .gx-cal-day,
 :root[data-text-scale='ax5'] .gx-cal-day {
-  /* The app's text-scale rule multiplies this value by --ts, so 9px renders
-     as 18px at 2x. The numeral is capped; the day list below still scales. */
+  
   font-size: 9px;
   width: 100%;
 }
 
-/* The file-type tile is 48px. At 2x its three letters no longer fit, so the
-   label is capped like the calendar numerals; the rest of the card scales. */
+
 :root[data-text-scale='xl'] .gx-filetype,
 :root[data-text-scale='ax1'] .gx-filetype,
 :root[data-text-scale='ax2'] .gx-filetype,
@@ -1900,8 +1735,7 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   font-size: 6px;
 }
 
-/* At 2x the course code fills the folder card, so its decorative icon would sit
-   on the letters. The icon is hidden; the code and count remain. */
+
 :root[data-text-scale='xl'] .gx-foldericon,
 :root[data-text-scale='ax1'] .gx-foldericon,
 :root[data-text-scale='ax2'] .gx-foldericon,
@@ -1911,23 +1745,18 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   display: none;
 }
 
-/* A category chip may carry a long label (Off-Campus (Tumfure)); inside a
-   two-column grid it wraps instead of running past the sheet edge. */
+
 .gx-chip-wrap {
   white-space: normal;
 }
 
-/* A destructive confirmation must never let the page read through it. The
-   glass sheet is translucent by design; this one is an alert, so it is opaque
-   and its scrim does the dimming. */
+
 .gx-alert-sheet {
   background: var(--surface);
   border: 0.5px solid var(--line);
 }
 
-/* At 2x a settings row cannot keep its value beside the title: the title was
-   broken mid-word ("Appea/rance"). The value drops to its own line, and a nav
-   title stays one line instead of breaking at its last letter. */
+
 :root[data-text-scale='xl'] .gx-list-row,
 :root[data-text-scale='ax1'] .gx-list-row,
 :root[data-text-scale='ax2'] .gx-list-row,
@@ -1956,15 +1785,13 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   font-size: 13px;
 }
 
-/* Long single-word row titles at 2x break at a syllable, not at any letter. */
+
 .gx-row-title {
   hyphens: auto;
 }
 
 
-/* Large text: a row icon sits above the title so the title gets the full
-   width. Without this a single long word broke on its last letter
-   ("Appearanc / e") beside the icon, value and chevron. */
+
 :root[data-text-scale='xl'] .gx-row-leading,
 :root[data-text-scale='ax1'] .gx-row-leading,
 :root[data-text-scale='ax2'] .gx-row-leading,
@@ -1976,9 +1803,7 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
 }
 
 
-/* One number for the floating dock clearance. Height of the dock (66px),
-   its bottom offset (22px, or the home-bar inset if larger), and a 20px gap.
-   Screens must not invent their own bottom padding. */
+
 :root {
   --gx-dock-h: 66px;
   --gx-dock-gap: 20px;
@@ -1994,8 +1819,7 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
 }
 
 
-/* At large text a list row title wraps instead of ending in an ellipsis.
-   A truncated name is a lost name, and the row has the height for it. */
+
 :root[data-text-scale='xl'] .gx-row-title,
 :root[data-text-scale='ax1'] .gx-row-title,
 :root[data-text-scale='ax2'] .gx-row-title,
@@ -2009,8 +1833,7 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   hyphens: auto;
 }
 
-/* Large text: a chat row gives its title the full line and drops the time
-   beneath it. Beside the scaled timestamp the title had room for one letter. */
+
 :root[data-text-scale='xl'] .gx-chat-row-head,
 :root[data-text-scale='ax1'] .gx-chat-row-head,
 :root[data-text-scale='ax2'] .gx-chat-row-head,

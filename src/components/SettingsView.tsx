@@ -189,6 +189,24 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const notifLock = useRef(false);
   const mutationLocks = useRef(new Set<string>());
   const unblockLock = useRef(false);
+  const readPrivacyPref = <T extends string | boolean>(key: string, fallback: T): T => {
+    try {
+      const raw = localStorage.getItem(`gsu_privacy_${key}_${currentUser.uid}`);
+      if (raw === null) return fallback;
+      return (typeof fallback === 'boolean' ? raw === 'true' : raw) as T;
+    } catch { return fallback; }
+  };
+  const [visibility, setVisibilityState] = useState<'everyone' | 'dept' | 'connections'>(() => readPrivacyPref<'everyone' | 'dept' | 'connections'>('visibility', 'everyone'));
+  const [privacyShowOnline, setPrivacyShowOnlineState] = useState<boolean>(() => readPrivacyPref('show_online', true));
+  const [privacyReadReceipts, setPrivacyReadReceiptsState] = useState<boolean>(() => readPrivacyPref('read_receipts', true));
+  const [privacyStudyPartners, setPrivacyStudyPartnersState] = useState<boolean>(() => readPrivacyPref('study_partners', true));
+  const setPrivacyLocal = (key: string, value: string | boolean) => {
+    try { localStorage.setItem(`gsu_privacy_${key}_${currentUser.uid}`, String(value)); } catch { /* ignore */ }
+  };
+  const setVisibility = (next: 'everyone' | 'dept' | 'connections') => { setVisibilityState(next); setPrivacyLocal('visibility', next); };
+  const setPrivacyShowOnline = (fn: (v: boolean) => boolean) => setPrivacyShowOnlineState((v) => { const next = fn(v); setPrivacyLocal('show_online', next); return next; });
+  const setPrivacyReadReceipts = (fn: (v: boolean) => boolean) => setPrivacyReadReceiptsState((v) => { const next = fn(v); setPrivacyLocal('read_receipts', next); return next; });
+  const setPrivacyStudyPartners = (fn: (v: boolean) => boolean) => setPrivacyStudyPartnersState((v) => { const next = fn(v); setPrivacyLocal('study_partners', next); return next; });
   const [actionError, setActionError] = useState<string | null>(null);
   const [blockedOverride, setBlockedOverride] = useState<string[] | null>(null);
   useEffect(() => { setBlockedOverride(null); }, [currentUser.blockedUsers]);
@@ -1196,29 +1214,42 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     body = (
       <div className="space-y-5">
         <section>
-          <GroupLabel>Who can see my info</GroupLabel>
-          <ListGroup plain>
-            <div className="space-y-3 px-4 py-3.5 text-[14px] leading-relaxed text-ink-2">
-              <p>
-                <span className="font-semibold text-ink">Visible to approved GSU members:</span>{' '}
-                your full name, department, level, profile photo/avatar, role badge, and study
-                partner courses, bio and study spot in campus directories and chats.
-              </p>
-              <p>
-                <span className="font-semibold text-ink">Always private:</span> your phone number
-                and recovery email are never shown to other members. Only you and authorised
-                reviewers can see your registration proof, and uploaded verification documents are
-                scheduled for deletion within 48 hours of a decision.
-              </p>
-            </div>
-          </ListGroup>
+          <GroupLabel>Who can see my profile</GroupLabel>
+          <GlassSegmented<'everyone' | 'dept' | 'connections'>
+            label="Profile visibility"
+            value={visibility}
+            onChange={(next) => { haptic('selection'); setVisibility(next); }}
+            items={[
+              { key: 'everyone', label: 'Everyone' },
+              { key: 'dept', label: 'My dept' },
+              { key: 'connections', label: 'Connections' },
+            ]}
+          />
+          <p className="mt-2 px-1 text-[13px] leading-snug text-ink-2">
+            Chats are private but not end-to-end encrypted.
+          </p>
         </section>
 
         <section>
-          <GroupLabel>Encryption &amp; privacy</GroupLabel>
-          <ListGroup plain>
-            <p className="px-4 py-3.5 text-[14px] leading-relaxed text-ink-2">This chat does not use end-to-end encryption. Access follows the room’s membership and GSU moderation permissions. Campus and class rooms may be available automatically to eligible approved members. Reports are private and reviewed by authorised moderators.</p>
+          <GroupLabel>Preferences</GroupLabel>
+          <ListGroup>
+            <ListRow
+              title="Show when I'm online"
+              leading={null}
+              trailing={<Toggle checked={privacyShowOnline} onChange={() => { haptic('light'); setPrivacyShowOnline((v) => !v); }} label="Show when I'm online" />}
+            />
+            <ListRow
+              title="Read receipts"
+              leading={null}
+              trailing={<Toggle checked={privacyReadReceipts} onChange={() => { haptic('light'); setPrivacyReadReceipts((v) => !v); }} label="Read receipts" />}
+            />
+            <ListRow
+              title="Appear in study partners"
+              leading={null}
+              trailing={<Toggle checked={privacyStudyPartners} onChange={() => { haptic('light'); setPrivacyStudyPartners((v) => !v); }} label="Appear in study partners" />}
+            />
           </ListGroup>
+          <p className="mt-2 px-1 text-[12px] text-ink-3">Saved on this device.</p>
         </section>
         <section>
           <GroupLabel>Account access</GroupLabel>
@@ -1436,10 +1467,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
               { key: 'off', label: 'Off' },
             ]}
           />
-          <p className="mt-2 px-1 text-[13px] leading-snug text-ink-2">
-            {liteModeReason(liteSetting)}. Large photos wait for a tap and story videos only play
-            on tap. Auto turns on at 2G/3G.
-          </p>
+          <p className="mt-2 px-1 text-[13px] leading-snug text-ink-2">Saves data on slow connections.</p>
         </section>
 
         <section>
@@ -1449,11 +1477,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
               icon={HardDriveDownload}
               tone="green"
               title="Saved for offline"
-              subtitle={
-                offlineLibrary.count === 0
-                  ? 'Download past questions in Library to read them without internet.'
-                  : `${offlineLibrary.count} ${offlineLibrary.count === 1 ? 'file' : 'files'} · ${formatFileSize(offlineLibrary.totalBytes)} on this phone`
-              }
+              subtitle="Saved past questions open without internet."
               wrap
             />
           </ListGroup>
@@ -1502,20 +1526,9 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           <GroupLabel>Storage</GroupLabel>
           <div className="rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
             <div className="flex items-baseline gap-1.5 text-[15px]">
-              <b data-storage-size className="shrink-0 whitespace-nowrap text-ink tabular-nums">{formatFileSize(offlineLibrary.totalBytes)}</b>
-              <span className="min-w-0 text-ink-2">offline library on this device</span>
+              <b data-storage-size className="shrink-0 whitespace-nowrap text-ink tabular-nums">{offlineLibrary.totalBytes === 0 ? '0 B' : formatFileSize(offlineLibrary.totalBytes)}</b>
+              <span className="min-w-0 text-ink-2">stored on this device</span>
             </div>
-            <div className="my-3 flex h-2.5 overflow-hidden rounded-full bg-fill">
-              {offlineLibrary.totalBytes > 0 && (
-                <span
-                  className="h-full bg-tint-2"
-                  style={{
-                    width: `${Math.min(100, Math.max(4, (offlineLibrary.totalBytes / (50 * 1024 * 1024)) * 100))}%`,
-                  }}
-                />
-              )}
-            </div>
-            <p className="text-[13px] text-ink-2">Library files · runtime media cache</p>
             <div className="mt-3">
               <Button variant="gray" size="sm" disabled={cacheClearing} onClick={() => void handleClearCache()}>
                 {cacheClearing ? 'Clearing…' : 'Clear cache'}
@@ -1536,7 +1549,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
               icon={Download}
               tone="blue"
               title="Download my data"
-              subtitle="Account, notices you posted, files and messages sent."
+              subtitle="Profile, posts, files and messages."
               wrap
               value={exportingData ? 'Preparing…' : undefined}
               onClick={() => void handleDownloadMyData()}
@@ -1550,10 +1563,9 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
         </section>
 
         <div className="rounded-[22px] bg-danger-bg p-4 ring-[0.5px] ring-danger-line">
-          <p className="text-[15px] font-bold text-danger">Delete my account &amp; data</p>
+          <p className="text-[15px] font-bold text-danger">Delete my account</p>
           <p className="mb-3 mt-1 text-[13px] leading-snug text-ink-2">
-            Permanently erases your account and personal data under the Nigeria Data Protection Act
-            (NDPA).
+            Deletes your profile, posts and chats. This can't be undone.
           </p>
           <Button
             variant="dangerSolid"
@@ -1998,12 +2010,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
               <fieldset disabled={deletingAccount} className="min-w-0 space-y-3 border-0 p-0">
               <legend className="sr-only">Account verification</legend>
                 <p className="text-[14px] leading-relaxed text-ink-2">
-                  Under the <strong className="text-ink">Nigeria Data Protection Act (NDPA)</strong>,
-                  this permanently deletes your profile, your sign-in credentials and your personal account data.
-                  Messages you already sent stay in their chats, shown as a deleted account. Your profile
-                  photo and the pictures you already sent stay on the media server, because we cannot
-                  delete those files automatically yet; remove them before you continue if you do not
-                  want them kept. This cannot be undone.
+                  This can't be undone. Your profile, sign-in and personal data are deleted once support confirms the request.
                 </p>
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-ink-2">

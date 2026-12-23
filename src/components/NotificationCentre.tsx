@@ -1,7 +1,13 @@
-import { notificationGroup, notificationTimeLabel } from '../lib/notificationPresentation';
+import {
+  matchesNotificationFilter,
+  notificationGroup,
+  notificationTimeLabel,
+  storedNotificationFilter,
+  type NotificationFilter,
+} from '../lib/notificationPresentation';
 import { parseNotificationLink } from '../lib/deepLink';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, BellRing, Megaphone, MessageSquare, Shield } from 'lucide-react';
+import { Bell, BellRing, CalendarDays, Megaphone, MessageSquare, Shield } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
   fetchNotifications,
@@ -22,12 +28,12 @@ const KIND_META: Record<
   AppNotification['kind'],
   { icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>; color: string }
 > = {
-  notice: { icon: Megaphone, color: '#ff9f0a' },
-  chat: { icon: MessageSquare, color: '#0a7a4f' },
+  notice: { icon: Megaphone, color: '#0a7a4f' },
+  chat: { icon: MessageSquare, color: '#0a84ff' },
   moderation: { icon: Shield, color: '#af52de' },
   system: { icon: Bell, color: '#0a84ff' },
-  mention: { icon: MessageSquare, color: '#0a7a4f' },
-  class_reminder: { icon: Bell, color: '#0a84ff' },
+  mention: { icon: MessageSquare, color: '#af52de' },
+  class_reminder: { icon: CalendarDays, color: '#ff9f0a' },
   study_streak: { icon: BellRing, color: '#ff9f0a' },
 };
 
@@ -51,6 +57,7 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
   const readLock = useRef(new Set<string>());
   const [readBusy, setReadBusy] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [caughtUp, setCaughtUp] = useState(false);
   const openLinkRef = useRef(onOpenLink);
   openLinkRef.current = onOpenLink;
 
@@ -160,6 +167,8 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
         const now = new Date().toISOString();
         setItems(prev => prev.map(n => submitted.has(n.id) ? { ...n, readAt: n.readAt ?? now } : n));
         setUnread(n => Math.max(0, n - changed));
+        setCaughtUp(true);
+        window.setTimeout(() => setCaughtUp(false), 2600);
       }
     } catch {
       if (mounted.current && actor === generation.current) setActionNotice('Could not mark all read. Please try again.');
@@ -171,7 +180,7 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
     }
   }, [items, refresh]);
 
-  return { items, unread, loading, error, readBusy, actionNotice, refresh, retry, openItem, markAll };
+  return { items, unread, loading, error, readBusy, actionNotice, caughtUp, refresh, retry, openItem, markAll };
 }
 
 /**
@@ -222,8 +231,16 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
   onBack,
   onOpenProfile,
 }) => {
-  const { items, unread, loading, error, readBusy, actionNotice, retry, openItem, markAll } =
+  const { items, unread, loading, error, readBusy, actionNotice, caughtUp, retry, openItem, markAll } =
     useNotifications(user.uid, onOpenLink);
+  const [filter, setFilter] = useState<NotificationFilter>(() => storedNotificationFilter(user.uid));
+  const selectFilter = (next: NotificationFilter) => {
+    setFilter(next);
+    try { sessionStorage.setItem(`gsu_notification_filter_${user.uid}`, next); } catch { /* ignore */ }
+  };
+  const visibleItems = items.filter((item) => matchesNotificationFilter(item, filter));
+  const FILTERS: NotificationFilter[] = ['all', 'mentions', 'notices'];
+  const filterLabel: Record<NotificationFilter, string> = { all: 'All', mentions: 'Mentions', notices: 'Notices' };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -261,7 +278,44 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
         }
       />
       <div className="mx-auto w-full max-w-[720px] px-4 pb-10 pt-1 min-[1000px]:pb-12">
+        <div role="tablist" aria-label="Notification filters" className="relative mb-3 flex h-10 rounded-[14px] bg-fill p-[3px]">
+          <span
+            aria-hidden="true"
+            className="absolute bottom-[3px] left-[3px] top-[3px] w-[calc((100%-6px)/3)] rounded-[11px] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.05)] transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.45,.5,1)] dark:bg-[#3a413e]"
+            style={{ transform: `translateX(${FILTERS.indexOf(filter) * 100}%)` }}
+          />
+          {FILTERS.map((key, index) => {
+            const active = filter === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                tabIndex={active ? 0 : -1}
+                onKeyDown={(event) => {
+                  const next = event.key === 'Home' ? 0 : event.key === 'End' ? FILTERS.length - 1 : event.key === 'ArrowRight' ? (index + 1) % FILTERS.length : event.key === 'ArrowLeft' ? (index + FILTERS.length - 1) % FILTERS.length : -1;
+                  if (next < 0) return;
+                  event.preventDefault();
+                  haptic('selection');
+                  selectFilter(FILTERS[next]);
+                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+                }}
+                onClick={() => { haptic('selection'); selectFilter(key); }}
+                className={`hit-44 relative z-10 grid h-full min-h-0 min-w-0 flex-1 place-items-center whitespace-nowrap px-2 text-[14px] font-semibold transition-colors ${active ? 'text-ink' : 'text-ink-2'}`}
+              >
+                {filterLabel[key]}
+              </button>
+            );
+          })}
+        </div>
+        {unread > 0 && <p className="mb-2 px-1 text-[12px] font-semibold text-ink-2">{unread} unread</p>}
         {actionNotice && <p role="alert" className="mb-3 rounded-[16px] bg-warn-bg p-3 text-[14px] text-warn">{actionNotice}</p>}
+        {caughtUp && (
+          <p role="status" className="mb-3 rounded-[16px] bg-tint-bg p-3 text-center text-[14px] font-semibold text-tint-text">
+            You’re all caught up
+          </p>
+        )}
 
         {loading ? (
           <SkeletonRows label="Loading notifications…" rows={5} className="-mx-4" />
@@ -276,13 +330,19 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
         ) : items.length === 0 ? (
           <StateBlock
             icon={Bell}
-            title="You're all caught up"
+            title="No notifications yet"
             body="New notices, replies and reminders will show here."
+          />
+        ) : visibleItems.length === 0 ? (
+          <StateBlock
+            icon={Bell}
+            title="Nothing here"
+            body="Try another filter."
           />
         ) : (
           <div className="space-y-5">
             {(['Today', 'Earlier'] as const).map((group) => {
-              const grouped = items.filter(item => notificationGroup(item.createdAt) === group);
+              const grouped = visibleItems.filter(item => notificationGroup(item.createdAt) === group);
               if (grouped.length === 0) return null;
               return (
                 <section key={group} aria-label={`${group} notifications`}>

@@ -1719,12 +1719,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const firstName = currentUser.fullName.trim().split(/\s+/)[0] || 'you';
   const composerCopy =
     postAs === 'anonymous'
-      ? {
-          title: 'New whisper',
-          subtitle:
-            'Anonymous to students. Authorized moderators can identify authors through a recorded serious-safety lookup. Posts vanish from the feed after 7 days.',
-          placeholder: 'Whisper something honest. No names, harassment, or personal details…',
-          submit: 'Post',
+      ?         {
+          title: 'Whisper',
+          subtitle: 'Anonymous to students.',
+          placeholder: "Say what you can't say out loud...",
+          submit: 'Whisper',
         }
       : pollOpen
         ? {
@@ -1739,7 +1738,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             placeholder: "What's happening on campus?",
             submit: 'Post',
           };
-  const composerMaxLength = postAs === 'anonymous' ? 200 : 280;
+  const composerMaxLength = 500;
 
   const viewSegments: { key: ConfessionViewMode; label: string }[] = [
     { key: 'feed', label: 'Feed' },
@@ -1788,16 +1787,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       )}
 
       {room === 'anonymous' && viewMode === 'feed' && hideScopeSwitcher && (
-        <div className="flex items-center gap-3 rounded-[22px] bg-surface px-4 py-3 ring-[0.5px] ring-line">
-          <IconTile icon={EyeOff} tone="dark" size="md" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-bold leading-tight text-ink">
-              Anonymous, but never unmoderated
-            </p>
-            <p className="mt-0.5 text-[13px] leading-snug text-ink-2">
-              Whispers hide your name from students. Moderators can still act on abuse.
-            </p>
-          </div>
+        <div className="flex items-start gap-3 rounded-[22px] bg-surface px-4 py-3 ring-[0.5px] ring-line">
+          <IconTile icon={ShieldCheck} tone="green" size="md" />
+          <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink">
+            Whispers are anonymous to other students, but moderated. Be kind. Reports are reviewed by campus moderators.
+          </p>
         </div>
       )}
 
@@ -1991,7 +1985,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   ? 'Posts and whispers you publish will appear here.'
                   : 'Be the first to share something with campus.'}
             </p>
-            {viewMode === 'feed' && !searchQuery && <button type="button" onClick={openComposer} className="gx-press mt-3 min-h-[44px] rounded-full bg-brand-fill px-5 text-[15px] font-semibold text-on-brand">Write a post</button>}
+            {viewMode === 'feed' && !searchQuery && (
+              <button type="button" onClick={openComposer} className="gx-press mt-3 min-h-[44px] rounded-full bg-brand-fill px-5 text-[15px] font-semibold text-on-brand">
+                {room === 'anonymous' ? 'Write a whisper' : 'Write a post'}
+              </button>
+            )}
           </div>
         )
       ) : null}
@@ -2077,15 +2075,14 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         <form id="campus-composer" noValidate onSubmit={handleSubmit} className="space-y-3.5 pt-0.5">
           <fieldset disabled={submitting} className="min-w-0 space-y-3.5 border-0 p-0"><legend className="sr-only">Post content</legend>
           {postAs === 'anonymous' ? (
-            <ListGroup plain>
-              <div className="flex items-start gap-3 px-4 py-3">
-                <IconTile icon={EyeOff} tone="dark" size="md" className="mt-0.5" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-bold text-ink">Your name is hidden from students</p>
-                  <p className="mt-0.5 text-[13px] leading-snug text-ink-2">{composerCopy.subtitle}</p>
-                </div>
-              </div>
-            </ListGroup>
+            <div className="flex items-center gap-2.5 px-0.5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1c2220] text-white" aria-hidden="true">
+                <EyeOff className="h-[18px] w-[18px]" />
+              </span>
+              <span className="inline-flex items-center rounded-full bg-[#ede4ff] px-3 py-1 text-[13px] font-semibold text-[#5b2d91] dark:bg-[#3a2a66] dark:text-[#e4d6ff]">
+                Anonymous to students
+              </span>
+            </div>
           ) : (
             <div className="flex items-center gap-2.5 px-0.5">
               <UserAvatar
@@ -2326,21 +2323,19 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2 pt-0.5" role="group" aria-label="Post category">
-            {CONFESSION_CATEGORIES.filter((cat) => postAs === 'named' || cat !== 'Shoutout').map((cat) => (
-              <Chip
-                key={cat}
-                active={category === cat}
-                onClick={() => setCategory(cat)}
-                className="gx-chip-wrap min-h-[48px] justify-center text-center leading-tight"
-              >
-                {cat}
-              </Chip>
-            ))}
-          </div>
-
           {postAs === 'named' && (
-            <p className="text-[12px] leading-relaxed text-ink-2">{composerCopy.subtitle}</p>
+            <div className="grid grid-cols-2 gap-2 pt-0.5" role="group" aria-label="Post category">
+              {CONFESSION_CATEGORIES.filter((cat) => cat !== 'Shoutout').map((cat) => (
+                <Chip
+                  key={cat}
+                  active={category === cat}
+                  onClick={() => setCategory(cat)}
+                  className="gx-chip-wrap min-h-[48px] justify-center text-center leading-tight"
+                >
+                  {cat}
+                </Chip>
+              ))}
+            </div>
           )}
 
           {formError && (
@@ -2465,9 +2460,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
                 >
                   <span className="min-w-0 flex-1 break-words">
-                    {LAUNCH_SCOPE.anonymousComments || anchoredPost.postAs === 'named'
-                      ? 'Open post & comments'
-                      : 'Open full post'}
+                    Open post
                   </span>
                   <Eye className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                 </button>
@@ -2488,6 +2481,28 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  haptic('light');
+                  const postId = anchoredPost.id;
+                  closeAnchoredMenu();
+                  void (async () => {
+                    try {
+                      const nowSaved = await serverToggleSavedPost(currentUser.uid, postId);
+                      if (live.current) showToastNote(nowSaved ? 'Post saved to your account' : 'Removed from saved posts');
+                    } catch (error) {
+                      if (live.current) showToastNote(error instanceof Error ? error.message : 'Could not save this post. Please try again.');
+                    }
+                  })();
+                }}
+                className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
+              >
+                <span className="min-w-0 flex-1 break-words">
+                  {readSavedPostIds(currentUser.uid).has(anchoredPost.id) ? 'Remove bookmark' : 'Save'}
+                </span>
+                <Bookmark className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   const url = `${WEB_APP_ORIGIN}/?post=${anchoredPost.id}`;
                   void (async () => {
                     try {
@@ -2501,7 +2516,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 }}
                 className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
               >
-                <span className="min-w-0 flex-1 break-words">Copy link</span>
+                <span className="min-w-0 flex-1 break-words">Copy text</span>
                 <Link2 className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
               </button>
               <button
@@ -2642,7 +2657,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   <Eye className="h-4 w-4" />
                 </span>
                 <span className="text-sm font-semibold text-ink">
-                  {LAUNCH_SCOPE.anonymousComments || menuPost.postAs === 'named' ? 'Open post & comments' : 'Open full post'}
+                  Open post
                 </span>
               </button>
             )}
@@ -2661,23 +2676,46 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 <span className="text-sm font-semibold text-ink">Share post</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                const url = `${WEB_APP_ORIGIN}/?post=${menuPost.id}`;
-                void (async () => {
-                  try { await navigator.clipboard.writeText(url); if (live.current) showToastNote('Link copied'); }
-                  catch { if (live.current) showToastNote('Could not copy link on this device.'); }
-                })();
-                setMenuPost(null);
-              }}
-              className="gx-row"
-            >
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
-                <Link2 className="h-4 w-4" />
-              </span>
-              <span className="text-sm font-semibold text-ink">Copy link</span>
-            </button>
+                          <button
+                type="button"
+                onClick={() => {
+                  const postId = menuPost.id;
+                  setMenuPost(null);
+                  void (async () => {
+                    try {
+                      const nowSaved = await serverToggleSavedPost(currentUser.uid, postId);
+                      if (live.current) showToastNote(nowSaved ? 'Post saved to your account' : 'Removed from saved posts');
+                    } catch (error) {
+                      if (live.current) showToastNote(error instanceof Error ? error.message : 'Could not save this post. Please try again.');
+                    }
+                  })();
+                }}
+                className="gx-row"
+              >
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+                  <Bookmark className="h-4 w-4" />
+                </span>
+                <span className="text-sm font-semibold text-ink">
+                  {readSavedPostIds(currentUser.uid).has(menuPost.id) ? 'Remove bookmark' : 'Save post'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${WEB_APP_ORIGIN}/?post=${menuPost.id}`;
+                  void (async () => {
+                    try { await navigator.clipboard.writeText(url); if (live.current) showToastNote('Link copied'); }
+                    catch { if (live.current) showToastNote('Could not copy link on this device.'); }
+                  })();
+                  setMenuPost(null);
+                }}
+                className="gx-row"
+              >
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                  <Link2 className="h-4 w-4" />
+                </span>
+                <span className="text-sm font-semibold text-ink">Copy text</span>
+              </button>
             {/* Not interested: hides the post from discovery for this session.
                 Placed above Report because it is the softer, reversible choice. */}
             <button

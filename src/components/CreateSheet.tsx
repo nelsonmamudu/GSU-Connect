@@ -80,9 +80,7 @@ function TileGrid({
       <h3 className="mb-2 px-1 text-[13px] font-semibold text-ink-2">
         {title}
       </h3>
-      {/* Original A uses two columns with visible descriptions. The grid grows
-          vertically at large text sizes; every tile retains a real hit target. */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-3 gap-2">
         {items.map((item) => (
           <button
             key={item.key}
@@ -98,7 +96,7 @@ function TileGrid({
               }
               onPick(item.key);
             }}
-            className={`gx-press relative flex min-h-[96px] flex-col items-start rounded-[20px] bg-surface p-3.5 text-left shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
+            className={`gx-press relative flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-[18px] bg-surface p-2 text-center shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
               item.locked ? 'opacity-55' : 'hover:bg-sunken/60'
             }`}
           >
@@ -108,14 +106,11 @@ function TileGrid({
                 aria-hidden="true"
               />
             ) : null}
-            <IconTile icon={item.icon} tone={item.tone} size="md" className="mb-2 h-9 w-9 rounded-[11px]" />
-            <span className="w-full break-words text-[16px] font-semibold leading-tight text-ink">
+            <IconTile icon={item.icon} tone={item.tone} size="md" className="h-10 w-10 rounded-[12px]" />
+            <span className="w-full break-words text-[12.5px] font-semibold leading-tight text-ink">
               {item.label}
             </span>
-            <span id={`create-hint-${item.key}`} className="text-[12px] leading-[1.2] text-ink-2">{item.soon ? 'Coming soon preview. ' : ''}{item.hint}</span>
-            {item.locked ? (
-              <span className="text-[10px] font-medium leading-none text-ink-3">Staff only</span>
-            ) : null}
+            <span id={`create-hint-${item.key}`} className="sr-only">{item.soon ? 'Coming soon preview. ' : ''}{item.hint}</span>
           </button>
         ))}
       </div>
@@ -286,6 +281,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
         open={open}
         onClose={onClose}
         title="Create"
+        closePosition="left"
         size="tall"
         morphOrigin="fab"
       >
@@ -295,6 +291,9 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
           <TileGrid title="Campus life" items={life} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="Staff & class reps" items={staff} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="More campus tools" items={more} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
+          <p className="px-1 text-center text-[12px] leading-snug text-ink-3">
+            Market is coming soon. Some actions need a role.
+          </p>
         </div>
       </GlassSheet>
 

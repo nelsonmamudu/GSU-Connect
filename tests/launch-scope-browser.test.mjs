@@ -48,22 +48,22 @@ test('launch-scope profile actions and hidden feed on mobile and desktop', async
       const combinedSigned=page.getByRole('dialog',{name:'New post'});
       await combinedSigned.waitFor();
       await combinedSigned.getByRole('button',{name:'Switch to anonymous whisper'}).click();
-      const composer=page.getByRole('dialog',{name:'New whisper'});
+      const composer=page.getByRole('dialog',{name:'Whisper',exact:true});
       await composer.waitFor();
-      await composer.getByText(/Anonymous to students\. Authorized moderators can identify authors through a recorded serious-safety lookup/).waitFor({state:'visible'});
-      await composer.getByText(/authorized moderators can identify you through a recorded serious-safety lookup/).waitFor({state:'visible'});
-      assert.match(await composer.getByLabel('Whisper text').getAttribute('placeholder'),/no names, harassment, or personal details/);
-      await composer.getByRole('button',{name:'Close New whisper'}).click();
+      await composer.getByText('Anonymous to students',{exact:true}).waitFor({state:'visible'});
+      
+      assert.match(await composer.getByLabel('Whisper text').getAttribute('placeholder'),/Say what you can't say out loud/);
+      await composer.getByRole('button',{name:'Close Whisper'}).click();
       await composer.waitFor({state:'hidden'});
 
       // Whispers room locks identity to anonymous: no named-post or poll switches inside it.
       await page.getByRole('button',{name:'Fixture whispers room'}).click();
       await page.getByRole('button',{name:'Whisper something'}).click();
-      const whisperComposer=page.getByRole('dialog',{name:'New whisper'});
+      const whisperComposer=page.getByRole('dialog',{name:'Whisper',exact:true});
       await whisperComposer.waitFor();
       assert.equal(await whisperComposer.getByRole('button',{name:'Switch to named post'}).count(),0);
       assert.equal(await whisperComposer.getByRole('button',{name:'Add a live poll'}).count(),0);
-      await whisperComposer.getByRole('button',{name:'Close New whisper'}).click();
+      await whisperComposer.getByRole('button',{name:'Close Whisper'}).click();
       await whisperComposer.waitFor({state:'hidden'});
 
       const lookups=[]; let failLookup=false, legacyLookups=0;

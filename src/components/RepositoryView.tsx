@@ -604,7 +604,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
       )}
 
       {filteredResources.length === 0 ? (
-        <section className="lib-empty" aria-label="Library files">
+        <section className="lib-empty" aria-label="Study materials">
           <div className="lib-empty-icon"><BookOpen aria-hidden="true" /></div>
           <h2>No files match</h2>
           <p>Try another filter, or upload a material for your course.</p>
@@ -613,7 +613,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           </button>
         </section>
       ) : (
-        <div className="grp lib-file-list" aria-label="Library files">
+        <div className="grp lib-file-list" aria-label="Study materials">
           {filteredResources.map((item) => {
             const canDelete = item.authorId === currentUser.uid || isAdminUser(currentUser);
             const isSavedOffline = Boolean(offline.entries[item.id]);

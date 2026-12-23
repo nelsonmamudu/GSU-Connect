@@ -40,6 +40,7 @@ import {
   idToInternalEmail,
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
+import { ProofDropzone } from './ProofDropzone';
 import { trackFunnel } from '../services/funnel';
 import { acceptCurrentPolicy, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
@@ -55,7 +56,7 @@ import {
 type AuthMode = 'welcome' | 'login' | 'signup' | 'forgot';
 type LevelSelection = AcademicLevel | 'graduate' | '';
 type SignupStep = 1 | 2 | 3;
-type ProofChoice = 'id' | 'adm' | 'vouch' | null;
+type ProofChoice = 'id' | 'document' | 'vouch' | 'email' | null;
 type FieldName =
   | 'fullName'
   | 'idNumber'
@@ -69,7 +70,7 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 const SIGNUP_TITLES: Record<SignupStep, string> = {
   1: 'Your details',
   2: 'Secure your account',
-  3: 'Add proof',
+  3: 'Proof',
 };
 
 const LEVEL_CHOICES: { value: LevelSelection; label: string }[] = [
@@ -159,27 +160,28 @@ function maskIdentifier(value: string): string {
 }
 
 const WELCOME_CARDS = [
-  { name: 'Ibrahim', initial: 'I', bg: 'linear-gradient(145deg,#12A56C,#0B3D2E)' },
+  { name: 'Ibrahim', initial: 'IS', bg: 'linear-gradient(145deg,#12A56C,#0B3D2E)' },
 ];
 
 const WELCOME_FACES = [
-  { initial: 'I', bg: 'linear-gradient(145deg,#12A56C,#0B3D2E)' },
-  { initial: 'F', bg: 'linear-gradient(145deg,#F6B91A,#C98A00)' },
-  { initial: 'Y', bg: 'linear-gradient(145deg,#0A84FF,#0057C2)' },
-  { initial: 'Z', bg: 'linear-gradient(145deg,#AF52DE,#6B2AA5)' },
-  { initial: 'H', bg: 'linear-gradient(145deg,#FF9500,#C25E00)' },
+  { initial: 'IS', bg: 'linear-gradient(145deg,#12A56C,#0B3D2E)' },
+  { initial: 'FB', bg: 'linear-gradient(145deg,#F6B91A,#C98A00)' },
+  { initial: 'YA', bg: 'linear-gradient(145deg,#0A84FF,#0057C2)' },
+  { initial: 'ZL', bg: 'linear-gradient(145deg,#AF52DE,#6B2AA5)' },
+  { initial: 'HG', bg: 'linear-gradient(145deg,#FF9500,#C25E00)' },
 ];
 
-const PROOF_ROWS: {
+const STAFF_PROOF_ROWS: {
   key: Exclude<ProofChoice, null>;
   title: string;
   sub: string;
   color: string;
   icon: typeof UserRound;
 }[] = [
-  { key: 'id', title: 'ID card', sub: 'Photo of the front', color: '#0A7A4F', icon: UserRound },
-  { key: 'adm', title: 'Admission letter', sub: 'PDF or photo', color: '#0A84FF', icon: FileText },
-  { key: 'vouch', title: 'Colleague vouch', sub: 'A verified classmate confirms you', color: '#AF52DE', icon: Users },
+  { key: 'email', title: 'GSU staff email', sub: 'We send a verification link to your @gsu.edu.ng address after sign-in', color: '#0A7A4F', icon: Mail },
+  { key: 'document', title: 'Employment document', sub: 'Appointment letter or course allocation sheet', color: '#0A84FF', icon: FileText },
+  { key: 'id', title: 'Staff ID photo', sub: 'Photo of the front of your staff ID', color: '#0A7A4F', icon: UserRound },
+  { key: 'vouch', title: 'Colleague vouch', sub: 'A verified staff member confirms you after sign-in', color: '#AF52DE', icon: Users },
 ];
 
 function passwordStrengthSteps(value: string): number {
@@ -523,9 +525,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     if (!fullName.trim() || fullName.trim().length < 2) bad.push('fullName');
     if (idNumber.trim().length < 3) bad.push('idNumber');
     if (!department.trim()) bad.push('department');
-    if (!level) bad.push('level');
+    if (accountType !== 'staff' && !level) bad.push('level');
     if (bad.length) {
-      fail('Fill in your name, matric number, department and level.', bad);
+      fail(
+        accountType === 'staff'
+          ? 'Fill in your name, staff ID and department.'
+          : 'Fill in your name, matric number, department and level.',
+        bad,
+      );
       return false;
     }
     return true;
@@ -574,6 +581,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         : isGraduateSelected
           ? graduationLevelLabel()
           : (level as AcademicLevel);
+    if (accountType === 'staff' && !skipProof) {
+      if (!proof) {
+        fail('Choose one proof method for admin review.', []);
+        return;
+      }
+      if ((proof === 'id' || proof === 'document') && !idCardFile) {
+        fail(proof === 'id' ? 'Add a photo of your staff ID.' : 'Add your employment document.', []);
+        return;
+      }
+    }
     const file = skipProof ? null : idCardFile;
     submittingRef.current = true;
     setSubmitting(true);
@@ -597,7 +614,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         policyVersion,
         idCardFile: file,
         staffPath: accountType === 'staff'
-          ? (proof === 'id' ? 'id' : proof === 'adm' ? 'document' : proof === 'vouch' ? 'vouch' : 'email')
+          ? (proof === 'id' ? 'id' : proof === 'document' ? 'document' : proof === 'vouch' ? 'vouch' : 'email')
           : undefined,
         inviteToken: accountType === 'student' && department === inviteDept ? inviteToken : undefined,
         ...(isGraduateSelected
@@ -924,7 +941,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   GSU Connect
                 </h1>
                 <p className="t-body l2" style={{ margin: '8px 0 22px', maxWidth: 330 }}>
-                  Notices, classmates and study materials for Gombe State University students, in one calm place.
+                  Notices, classmates and study materials for Gombe State University students.
                 </p>
                 <button type="button" className="btn hit-44 p" style={{ height: 56 }} onClick={() => switchMode('signup')}>
                   Create account
@@ -952,7 +969,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </div>
           )}
 
-          {mode !== 'welcome' && !(mode === 'forgot' && forgotSent) && headerBack}
+          {mode !== 'welcome' && headerBack}
 
           {mode === 'login' && (
             <form onSubmit={handleSubmit} noValidate className="auth-form">
@@ -976,7 +993,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   id="siform"
                   onAnimationEnd={() => setShake(false)}
                 >
-                  {renderField('idNumber', 'Matric number or email', {
+                  {renderField('idNumber', 'Matric number, staff ID or email', {
                     ph: 'GSU/20/ENV/0142',
                     val: idNumber,
                     ac: 'username',
@@ -1053,13 +1070,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <form onSubmit={handleSubmit} noValidate className="auth-form">
               {forgotSent ? (
                 <div className="pad" id="fg">
+                  <h1 className="t-title" style={{ outline: 'none', margin: '2px 4px 12px' }}>
+                    Forgot password
+                  </h1>
                   <div
                     ref={forgotSentRef}
                     role="status"
                     aria-live="polite"
                     tabIndex={-1}
                     className="gate-hero card"
-                    style={{ margin: '20px 0 0', outline: 'none' }}
+                    style={{ margin: '0', outline: 'none' }}
                   >
                     <span className="seal" style={{ background: 'var(--tint2)' }}>
                       <Mail size={30} strokeWidth={2.2} aria-hidden="true" />
@@ -1105,7 +1125,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     className={`inset ${shake ? 'shake' : ''}`}
                     onAnimationEnd={() => setShake(false)}
                   >
-                    {renderField('forgotIdentifier', 'Matric number or email', {
+                    {renderField('forgotIdentifier', 'Matric number, staff ID or email', {
                       ph: 'GSU/20/ENV/0142',
                       val: forgotIdentifier,
                       ac: 'username',
@@ -1191,8 +1211,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           enterKeyHint: 'next',
                         },
                       })}
-                      {renderField('idNumber', 'Matric number', {
-                        ph: 'GSU/20/ENV/0142',
+                      {renderField('idNumber', accountType === 'staff' ? 'Staff ID' : 'Matric number', {
+                        ph: accountType === 'staff' ? 'GSU/STAFF/0142' : 'GSU/20/ENV/0142',
                         val: idNumber,
                         ac: 'off',
                         err: Boolean(fieldErrors.idNumber),
@@ -1225,20 +1245,24 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         />
                       </div>
                     </div>
-                    <div className="sect" style={{ paddingLeft: 14 }}>Level</div>
-                    <div id="student-level-group" tabIndex={-1} className="strip" style={{ paddingLeft: 0, paddingRight: 0 }}>
-                      {LEVEL_CHOICES.map((choice) => (
-                        <button
-                          key={choice.value}
-                          type="button"
-                          className="chip hit-44"
-                          aria-pressed={level === choice.value}
-                          onClick={() => { haptic('selection'); setLevel(choice.value); setFieldErrors((p) => ({ ...p, level: undefined })); }}
-                        >
-                          {choice.label}
-                        </button>
-                      ))}
-                    </div>
+                    {accountType !== 'staff' && (
+                      <>
+                        <div className="sect" style={{ paddingLeft: 14 }}>Level</div>
+                        <div id="student-level-group" tabIndex={-1} className="strip" style={{ paddingLeft: 0, paddingRight: 0 }}>
+                          {LEVEL_CHOICES.map((choice) => (
+                            <button
+                              key={choice.value}
+                              type="button"
+                              className="chip hit-44"
+                              aria-pressed={level === choice.value}
+                              onClick={() => { haptic('selection'); setLevel(choice.value); setFieldErrors((p) => ({ ...p, level: undefined })); }}
+                            >
+                              {choice.label}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
                     <div id="su-err">{errorLine}</div>
                   </div>
                 )}
@@ -1343,44 +1367,94 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
                 {step === 3 && (
                   <div className="pad">
-                    <p className="t-body l2" style={{ margin: '-4px 2px 14px' }}>
-                      A reviewer approves every new account. Adding proof now makes it faster. You can skip this and add it later.
-                    </p>
-                    <div className="grp flush">
-                      {PROOF_ROWS.map((row) => {
-                        const Icon = row.icon;
-                        const selected = proof === row.key;
-                        return (
-                          <button
-                            key={row.key}
-                            type="button"
-                            className="row hit-44"
-                            aria-pressed={selected}
-                            onClick={() => {
-                              haptic('selection');
-                              setProof(row.key);
-                              if (row.key !== 'vouch') document.getElementById('proof-file')?.click();
-                            }}
-                          >
-                            <span className="itile" style={{ background: row.color }}>
-                              <Icon size={18} aria-hidden="true" />
-                            </span>
-                            <span className="grow">
-                              <b className="t-head" style={{ display: 'block' }}>{row.title}</b>
-                              <span className="l2 t-foot" style={{ display: 'block' }}>{row.sub}</span>
-                            </span>
-                            <span
-                              className="rcheck"
-                              style={selected
-                                ? { width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'var(--tint2)', color: '#fff', flex: 'none' }
-                                : { width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center', boxShadow: 'inset 0 0 0 1.8px var(--label3)', flex: 'none' }}
-                            >
-                              {selected && <Check size={14} strokeWidth={3.4} aria-hidden="true" />}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {accountType === 'staff' ? (
+                      <>
+                        <h2 className="t-t2" style={{ margin: '2px 4px 6px' }}>Proof of staff status</h2>
+                        <p className="t-body l2" style={{ margin: '-2px 4px 14px' }}>
+                          One method is required for admin review. Do not upload payslips.
+                        </p>
+                        <div className="grp flush" role="radiogroup" aria-label="Proof method">
+                          {STAFF_PROOF_ROWS.map((row) => {
+                            const Icon = row.icon;
+                            const selected = proof === row.key;
+                            return (
+                              <button
+                                key={row.key}
+                                type="button"
+                                role="radio"
+                                aria-checked={selected}
+                                className="row hit-44"
+                                onClick={() => {
+                                  haptic('selection');
+                                  setProof(row.key);
+                                  clearErrors();
+                                  if (row.key === 'id' || row.key === 'document') {
+                                    document.getElementById('proof-file')?.click();
+                                  }
+                                }}
+                              >
+                                <span className="itile" style={{ background: row.color }}>
+                                  <Icon size={18} aria-hidden="true" />
+                                </span>
+                                <span className="grow">
+                                  <b className="t-head" style={{ display: 'block' }}>{row.title}</b>
+                                  <span className="l2 t-foot" style={{ display: 'block' }}>{row.sub}</span>
+                                </span>
+                                <span
+                                  className="rcheck"
+                                  style={selected
+                                    ? { width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'var(--tint2)', color: '#fff', flex: 'none' }
+                                    : { width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center', boxShadow: 'inset 0 0 0 1.8px var(--label3)', flex: 'none' }}
+                                >
+                                  {selected && <Check size={14} strokeWidth={3.4} aria-hidden="true" />}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {(proof === 'id' || proof === 'document') && (
+                          <div style={{ marginTop: 12 }}>
+                            <ProofDropzone
+                              file={idCardFile}
+                              onFile={(file) => {
+                                if (!file) { setIdCardFile(null); return; }
+                                setIdCardFile(file);
+                                void prepareReviewProof(file).then(setIdCardFile).catch(() => setIdCardFile(file));
+                              }}
+                              accept={['image/*', 'application/pdf']}
+                              title={proof === 'id' ? 'Staff ID photo' : 'Employment document'}
+                              required
+                            />
+                          </div>
+                        )}
+                        <p className="l2 t-foot" style={{ padding: '6px 4px' }}>
+                          Only you and authorized reviewers can access your proof.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <h2 className="t-t2" style={{ margin: '2px 4px 6px' }}>Start with your ID</h2>
+                        <p className="t-body l2" style={{ margin: '-2px 4px 12px' }}>
+                          A reviewer approves every new account. Add a document now, or add it later from your account.
+                        </p>
+                        <ProofDropzone
+                          variant="hero"
+                          file={idCardFile}
+                          onFile={(file) => {
+                            if (!file) { setIdCardFile(null); return; }
+                            setIdCardFile(file);
+                            void prepareReviewProof(file).then(setIdCardFile).catch(() => setIdCardFile(file));
+                          }}
+                          accept={['image/*', 'application/pdf']}
+                          title="Start with your ID"
+                          note="Course registration form, acknowledgement slip, or GSU student portal screenshot."
+                          required={false}
+                        />
+                        <p className="l2 t-foot" style={{ padding: '6px 4px' }}>
+                          Optional now - you can add it later. Only you and authorized reviewers can access your proof.
+                        </p>
+                      </>
+                    )}
                     <input
                       id="proof-file"
                       type="file"
@@ -1414,17 +1488,19 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       style={{ marginTop: 16, height: 54 }}
                       disabled={submitting}
                     >
-                      {submitting ? 'Submitting…' : proof ? 'Submit for review' : 'Submit without proof'}
+                      {submitting ? 'Submitting…' : accountType === 'staff' ? 'Submit for review' : proof || idCardFile ? 'Submit for review' : 'Submit without proof'}
                     </button>
-                    <button
-                      type="button"
-                      className="btn hit-44 g"
-                      style={{ marginTop: 10, height: 54 }}
-                      disabled={submitting}
-                      onClick={() => void submitSignup(true)}
-                    >
-                      Skip for now
-                    </button>
+                    {accountType !== 'staff' && (
+                      <button
+                        type="button"
+                        className="btn hit-44 g"
+                        style={{ marginTop: 10, height: 54 }}
+                        disabled={submitting}
+                        onClick={() => void submitSignup(true)}
+                      >
+                        Skip for now
+                      </button>
+                    )}
                   </>
                 ) : (
                   <button type="submit" className="btn hit-44 p" style={{ marginTop: 16, height: 54 }}>
