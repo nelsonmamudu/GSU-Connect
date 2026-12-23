@@ -65,6 +65,11 @@ verify_jwt = false
 [functions.push-send]
 verify_jwt = false
 
+# Admin-triggered password reset. verify_jwt proves the caller has a token; the
+# function and admin_begin_password_reset() both re-check the admin role.
+[functions.admin-password-reset]
+verify_jwt = true
+
 [auth]
 enabled = true
 # The app signs in with matric number / staff ID through the app's own flow, not
