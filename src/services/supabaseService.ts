@@ -2290,6 +2290,103 @@ export async function adminExpireUser(userId: string): Promise<void> {
   emitTableSync('profiles', userId);
 }
 
+export async function adminBlockAccount(userId: string, reason: string): Promise<void> {
+  const cleanReason = clampStr(reason, 500);
+  if (!userId) throw new Error('User ID is required.');
+  if (cleanReason.length < 3) throw new Error('Give a reason for blocking this account.');
+  const { error } = await supabase.rpc('admin_block_account', {
+    p_target: userId,
+    p_reason: cleanReason,
+  });
+  if (error) throw new Error(error.message);
+  emitTableSync('profiles', userId);
+}
+
+export async function fetchUserLastLogins(
+  userIds: string[]
+): Promise<Record<string, string | null>> {
+  const ids = Array.from(new Set(userIds.filter(Boolean)));
+  if (ids.length === 0) return {};
+  const { data, error } = await supabase.rpc('admin_get_last_logins', {
+    p_user_ids: ids.slice(0, 1000),
+  });
+  if (error) throw new Error(error.message);
+  const out: Record<string, string | null> = {};
+  (Array.isArray(data) ? data : []).forEach((row: { user_id?: string; last_sign_in_at?: string | null }) => {
+    if (row.user_id) out[row.user_id] = row.last_sign_in_at || null;
+  });
+  // Ensure accounts with no auth row / no login are shown as never instead of loading.
+  ids.forEach((id) => {
+    if (!(id in out)) out[id] = null;
+  });
+  return out;
+}
+
+export async function sendAdminPasswordReset(userId: string): Promise<void> {
+  if (!userId) throw new Error('User ID is required.');
+  const { data, error } = await supabase.functions.invoke('admin-password-reset', {
+    body: { userId },
+  });
+  if (error) {
+    let message = 'Could not send the password reset email.';
+    const context = (error as { context?: { json?: () => Promise<unknown> } }).context;
+    try {
+      const body = context?.json ? ((await context.json()) as { error?: unknown }) : null;
+      if (body && typeof body.error === 'string' && body.error.trim()) message = body.error;
+    } catch {
+      // Keep the friendly fallback.
+    }
+    throw new Error(message);
+  }
+  if (!data || (data as { ok?: unknown }).ok !== true) {
+    throw new Error('Could not send the password reset email.');
+  }
+}
+
+export interface FeatureFlagRow {
+  key: string;
+  label: string;
+  description: string;
+  enabled: boolean;
+  updated_at: string | null;
+  updated_by: string | null;
+  updated_by_name: string | null;
+}
+
+export async function fetchFeatureFlags(): Promise<FeatureFlagRow[]> {
+  const { data, error } = await supabase.rpc('admin_list_feature_flags');
+  if (error) throw new Error(error.message);
+  return (Array.isArray(data) ? data : []) as FeatureFlagRow[];
+}
+
+export async function setFeatureFlag(key: string, enabled: boolean): Promise<void> {
+  const { error } = await supabase.rpc('admin_set_feature_flag', {
+    p_key: key,
+    p_enabled: enabled,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export interface AdminAuditRow {
+  id: number;
+  actor_id: string | null;
+  actor_name: string;
+  actor_role: string;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export async function fetchAdminAuditLog(limit = 100): Promise<AdminAuditRow[]> {
+  const { data, error } = await supabase.rpc('admin_list_audit_log', {
+    p_limit: limit,
+  });
+  if (error) throw new Error(error.message);
+  return (Array.isArray(data) ? data : []) as AdminAuditRow[];
+}
+
 // ============================================================
 // Groups, DMs & Memberships (Issues #1, #3, #8)
 // ============================================================

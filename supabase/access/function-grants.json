@@ -3,8 +3,8 @@
   "generatedBy": "scripts/emit-function-grants.mjs",
   "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
   "chain": {
-    "migrations": 115,
-    "functions": 208
+    "migrations": 123,
+    "functions": 221
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -14,15 +14,39 @@
   },
   "counts": {
     "anon": 6,
-    "authenticated": 140,
+    "authenticated": 153,
     "serviceRole": 137,
     "noClientGrant": 68,
     "internal": 46,
-    "questions": 6,
+    "questions": 12,
     "overloads": 0
   },
   "overloads": [],
   "questions": [
+    {
+      "signature": "admin_begin_password_reset(uuid)",
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+    },
+    {
+      "signature": "admin_block_account(uuid,text)",
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+    },
+    {
+      "signature": "admin_get_last_logins(uuid[])",
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+    },
+    {
+      "signature": "admin_list_audit_log(integer)",
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+    },
+    {
+      "signature": "admin_list_feature_flags()",
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+    },
+    {
+      "signature": "admin_set_feature_flag(text,boolean)",
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+    },
     {
       "signature": "claim_push_device(uuid,text)",
       "question": "no guard recognised in the body — needs a human"
@@ -82,7 +106,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:67"
+        "src/services/authService.ts:73"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -104,7 +128,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3538"
+        "src/services/supabaseService.ts:3645"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -131,7 +155,7 @@
       ],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2218",
+        "src/services/supabaseService.ts:2228",
         "supabase/functions/recovery-email/index.ts:37",
         "supabase/functions/staff-email/index.ts:10"
       ],
@@ -205,6 +229,50 @@
       "question": null
     },
     {
+      "signature": "admin_begin_password_reset(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/admin-password-reset/index.ts:106"
+      ],
+      "guard": "checks public.is_admin() and consumes per-admin/per-account rate limits before resolving a reset destination",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+    },
+    {
+      "signature": "admin_block_account(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2297"
+      ],
+      "guard": "checks public.is_admin(), requires a reason, and revokes target auth sessions",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+    },
+    {
       "signature": "admin_expire_user(uuid)",
       "anon": false,
       "authenticated": true,
@@ -217,7 +285,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2274"
+        "src/services/supabaseService.ts:2284"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -225,6 +293,72 @@
         "authenticated": true
       },
       "question": null
+    },
+    {
+      "signature": "admin_get_last_logins(uuid[])",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2310"
+      ],
+      "guard": "checks public.is_admin() before reading auth.users.last_sign_in_at",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+    },
+    {
+      "signature": "admin_list_audit_log(integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2383"
+      ],
+      "guard": "checks public.is_admin() before reading the admin audit log",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+    },
+    {
+      "signature": "admin_list_feature_flags()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2357"
+      ],
+      "guard": "checks public.is_admin() before reading feature flags",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
     },
     {
       "signature": "admin_set_alumni_exempt(uuid,boolean)",
@@ -239,7 +373,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2262"
+        "src/services/supabaseService.ts:2272"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -261,7 +395,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3733"
+        "src/services/supabaseService.ts:3840"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -269,6 +403,28 @@
         "authenticated": true
       },
       "question": null
+    },
+    {
+      "signature": "admin_set_feature_flag(text,boolean)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2363"
+      ],
+      "guard": "checks public.is_admin() before toggling a feature flag",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
     },
     {
       "signature": "admin_set_session(integer)",
@@ -303,7 +459,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:279"
+        "src/components/AdminView.tsx:311"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -387,7 +543,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:215"
+        "src/services/authService.ts:221"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -489,14 +645,14 @@
       "internal": false,
       "decidedBy": "reviewed manifest",
       "policyReferenced": [
-        "members add on chat_members (authenticated)",
         "chats read on chats (authenticated)",
-        "chats update on chats (authenticated)",
         "messages read on messages (authenticated)",
         "polls read on polls (authenticated)",
         "polls vote on polls (authenticated)",
         "read chat files on objects (authenticated)",
-        "Approved users can file reports on message_reports (authenticated)"
+        "Approved users can file reports on message_reports (authenticated)",
+        "chats update on chats (authenticated)",
+        "members add on chat_members (authenticated)"
       ],
       "viewReferenced": [],
       "callSites": [],
@@ -622,9 +778,9 @@
       "internal": false,
       "decidedBy": "reviewed manifest",
       "policyReferenced": [
-        "messages send on messages (authenticated)",
         "polls create on polls (authenticated)",
-        "send chat files on objects (authenticated)"
+        "send chat files on objects (authenticated)",
+        "messages send on messages (authenticated)"
       ],
       "viewReferenced": [],
       "callSites": [],
@@ -894,6 +1050,28 @@
       "question": null
     },
     {
+      "signature": "close_class_checkin_session(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts:92"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "complete_review_decision_email(bigint,text,text)",
       "anon": false,
       "authenticated": false,
@@ -948,7 +1126,7 @@
       "callSites": [
         "src/services/anonymousComments.ts:87"
       ],
-      "guard": "delegates to a capability/role predicate inside the function",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
@@ -990,8 +1168,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:288",
-        "src/components/AdminView.tsx:565",
+        "src/components/AdminView.tsx:320",
+        "src/components/AdminView.tsx:659",
         "src/components/ReviewView.tsx:178"
       ],
       "guard": "reads auth.uid() inside the function",
@@ -1100,7 +1278,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3206"
+        "src/services/supabaseService.ts:3313"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -1122,7 +1300,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1982"
+        "src/services/supabaseService.ts:1992"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -1268,9 +1446,9 @@
       ],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:278",
+        "src/components/AdminView.tsx:310",
         "src/services/founder.ts:22",
-        "src/services/supabaseService.ts:5695"
+        "src/services/supabaseService.ts:5803"
       ],
       "guard": "reads auth.uid() inside the function; also an RLS policy expression (elevated_management on announcements (authenticated); elevated_management on calls (authenticated); entry_proof_read on objects (authenticated); elevated_management on chat_members (authenticated); elevated_management on chats (authenticated); elevated_management on confession_upvotes (authenticated); elevated_management on confessions (authenticated); elevated_management on events (authenticated); elevated_management on lecturer_radars (authenticated); elevated_management on marketplace_listings (authenticated); elevated_management on message_reports (authenticated); elevated_management on messages (authenticated); elevated_management on polls (authenticated); elevated_profile_read on profiles (authenticated); elevated_management on resources (authenticated); elevated_management on rides_errands (authenticated); elevated_management on statuses (authenticated); elevated_workspace_files on objects (authenticated); elevated_proof_read on objects (authenticated))",
       "before": {
@@ -1498,7 +1676,29 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2035"
+        "src/services/supabaseService.ts:2045"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "fetch_class_checkin_roster(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts:112"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -1582,7 +1782,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1441"
+        "src/services/supabaseService.ts:1447"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -1604,7 +1804,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2222"
+        "src/services/supabaseService.ts:2232"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -1626,7 +1826,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1488"
+        "src/services/supabaseService.ts:1494"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2218,7 +2418,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:321"
+        "src/services/authService.ts:327"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -2240,7 +2440,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3958"
+        "src/services/supabaseService.ts:4064"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2264,10 +2464,6 @@
         "Admins delete app settings on app_settings (authenticated)",
         "Admins insert app settings on app_settings (authenticated)",
         "Admins update app settings on app_settings (authenticated)",
-        "members add on chat_members (authenticated)",
-        "members remove on chat_members (authenticated)",
-        "chats delete on chats (authenticated)",
-        "chats update on chats (authenticated)",
         "support admin delete on support_requests (authenticated)",
         "confessions delete on confessions (authenticated)",
         "confessions update on confessions (authenticated)",
@@ -2287,8 +2483,6 @@
         "Admins can delete reports on message_reports (authenticated)",
         "Admins can read reports on message_reports (authenticated)",
         "Admins can update reports on message_reports (authenticated)",
-        "messages delete on messages (authenticated)",
-        "messages update on messages (authenticated)",
         "resources update on resources (authenticated)",
         "moments delete on moments (authenticated)",
         "moments read on moments (authenticated)",
@@ -2300,13 +2494,19 @@
         "Delete own or admin resources on objects (authenticated)",
         "Admins read all points on campus_points (authenticated)",
         "Admins read all badges on campus_badges (authenticated)",
-        "statuses update on statuses (authenticated)"
+        "statuses update on statuses (authenticated)",
+        "members remove on chat_members (authenticated)",
+        "chats update on chats (authenticated)",
+        "chats delete on chats (authenticated)",
+        "members add on chat_members (authenticated)",
+        "messages update on messages (authenticated)",
+        "messages delete on messages (authenticated)"
       ],
       "viewReferenced": [
         "public_profiles"
       ],
       "callSites": [],
-      "guard": "reads auth.uid() inside the function; also an RLS policy expression (Admins or authors can delete announcements on announcements (authenticated); Admins delete app settings on app_settings (authenticated); Admins insert app settings on app_settings (authenticated); Admins update app settings on app_settings (authenticated); members add on chat_members (authenticated); members remove on chat_members (authenticated); chats delete on chats (authenticated); chats update on chats (authenticated); support admin delete on support_requests (authenticated); confessions delete on confessions (authenticated); confessions update on confessions (authenticated); support admin read on support_requests (authenticated); support admin update on support_requests (authenticated); Admins delete departments on departments (authenticated); Admins insert departments on departments (authenticated); Admins update departments on departments (authenticated); Approved users can view departments on departments (authenticated); events delete on events (authenticated); events update on events (authenticated); radars delete on lecturer_radars (authenticated); radars read on lecturer_radars (authenticated); radars update on lecturer_radars (authenticated); listings delete on marketplace_listings (authenticated); listings update on marketplace_listings (authenticated); Admins can delete reports on message_reports (authenticated); Admins can read reports on message_reports (authenticated); Admins can update reports on message_reports (authenticated); messages delete on messages (authenticated); messages update on messages (authenticated); resources update on resources (authenticated); moments delete on moments (authenticated); moments read on moments (authenticated); polls delete on polls (authenticated); rides update on rides_errands (authenticated); resources delete on resources (authenticated); rides delete on rides_errands (authenticated); statuses delete on statuses (authenticated); Delete own or admin resources on objects (authenticated); Admins read all points on campus_points (authenticated); Admins read all badges on campus_badges (authenticated); statuses update on statuses (authenticated))",
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (Admins or authors can delete announcements on announcements (authenticated); Admins delete app settings on app_settings (authenticated); Admins insert app settings on app_settings (authenticated); Admins update app settings on app_settings (authenticated); support admin delete on support_requests (authenticated); confessions delete on confessions (authenticated); confessions update on confessions (authenticated); support admin read on support_requests (authenticated); support admin update on support_requests (authenticated); Admins delete departments on departments (authenticated); Admins insert departments on departments (authenticated); Admins update departments on departments (authenticated); Approved users can view departments on departments (authenticated); events delete on events (authenticated); events update on events (authenticated); radars delete on lecturer_radars (authenticated); radars read on lecturer_radars (authenticated); radars update on lecturer_radars (authenticated); listings delete on marketplace_listings (authenticated); listings update on marketplace_listings (authenticated); Admins can delete reports on message_reports (authenticated); Admins can read reports on message_reports (authenticated); Admins can update reports on message_reports (authenticated); resources update on resources (authenticated); moments delete on moments (authenticated); moments read on moments (authenticated); polls delete on polls (authenticated); rides update on rides_errands (authenticated); resources delete on resources (authenticated); rides delete on rides_errands (authenticated); statuses delete on statuses (authenticated); Delete own or admin resources on objects (authenticated); Admins read all points on campus_points (authenticated); Admins read all badges on campus_badges (authenticated); statuses update on statuses (authenticated); members remove on chat_members (authenticated); chats update on chats (authenticated); chats delete on chats (authenticated); members add on chat_members (authenticated); messages update on messages (authenticated); messages delete on messages (authenticated))",
       "before": {
         "anon": false,
         "authenticated": true
@@ -2327,9 +2527,6 @@
         "calls start on calls (authenticated)",
         "workspace_gate on calls (-)",
         "confessions post on confessions (authenticated)",
-        "workspace_gate on chat_members (-)",
-        "chats create groups on chats (authenticated)",
-        "workspace_gate on chats (-)",
         "workspace_gate on confession_upvotes (-)",
         "Approved users can view departments on departments (authenticated)",
         "events read on events (authenticated)",
@@ -2340,7 +2537,6 @@
         "listings add on marketplace_listings (authenticated)",
         "listings read on marketplace_listings (authenticated)",
         "workspace_gate on marketplace_listings (-)",
-        "workspace_gate on messages (-)",
         "moments post on moments (authenticated)",
         "moments read on moments (authenticated)",
         "workspace_gate on polls (-)",
@@ -2362,7 +2558,6 @@
         "own gpa insert on gpa_states (authenticated)",
         "own gpa update on gpa_states (authenticated)",
         "own gpa delete on gpa_states (authenticated)",
-        "workspace_gate on chat_invites (-)",
         "approved campus media read on objects (authenticated)",
         "Approved users can file reports on message_reports (authenticated)",
         "approved members send study partner invites on study_partner_invites (authenticated)",
@@ -2370,13 +2565,28 @@
         "approved members read live focus presence on focus_presence (authenticated)",
         "members publish own live focus presence on focus_presence (authenticated)",
         "members refresh own live focus presence on focus_presence (authenticated)",
-        "approved read resources on objects (authenticated)"
+        "approved read resources on objects (authenticated)",
+        "members remove on chat_members (authenticated)",
+        "workspace_gate on chats (-)",
+        "workspace_gate on chat_members (-)",
+        "workspace_gate on chat_invites (-)",
+        "workspace_gate on messages (-)",
+        "chats create groups on chats (authenticated)",
+        "chats update on chats (authenticated)",
+        "chats delete on chats (authenticated)",
+        "members add on chat_members (authenticated)",
+        "members update own on chat_members (authenticated)",
+        "group creator sends invites on chat_invites (authenticated)",
+        "chat owner cancels invites on chat_invites (authenticated)",
+        "messages send on messages (authenticated)",
+        "messages update on messages (authenticated)",
+        "messages delete on messages (authenticated)"
       ],
       "viewReferenced": [
         "public_profiles"
       ],
       "callSites": [],
-      "guard": "reads auth.uid() inside the function; also an RLS policy expression (calls start on calls (authenticated); workspace_gate on calls (-); confessions post on confessions (authenticated); workspace_gate on chat_members (-); chats create groups on chats (authenticated); workspace_gate on chats (-); workspace_gate on confession_upvotes (-); Approved users can view departments on departments (authenticated); events read on events (authenticated); workspace_gate on events (-); Read own grants or all grants as a granter on role_grants (authenticated); radars read on lecturer_radars (authenticated); workspace_gate on lecturer_radars (-); listings add on marketplace_listings (authenticated); listings read on marketplace_listings (authenticated); workspace_gate on marketplace_listings (-); workspace_gate on messages (-); moments post on moments (authenticated); moments read on moments (authenticated); workspace_gate on polls (-); resources add on resources (authenticated); workspace_gate on resources (-); rides add on rides_errands (authenticated); rides read on rides_errands (authenticated); workspace_gate on rides_errands (-); statuses post on statuses (authenticated); statuses read on statuses (authenticated); upload own avatar on objects (authenticated); upload own chat media on objects (authenticated); Approved users upload resources on objects (authenticated); workspace_storage_gate on objects (-); Read approved notices, own requests or review queue on announcements (authenticated); Verified users can submit announcements on announcements (authenticated); resources read on resources (authenticated); own gpa read on gpa_states (authenticated); own gpa insert on gpa_states (authenticated); own gpa update on gpa_states (authenticated); own gpa delete on gpa_states (authenticated); workspace_gate on chat_invites (-); approved campus media read on objects (authenticated); Approved users can file reports on message_reports (authenticated); approved members send study partner invites on study_partner_invites (authenticated); senders withdraw study partner invites on study_partner_invites (authenticated); approved members read live focus presence on focus_presence (authenticated); members publish own live focus presence on focus_presence (authenticated); members refresh own live focus presence on focus_presence (authenticated); approved read resources on objects (authenticated))",
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (calls start on calls (authenticated); workspace_gate on calls (-); confessions post on confessions (authenticated); workspace_gate on confession_upvotes (-); Approved users can view departments on departments (authenticated); events read on events (authenticated); workspace_gate on events (-); Read own grants or all grants as a granter on role_grants (authenticated); radars read on lecturer_radars (authenticated); workspace_gate on lecturer_radars (-); listings add on marketplace_listings (authenticated); listings read on marketplace_listings (authenticated); workspace_gate on marketplace_listings (-); moments post on moments (authenticated); moments read on moments (authenticated); workspace_gate on polls (-); resources add on resources (authenticated); workspace_gate on resources (-); rides add on rides_errands (authenticated); rides read on rides_errands (authenticated); workspace_gate on rides_errands (-); statuses post on statuses (authenticated); statuses read on statuses (authenticated); upload own avatar on objects (authenticated); upload own chat media on objects (authenticated); Approved users upload resources on objects (authenticated); workspace_storage_gate on objects (-); Read approved notices, own requests or review queue on announcements (authenticated); Verified users can submit announcements on announcements (authenticated); resources read on resources (authenticated); own gpa read on gpa_states (authenticated); own gpa insert on gpa_states (authenticated); own gpa update on gpa_states (authenticated); own gpa delete on gpa_states (authenticated); approved campus media read on objects (authenticated); Approved users can file reports on message_reports (authenticated); approved members send study partner invites on study_partner_invites (authenticated); senders withdraw study partner invites on study_partner_invites (authenticated); approved members read live focus presence on focus_presence (authenticated); members publish own live focus presence on focus_presence (authenticated); members refresh own live focus presence on focus_presence (authenticated); approved read resources on objects (authenticated); members remove on chat_members (authenticated); workspace_gate on chats (-); workspace_gate on chat_members (-); workspace_gate on chat_invites (-); workspace_gate on messages (-); chats create groups on chats (authenticated); chats update on chats (authenticated); chats delete on chats (authenticated); members add on chat_members (authenticated); members update own on chat_members (authenticated); group creator sends invites on chat_invites (authenticated); chat owner cancels invites on chat_invites (authenticated); messages send on messages (authenticated); messages update on messages (authenticated); messages delete on messages (authenticated))",
       "before": {
         "anon": false,
         "authenticated": true
@@ -2438,8 +2648,9 @@
       "internal": false,
       "decidedBy": "reviewed manifest",
       "policyReferenced": [
+        "members remove on chat_members (authenticated)",
         "members add on chat_members (authenticated)",
-        "members remove on chat_members (authenticated)"
+        "chat owner cancels invites on chat_invites (authenticated)"
       ],
       "viewReferenced": [],
       "callSites": [],
@@ -2481,14 +2692,13 @@
       "internal": false,
       "decidedBy": "reviewed manifest",
       "policyReferenced": [
-        "chats create groups on chats (authenticated)",
-        "chats update on chats (authenticated)",
         "events add on events (authenticated)",
         "events delete on events (authenticated)",
         "events update on events (authenticated)",
         "radars create on lecturer_radars (authenticated)",
         "radars delete on lecturer_radars (authenticated)",
-        "radars update on lecturer_radars (authenticated)"
+        "radars update on lecturer_radars (authenticated)",
+        "chats update on chats (authenticated)"
       ],
       "viewReferenced": [],
       "callSites": [],
@@ -2512,7 +2722,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:355"
+        "src/components/AdminView.tsx:390"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2556,7 +2766,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3597"
+        "src/services/supabaseService.ts:3704"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2582,6 +2792,28 @@
       "before": {
         "anon": false,
         "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "list_active_class_checkin_sessions()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts:68"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
       },
       "question": null
     },
@@ -2642,7 +2874,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:4952"
+        "src/services/supabaseService.ts:5060"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2664,7 +2896,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5178"
+        "src/services/supabaseService.ts:5286"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -2730,7 +2962,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:1718"
+        "src/components/AdminView.tsx:1894"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2814,7 +3046,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2310"
+        "src/services/supabaseService.ts:2417"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2836,7 +3068,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5045"
+        "src/services/supabaseService.ts:5153"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2922,7 +3154,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:621"
+        "src/services/authService.ts:627"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3026,7 +3258,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3501"
+        "src/services/supabaseService.ts:3608"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3048,7 +3280,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3525"
+        "src/services/supabaseService.ts:3632"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3254,7 +3486,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1680"
+        "src/services/supabaseService.ts:1686"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3304,6 +3536,28 @@
       "question": null
     },
     {
+      "signature": "open_class_checkin_session(text,text,text,text,integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts:80"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "open_view_once_message(uuid)",
       "anon": false,
       "authenticated": true,
@@ -3316,7 +3570,29 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3220"
+        "src/services/supabaseService.ts:3327"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "post_reaction_counts(uuid[])",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/postEngagementService.ts:216"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3340,7 +3616,7 @@
       "callSites": [
         "src/services/campusPhase4.ts:28"
       ],
-      "guard": "delegates to a capability/role predicate inside the function",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
@@ -3669,7 +3945,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:4934"
+        "src/services/supabaseService.ts:5042"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3735,7 +4011,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:269"
+        "src/services/authService.ts:275"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -3843,7 +4119,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5056"
+        "src/services/supabaseService.ts:5164"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3907,7 +4183,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:4970"
+        "src/services/supabaseService.ts:5078"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3951,7 +4227,7 @@
       ],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1662"
+        "src/services/supabaseService.ts:1668"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3973,7 +4249,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3438"
+        "src/services/supabaseService.ts:3545"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3995,9 +4271,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3627",
-        "src/services/supabaseService.ts:3672",
-        "src/services/supabaseService.ts:3720"
+        "src/services/supabaseService.ts:3734",
+        "src/services/supabaseService.ts:3779",
+        "src/services/supabaseService.ts:3827"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -4101,7 +4377,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1644"
+        "src/services/supabaseService.ts:1650"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4187,8 +4463,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3680",
-        "src/services/supabaseService.ts:3712"
+        "src/services/supabaseService.ts:3787",
+        "src/services/supabaseService.ts:3819"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4276,8 +4552,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2551",
-        "src/services/supabaseService.ts:4555"
+        "src/services/supabaseService.ts:2658",
+        "src/services/supabaseService.ts:4660"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4321,7 +4597,29 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3590"
+        "src/services/supabaseService.ts:3697"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "submit_class_checkin(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts:103"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -4385,7 +4683,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5124"
+        "src/services/supabaseService.ts:5232"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4429,7 +4727,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3151"
+        "src/services/supabaseService.ts:3258"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4451,7 +4749,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3267"
+        "src/services/supabaseService.ts:3374"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4503,6 +4801,28 @@
       "question": null
     },
     {
+      "signature": "trending_topics(integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/postEngagementService.ts:273"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "update_own_pending_details(text,text)",
       "anon": false,
       "authenticated": true,
@@ -4537,7 +4857,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2253"
+        "src/services/supabaseService.ts:2263"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -4559,7 +4879,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2967"
+        "src/services/supabaseService.ts:3074"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4581,163 +4901,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:4901"
+        "src/services/supabaseService.ts:5009"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "open_class_checkin_session(text,text,text,text,integer)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts:61"
-      ],
-      "guard": "reads auth.uid() and enforces approved lecturer/class_rep/admin role inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": false
-      },
-      "question": null
-    },
-    {
-      "signature": "close_class_checkin_session(uuid)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts:74"
-      ],
-      "guard": "reads auth.uid() and verifies session owner or department authority inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": false
-      },
-      "question": null
-    },
-    {
-      "signature": "list_active_class_checkin_sessions()",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts:50"
-      ],
-      "guard": "reads auth.uid() and scopes active sessions to caller department/level without exposing code_secret",
-      "before": {
-        "anon": false,
-        "authenticated": false
-      },
-      "question": null
-    },
-    {
-      "signature": "submit_class_checkin(uuid,text)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts:81"
-      ],
-      "guard": "reads auth.uid() and validates department, level, expiry, and session code inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": false
-      },
-      "question": null
-    },
-    {
-      "signature": "fetch_class_checkin_roster(uuid)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts:91"
-      ],
-      "guard": "reads auth.uid() and restricts attendance roster + code to session creator or scoped staff",
-      "before": {
-        "anon": false,
-        "authenticated": false
-      },
-      "question": null
-    },
-    {
-      "signature": "post_reaction_counts(uuid[])",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/postEngagementService.ts"
-      ],
-      "guard": "reads auth.uid() inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "trending_topics(integer)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/postEngagementService.ts"
-      ],
-      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true

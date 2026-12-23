@@ -16,11 +16,13 @@ import {
   Flag,
   Globe,
   IdCard,
+  KeyRound,
   MessageSquare,
   Plus,
   Search,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
   UserCheck,
   Users,
@@ -28,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  adminBlockAccount,
   adminExpireUser,
   adminSetAlumniExempt,
   approveOrRejectUser,
@@ -36,15 +39,21 @@ import {
   deleteCustomGroup,
   deleteDepartment,
   dismissReport,
+  fetchAdminAuditLog,
+  fetchFeatureFlags,
+  fetchUserLastLogins,
   getPendingUserIdCardSignedUrl,
   nudgePendingUser,
   resolveReportDeleteMessage,
   resolveReportSuspendUser,
   saveDepartment,
   searchPeople,
+  sendAdminPasswordReset,
+  setFeatureFlag,
   updateAllowedEmailDomain,
   updateUserRoleAndStatus,
 } from '../services/supabaseService';
+import type { AdminAuditRow, FeatureFlagRow } from '../services/supabaseService';
 import {
   AppUser,
   ASSIGNABLE_USER_ROLES,
@@ -116,6 +125,8 @@ type AdminSubTab =
   | 'roles'
   | 'groups'
   | 'departments'
+  | 'features'
+  | 'audit'
   | 'settings'
   | 'crashes';
 
@@ -151,6 +162,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const deptModalTitleId = React.useId();
   const rejectModalTitleId = React.useId();
   const expireModalTitleId = React.useId();
+  const blockModalTitleId = React.useId();
   const userChangeModalTitleId = React.useId();
   const deleteDeptModalTitleId = React.useId();
 
@@ -171,6 +183,20 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [domainInput, setDomainInput] = useState(allowedEmailDomain);
   const [domainBusy, setDomainBusy] = useState(false);
   const [domainMessage, setDomainMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Launch checklist state: last logins, block reason, password reset, flags, audit.
+  const [lastLogins, setLastLogins] = useState<Record<string, string | null>>({});
+  const [resetBusyId, setResetBusyId] = useState<string | null>(null);
+  const [blockTarget, setBlockTarget] = useState<AppUser | null>(null);
+  const [blockReasonInput, setBlockReasonInput] = useState('');
+  const [featureFlags, setFeatureFlags] = useState<FeatureFlagRow[]>([]);
+  const [flagsLoading, setFlagsLoading] = useState(false);
+  const [flagBusyKey, setFlagBusyKey] = useState<string | null>(null);
+  const [flagsError, setFlagsError] = useState<string | null>(null);
+  const [auditRows, setAuditRows] = useState<AdminAuditRow[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const [auditReload, setAuditReload] = useState(0);
 
   useEffect(() => {
     setDomainInput(allowedEmailDomain);
@@ -223,6 +249,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   // Android back closes the dialog on top, newest layer first.
   const closeTopModal = (): boolean => {
+    if (blockTarget) {
+      setBlockTarget(null);
+      setBlockReasonInput('');
+      return true;
+    }
     if (idCardModal) {
       setIdCardModal(null);
       return true;
@@ -259,7 +290,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
     return false;
   };
   const anyModalOpen = Boolean(
-    idCardModal ||
+    blockTarget ||
+      idCardModal ||
       rejectTarget ||
       expireTarget ||
       deleteDeptTarget ||
@@ -340,7 +372,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
   }, [pendingUsers]);
 
   useEffect(() => {
-    if (!isAdmin && (subTab === 'departments' || subTab === 'settings')) {
+    if (
+      !isAdmin &&
+      (subTab === 'departments' || subTab === 'settings' || subTab === 'features' || subTab === 'audit')
+    ) {
       setSubTab('pending');
     }
   }, [isAdmin, subTab]);
@@ -434,6 +469,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
         { key: 'roles', label: 'Access', icon: ShieldCheck },
         { key: 'groups', label: 'Groups', count: allGroups.length },
         { key: 'departments', label: 'Departments', count: departments.length },
+        { key: 'features', label: 'Features', icon: SlidersHorizontal },
+        { key: 'audit', label: 'Audit log', icon: Clock },
         { key: 'settings', label: 'Settings', icon: Settings }
       );
     }
@@ -496,6 +533,63 @@ export const AdminView: React.FC<AdminViewProps> = ({
       })
       .sort((a, b) => a.fullName.localeCompare(b.fullName));
   }, [approvedUsers, allUsers, remoteUserResults, userSearch]);
+
+  useEffect(() => {
+    if (!isAdmin || subTab !== 'users') return;
+    const ids = filteredAllUsers.map((u) => u.uid);
+    if (ids.length === 0) return;
+    let active = true;
+    fetchUserLastLogins(ids)
+      .then((map) => {
+        if (active) setLastLogins((prev) => ({ ...prev, ...map }));
+      })
+      .catch(() => {
+        // Keep the card usable; the row shows "Last login unavailable" until loaded.
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, subTab, filteredAllUsers]);
+
+  useEffect(() => {
+    if (!isAdmin || subTab !== 'features') return;
+    let active = true;
+    setFlagsLoading(true);
+    setFlagsError(null);
+    fetchFeatureFlags()
+      .then((rows) => {
+        if (active) setFeatureFlags(rows);
+      })
+      .catch((err) => {
+        if (active) setFlagsError(err instanceof Error ? err.message : 'Unable to load feature flags.');
+      })
+      .finally(() => {
+        if (active) setFlagsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, subTab]);
+
+  useEffect(() => {
+    if (!isAdmin || subTab !== 'audit') return;
+    let active = true;
+    setAuditLoading(true);
+    setAuditError(null);
+    fetchAdminAuditLog(100)
+      .then((rows) => {
+        if (active) setAuditRows(rows);
+      })
+      .catch((err) => {
+        if (active) setAuditError(err instanceof Error ? err.message : 'Unable to load the audit log.');
+      })
+      .finally(() => {
+        if (active) setAuditLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, subTab, auditReload]);
 
   const filteredDepartments = useMemo(() => {
     const q = deptSearch.trim().toLowerCase();
@@ -792,20 +886,90 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const handleToggleSuspend = async (user: AppUser) => {
     setAdminError(null);
     setUserError(null);
+    if (user.status !== 'suspended') {
+      setBlockTarget(user);
+      setBlockReasonInput('');
+      return;
+    }
     setBusyId(user.uid);
     try {
-      const nextStatus = user.status === 'suspended' ? 'approved' : 'suspended';
-      if (nextStatus === 'suspended' && isAdminUser(user)) {
-        const allowed = await ensureNotLastAdmin(user, 'suspend');
-        if (!allowed) return;
-      }
-      await updateUserRoleAndStatus(user.uid, { status: nextStatus });
+      await updateUserRoleAndStatus(user.uid, { status: 'approved' });
+      setUserBanner(`Reactivated ${user.fullName}.`);
+      scheduleBannerClear(setUserBanner, 4000);
     } catch (err) {
       setAdminError(
         err instanceof Error ? err.message : 'Unable to update user status.'
       );
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleConfirmBlock = async () => {
+    if (!blockTarget || blockTarget.uid === currentUser.uid) return;
+    const target = blockTarget;
+    if (blockReasonInput.trim().length < 3) {
+      setAdminError('Give a reason for blocking this account.');
+      return;
+    }
+    setAdminError(null);
+    setUserError(null);
+    setBusyId(target.uid);
+    try {
+      if (isAdminUser(target)) {
+        const allowed = await ensureNotLastAdmin(target, 'suspend');
+        if (!allowed) return;
+      }
+      await adminBlockAccount(target.uid, blockReasonInput);
+      setRemoteUserResults((prev) =>
+        prev.map((u) =>
+          u.uid === target.uid
+            ? { ...u, status: 'suspended', rejectionReason: blockReasonInput.trim() }
+            : u
+        )
+      );
+      setBlockTarget(null);
+      setBlockReasonInput('');
+      setUserBanner(`Blocked ${target.fullName}. Their sessions were signed out.`);
+      scheduleBannerClear(setUserBanner, 4000);
+    } catch (err) {
+      setAdminError(
+        err instanceof Error ? err.message : 'Unable to block this account.'
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSendPasswordReset = async (user: AppUser) => {
+    setAdminError(null);
+    setResetBusyId(user.uid);
+    try {
+      await sendAdminPasswordReset(user.uid);
+      setUserBanner(`Password reset email requested for ${user.fullName}.`);
+      scheduleBannerClear(setUserBanner, 4000);
+    } catch (err) {
+      setAdminError(
+        err instanceof Error ? err.message : 'Unable to send the password reset email.'
+      );
+    } finally {
+      setResetBusyId(null);
+    }
+  };
+
+  const handleToggleFeatureFlag = async (flag: FeatureFlagRow) => {
+    setFlagsError(null);
+    setFlagBusyKey(flag.key);
+    try {
+      await setFeatureFlag(flag.key, !flag.enabled);
+      const rows = await fetchFeatureFlags();
+      setFeatureFlags(rows);
+    } catch (err) {
+      setFlagsError(
+        err instanceof Error ? err.message : 'Unable to update feature flag.'
+      );
+    } finally {
+      setFlagBusyKey(null);
     }
   };
 
@@ -1657,6 +1821,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         <span aria-hidden="true"> · </span>
                         <span>{formatCompactLevelLabel(user.level, user.is_alumni)}</span>
                       </p>
+                      <p className="text-xs text-ink-muted mt-0.5">
+                        <span>Signed up {user.createdAt ? formatDateTime(user.createdAt) : 'Unknown'}</span>
+                        <span aria-hidden="true"> · </span>
+                        <span>
+                          Last login{' '}
+                          {lastLogins[user.uid]
+                            ? formatDateTime(lastLogins[user.uid])
+                            : lastLogins[user.uid] === null
+                              ? 'Never'
+                              : 'Loading…'}
+                        </span>
+                      </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1766,6 +1942,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       {!isSelf && (
                         <button
                           type="button"
+                          disabled={busyId === user.uid || resetBusyId === user.uid}
+                          onClick={() => void handleSendPasswordReset(user)}
+                          className="min-h-[44px] px-3 rounded-full border border-line text-xs font-semibold text-ink-soft hover:bg-sunken inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        >
+                          <KeyRound className="w-4 h-4" />
+                          <span>{resetBusyId === user.uid ? 'Sending…' : 'Send password reset'}</span>
+                        </button>
+                      )}
+
+                      {!isSelf && (
+                        <button
+                          type="button"
                           disabled={busyId === user.uid}
                           onClick={() => handleToggleSuspend(user)}
                           className={`min-h-[44px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
@@ -1782,7 +1970,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           ) : (
                             <>
                               <UserX className="w-4 h-4" />
-                              <span>Suspend</span>
+                              <span>Block</span>
                             </>
                           )}
                         </button>
@@ -2186,6 +2374,146 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       )}
 
+      {isAdmin && subTab === 'features' && (
+        <div className="space-y-3">
+          <div className="rounded-[28px] border border-line bg-surface p-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center shrink-0">
+                <SlidersHorizontal className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-ink">Feature switches</h3>
+                <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
+                  Turn a feature off and the server refuses new activity for it. Existing content is kept. Changes are recorded in the audit log.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {flagsError && (
+            <Alert variant="error" onDismiss={() => setFlagsError(null)}>
+              {flagsError}
+            </Alert>
+          )}
+
+          {flagsLoading ? (
+            <p className="text-xs text-ink-muted">Loading feature switches…</p>
+          ) : featureFlags.length === 0 ? (
+            <EmptyState
+              icon={SlidersHorizontal}
+              title="No feature switches yet"
+              body="Feature flags are added by database migration."
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {featureFlags.map((flag) => (
+                <div
+                  key={flag.key}
+                  className="glass-panel p-4 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-ink">{flag.label}</p>
+                    <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">{flag.description}</p>
+                    <p className="text-[12px] text-ink-muted mt-1">
+                      {flag.enabled ? 'On' : 'Off'}
+                      {flag.updated_at && flag.updated_by_name
+                        ? ` · last changed by ${flag.updated_by_name} on ${formatDateTime(flag.updated_at)}`
+                        : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={flag.enabled}
+                    aria-label={`${flag.enabled ? 'Turn off' : 'Turn on'} ${flag.label}`}
+                    disabled={flagBusyKey === flag.key}
+                    onClick={() => void handleToggleFeatureFlag(flag)}
+                    className="-my-2.5 -mr-2 grid h-11 w-12 shrink-0 cursor-pointer place-items-center rounded-full disabled:opacity-60"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        flag.enabled ? 'bg-brand border-brand' : 'glass-toggle border-line'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-resting transition-transform ${
+                          flag.enabled ? 'translate-x-5.5' : 'translate-x-1'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {isAdmin && subTab === 'audit' && (
+        <div className="space-y-3">
+          <div className="rounded-[28px] border border-line bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center shrink-0">
+                <Clock className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-ink">Admin audit log</h3>
+                <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
+                  Who did what and when, newest first. Every admin write path logs through the server.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={auditLoading}
+              onClick={() => setAuditReload((n) => n + 1)}
+              className="min-h-[44px] px-4 rounded-full border border-line text-[13px] font-semibold text-ink-soft hover:bg-sunken cursor-pointer disabled:opacity-60 shrink-0"
+            >
+              {auditLoading ? 'Refreshing…' : 'Refresh'}
+            </button>
+          </div>
+
+          {auditError && (
+            <Alert variant="error" onDismiss={() => setAuditError(null)}>
+              {auditError}
+            </Alert>
+          )}
+
+          {auditLoading && auditRows.length === 0 ? (
+            <p className="text-xs text-ink-muted">Loading audit entries…</p>
+          ) : auditRows.length === 0 ? (
+            <EmptyState
+              icon={Clock}
+              title="No admin actions yet"
+              body="Approvals, blocks, password resets, flag changes and other admin writes will appear here."
+            />
+          ) : (
+            <div className="space-y-2">
+              {auditRows.map((row) => (
+                <div key={row.id} className="glass-panel p-3.5 space-y-1">
+                  <div className="flex items-start justify-between gap-2 flex-wrap">
+                    <p className="text-sm font-semibold text-ink capitalize">
+                      {row.action.replace(/_/g, ' ')}
+                    </p>
+                    <span className="text-[12px] text-ink-muted">{formatDateTime(row.created_at)}</span>
+                  </div>
+                  <p className="text-xs text-ink-muted">
+                    {row.actor_name} ({row.actor_role}) · {row.target_type}
+                    {row.target_id ? ` · ${row.target_id}` : ''}
+                  </p>
+                  {row.details && Object.keys(row.details).length > 0 && (
+                    <p className="text-xs text-ink-soft break-words font-mono">
+                      {JSON.stringify(row.details)}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Add / Edit Department Modal */}
       {deptModalOpen && (
         <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -2505,6 +2833,83 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 className="flex-1 min-h-[44px] rounded-full bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-sm font-semibold cursor-pointer"
               >
                 {busyId === expireTarget.uid ? 'Expiring...' : 'Expire Account'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Block Account Modal */}
+      {blockTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Block account"
+          className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            className="w-full sm:max-w-md glass-sheet gx-sheet-enter rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={blockModalTitleId}
+          >
+            <div className="flex items-center justify-between">
+              <h3 id={blockModalTitleId} className="text-base font-bold text-ink">
+                Block Account
+              </h3>
+              <button
+                type="button"
+                disabled={busyId === blockTarget.uid}
+                onClick={() => {
+                  setBlockTarget(null);
+                  setBlockReasonInput('');
+                }}
+                aria-label="Close modal"
+                className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-ink-body dark:text-ink-soft leading-relaxed">
+              Block <span className="font-semibold text-ink">{blockTarget.fullName}</span>{' '}
+              ({blockTarget.idNumber})? They will be signed out immediately and cannot use GSU Connect until reactivated. The reason is recorded in the audit log.
+            </p>
+
+            <div className="space-y-1.5">
+              <label htmlFor="blockReasonInput" className="block text-xs font-semibold text-ink-soft">
+                Reason for blocking
+              </label>
+              <textarea
+                id="blockReasonInput"
+                rows={3}
+                maxLength={500}
+                value={blockReasonInput}
+                onChange={(e) => setBlockReasonInput(e.target.value)}
+                placeholder="Required reason (shown to the account holder and stored in the audit log)."
+                className="w-full p-3 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+              />
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={busyId === blockTarget.uid}
+                onClick={() => {
+                  setBlockTarget(null);
+                  setBlockReasonInput('');
+                }}
+                className="flex-1 min-h-[44px] rounded-full border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busyId === blockTarget.uid || blockReasonInput.trim().length < 3}
+                onClick={() => void handleConfirmBlock()}
+                className="flex-1 min-h-[44px] rounded-full bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-sm font-semibold cursor-pointer"
+              >
+                {busyId === blockTarget.uid ? 'Blocking...' : 'Block Account'}
               </button>
             </div>
           </div>
