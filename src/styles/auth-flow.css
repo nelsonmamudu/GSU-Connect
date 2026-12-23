@@ -236,6 +236,7 @@
   min-width: 0;
 }
 .inset .f.err { background: rgba(255, 59, 48, 0.07); }
+.inset.inset-error { background: rgba(255, 59, 48, 0.07); box-shadow: 0 0 0 0.5px rgba(255, 59, 48, 0.28); }
 .err-t {
   color: var(--red);
   font-size: 13px;

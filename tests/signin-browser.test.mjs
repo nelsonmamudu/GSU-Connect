@@ -76,7 +76,7 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
       page.waitForResponse(response => response.url().includes('/auth/v1/token?grant_type=password')),
       page.locator('form button[type=submit]').click(),
     ]);
-    await page.getByRole('alert').filter({hasText:'Incorrect Matric Number, Staff ID, or password.'}).waitFor();
+    await page.getByRole('alert').filter({hasText:"That didn't work. Check your details and try again. If you've just signed up, confirm your email first."}).waitFor();
     assert.equal(received.at(-1).email,authEmail,entered);
     assert.equal(received.at(-1).password,'123456',entered);
 

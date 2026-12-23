@@ -21,6 +21,7 @@ import {
   EyeOff,
   FileText,
   Hourglass,
+  Info,
   Lock,
   Mail,
   Megaphone,
@@ -244,6 +245,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [submitStage, setSubmitStage] = useState<'checking' | 'sending' | 'signing' | null>(null);
   const [loginCooldown, setLoginCooldown] = useState(0);
   const [loginLocked, setLoginLocked] = useState(false);
+  const [loginWrongDetails, setLoginWrongDetails] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
   const [duplicateIdError, setDuplicateIdError] = useState('');
@@ -687,7 +689,19 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         setShake(true);
         const message = formatAuthError(err);
         trackFunnel('auth_error', { mode: 'login', message });
-        setError(message);
+        const wrongDetails =
+          message === 'Incorrect Matric Number, Staff ID, or password.' ||
+          message === 'Password is incorrect.';
+        setLoginWrongDetails(wrongDetails);
+        if (wrongDetails) {
+          setFieldErrors({
+            idNumber: 'Check your ID.',
+            password: 'Check your password.',
+          });
+          setError("That didn't work. Check your details and try again. If you've just signed up, confirm your email first.");
+        } else {
+          setError(message);
+        }
         if (err instanceof ClientCooldownError) setLoginCooldown(err.seconds);
         if (message === 'Too many attempts. Try again in a few minutes.') setLoginLocked(true);
       } finally {
@@ -734,6 +748,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     setPassword('');
     setShowPassword(false);
     setMode(next);
+    setLoginWrongDetails(false);
     setError(null);
     setDuplicateIdError('');
     setSignupNotice('');
@@ -797,7 +812,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     : undefined;
 
   const errorLine = error ? (
-    <div className="err-t" role="alert">{error}</div>
+    loginWrongDetails ? (
+      <div className="mt-3 flex items-start gap-2.5 rounded-[18px] bg-danger-bg px-3.5 py-3 text-[14px] leading-snug text-ink ring-[0.5px] ring-danger-line" role="alert">
+        <Info className="mt-0.5 shrink-0 text-danger" size={20} strokeWidth={2.2} aria-hidden="true" />
+        <span>{error}</span>
+      </div>
+    ) : (
+      <div className="err-t" role="alert">{error}</div>
+    )
   ) : null;
 
   const renderField = (
@@ -972,7 +994,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </p>
                 {signupNotice && <p role="status" className="t-sub tinted" style={{ marginBottom: 12 }}>{signupNotice}</p>}
                 <div
-                  className={`inset ${shake ? 'shake' : ''}`}
+                  className={`inset ${shake ? 'shake' : ''} ${loginWrongDetails ? 'inset-error' : ''}`}
                   id="siform"
                   onAnimationEnd={() => setShake(false)}
                 >
@@ -981,7 +1003,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     val: idNumber,
                     ac: 'username',
                     err: Boolean(fieldErrors.idNumber),
-                    onChange: (e) => setIdNumber(entryIdentifier(e.target.value, false)),
+                    onChange: (e) => {
+                      setLoginWrongDetails(false);
+                      setFieldErrors({});
+                      setIdNumber(entryIdentifier(e.target.value, false));
+                    },
                     onBlur: (e) => setIdNumber(entryIdentifier(e.target.value, false, true)),
                     inputProps: {
                       minLength: 3,
@@ -1002,7 +1028,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     shown: showPassword,
                     err: Boolean(fieldErrors.password),
                     onEye: () => setShowPassword((prev) => !prev),
-                    onChange: (e) => setPassword(e.target.value),
+                    onChange: (e) => {
+                      setLoginWrongDetails(false);
+                      setFieldErrors({});
+                      setPassword(e.target.value);
+                    },
                     inputProps: {
                       required: true,
                       autoCapitalize: 'none',

@@ -262,6 +262,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
+  const [cameraPreview, setCameraPreview] = useState<{ file: File; url: string } | null>(null);
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -615,6 +616,10 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
     setElapsed(0);
     setCameraReady(false);
     setCameraError(null);
+    setCameraPreview((previous) => {
+      if (previous) URL.revokeObjectURL(previous.url);
+      return null;
+    });
     setCameraOpen(false);
   }, []);
 
@@ -683,14 +688,17 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
       cameraChunksRef.current = [];
       cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
       cameraStreamRef.current = null;
-      closeCamera();
+      setCameraReady(false);
       if (blob.size > 0) {
         recordedSecondsRef.current = Math.max(
           1,
           Math.min(MOMENT_MAX_SECONDS, Math.round((Date.now() - startedAtRef.current) / 1000))
         );
         const file = new File([blob], `moment-${Date.now()}.webm`, { type: mime });
-        void handlePick(file);
+        const url = URL.createObjectURL(blob);
+        setCameraPreview({ file, url });
+      } else {
+        closeCamera();
       }
     };
     // Keeping the callback in a ref lets the UI's stop button reach it without
@@ -719,6 +727,10 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
     const recorder = cameraRecorderRef.current;
     if (recorder && recorder.state !== 'inactive') recorder.stop();
   }, []);
+
+  useEffect(() => () => {
+    if (cameraPreview) URL.revokeObjectURL(cameraPreview.url);
+  }, [cameraPreview]);
 
   // Release the camera if the strip unmounts mid-recording.
   useEffect(() => () => {
@@ -1217,63 +1229,113 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
               <span className="glass-dark rounded-full px-3.5 py-2 text-[13px] font-semibold text-white">
-                {recording ? `Recording ${elapsed}s · max ${MOMENT_MAX_SECONDS}s` : 'Video · max 60s'}
+                {cameraPreview
+                  ? 'Your moment'
+                  : recording
+                    ? `Recording ${elapsed}s · max ${MOMENT_MAX_SECONDS}s`
+                    : 'Video · max 60s'}
               </span>
               <span className="h-11 w-11" aria-hidden="true" />
             </div>
 
-            <div className="relative flex-1 overflow-hidden">
-              <video
-                ref={cameraVideoRef}
-                playsInline
-                muted
-                autoPlay
-                className="h-full w-full object-cover"
-              />
-              {!cameraReady && (
-                <div className="absolute inset-0 grid place-items-center px-8 text-center">
-                  <p className="max-w-[26ch] text-[14px] leading-snug text-white/75">
-                    {cameraError ||
-                      'Starting the camera… On a laptop or phone, allow camera access when asked.'}
-                  </p>
+            {cameraPreview ? (
+              <>
+                <div className="relative flex-1 overflow-hidden bg-black">
+                  <video
+                    src={cameraPreview.url}
+                    playsInline
+                    autoPlay
+                    loop
+                    muted
+                    controls
+                    className="h-full w-full object-contain"
+                  />
                 </div>
-              )}
-              {cameraError && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeCamera();
-                    inputRef.current?.click();
-                  }}
-                  className="absolute inset-x-6 bottom-6 min-h-[48px] rounded-full bg-white text-[15px] font-bold text-ink"
-                >
-                  Choose a clip instead
-                </button>
-              )}
-            </div>
+                <div className="space-y-2 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+24px)] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      URL.revokeObjectURL(cameraPreview.url);
+                      recordedSecondsRef.current = null;
+                      setCameraPreview(null);
+                      setCameraReady(false);
+                      cameraVersion.current += 1;
+                      void openCamera();
+                    }}
+                    className="min-h-[48px] w-full rounded-full bg-white/15 text-[15px] font-semibold text-white"
+                  >
+                    Retake
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const file = cameraPreview.file;
+                      setCameraPreview(null);
+                      closeCamera();
+                      void handlePick(file);
+                    }}
+                    className="min-h-[48px] w-full rounded-full bg-white text-[15px] font-bold text-ink"
+                  >
+                    Share to Moments
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="relative flex-1 overflow-hidden">
+                  <video
+                    ref={cameraVideoRef}
+                    playsInline
+                    muted
+                    autoPlay
+                    className="h-full w-full object-cover"
+                  />
+                  {!cameraReady && (
+                    <div className="absolute inset-0 grid place-items-center px-8 text-center">
+                      <p className="max-w-[26ch] text-[14px] leading-snug text-white/75">
+                        {cameraError ||
+                          'Starting the camera… On a laptop or phone, allow camera access when asked.'}
+                      </p>
+                    </div>
+                  )}
+                  {cameraError && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeCamera();
+                        inputRef.current?.click();
+                      }}
+                      className="absolute inset-x-6 bottom-6 min-h-[48px] rounded-full bg-white text-[15px] font-bold text-ink"
+                    >
+                      Choose a clip instead
+                    </button>
+                  )}
+                </div>
 
-            <div className="flex items-center justify-center gap-6 pb-[calc(env(safe-area-inset-bottom,0px)+28px)] pt-6">
-              <button
-                type="button"
-                disabled={!cameraReady}
-                onClick={() => {
-                  if (recording) stopRecording();
-                  else startRecording();
-                }}
-                aria-label={recording ? 'Stop recording' : 'Start recording a moment'}
-                className="grid h-[84px] w-[84px] place-items-center rounded-full disabled:opacity-40"
-                style={{ boxShadow: '0 0 0 4px rgba(255,255,255,.9)' }}
-              >
-                <span
-                  className={`block bg-white transition-all ${
-                    recording ? 'h-8 w-8 rounded-[10px]' : 'h-[68px] w-[68px] rounded-full'
-                  }`}
-                />
-              </button>
-            </div>
-            <p className="pb-6 text-center text-[12px] text-white/55">
-              {recording ? 'Tap to stop · posts for 24 hours' : 'Tap to record · up to 60 seconds'}
-            </p>
+                <div className="flex items-center justify-center gap-6 pb-[calc(env(safe-area-inset-bottom,0px)+28px)] pt-6">
+                  <button
+                    type="button"
+                    disabled={!cameraReady}
+                    onClick={() => {
+                      if (recording) stopRecording();
+                      else startRecording();
+                    }}
+                    aria-label={recording ? 'Stop recording' : 'Start recording a moment'}
+                    className="grid h-[84px] w-[84px] place-items-center rounded-full disabled:opacity-40"
+                    style={{ boxShadow: '0 0 0 4px rgba(255,255,255,.9)' }}
+                  >
+                    <span
+                      className={`block bg-white transition-all ${
+                        recording ? 'h-8 w-8 rounded-[10px]' : 'h-[68px] w-[68px] rounded-full'
+                      }`}
+                    />
+                  </button>
+                </div>
+                <p className="pb-6 text-center text-[12px] text-white/55">
+                  {recording ? 'Tap to stop · posts for 24 hours' : 'Tap to record · up to 60 seconds'}
+                </p>
+              </>
+            )}
           </div>
         </OverlayPortal>
       )}

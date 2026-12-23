@@ -779,7 +779,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       { title: 'Notifications', subtitle: 'Push and quiet hours', icon: Bell, color: '#FF3B30', destination: 'settings/notifications' },
     ] as const;
     const appRows = [
-      { title: 'Appearance', subtitle: 'Theme and Liquid Glass', icon: Sparkles, color: '#0A7A4F', destination: 'settings/appearance' },
+      { title: 'Appearance', subtitle: 'Theme, glass and text size', icon: Sparkles, color: '#0A7A4F', destination: 'settings/appearance' },
       { title: 'Language', subtitle: 'English', icon: Globe, color: '#AF52DE', destination: 'settings/language' },
       { title: 'Saved messages', icon: Bookmark, color: '#FF9500', destination: 'settings/saved' },
       { title: 'Data & storage', subtitle: 'Export or delete your data', icon: Download, color: '#8E8E93', destination: 'settings/data' },
@@ -1149,7 +1149,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           notifLoadError ? <Button variant="gray" onClick={() => setNotifRetry(n => n + 1)}>Retry notification settings</Button> : <p role="status" className="py-8 text-center text-[15px] text-ink-2">Loading notification settings…</p>
         ) : <>
           {settingsGroup(toggleRow('Allow push notifications', notifPrefs.pushEnabled, () => void togglePushNotifications(), Bell))}
-          <p className="px-1 text-[13px] leading-snug text-ink-2">Get notified when the app is closed.</p>
+          <p className="px-1 text-[13px] leading-snug text-ink-2">Alerts for this device when the app is closed.</p>
           <section>
             <GroupLabel>Send me</GroupLabel>
             {settingsGroup(<>
@@ -1296,7 +1296,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                         )}
                       </>
                     ) : (
-                      <p>No verified recovery email yet. Add one so we can reach you.</p>
+                      <p>No recovery email yet. Add one so we can reach you if you lose access.</p>
                     )}
                     {pendingRecovery && (
                       <p className="font-medium text-warn">
@@ -1375,7 +1375,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             icon={KeyRound}
             tone="teal"
             title="Change password"
-            subtitle="Update your GSU Connect sign-in password"
+            subtitle="Choose a new password for signing in."
             wrap
             chevron
             onClick={() => {
@@ -1405,7 +1405,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
               icon={GraduationCap}
               tone="green"
               title="This device"
-              subtitle="Active now · current session"
+              subtitle="Signed in here now."
               wrap
             />
           </ListGroup>
@@ -1953,7 +1953,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-danger">
                 <Trash2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <h3 className="text-[18px] font-bold">Delete account &amp; data</h3>
+                <h3 className="text-[18px] font-bold">Delete your account?</h3>
               </div>
               <button
                 type="button"
@@ -2057,7 +2057,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                       !deletePasswordInput
                     }
                   >
-                    {deletingAccount ? 'Processing…' : 'Confirm Deletion'}
+                    {deletingAccount ? 'Deleting…' : 'Delete account'}
                   </Button>
                 </div>
 
