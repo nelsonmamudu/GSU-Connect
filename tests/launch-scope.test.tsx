@@ -36,7 +36,7 @@ test('repository metadata and entry copy do not claim an official GSU relationsh
   assert.match(html, /not affiliated with or endorsed by GSU/i);
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
   assert.match(auth, /not affiliated with, endorsed by or operated by Gombe State University/i);
-  assert.match(html, /no official relationship with or endorsement by Gombe State University/i);
+  assert.match(html, /no official relationship with Gombe State University/i);
   const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(profile, /marketplace, and confessions/i);
 });
@@ -59,28 +59,31 @@ test('launch scope flags keep deferred tables out of normal loading', () => {
   assert.match(service, /if \(LAUNCH_SCOPE\.voiceCalls\) \{\s*void refreshIncomingCalls\(\)/);
 });
 
-test('terms, privacy and support are reachable before signup', () => {
+test('terms, privacy, community guidelines and support are reachable before signup', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
   assert.match(auth, /data-sheet="terms"/);
   assert.match(auth, /data-sheet="privacy"/);
+  assert.match(auth, /data-sheet="community-guidelines"/);
   assert.match(auth, />Terms</);
   assert.match(auth, />Privacy Policy</);
+  assert.match(auth, />Community Guidelines</);
   assert.match(html, /id="sheet-terms" hidden/);
   assert.match(html, /id="sheet-privacy" hidden/);
+  assert.match(html, /id="sheet-community-guidelines" hidden/);
   assert.match(html, /mailto:support@gsuconnect.com/);
 });
 
 test('pre-signup privacy copy explains independent operation and data handling', () => {
   const policy = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(policy, /no official relationship with, and is not operated or endorsed by/);
+  assert.match(policy, /not run by Gombe State University and is not endorsed by the university/);
   assert.match(policy, /not end-to-end encrypted/);
-  // The promise has to match what the daily cleanup cron can actually deliver.
-  assert.match(policy, /scheduled for deletion within 48 hours/);
-  assert.match(policy, /failed cleanup or backups may affect actual deletion timing/);
-  assert.match(policy, /at least 18 years old/);
+  // The promise has to match what account deletion can actually deliver.
+  assert.match(policy, /We keep the moderation log and the consent record/);
+  assert.match(policy, /Remove any photo or file you want gone before you delete your account/);
+  assert.match(policy, /You must be 16 or older to use GSU Connect/);
   // Every external service the stack touches must be named, not just Supabase.
-  assert.match(policy, /Who processes it:/);
+  assert.match(policy, /Who stores data for us/);
   assert.match(policy, /Backblaze B2/);
   assert.match(policy, /Firebase Cloud Messaging/);
   assert.match(policy, /Brevo/);

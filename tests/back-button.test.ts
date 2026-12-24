@@ -375,7 +375,7 @@ test('Help policy sheets open without pushing #hash entries that pop the shell s
   assert.match(settings, /data-sheet="terms"/);
   assert.match(settings, /data-sheet="privacy"/);
   assert.doesNotMatch(settings, /location\.hash\s*=\s*['"`]sheet-/);
-  assert.match(app, /window\.location\.hash === '#sheet-terms' \|\| window\.location\.hash === '#sheet-privacy'/);
+  assert.match(app, /window\.location\.hash === '#sheet-terms' \|\|[\s\S]*?window\.location\.hash === '#sheet-privacy'[\s\S]*?window\.location\.hash === '#sheet-community-guidelines'/);
 });
 
 test('a post opened from notifications returns to the inbox, preserving its owning-tab return', () => {

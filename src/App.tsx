@@ -963,9 +963,14 @@ function MainApp() {
   useEffect(() => {
     if (!isApproved) return;
     const onPop = () => {
-      // Policy sheets (#sheet-terms / #sheet-privacy) are overlays, not shell routes:
-      // a fragment navigation must never step the underlying screen back.
-      if (window.location.hash === '#sheet-terms' || window.location.hash === '#sheet-privacy') return;
+      // Policy sheets (#sheet-terms / #sheet-privacy / #sheet-community-guidelines) are
+      // overlays, not shell routes: a fragment navigation must never step the
+      // underlying screen back.
+      if (
+        window.location.hash === '#sheet-terms' ||
+        window.location.hash === '#sheet-privacy' ||
+        window.location.hash === '#sheet-community-guidelines'
+      ) return;
       const target = parseDeepLink(window.location.search, window.location.hash, window.location.pathname);
       if (target) {
         handleDeepLink(deepLinkToQuery(target));

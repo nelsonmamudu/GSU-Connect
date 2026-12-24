@@ -192,13 +192,14 @@ test('sign-in form keeps the error shake, viewport reveal and width-bounded chil
   assert.doesNotMatch(flow, /gx-auth-scroll|gx-inset-group|gx-role-seg|gx-step-bar|gx-policy-link/);
 });
 
-test('Terms and Privacy sheets are summary-first and keep the full legal wording', () => {
+test('Terms, Privacy and Community Guidelines sheets are summary-first and keep the full legal wording', () => {
   const html = read('index.html');
 
-  assert.equal((html.match(/class="policy-points"/g) || []).length, 2);
-  assert.equal((html.match(/<details class="policy-full">/g) || []).length, 2);
+  assert.equal((html.match(/class="policy-points"/g) || []).length, 3);
+  assert.equal((html.match(/<details class="policy-full">/g) || []).length, 3);
   assert.match(html, /<summary>Read the full policy<\/summary>/);
   assert.match(html, /<summary>Read the full terms<\/summary>/);
+  assert.match(html, /<summary>Read the full guidelines<\/summary>/);
   for (const chunk of html.split('class="policy-points"').slice(1)) {
     const list = chunk.slice(0, chunk.indexOf('</ul>'));
     assert.equal((list.match(/<li>/g) || []).length, 3, 'three plain points per sheet');
@@ -207,19 +208,20 @@ test('Terms and Privacy sheets are summary-first and keep the full legal wording
     .split('class="policy-legal"')
     .slice(1)
     .map((chunk) => chunk.slice(0, chunk.indexOf('</div>')));
-  assert.equal(legal.length, 2);
+  assert.equal(legal.length, 3);
   assert.ok((legal[0].match(/<p>/g) || []).length >= 3, 'full privacy legal wording');
   assert.ok((legal[1].match(/<p>/g) || []).length >= 2, 'full terms legal wording');
+  assert.ok((legal[2].match(/<p>/g) || []).length >= 2, 'full guidelines legal wording');
 
   for (const clause of [
-    'v2026-12-21',
-    'not affiliated with Gombe State University',
-    'Chats are access-controlled, not end-to-end encrypted.',
-    'No date of birth, contacts, GPS location, or ad IDs.',
+    'v2026-12-24',
+    'not affiliated with, and is not endorsed by, Gombe State University',
+    'Chats are protected by access rules. They are not end-to-end encrypted.',
+    'We do not read your phone contacts.',
     'Nigeria Data Protection Act',
-    'You must be 18 or older',
-    'has no official relationship with Gombe State University',
-    'timestamp, and policy version',
+    'You must be 16 or older to use GSU Connect.',
+    'It has no official relationship with Gombe State University.',
+    'We record the version you accept and the date.',
   ]) {
     assert.ok(html.includes(clause), `legal wording must stay present: ${clause}`);
   }

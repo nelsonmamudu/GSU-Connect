@@ -28,6 +28,10 @@
       "destination": "/privacy.html"
     },
     {
+      "source": "/community-guidelines",
+      "destination": "/community-guidelines.html"
+    },
+    {
       "source": "/download",
       "destination": "/download.html"
     },
