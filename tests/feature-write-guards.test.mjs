@@ -8,6 +8,7 @@ test('owner feature lifecycles and protected fields', async () => {
  const claim=async (u,s)=>db.exec(`select set_config('request.jwt.claims','{"sub":"${u}","role":"authenticated","session_id":"${s}"}',false)`);
  try {
   await db.exec("insert into public.app_settings(key,value) values ('policy_version','2026-12-01') on conflict(key) do update set value=excluded.value");
+  await db.exec("insert into public.feature_flags(key,label,description,enabled) values ('marketplace','Marketplace','test fixture',true),('rides_errands','Rides and errands','test fixture',true) on conflict (key) do update set enabled=true");
   await db.exec(`alter table public.profiles add column if not exists faculty text;
    insert into auth.users(id,email,raw_user_meta_data) values
    ('${a}','feature-a@example.invalid','{"full_name":"Synthetic A","recovery_email":"feature-a@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}'),
