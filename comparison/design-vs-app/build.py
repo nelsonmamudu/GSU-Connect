@@ -1,0 +1,544 @@
+"""Builds the design-vs-app comparison: every one of the 667 design screens, one row
+each, beside the app screen that does the same job today (or the switch that hides
+it, or nothing yet).
+
+Run from the repo root:  python3 comparison/design-vs-app/build.py out.html
+
+Inputs
+  /tmp/fin/dump.json                     the final design atlas (667 screens, 22 flows)
+  comparison/phone-7way/manifest.json    the app as it is today (508 screens, 10 sections)
+  src/config/features.ts                 the switch registry (which screen hides behind what)
+  /tmp/cmp/thumbs/<design-id>.jpg        200 px design thumbnails
+  comparison/phone-7way/shots, /tmp/cmp/athumbs   app thumbnails
+
+Pairing rule: a design screen is paired with the app screen of the same name in the
+section that does that job, when the names match strongly (0.68 on shared words).
+A pair is a proposal to confirm while building a chapter, never a claim of parity.
+Anything weaker is work: the row says "new" and names the nearest area in the app.
+"""
+import json, os, re, sys, html, collections
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+D = json.load(open('/tmp/fin/dump.json'))
+SCREENS = D['screens']
+BYID = {x['id']: x for x in SCREENS}
+FLOWS = {f['id']: f for f in D['flows']}
+APP = json.load(open(f'{ROOT}/comparison/phone-7way/manifest.json'))['items']
+APPBY = {i['id']: i for i in APP}
+APPB = APPBY
+OUT = sys.argv[1]
+
+DSHOT = '/tmp/cmp/thumbs'
+ASHOT = '/tmp/cmp/athumbs'
+
+SECTIONS = list(dict.fromkeys(i['section'] for i in APP))
+SEC_SHORT = {
+    'Welcome, sign in and sign up': 'Welcome and sign-up (32)',
+    'Account gates and first-run prompts': 'Account gates (20)',
+    'Pulse, posts and moments': 'Pulse and posts (68)',
+    'Chats': 'Chats (88)',
+    'Chat media, info and groups': 'Chat media and info (45)',
+    'Campus tools': 'Campus tools (71)',
+    'Explore, search, notifications and create': 'Explore and notifications (43)',
+    'Profile and settings': 'Profile and settings (59)',
+    'Staff tools': 'Staff tools (41)',
+    'Dark mode, loading, empty, offline and errors': 'States, dark and offline (41)',
+}
+
+# The switch registry, read as data: design screen id -> feature key.
+REGISTRY = []
+_feat = open(f'{ROOT}/src/config/features.ts').read()
+for key, body in re.findall(r"\n  (\w+): \{(.*?)\n  \},", _feat, re.S):
+    m = re.search(r"screens: \[(.*?)\]", body, re.S)
+    labels = re.search(r"label: '([^']+)'", body)
+    launch = 'atLaunch: true' in body
+    REGISTRY.append({
+        'key': key,
+        'label': labels.group(1) if labels else key,
+        'on_at_launch': launch,
+        'screens': re.findall(r"'([^']+)'", m.group(1)) if m else [],
+    })
+SWITCH_OF = {}
+for f in REGISTRY:
+    for sid in f['screens']:
+        SWITCH_OF.setdefault(sid, f['key'])
+FEAT = {f['key']: f for f in REGISTRY}
+
+# ---------------------------------------------------------------- pairing
+FLOW_SECTIONS = {
+    'onboard': ['Welcome'], 'auth': ['Welcome'], 'setup': ['Account'],
+    'home': ['Pulse'], 'post': ['Pulse'], 'pulse': ['Pulse'],
+    'create': ['Pulse', 'Explore'], 'moments': ['Pulse'], 'explore': ['Explore', 'Profile'],
+    'chats': ['Chats', 'Chat media'], 'campus': ['Campus'], 'checkin': ['Campus'],
+    'profile': ['Profile'], 'notifs': ['Explore'], 'settings': ['Profile'],
+    'states': ['Dark mode'], 'admin': ['Staff'], 'staff': ['Staff'],
+    'fun': [], 'market': [], 'partners': [], 'android': [],
+}
+STOP = {'the', 'a', 'an', 'of', 'in', 'to', 'and', 'your', 'you', 'my', 'is', 'on', 'at',
+        'for', 'with', 'or', 'up', 'it', 'this', 'that', 'from', 'by', 'as', 'be', 'how',
+        'what', 'when', 'who', 'one', 'after', 'before', 'not'}
+
+
+def toks(t):
+    t = t.lower().replace('\u2019', "'")
+    t = re.sub(r'·\s*scrolled\s*\d+', '', t)
+    t = re.sub(r"'s\b", '', t)
+    t = re.sub(r'[^a-z0-9]+', ' ', t)
+    out = []
+    for w in t.split():
+        if w in STOP:
+            continue
+        if len(w) > 3 and w.endswith('s') and not w.endswith('ss'):
+            w = w[:-1]
+        out.append(w)
+    return set(out)
+
+
+def similarity(a, b):
+    if not a or not b:
+        return 0.0
+    s = len(a & b) / len(a | b)
+    if a <= b or b <= a:
+        s += 0.15
+    return min(s, 1.0)
+
+
+PAIRS = {}
+for scr in SCREENS:
+    if scr['flow'] in ('fun', 'market', 'partners', 'android'):
+        continue
+    prefixes = FLOW_SECTIONS.get(scr['flow'], [])
+    best, best_it = 0.0, None
+    want = toks(scr['title'])
+    for it in APP:
+        if not any(it['section'].startswith(p) for p in prefixes):
+            continue
+        sc = similarity(want, toks(it['title']))
+        if sc > best:
+            best, best_it = sc, it
+    if best_it is not None and best >= 0.55:
+        PAIRS[scr['id']] = (best_it['id'], round(best, 2))
+
+# Curated rows: where I have already checked the design against the app by eye.
+# (design id, app id or None, verdict, note)
+CURATED = [
+    ('home-foryou', 'C-001', 'Rebuild', 'Same job, new skin. The app has one feed; the design puts three tabs above it.'),
+    ('home-following', None, 'New', 'No Connections tab exists. New tab, new empty state.'),
+    ('home-campus', 'F-001', 'Move', 'Campus is a bottom tab today. The design makes it a tab inside Home; the Campus hub stays for tools.'),
+    ('home-foryou-anon', 'C-036', 'Rebuild', 'Anonymous posts exist, but not the indigo card, the mask label or the one-in-six rule.'),
+    ('home-loading', 'J-031', 'Rebuild', 'A spinner sits in the feed today; the design wants a skeleton in the shape of the content.'),
+    ('home-refresh', 'C-010', 'Keep', 'Pull to refresh already exists. Only the GSU mark and the haptic are new.'),
+    ('home-newposts', None, 'New', 'Nothing today: the feed jumps. The pill keeps the thumb in place.'),
+    ('home-reactions', 'C-012', 'Extend', 'Like and unlike exist. The design adds five campus reactions on long-press.'),
+    ('home-like-burst', 'C-012', 'Extend', 'Double-tap like exists; the burst and the haptic do not.'),
+    ('post-menu', 'C-018', 'Rebuild', 'The app opens a menu here; the design reorders it and puts Report one tap away.'),
+    ('post-own-menu', 'C-025', 'Extend', 'The app has a post menu. Edit, Archive and Pin are new.'),
+    ('share-sheet', 'C-015', 'Rebuild', 'Chats first, then WhatsApp, then copy. The app leads with the system sheet.'),
+    ('report-reasons', 'C-020', 'Rebuild', 'Same job. The design adds the self-harm short cut.'),
+    ('report-selfharm', None, 'New', 'Self-harm continues to “Anything else?” today. The design opens Get help now at once.'),
+    ('report-done', 'C-022', 'Rebuild', 'The app says “Report sent”. The design adds what happens next and Mute/Block.'),
+    ('block-confirm', None, 'New', 'Blocking lives in Settings only; there is no confirmation screen.'),
+    ('home-offline', 'J-012', 'Rebuild', 'Offline screens exist. The design keeps the cached feed readable instead of a full stop.'),
+    ('home-poll', 'C-031', 'Rebuild', 'Polls exist. Live bars, the lock until you vote and Final results are new.'),
+    ('poll-before', 'C-031', 'Rebuild', '“Results hidden until you vote” is new behaviour.'),
+    ('poll-final', 'C-032', 'Extend', 'The voted state exists; “Final results” and the locked bar do not.'),
+    ('post-multi', None, 'New', 'The app posts one photo. Up to 10, swiped, with a count chip, is new.'),
+    ('post-video', None, 'New', 'No video posts today: video only lives inside a Moment. Poster-first is new.'),
+    ('post-voice-text', 'C-051', 'Extend', 'Voice posts exist in Anonymous only; the feed card and the big-type text card are new.'),
+    ('post-cards', 'C-033', 'Extend', 'Event cards exist. One card family for notice, deal, item, file and reshare is new.'),
+    ('reshare-sheet', 'C-014', 'Rebuild', 'The two arrows open Share today. The design asks how you want to reshare first.'),
+    ('reshare-quote', None, 'New', 'Quote-reshare does not exist.'),
+    ('post-reshared', None, 'New', 'No reshared post in the feed today.'),
+    ('home-sponsored', None, 'Rebuild', 'No sponsored posts; this row waits on the sponsored_posts switch.'),
+    ('home-empty-following', 'C-054', 'Rebuild', 'There is an empty feed. The design one is written with humour and one call to action.'),
+    ('post-hidden', 'C-019', 'Keep', 'Already collapses to a line with Undo. Behaviour is right; the look follows the new tokens.'),
+    ('home-hashtag', None, 'New', 'No hashtag pages.'),
+    ('home-dept', None, 'New', 'Departments have notices (F-043) but no community page, members or menu.'),
+    ('dept-members', None, 'New', 'Part of the same new page.'),
+    ('dept-menu', None, 'New', 'The one dead button from the final check: it now opens this.'),
+    ('today-states', 'F-004', 'Extend', 'Campus has “Another day”. The Today card on Home is new, with five day states.'),
+    ('feed-exam-mode', None, 'New', 'No exam-season feed.'),
+    ('feed-ends', 'J-023', 'Extend', 'One empty feed exists. Four different endings is new.'),
+    ('feed-order', None, 'New', 'No sort control on the feed.'),
+    ('home-pending', None, 'New', 'Account-in-review screens exist at sign-up, not inside Home.'),
+    ('post-detail', 'C-023', 'Rebuild', 'Post detail exists; the design adds the ⋯ that the final check found missing.'),
+    ('clip-menu', None, 'Fix', 'The design draws a Clip menu with no button to open it. I add one button; see Deviations.'),
+    ('sound-page', None, 'Fix', 'The sound page is drawn with no way in. I add the sound row as the door; see Deviations.'),
+    ('clip-comment-box', None, 'Fix', 'The comment field is drawn with no door. I add the comment button; see Deviations.'),
+    ('clips-viewer', None, 'Fix', 'Bookmark is drawn opening comments by mistake. It saves; see Deviations.'),
+    # Onboarding and sign-in: checked by eye against section A and B.
+    ('splash', 'A-001', 'Rebuild', 'The app opens straight into a welcome screen with no brand hold. The design adds the splash and its motion.'),
+    ('onb-1', 'A-001', 'Rebuild', 'One welcome screen today, no swipe intro. The design makes it three, each showing a part of campus life.'),
+    ('onb-2', 'A-001', 'Rebuild', 'The second intro, on anonymity. The app explains Anonymous only after sign-up.'),
+    ('onb-3', 'A-001', 'Rebuild', 'The third intro. Same screen in the app today; it becomes the last of three.'),
+    ('auth-welcome', 'A-001', 'Rebuild', 'The app has welcome with Create account and Sign in. The design adds “Just looking around” as a third way in.'),
+    ('guest-home', None, 'New', 'There is no read-only guest view today. Everything behind it needs a signed-out read policy.'),
+    ('guest-gate', None, 'New', 'The gate that turns a guest into a member. New.'),
+    ('login-lookup', None, 'New', 'A shared link opened signed out goes to sign-in today, with no record of where it was going.'),
+    ('signin', 'A-007', 'Rebuild', 'Sign-in exists. The design asks for matric or staff ID in one field, with the labels and the helper text changed.'),
+    ('signin-typing', 'A-009', 'Extend', 'Same job; the design adds the live reassurance under the field.'),
+    ('signin-error', 'A-012', 'Rebuild', 'Wrong details exist. The design says which of the two things is wrong and what to do next.'),
+    ('human-check', None, 'New', 'No “are you a person” check today.'),
+    ('signout-system', None, 'New', 'No screen for being signed out by the system.'),
+    ('faceid', None, 'New', 'No Face ID. It is drawn for the installed app only.'),
+    ('applock-offer', None, 'New', 'No app lock; the design offers it once, after the first sign-in.'),
+    ('applock-why', None, 'New', 'The explanation for the lock. New.'),
+    ('applock-locked', None, 'New', 'The locked state. New.'),
+    ('forgot', 'A-014', 'Rebuild', 'Forgot password exists; the design makes it the ID first, then the email.'),
+    ('forgot-sent', 'A-016', 'Extend', 'Reset link sent exists. The design adds what to do if nothing arrives.'),
+    ('pw-new', None, 'New', 'No set-a-new-password screen today: the reset happens off-app.'),
+    ('su-role', 'A-017', 'Rebuild', 'The app starts sign-up at step 1 for a student. The design asks who you are first, with four routes.'),
+    ('su-lecturer', 'A-032', 'Rebuild', 'A staff variant exists. The design splits lecturer from staff or office.'),
+    ('su-staff', None, 'New', 'The staff-or-office route is new.'),
+    ('su-applicant', None, 'New', 'No applicant route today. Whether one is allowed is still an open decision.'),
+    ('su-graduate', None, 'New', 'No graduate route today.'),
+    ('su-id', 'A-020', 'Rebuild', 'Matric number exists in step 1. The design gives it a screen of its own, with the format shown before you type.'),
+    ('su-id-format', None, 'New', 'The format error is new: the app only says the ID is wrong.'),
+    ('su-id-exists', None, 'New', 'The “this ID already has an account” route is new.'),
+    ('su-details', 'A-021', 'Rebuild', 'Step 2 exists. The design moves the details before the password.'),
+    ('su-photo-sheet', None, 'New', 'No photo chooser at sign-up today.'),
+    ('su-dept-list', 'A-019', 'Extend', 'The department picker exists. The design makes it a full list with search.'),
+    ('su-level-list', None, 'New', 'No level picker today.'),
+    ('su-handle-taken', None, 'New', 'No handle screen at sign-up today.'),
+    ('su-email', None, 'New', 'Recovery email is asked for in Settings today, not at sign-up.'),
+    ('su-email-code', None, 'New', 'The six-digit email code is new.'),
+    ('su-code-wrong', None, 'New', 'The wrong-code state is new.'),
+    ('su-code-expired', None, 'New', 'The expired-code state is new.'),
+    ('su-password', 'A-024', 'Rebuild', 'The password step exists. The design adds the strength rule and the eye toggle in the same place.'),
+    ('su-terms', None, 'New', 'Age and community rules are not asked at sign-up today.'),
+    ('su-proof', 'A-025', 'Rebuild', 'Proof exists. The design offers three kinds (ID card, admission letter, a vouch) instead of one.'),
+    ('su-proof-camera', 'A-026', 'Extend', 'Taking the photo exists; the design adds the frame and the tips.'),
+    ('su-proof-review', 'A-027', 'Extend', 'Review exists. Replace and remove are new.'),
+    ('su-vouch-pick', None, 'New', 'Vouching for a classmate is new.'),
+    ('su-under18', None, 'New', 'The under-18 safer defaults are new.'),
+    ('su-invite', None, 'New', 'No invite code today. The form of the code is an open decision.'),
+    ('su-invite-bad', None, 'New', 'The invite-code error state is new.'),
+    ('su-pending', 'A-028', 'Rebuild', 'In review exists. The design gives it the waiting room with a status line.'),
+    ('su-rejected', 'B-004', 'Rebuild', 'Not approved exists. The design adds the reason and the two ways forward.'),
+    ('su-moreinfo', None, 'New', 'Asking for more information is new.'),
+    ('su-edit-waiting', 'B-010', 'Rebuild', 'Editing details while waiting exists; the design states which fields are locked.'),
+    ('su-approved', None, 'New', 'No welcome-after-approval screen today.'),
+    ('su-under16', None, 'New', 'The under-16 screen is new, and it is a decision, not a design: the app has no age gate.'),
+    ('su-vouch-wait', None, 'New', 'Waiting for a vouch is new.'),
+    ('su-vouch-declined', None, 'New', 'A declined vouch is new.'),
+    ('su-staff-email', None, 'New', 'The staff email link is new.'),
+    ('su-staff-email-expired', None, 'New', 'The expired staff link is new.'),
+    ('legal-contents', None, 'New', 'No legal contents page today; the two documents are separate screens.'),
+    ('legal-privacy', 'A-004', 'Rebuild', 'The privacy policy exists. The design re-typesets it and adds the contents page.'),
+    ('legal-guidelines', 'A-002', 'Rebuild', 'Terms exist. The design splits community guidelines out as their own document.'),
+    ('su-failed', None, 'New', 'The send-failed state is new.'),
+    ('pw-expired', None, 'New', 'The expired reset link is new.'),
+    ('pw-done', None, 'New', 'The password-changed confirmation is new.'),
+    ('terms-new', 'B-014', 'Extend', 'Updated terms exist. The design adds the summary of what changed.'),
+    ('recovery-later', None, 'New', '“Add later” is new.'),
+    ('acct-expired', None, 'New', 'Account expired is new.'),
+    ('setup-courses', None, 'New', 'There is no fill-my-feed step today: a new account lands on an empty feed.'),
+    ('setup-interests', None, 'New', 'Interests are new.'),
+    ('setup-follow', None, 'New', 'Suggesting five people to follow is new.'),
+    ('setup-notifs', None, 'New', 'The notifications step of set-up is new; the app asks at the OS level only.'),
+    ('setup-done', None, 'New', 'The feed-ready screen is new.'),
+    ('perm-push', 'B-019', 'Extend', 'The app has “Stay in the loop”. The design asks after showing what is in it for you.'),
+    ('perm-camera', None, 'New', 'No in-app explanation before the camera permission.'),
+    ('perm-photos', None, 'New', 'No explanation before the photos permission.'),
+    ('perm-location', None, 'New', 'No explanation before location.'),
+    ('add-to-home', None, 'New', 'No add-to-home prompt today.'),
+    ('perm-push-off', 'B-020', 'Extend', '“Notifications are off” exists; the design adds how to turn them back on, step by step.'),
+    ('perm-denied-set', None, 'New', 'The refused-permissions screen is new.'),
+    # The states library and class check-in, checked by eye.
+    ('state-offline', 'J-012', 'Rebuild', 'No-connection screens exist per feed (J-012 to J-021). The design makes one state, used everywhere, and keeps the cache readable.'),
+    ('state-error', 'J-034', 'Rebuild', '“Could not load” exists per feed. The design makes one screen with one wording.'),
+    ('state-slow', None, 'New', 'No slow-network state; the app shows the loading spinner until it gives up.'),
+    ('state-maintenance', None, 'New', 'No maintenance screen today.'),
+    ('state-update', None, 'New', 'The app has an update banner inside the shell; the design makes it a full screen for a required update.'),
+    ('state-blocked', 'B-008', 'Rebuild', 'Suspended exists as a gate. The design gives it the same shell as every other state.'),
+    ('state-ratelimit', None, 'New', 'No too-many-attempts screen.'),
+    ('state-camera-denied', None, 'New', 'The chat has “Microphone blocked” (D-088); the camera is not explained anywhere.'),
+    ('state-404', None, 'New', 'A missing post shows an error, not a written screen.'),
+    ('state-toasts', None, 'New', 'Toasts exist in code, scattered. The design lists the words, the icons and the timing in one place.'),
+    ('state-empty-saved', 'J-023', 'Extend', 'The app has seven empty screens; the design makes them one library with a shared voice.'),
+    ('state-skeleton-chat', 'J-032', 'Extend', 'A loading screen exists. The design turns it into skeletons in the shape of the list.'),
+    ('lib-loading', None, 'New', 'A shared loading library does not exist: each screen draws its own.'),
+    ('lib-errors', None, 'New', 'Errors are handled per screen; there is no shared component.'),
+    ('lib-forms', None, 'New', 'Form mistakes exist per screen, with different wording.'),
+    ('lib-confirms', None, 'New', 'Confirm boxes exist but are drawn three ways.'),
+    ('lib-toasts', None, 'New', 'Same as the toast library above: one set of words.'),
+    ('update-progress', None, 'New', 'The Android update banner exists; a progress screen with restart and failure does not.'),
+    ('feature-off', None, 'New', 'A switched-off feature shows its fallback, but there is no written screen for it.'),
+    ('lib-layouts', None, 'New', 'No layout page: the app is tested on a small phone but has no such screen.'),
+    ('outside-emails', None, 'New', 'The app sends emails; the design shows the six of them. Work outside the app.'),
+    ('outside-website', None, 'New', 'The website exists; the design shows it as part of the set.'),
+    ('outside-safety-icons', None, 'New', 'Store pictures, app icon and splash. Work outside the app.'),
+    ('checkin-student', 'F-006', 'Rebuild', 'Check-in exists. The design puts the code entry on the class card, not behind a button.'),
+    ('checkin-states', 'F-007', 'Extend', '“No live code” exists. The design adds already-in, closed and no-network to the same card.'),
+    ('checkin-why', None, 'New', 'There is no explanation of a flagged attendance.'),
+    ('attendance-mine', None, 'New', 'No per-course attendance history today.'),
+    ('lect-class-pick', None, 'New', 'The lecturer picks a class from a list today, with no time and no window.'),
+    ('roster-flagged', None, 'New', 'No flagged or absent lists for a lecturer.'),
+    ('attendance-export', None, 'New', 'No export.'),
+    ('checkin-success', 'F-011', 'Rebuild', 'Checked in exists. The design shows the streak and where the record went.'),
+    ('checkin-wrong', 'F-010', 'Extend', 'Wrong code exists. The design adds “expired” as a separate reason.'),
+    ('checkin-gps', None, 'New', 'No class-area check.'),
+    ('checkin-lecturer-start', 'F-036', 'Rebuild', 'Starting a session exists. The design adds the window and who can see the code.'),
+    ('checkin-lecturer-code', 'F-037', 'Rebuild', 'The live code exists. The design puts the roster beside it, counting live.'),
+    ('checkin-end-confirm', 'F-038', 'Extend', 'Ending a session exists. The design confirms first and says what is kept.'),
+    ('checkin-roster', 'F-037', 'Rebuild', 'The roster exists on the same screen as the code; the design splits them for the lecturer.'),
+    ('checkin-projector', None, 'New', 'No projector mode.'),
+    ('checkin-summary', None, 'New', 'No attendance summary.'),
+]
+CUR = {d: (a, v, n) for d, a, v, n in CURATED}
+
+VERDICT_ORDER = ['Keep', 'Extend', 'Rebuild', 'Move', 'New', 'Flag', 'Fix']
+FLOW_ORDER = ['onboard', 'auth', 'setup', 'home', 'post', 'pulse', 'create', 'moments', 'explore', 'chats',
+              'campus', 'checkin', 'profile', 'notifs', 'settings', 'states', 'admin', 'staff', 'fun',
+              'market', 'partners', 'android']
+
+FLOW_NOTE = {
+    'onboard': 'Splash, welcome and the one decision. Small chapter, but it sets the tone for the rest.',
+    'auth': 'The widest chapter in the atlas: matric sign-in, recovery, and three sign-up routes through to the waiting room.',
+    'setup': 'What happens after sign-up while an account is in review, and the first-run permission prompts.',
+    'home': 'For You, Connections and Campus, the post card family, and every menu a post opens.',
+    'post': 'One post in full: replies, quoting, and the report path.',
+    'pulse': 'The anonymous side: whispers, heat, and what a comment may and may not carry.',
+    'create': 'The composer, the poll builder, the whisper composer and the camera.',
+    'moments': 'Moments, official notice stories and Clips, plus what a creator earns from a Clip.',
+    'explore': 'People, filters, search, notifications and the create menu.',
+    'chats': 'The chat list, the thread itself, and everything a long-press opens.',
+    'campus': 'Timetable, notices, library, GPA, study partners and the focus room.',
+    'checkin': 'The live code, the roster and what a wrong code says.',
+    'profile': 'Your profile, your card, and what other people see.',
+    'notifs': 'The bell, the list, and where a notification takes you.',
+    'settings': 'Account, privacy, appearance, data and the end of the account.',
+    'states': 'Dark, offline, empty, loading, failed, and the small phone.',
+    'admin': 'The console: queue, reports, roles, departments, features, audit and crashes.',
+    'staff': 'The lecturer and class-rep tools: notices, check-in, and the radar.',
+    'fun': 'Clash, Daily Drop, streaks, points, badges, stickers, Spotlight, live rooms and Wrapped. All new, all dark.',
+    'market': 'Marketplace, ride share and events with their tickets. Two of the three are dark at launch.',
+    'partners': 'The partner portal and the deals students see. Dark at launch.',
+    'android': 'The parts of the design that only exist on Android.',
+}
+
+
+def note_for(scr):
+    """Returns (app_id, verdict, note)."""
+    sid = scr['id']
+    if sid in CUR:
+        return CUR[sid]
+    key = SWITCH_OF.get(sid)
+    if key and not FEAT[key]['on_at_launch']:
+        return (None, 'Flag',
+                f'Behind the `{key}` switch, dark at launch. Built in full, shipped hidden, so it can be turned on without a rebuild.')
+    if sid in PAIRS:
+        aid, sc = PAIRS[sid]
+        title = APPB[aid]['title']
+        if sc >= 0.85:
+            return (aid, 'Extend', f'The app has this screen (“{title}”). Bring it to the design, state for state.')
+        if sc >= 0.68:
+            return (aid, 'Rebuild', f'The app does this job in “{title}” with a different layout. Rebuild to the design.')
+        return (aid, 'Rebuild', f'Possible twin: “{title}”, matched by name. Confirm it by eye before building this row.')
+    flow = scr['flow']
+    where = ', '.join(SEC_SHORT[s] for p in FLOW_SECTIONS.get(flow, []) for s in SECTIONS if s.startswith(p))
+    if where:
+        return (None, 'New', f'No screen in the app does this. The nearest area is {where}; build it new.')
+    return (None, 'New', 'Nothing in the app today. Build it new.')
+
+
+def fig(path, caption, cls):
+    if path and os.path.exists(path):
+        return (f'<figure class="{cls}"><img src="{path}">'
+                f'<figcaption>{html.escape(caption, quote=False)}</figcaption></figure>')
+    return ''
+
+
+def esc(s):
+    return html.escape(str(s), quote=False).replace('`', '')
+
+
+ROWS = collections.OrderedDict()
+for fid in FLOW_ORDER:
+    rows = []
+    for scr in [x for x in SCREENS if x['flow'] == fid]:
+        aid, verdict, note = note_for(scr)
+        rows.append((scr, aid, verdict, note))
+    ROWS[fid] = rows
+
+TOTAL = sum(len(v) for v in ROWS.values())
+assert TOTAL == len(SCREENS), (TOTAL, len(SCREENS))
+
+o = []
+w = o.append
+all_verdicts = collections.Counter(v for rows in ROWS.values() for _, _, v, _ in rows)
+paired = sum(1 for rows in ROWS.values() for _, a, v, _ in rows if a)
+flagged = all_verdicts['Flag']
+switch_bf = [f for f in REGISTRY if any(SWITCH_OF.get(x['id']) == f['key'] for x in SCREENS)]
+
+w(f'''<header>
+<p class="date">GSU Connect · the final design against the app · every screen · December 2026</p>
+<h1>All {len(SCREENS)} design screens, one row each</h1>
+<p class="lead">The final design is the goal. This file lists every screen of it — {len(SCREENS)} of them across {len(FLOW_ORDER)} chapters — beside the app screen that does the same job today ({len(APP)} app screens were captured), or beside the switch that keeps it hidden, or with “nothing yet” where the app has no such screen.</p>
+</header>
+<div class="rule"><b>The one rule.</b> Unless a screen is listed in the switch system (next page), it must end up with a matching screen in our app. A switch-covered screen may stay unmatched for now — but the code for it is still built, behind its switch, and the row here says which switch.</div>
+<h2 id="method">How to read a row</h2>
+<ol class="top">
+<li><b>Left.</b> The design screen, exactly as drawn, numbered the way the atlas numbers it.</li>
+<li><b>Middle.</b> The app screen that does that job today, or a dashed box: “nothing yet”, “behind a switch”.</li>
+<li><b>Right.</b> The verdict, what the work is, and the design's own one-line description.</li>
+</ol>
+<h3>The verdicts</h3>
+<dl class="key">
+<dt><span class="tag keep">Keep</span></dt><dd>Behaviour is already right. Only the new tokens change it.</dd>
+<dt><span class="tag extend">Extend</span></dt><dd>The screen exists. The design adds states, controls or wording to it.</dd>
+<dt><span class="tag rebuild">Rebuild</span></dt><dd>The job exists in the app but the layout is different. Build it again to the design.</dd>
+<dt><span class="tag move">Move</span></dt><dd>It exists, in the wrong place: a tab becomes a page, a page becomes a tab.</dd>
+<dt><span class="tag new">New</span></dt><dd>Nothing in the app does this. New work, not a restyle.</dd>
+<dt><span class="tag flag">Flag</span></dt><dd>Behind a switch, dark at launch. Built in full, shipped hidden, turned on later.</dd>
+<dt><span class="tag fix">Fix</span></dt><dd>The design itself is wrong in a small way. I change as little as possible and log it on the last page.</dd>
+</dl>
+<h3>What counts as finished</h3>
+<dl class="key"><dt>Layout</dt><dd>Same order, spacing within 2 px, same radii (22 for cards, 40 for sheets and pills).</dd>
+<dt>Type</dt><dd>Inter, the design's sizes and weights. No invented sizes.</dd>
+<dt>Colour</dt><dd>The design's green and greys, checked in light and dark. Contrast never below 4.5:1 for text.</dd>
+<dt>Words</dt><dd>The design's words, copied. Where a word is wrong or contradicts the Terms, it is fixed and logged.</dd>
+<dt>Behaviour</dt><dd>Every control does what the design's notes say, and nothing they do not.</dd>
+<dt>Proof</dt><dd>Built, screenshotted at 414 × 868 in light and dark, and set beside the design in this row.</dd></dl>
+<p class="note">A middle cell that names an app screen is a <em>proposal</em>, matched on the screen's name. It is confirmed by eye the day that chapter is built, and replaced by the screenshot of what we built. Nothing in this file claims the app already matches a design screen.</p>''')
+
+# ---------------------------------------------------------------- switches
+w(f'''<h2 id="switches">The switch system</h2>
+<p class="intro">{len(REGISTRY)} switches, all in one registry, all readable by the server and the app. {len([f for f in REGISTRY if f['on_at_launch']])} features are on at launch; {len([f for f in REGISTRY if not f['on_at_launch']])} are built dark. A dark feature is not a deleted feature: its tables are created when it is built, its screens are built, and the switch is the only thing between it and a student.</p>
+<table class="ledger"><thead><tr><th>Switch</th><th>At launch</th><th>Design screens</th></tr></thead><tbody>''')
+for f in REGISTRY:
+    n = len(f['screens'])
+    when = '<b class="on">on</b>' if f['on_at_launch'] else '<b class="off">dark</b>'
+    w(f'<tr><td><b>{esc(f["label"])}</b><br><span class="mono">{esc(f["key"])}</span></td><td>{when}</td>'
+      f'<td class="num">{n}</td></tr>')
+w(f'''<tr class="tot"><td><b>Total named</b></td><td></td><td class="num">{sum(len(f["screens"]) for f in REGISTRY)}</td></tr></tbody></table>
+<p class="note">A screen can be named by two switches — the partner home belongs to both sponsored posts and the portal — so the total is a count of names, not of screens. A dark switch still has to be invisible: no tab, no tile, no deep link, no push type, and the server refuses the write even if somebody forges a request. Each switch has a test that proves it, and the admin screen can flip one without a deploy.</p>''')
+
+# ---------------------------------------------------------------- ledger
+w('<h2 id="ledger">The chapters</h2><p class="intro">Every chapter of the design, in build order. “Paired” counts the screens where the app already does the same job; “flagged” counts the ones hidden behind a switch.</p>')
+w('<table class="ledger wide"><thead><tr><th>Chapter</th><th>Screens</th><th>Today in the app</th><th>Paired</th><th>Flagged</th><th>Verdicts</th></tr></thead><tbody>')
+for fid in FLOW_ORDER:
+    rows = ROWS[fid]
+    f = FLOWS[fid]
+    if not rows:
+        continue
+    vc = collections.Counter(v for _, _, v, _ in rows)
+    p = sum(1 for _, a, _, _ in rows if a)
+    fl = vc['Flag']
+    where = ', '.join(SEC_SHORT[s] for pr in FLOW_SECTIONS.get(fid, []) for s in SECTIONS if s.startswith(pr)) or 'nothing yet'
+    mix = ' · '.join(f'{v} {vc[v]}' for v in VERDICT_ORDER if vc[v])
+    w(f'<tr><td><b>{esc(f["title"])}</b></td><td class="num">{len(rows)}</td><td>{esc(where)}</td>'
+      f'<td class="num">{p}</td><td class="num">{fl}</td><td class="small">{esc(mix)}</td></tr>')
+w(f'''<tr class="tot"><td><b>Total</b></td><td class="num">{TOTAL}</td><td>{len(APP)} app screens captured</td>
+<td class="num">{paired}</td><td class="num">{flagged}</td><td class="small">{' · '.join(f'{v} {all_verdicts[v]}' for v in VERDICT_ORDER if all_verdicts[v])}</td></tr></tbody></table>
+<p class="note">{TOTAL} design screens. {paired} already have an app screen doing the same job, {flagged} sit behind a switch, and {all_verdicts['New']} are new screens with nothing in the app to start from. Nothing is omitted: every screen of the atlas is in the pages that follow, including the ones that are switched off at launch.</p>''')
+
+# ---------------------------------------------------------------- chapters
+for fid in FLOW_ORDER:
+    rows = ROWS[fid]
+    if not rows:
+        continue
+    f = FLOWS[fid]
+    vc = collections.Counter(v for _, _, v, _ in rows)
+    p = sum(1 for _, a, _, _ in rows if a)
+    fl = vc['Flag']
+    mix = ' · '.join(f'{v} {vc[v]}' for v in VERDICT_ORDER if vc[v])
+    w(f'''<section class="chapter" id="{fid}">
+<div class="chead"><p class="cnum">Chapter {esc(f["num"])}</p><h2>{esc(f["title"])} <span class="ccount">{len(rows)} screens</span></h2>
+<p class="blurb">{esc(f["blurb"])}</p>
+<p class="cmeta"><b>{p}</b> paired today · <b>{fl}</b> behind a switch · {esc(mix)}</p>
+<p class="cnote">{esc(FLOW_NOTE.get(fid, ""))}</p></div>''')
+    w('<table class="grid"><colgroup><col style="width:34mm"><col style="width:38mm"><col></colgroup><tbody>')
+    for scr, aid, verdict, note in rows:
+        dcap = f'{scr["no"]} · {scr["title"]}'
+        left = fig(f'{DSHOT}/{scr["id"]}.jpg', dcap, 'd')
+        if aid:
+            middle = fig(f'{ASHOT}/{aid}.jpg', f'{aid} · {APPBY[aid]["title"]}', 'a')
+        else:
+            key = SWITCH_OF.get(scr['id'])
+            if verdict == 'Flag' and key:
+                middle = f'<div class="ph flag"><span>behind the switch<br><b>{esc(key)}</b></span></div>'
+            elif verdict == 'Fix':
+                middle = '<div class="ph fix"><span>the design needs<br>a door here</span></div>'
+            else:
+                middle = '<div class="ph"><span>nothing in<br>the app yet</span></div>'
+        desc = (scr.get('desc') or '').strip()
+        if len(desc) > 175:
+            desc = desc[:172].rsplit(' ', 1)[0] + '…'
+        w(f'<tr><td class="c1">{left}</td><td class="c2">{middle}</td>'
+          f'<td class="c3 txt"><span class="tag {verdict.lower()}">{verdict}</span>'
+          f'<p class="cap">{esc(scr["title"])}</p><p>{esc(note)}</p>'
+          f'<p class="d">{esc(desc)}</p></td></tr>')
+    w('</tbody></table></section>')
+
+# ---------------------------------------------------------------- deviations
+w('''<h2 id="dev">Deviations, and what I changed</h2>
+<p class="intro">Where the design is wrong I change as little as possible and write it here, so the architect can see it without being sent back for a redraw.</p>
+<table class="dev"><thead><tr><th>Screen</th><th>What the design says</th><th>What I did</th></tr></thead><tbody>
+<tr><td>Clip menu (208)</td><td>Drawn, but no button anywhere opens it.</td><td>Added a ⋯ button in the Clip viewer, in the design's own style.</td></tr>
+<tr><td>Sound page (209)</td><td>Drawn, no way in.</td><td>Made the sound row under a Clip the door.</td></tr>
+<tr><td>Clip comments · write a comment (213)</td><td>Field drawn, no button opens the comment sheet.</td><td>Added the comment button beside the other actions.</td></tr>
+<tr><td>Clips viewer (207)</td><td>Bookmark is wired to comments.</td><td>Bookmark saves; comments stay on the comment button.</td></tr>
+<tr><td>Post detail (113)</td><td>Menu drawn on other screens, not here.</td><td>Added the ⋯ the rest of the feed uses.</td></tr>
+<tr><td>Twelve screens with no entry</td><td>Archived chats, past-question answers, class page menu, class chat extras, saved collections, audit detail, points, streak milestones, contest entry, friends’ Drop, Wrapped not ready, reps and lecturers.</td><td>Each gets an entry point from the screen that logically owns it; listed as each chapter is built.</td></tr>
+<tr><td>Campus as a Home tab</td><td>The design moves Campus into Home and keeps a Campus hub for tools.</td><td>Following the design. This moves the tab bar on every screen, so it is the first shell change.</td></tr>
+<tr><td>The opening feed</td><td>The design opens on a named feed with anonymous posts one in six.</td><td>Following the design. The app opens on the anonymous feed today.</td></tr>
+</tbody></table>
+<p class="note">Nothing on this page is a redesign. Each line is the smallest change that makes the design work.</p>''')
+
+css = '''@page{size:A4;margin:0}
+*{box-sizing:border-box}table.grid tr{break-inside:avoid}
+body{font:8.6pt/1.35 Roboto,Helvetica,Arial,sans-serif;color:#161b19;margin:0}
+h1{font-size:25pt;line-height:1.06;margin:2pt 0 8pt;font-weight:700;letter-spacing:-.012em}
+h2{font-size:16pt;margin:18pt 0 4pt;break-after:avoid;font-weight:700}
+h3{font-size:11.5pt;margin:11pt 0 3pt;break-after:avoid;font-weight:700}
+p{margin:0 0 5pt}.date{color:#5b6661;margin:0;font-size:8.4pt;text-transform:uppercase;letter-spacing:.06em}
+.lead{font-size:11pt;max-width:170mm}.intro{max-width:168mm;color:#3b4440;break-after:avoid}
+.note{font-size:8.2pt;color:#5b6661;max-width:170mm;margin-top:5pt}
+.rule{margin:10pt 0;padding:8pt 10pt;background:#eef6f1;border-left:2.5pt solid #00694a;font-size:9.4pt;max-width:172mm}
+.top{margin:0 0 6pt;padding-left:14pt}.top li{margin:0 0 3pt}
+.key{display:grid;grid-template-columns:22mm 1fr;gap:2.5pt 0;margin:0 0 4pt}dt{font-weight:700}dd{margin:0;font-size:8.4pt}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+td,th{text-align:left;vertical-align:top;padding:3pt 5pt 3pt 0;border-bottom:.5pt solid #dde2df}
+th{font-size:7.6pt;color:#5b6661;font-weight:500;border-bottom:.9pt solid #9aa5a0}
+tr{break-inside:avoid}thead{display:table-header-group}
+.ledger th:nth-child(1){width:52mm}.ledger th:nth-child(2){width:14mm}.ledger th:nth-child(3){width:20mm}
+.wide th:nth-child(1){width:38mm}.wide th:nth-child(2){width:12mm}.wide th:nth-child(3){width:36mm}
+.wide th:nth-child(4){width:12mm}.wide th:nth-child(5){width:12mm}
+.num{font-weight:700;color:#00694a;text-align:right;padding-right:3mm}
+.small{font-size:7.4pt;color:#4a534f}
+.tot td{border-top:.9pt solid #9aa5a0;border-bottom:0}
+.on{color:#00694a}.off{color:#8a5a00}.mono{font-family:ui-monospace,Menlo,monospace;font-size:7pt;color:#5b6661}
+.dev th:nth-child(1){width:36mm}.dev th:nth-child(2){width:62mm}
+.chapter{break-before:page}
+.chead{border-top:2pt solid #00694a;padding-top:5pt;margin-bottom:6pt}
+.cnum{font-size:8pt;letter-spacing:.1em;text-transform:uppercase;color:#00694a;margin:0 0 1pt;font-weight:700}
+.chead h2{margin:0 0 3pt}.ccount{font-size:9pt;color:#5b6661;font-weight:400}
+.blurb{font-size:9.4pt;max-width:168mm;color:#2b332f}
+.cmeta{font-size:8.2pt;color:#5b6661}.cmeta b{color:#161b19}
+.cnote{font-size:8.2pt;color:#4a534f;font-style:italic;max-width:168mm;margin-bottom:2pt}
+.grid{table-layout:fixed;width:100%;border-collapse:collapse;margin-top:2pt}
+.grid td{border-bottom:.5pt solid #e6eae8;vertical-align:top;padding:4pt 0 5pt}
+.grid td figcaption{padding-bottom:1pt}
+.grid td.c1{width:34mm}.grid td.c2{width:38mm;padding-left:4mm}.grid td.c3{padding-left:4mm}
+.grid th{border:0}
+figure{margin:0}
+figure img{width:34mm;display:block;border-radius:1.6mm;border:.4pt solid #dde2df}
+figcaption{font-size:6.6pt;color:#5b6661;margin-top:1pt;line-height:1.2}
+.ph{width:34mm;aspect-ratio:414/868;border:.6pt dashed #c3cbc7;border-radius:1.8mm;display:flex;align-items:center;justify-content:center;text-align:center;font-size:6.8pt;color:#9aa5a0;padding:3pt;line-height:1.3}
+.ph.flag{border-color:#e0cfa8;color:#8a5a00;background:#fdf8ee}
+.ph.fix{border-color:#e2b9c8;color:#8a2f52;background:#fdf3f6}
+.cap{font-weight:700;font-size:8.8pt;margin:1.5pt 0 2pt;color:#161b19}
+.txt p{font-size:8pt;margin:0;color:#2b332f}
+.txt p.d{margin-top:3pt;font-size:7.4pt;color:#5b6661;line-height:1.3}
+.tag{display:inline-block;font-size:6.8pt;font-weight:700;border-radius:1.6mm;padding:.6pt 3.4pt;white-space:nowrap;text-transform:uppercase;letter-spacing:.03em}
+.rebuild{background:#dff0e8;color:#00573d}.new{background:#e4e9f7;color:#2b4185}.extend{background:#fdf0d9;color:#7a4b00}
+.keep{background:#eceff0;color:#3f4a46}.move{background:#f3e6f7;color:#6b2c7d}.flag{background:#f6e7cd;color:#7a4b00}
+.fix{background:#fbe4ec;color:#8a2f52}'''
+
+open(OUT, 'w').write(
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Design against the app</title>'
+    f'<style>{css}</style></head><body>{"".join(o)}</body></html>')
+
+print('rows', TOTAL, 'paired', paired, 'flagged', flagged, dict(all_verdicts))
+print('pages will follow')

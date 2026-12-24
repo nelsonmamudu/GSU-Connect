@@ -26,6 +26,12 @@ turning it on is a QA pass and not a project.
 | `paid_tickets` | Paid tickets | off | not built yet | 6 screens |
 | `live_rooms` | Live rooms | off | not built yet | 7 screens |
 | `wrapped` | Wrapped | off | not built yet | 2 screens |
+| `campus_clash` | Campus Clash | off | not built yet | 6 screens |
+| `daily_drop` | Daily Drop | off | not built yet | 6 screens |
+| `streaks_points` | Streaks, points and badges | off | not built yet | 7 screens |
+| `stickers` | Sticker packs | off | not built yet | 2 screens |
+| `spotlight` | Student of the week | off | not built yet | 2 screens |
+| `creator_tips` | Tips for creators | off | not built yet | 3 screens |
 
 The exact list of screen names per key lives in `src/config/features.ts`
 (`screens`), so the comparison PDF can mark a screen "behind `marketplace`"

@@ -37,7 +37,13 @@ export type FeatureKey =
   | 'gsu_plus'
   | 'paid_tickets'
   | 'live_rooms'
-  | 'wrapped';
+  | 'wrapped'
+  | 'campus_clash'
+  | 'daily_drop'
+  | 'streaks_points'
+  | 'stickers'
+  | 'spotlight'
+  | 'creator_tips';
 
 export type Enforcement = 'trigger' | 'rpc' | 'not-built';
 
@@ -67,6 +73,9 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
     atLaunch: true,
     enforcement: 'trigger',
     tables: ['moments'],
+    screens: ['moments-viewer', 'moment-reply', 'moment-menu', 'moments-mine', 'moment-mine-play',
+      'moment-noviewers', 'moment-reply-sent', 'moment-video', 'moments-history', 'moment-states',
+      'notice-story', 'notice-react'],
   },
   confessions: {
     label: 'Anonymous posts',
@@ -75,6 +84,10 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
     atLaunch: true,
     enforcement: 'trigger',
     tables: ['confessions'],
+    screens: ['pulse-feed', 'pulse-detail', 'pulse-compose', 'gists-mine', 'gist-menu-other', 'gist-menu-own',
+      'gist-delete-confirm', 'gist-attach', 'gist-media-feed', 'gist-react', 'gist-under18', 'anon-staff-view',
+      'gist-blocked', 'gist-sent', 'anon-near-you', 'anon-states', 'anon-off', 'anon-search', 'pulse-explainer',
+      'pulse-trending', 'pulse-hidden', 'pulse-voice'],
   },
   class_checkin: {
     label: 'Class check-in',
@@ -83,6 +96,10 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
     atLaunch: true,
     enforcement: 'trigger',
     tables: ['class_checkin_records'],
+    screens: ['checkin-student', 'checkin-states', 'checkin-why', 'attendance-mine', 'lect-class-pick',
+      'roster-flagged', 'attendance-export', 'checkin-success', 'checkin-wrong', 'checkin-gps',
+      'checkin-lecturer-start', 'checkin-lecturer-code', 'checkin-end-confirm', 'checkin-roster',
+      'checkin-projector', 'checkin-summary'],
   },
   marketplace: {
     label: 'Market',
@@ -187,7 +204,62 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
     screens: ['wrapped-1', 'wrapped-not-ready'],
     beforeTurningOn: 'A year of data, and a decision on what is shareable outside the app.',
   },
-};
+  campus_clash: {
+    label: 'Campus Clash',
+    description: 'The weekly campus vote, its hot-take poll, the photo contest and the leaderboard. Later.',
+    defaultEnabled: false,
+    atLaunch: false,
+    enforcement: 'not-built',
+    screens: ['clash-hub', 'clash-voted', 'clash-hot-take', 'clash-leaderboard', 'clash-photo', 'contest-entry'],
+    beforeTurningOn: 'A weekly cycle somebody owns, the vote-count rules, and a moderation path for the photo contest.',
+  },
+  daily_drop: {
+    label: 'Daily Drop',
+    description: 'One puzzle and one hot take a day, with your friends’ results. Later.',
+    defaultEnabled: false,
+    atLaunch: false,
+    enforcement: 'not-built',
+    screens: ['drop-intro', 'drop-play', 'drop-result', 'drop-states', 'drop-types', 'friends-drop'],
+    beforeTurningOn: 'A question bank, a scheduler, and a decision on what a missed day means.',
+  },
+  streaks_points: {
+    label: 'Streaks, points and badges',
+    description: 'Streaks with shields, points, badges and the pictures you share outside the app. Later.',
+    defaultEnabled: false,
+    atLaunch: false,
+    enforcement: 'not-built',
+    screens: ['streak-detail', 'streak-lost', 'streak-milestones', 'streak-milestone', 'points-page', 'badge-page',
+      'share-pictures'],
+    beforeTurningOn: 'A points ledger that cannot be gamed, and a rule for when a streak is lost.',
+  },
+  stickers: {
+    label: 'Sticker packs',
+    description: 'Sticker packs in chats and comments. Later.',
+    defaultEnabled: false,
+    atLaunch: false,
+    enforcement: 'not-built',
+    screens: ['sticker-packs', 'sticker-pack-detail'],
+    beforeTurningOn: 'Artwork, licensing, and a size budget for the app bundle.',
+  },
+  spotlight: {
+    label: 'Student of the week',
+    description: 'The Spotlight nomination and the winner card. Later.',
+    defaultEnabled: false,
+    atLaunch: false,
+    enforcement: 'not-built',
+    screens: ['spotlight', 'spotlight-nominate'],
+    beforeTurningOn: 'A nomination rule, consent from the winner, and a way to withdraw.',
+  },
+  creator_tips: {
+    label: 'Tips for creators',
+    description: 'Sending money to a student who made a Clip. Later.',
+    defaultEnabled: false,
+    atLaunch: false,
+    enforcement: 'not-built',
+    screens: ['tip-sheet', 'tip-sent', 'tip-failed'],
+    beforeTurningOn: 'Payments, age checks, and a refund path for a failed tip.',
+  },
+}
 
 export const FEATURE_KEYS = Object.keys(FEATURES).filter((k) => FEATURES[k as FeatureKey]) as FeatureKey[];
 

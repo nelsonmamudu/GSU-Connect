@@ -28,7 +28,13 @@ insert into public.feature_flags (key, label, description, enabled) values
   ('gsu_plus', 'GSU Connect Plus', 'A paid tier. Later.', false),
   ('paid_tickets', 'Paid event tickets', 'Selling tickets to events. Later.', false),
   ('live_rooms', 'Live rooms', 'Audio rooms students can join. Later.', false),
-  ('wrapped', 'GSU Wrapped', 'The end-of-year summary. Later.', false)
+  ('wrapped', 'GSU Wrapped', 'The end-of-year summary. Later.', false),
+  ('campus_clash', 'Campus Clash', 'The weekly campus vote, its hot-take poll, the photo contest and the leaderboard. Later.', false),
+  ('daily_drop', 'Daily Drop', 'One puzzle and one hot take a day, with your friends’ results. Later.', false),
+  ('streaks_points', 'Streaks, points and badges', 'Streaks with shields, points, badges and the pictures you share outside the app. Later.', false),
+  ('stickers', 'Sticker packs', 'Sticker packs in chats and comments. Later.', false),
+  ('spotlight', 'Student of the week', 'The Spotlight nomination and the winner card. Later.', false),
+  ('creator_tips', 'Tips for creators', 'Sending money to a student who made a Clip. Later.', false)
 on conflict (key) do update
   set label = excluded.label,
       description = excluded.description
