@@ -124,7 +124,7 @@ for scr in SCREENS:
 CURATED = [
     ('home-foryou', 'C-001', 'Rebuild', 'Same job, new skin. The app has one feed; the design puts three tabs above it.'),
     ('home-following', None, 'New', 'No Connections tab exists. New tab, new empty state.'),
-    ('home-campus', 'F-001', 'Move', 'Campus is a bottom tab today. The design makes it a tab inside Home; the Campus hub stays for tools.'),
+    ('home-campus', None, 'New', 'The third tab inside Home is official content: verified notices, class-group updates and deadlines, dressed as content. The app has no such stream — notices live inside the Campus tab, which is the tools dashboard. Two different places, and they must not be merged.'),
     ('home-foryou-anon', 'C-036', 'Rebuild', 'Anonymous posts exist, but not the indigo card, the mask label or the one-in-six rule.'),
     ('home-loading', 'J-031', 'Rebuild', 'A spinner sits in the feed today; the design wants a skeleton in the shape of the content.'),
     ('home-refresh', 'C-010', 'Keep', 'Pull to refresh already exists. Only the GSU mark and the haptic are new.'),
@@ -402,6 +402,16 @@ w(f'''<header>
 <dt>Proof</dt><dd>Built, screenshotted at 414 × 868 in light and dark, and set beside the design in this row.</dd></dl>
 <p class="note">A middle cell that names an app screen is a <em>proposal</em>, matched on the screen's name. It is confirmed by eye the day that chapter is built, and replaced by the screenshot of what we built. Nothing in this file claims the app already matches a design screen.</p>''')
 
+# ---------------------------------------------------------------- the shell
+w('''<h2 id="shell">The shell, as the design draws it</h2>
+<p class="intro">Read off the screens themselves, because two things look the same and are not.</p>
+<table class="shell"><tbody>
+<tr><th>Bottom bar</th><td><b>Home</b> · <b>Explore</b> · <b>Chats</b> (with the unread count) · <b>Campus</b>, in that order, with the create action in the middle. Four destinations, the same four the app has today; the order is all that changes — Home takes the first place Pulse holds, Explore and Chats swap, Campus stays where it is.</td></tr>
+<tr><th>Home, inside</th><td>Three tabs above one feed area: <b>For You</b> — posts from anyone, official notices, sponsored deals, and anonymous posts drawn in indigo with a mask label, never more than one in six and never in Connections; <b>Connections</b> — chronological, no anonymous, no algorithm; <b>Campus</b> — official and class content in one calm stream: verified notices, class-group updates, deadlines. “Utility dressed as content.”</td></tr>
+<tr><th>Campus, the tab</th><td>Something else entirely: the utility hub, drawn as a dashboard of cards — Today, next class, live badges on each tile, timetable, notices, past questions, GPA, study library, check-in, focus, deals, deadlines. Never a menu of tools.</td></tr>
+</tbody></table>
+<p class="note">So the design has two things called Campus and they are not the same place. The tab is the toolbox. The tab <em>inside Home</em> is a stream of what offices and classes post. Merging them would put a timetable dashboard inside a feed, and would put notices twice. The app today has only the toolbox; the Home stream is new work.</p>''')
+
 # ---------------------------------------------------------------- switches
 w(f'''<h2 id="switches">The switch system</h2>
 <p class="intro">{len(REGISTRY)} switches, all in one registry, all readable by the server and the app. {len([f for f in REGISTRY if f['on_at_launch']])} features are on at launch; {len([f for f in REGISTRY if not f['on_at_launch']])} are built dark. A dark feature is not a deleted feature: its tables are created when it is built, its screens are built, and the switch is the only thing between it and a student.</p>
@@ -481,8 +491,8 @@ w('''<h2 id="dev">Deviations, and what I changed</h2>
 <tr><td>Clips viewer (207)</td><td>Bookmark is wired to comments.</td><td>Bookmark saves; comments stay on the comment button.</td></tr>
 <tr><td>Post detail (113)</td><td>Menu drawn on other screens, not here.</td><td>Added the ⋯ the rest of the feed uses.</td></tr>
 <tr><td>Twelve screens with no entry</td><td>Archived chats, past-question answers, class page menu, class chat extras, saved collections, audit detail, points, streak milestones, contest entry, friends’ Drop, Wrapped not ready, reps and lecturers.</td><td>Each gets an entry point from the screen that logically owns it; listed as each chapter is built.</td></tr>
-<tr><td>Campus as a Home tab</td><td>The design moves Campus into Home and keeps a Campus hub for tools.</td><td>Following the design. This moves the tab bar on every screen, so it is the first shell change.</td></tr>
-<tr><td>The opening feed</td><td>The design opens on a named feed with anonymous posts one in six.</td><td>Following the design. The app opens on the anonymous feed today.</td></tr>
+<tr><td>Campus, twice</td><td>Two different places share the name: the Campus tab (the toolbox) and the Campus tab inside Home (official posts). Easy to read as one.</td><td>Built as two. The tab bar keeps its Campus, the Home stream is new, and nothing is shared between them.</td></tr>
+<tr><td>The opening feed</td><td>The design opens on a named For You feed with anonymous posts one in six, and Anonymous moves to its own tab.</td><td>Following the design. The app opens on the anonymous feed today; that order is reversed.</td></tr>
 </tbody></table>
 <p class="note">Nothing on this page is a redesign. Each line is the smallest change that makes the design work.</p>''')
 
@@ -510,6 +520,8 @@ tr{break-inside:avoid}thead{display:table-header-group}
 .tot td{border-top:.9pt solid #9aa5a0;border-bottom:0}
 .on{color:#00694a}.off{color:#8a5a00}.mono{font-family:ui-monospace,Menlo,monospace;font-size:7pt;color:#5b6661}
 .dev th:nth-child(1){width:36mm}.dev th:nth-child(2){width:62mm}
+.shell{width:100%;border-collapse:collapse}.shell th{width:26mm;text-align:left;vertical-align:top;font-size:8.2pt;color:#00694a;border-bottom:.5pt solid #dde2df;padding:4pt 6pt 4pt 0}
+.shell td{border-bottom:.5pt solid #dde2df;padding:4pt 0;font-size:8.6pt}
 .chapter{break-before:page}
 .chead{border-top:2pt solid #00694a;padding-top:5pt;margin-bottom:6pt}
 .cnum{font-size:8pt;letter-spacing:.1em;text-transform:uppercase;color:#00694a;margin:0 0 1pt;font-weight:700}
