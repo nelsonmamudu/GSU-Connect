@@ -731,9 +731,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setNudgeState((prev) => ({...prev, [user.uid]: {status:'sending'}}));
     try {
       const at = await nudgePendingUser(user.uid);
+      if (!at) throw new Error('The reminder delivery could not be confirmed.');
       setNudgeState((prev) => ({
         ...prev,
-        [user.uid]: {status:'sent', at: at || new Date().toISOString()},
+        [user.uid]: {status:'sent', at},
       }));
     } catch (err) {
       setNudgeState((prev) => ({
@@ -747,10 +748,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
     const local = nudgeState[user.uid];
     if (local?.status === 'sending') return 'Sending reminder…';
     if (local?.status === 'error') {
-      const msg = local.message || 'Could not send the reminder.';
-      return /[.!?]$/.test(msg) ? msg : `${msg}.`;
+      const raw = (local.message || 'Could not send the reminder.').trim();
+      const msg = raw.replace(/^Reminder not delivered:\s*/i, '');
+      return `Reminder not delivered: ${/[.!?]$/.test(msg) ? msg : `${msg}.`}`;
     }
-    const at = local?.at || (user.lastReminderAt ? user.lastReminderAt.toISOString() : null);
+    const at = local?.status === 'sent' ? local.at : user.lastReminderAt ? user.lastReminderAt.toISOString() : null;
     return at ? `Reminder sent ${formatDateTime(at)}.` : 'No reminder sent yet.';
   };
 
