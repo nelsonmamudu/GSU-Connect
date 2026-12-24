@@ -178,7 +178,7 @@ test('existing accounts must accept the current policy; accepting records versio
     // A signup with the current policy but missing the consent flags is still refused.
     await assert.rejects(
       db.exec(`insert into auth.users(id, email, raw_user_meta_data) values ('${id(1506)}', 'noconsent@example.invalid', '{"full_name":"No Consent","recovery_email":"noconsent@example.invalid","policy_version":"${policyVersion}"}')`),
-      /Age confirmation/
+      /Confirm that you are 16 or older/
     );
   } finally {
     await clearClaim().catch(() => {});
@@ -193,11 +193,12 @@ test('app gate reuses the signup consent UI and holds approved users before the 
 
   const policyScreen = screen.slice(screen.indexOf('export const PolicyReacceptanceScreen'));
   for (const copy of [
-    'I’m a current or former GSU student, graduate or staff member aged 18 or over.',
+    'I’m a current or former GSU student, graduate or staff member aged 16 or over.',
     'I accept the Terms and the Privacy Policy.',
     'Please accept both statements to continue.',
     'data-sheet="terms"',
     'data-sheet="privacy"',
+    'data-sheet="community-guidelines"',
     'acceptCurrentPolicy(userId, policyVersion)',
     'onAccepted()',
   ]) {

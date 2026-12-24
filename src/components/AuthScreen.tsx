@@ -1007,9 +1007,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   By continuing you accept the{' '}
                   {/* target-allow: inline legal link in a sentence */}
                   <button type="button" className="inline-link" data-sheet="terms">Terms</button>
+                  {', '}
+                  {/* target-allow: inline legal link in a sentence */}
+                  <button type="button" className="inline-link" data-sheet="privacy">Privacy Policy</button>
                   {' '}and{' '}
                   {/* target-allow: inline legal link in a sentence */}
-                  <button type="button" className="inline-link" data-sheet="privacy">Privacy Policy</button>.
+                  <button type="button" className="inline-link" data-sheet="community-guidelines">Community Guidelines</button>.
                 </p>
               </div>
             </div>
@@ -1662,7 +1665,7 @@ export const PolicyReacceptanceScreen: React.FC<{
                     {ageConfirmed && <Check size={14} strokeWidth={3.4} aria-hidden="true" />}
                   </span>
                   <span className="t-sub" style={{ flex: 1 }}>
-                    I’m a current or former GSU student, graduate or staff member aged 18 or over.
+                    I’m a current or former GSU student, graduate or staff member aged 16 or over.
                   </span>
                 </button>
                 <button
@@ -1691,9 +1694,12 @@ export const PolicyReacceptanceScreen: React.FC<{
                 By continuing you accept the{' '}
                 {/* target-allow: inline legal link in a sentence */}
                 <button type="button" className="inline-link" data-sheet="terms">Terms</button>
+                {', '}
+                {/* target-allow: inline legal link in a sentence */}
+                <button type="button" className="inline-link" data-sheet="privacy">Privacy Policy</button>
                 {' '}and{' '}
                 {/* target-allow: inline legal link in a sentence */}
-                <button type="button" className="inline-link" data-sheet="privacy">Privacy Policy</button>.
+                <button type="button" className="inline-link" data-sheet="community-guidelines">Community Guidelines</button>.
               </p>
               <div id="su-err">{errorLine}</div>
             </div>

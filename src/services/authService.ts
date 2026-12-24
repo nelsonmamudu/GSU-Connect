@@ -98,8 +98,8 @@ export function ageFromDateOfBirth(iso: string, now = new Date()): number | null
   return age;
 }
 
-/** Empty until the server supplies the policy currently being accepted. */
-export const SIGNUP_POLICY_FALLBACK_VERSION = '';
+/** Current policy version sent at sign-up until the server supplies app_settings.policy_version. */
+export const SIGNUP_POLICY_FALLBACK_VERSION = '2026-12-24';
 
 /** Whether the signed-in user has accepted the current policy version. */
 export async function hasAcceptedCurrentPolicy(): Promise<boolean> {

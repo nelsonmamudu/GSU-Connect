@@ -186,7 +186,7 @@ export function Trust() {
     },
     {
       t: 'Every member is reviewed.',
-      b: 'Open to current and former GSU students, graduates and staff aged 18 or older. New accounts are reviewed before they join, and ID documents are scheduled for deletion within 48 hours of review.',
+      b: 'Open to current and former GSU students, graduates and staff aged 16 or older. New accounts are reviewed before they join, and ID documents are scheduled for deletion within 48 hours of review.',
     },
     {
       t: 'What happens to your data.',
@@ -295,7 +295,7 @@ const FAQS: Array<{ q: string; a: ReactNode }> = [
   },
   {
     q: 'Who can join?',
-    a: 'Current and former Gombe State University students, graduates and staff who are 18 or older. New accounts are reviewed before access is granted.',
+    a: 'Current and former Gombe State University students, graduates and staff who are 16 or older. New accounts are reviewed before access is granted.',
   },
   {
     q: 'Is it really free? Will it eat my data?',

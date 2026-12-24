@@ -1887,6 +1887,10 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-ink-3 text-white"><Shield className="h-[18px] w-[18px]" aria-hidden="true" /></span>
             <span className="flex-1 text-[15px] font-medium text-ink">Privacy policy</span><ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
           </a>
+          <a href="#sheet-community-guidelines" data-sheet="community-guidelines" className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left">
+            <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-ink-3 text-white"><Info className="h-[18px] w-[18px]" aria-hidden="true" /></span>
+            <span className="flex-1 text-[15px] font-medium text-ink">Community guidelines</span><ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
+          </a>
         </div>
         <p className="px-3 pt-1 text-center text-[13px] leading-relaxed text-ink-2">Independent and student-built. Not affiliated with, endorsed by or operated by Gombe State University.</p>
         <p className="px-3 text-center text-[12px] leading-relaxed text-ink-3">Typography uses Noto Sans, Noto Serif, and Noto Sans Mono (SIL Open Font License 1.1).</p>
