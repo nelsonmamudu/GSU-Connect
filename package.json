@@ -75,7 +75,7 @@
     "test:policy-reacceptance-browser": "node --test tests/policy-reacceptance-browser.test.mjs",
     "test:launch-scope:browser": "node --test tests/launch-scope-browser.test.mjs tests/funnel-binding-browser.test.mjs tests/anonymous-comments-browser.test.mjs",
     "test:calls": "tsx --test tests/founder-badge.test.tsx",
-    "test:all": "npm run lint && npm run test:motion-time && npm run test:entry && npm run test:grants && npm run test:consent && npm run test:author-audit && npm run test:admin-access && npm run test:launch-scope && npm run test:core-integrity && npm run test:realtime && npm run test:gate && npm run test:chat-write-permissions && npm run test:anonymous-photo && npm run test:policy-reacceptance && npm run test:views && npm run test:id-card && npm run test:storage-flag && npm run test:collapsed-cards && npm run test:capability-seed && npm run test:cors && npm run test:deploy-guard && npm run test:fixture-access && npm run test:media && npm run test:upload-errors && npm run test:notifications && npm run test:modals && npm run test:connect-card && npm run test:lite && npm run test:focus-room && npm run test:offline-library && npm run test:data-saver && npm run test:crash && npm run test:api-crash && npm run test:crashes && npm run test:release && npm run test:native-update && npm run test:pwa-install && npm run test:sheet-gate && npm run test:push-preprompt && npm run test:push-diagnostics && npm run test:push-device-state && npm run test:push-native-config && npm run test:push-preference-sync && npm run test:download && npm run test:landing",
+    "test:all": "npm run lint && npm run test:motion-time && npm run test:entry && npm run test:under18 && npm run test:grants && npm run test:consent && npm run test:author-audit && npm run test:admin-access && npm run test:launch-scope && npm run test:core-integrity && npm run test:realtime && npm run test:gate && npm run test:chat-write-permissions && npm run test:anonymous-photo && npm run test:policy-reacceptance && npm run test:views && npm run test:id-card && npm run test:storage-flag && npm run test:collapsed-cards && npm run test:capability-seed && npm run test:cors && npm run test:deploy-guard && npm run test:fixture-access && npm run test:media && npm run test:upload-errors && npm run test:notifications && npm run test:modals && npm run test:connect-card && npm run test:lite && npm run test:focus-room && npm run test:offline-library && npm run test:data-saver && npm run test:crash && npm run test:api-crash && npm run test:crashes && npm run test:release && npm run test:native-update && npm run test:pwa-install && npm run test:sheet-gate && npm run test:push-preprompt && npm run test:push-diagnostics && npm run test:push-device-state && npm run test:push-native-config && npm run test:push-preference-sync && npm run test:download && npm run test:landing",
     "test:notifications": "node supabase/tests/notifications.mjs && node supabase/tests/push-teardown.mjs && node --test tests/push-delivery-db.test.mjs && tsx --test tests/deep-link.test.ts tests/push-send.test.mjs tests/native-push.test.ts tests/push-teardown.test.ts",
     "test:crashes": "node supabase/tests/client-errors-read.mjs",
     "test:release": "node --test tests/android-release.test.mjs",
@@ -125,7 +125,8 @@
     "review:corpus": "node scripts/build-review-corpus.mjs",
     "review:check": "node scripts/check-batch1-review.mjs",
     "check:grants": "node scripts/check-function-grants.mjs",
-    "test:grants": "node supabase/tests/function-grants.mjs"
+    "test:grants": "node supabase/tests/function-grants.mjs",
+    "test:under18": "node --test tests/under18-defaults.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

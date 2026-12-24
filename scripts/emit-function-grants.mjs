@@ -101,6 +101,8 @@ const INTERNAL = new Set([
   'has_any_capability',
   'notification_pref_allows',
   'notification_quiet_now',
+  'age_band_for',
+  'is_minor',
 ]);
 
 // -------------------------------------------------------------- call sites ---
