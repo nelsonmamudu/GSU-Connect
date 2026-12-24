@@ -1677,15 +1677,37 @@ export async function getPendingUserIdCardSignedUrl(
 }
 
 /**
- * Send one reminder to a pending applicant who has not uploaded proof yet.
- * Returns the new reminder timestamp. The database rate-limits to one every 20 hours.
+ * Send one reminder email to a pending applicant who has not uploaded proof yet.
+ * The review-decision-email function re-checks the reviewer's active session,
+ * review scope, pending status and the 20-hour cooldown, then sends through
+ * Brevo. It returns the confirmed delivery timestamp only after the provider
+ * accepted the message; any failure throws a plain-language reason.
  */
 export async function nudgePendingUser(userId: string): Promise<string | null> {
   const cleanId = (userId || '').trim();
   if (!cleanId) throw new Error('That applicant could not be found.');
-  const {data,error}=await supabase.rpc('nudge_pending_signup',{target:cleanId});
-  if(error)throw new Error(error.message);
-  return typeof data === 'string' ? data : null;
+  const {data,error}=await supabase.functions.invoke('review-decision-email', {
+    body: { action: 'reminder', target: cleanId },
+  });
+  if(error){
+    let message = 'Could not send the reminder.';
+    const context = (error as { context?: { json?: () => Promise<unknown> } }).context;
+    try {
+      const body = context?.json ? ((await context.json()) as { error?: unknown }) : null;
+      if (body && typeof body.error === 'string' && body.error.trim()) message = body.error.trim();
+    } catch {
+      // Keep the friendly fallback.
+    }
+    throw new Error(message);
+  }
+  if (!data || typeof data !== 'object' || (data as { ok?: unknown }).ok !== true) {
+    const failure = data && typeof data === 'object' && typeof (data as { error?: unknown }).error === 'string'
+      ? (data as { error: string }).error
+      : 'Could not send the reminder.';
+    throw new Error(failure);
+  }
+  const sentAt = (data as { sent_at?: unknown }).sent_at;
+  return typeof sentAt === 'string' && sentAt ? sentAt : null;
 }
 
 function writeCachedOwnProfile(profile: AppUser): void {

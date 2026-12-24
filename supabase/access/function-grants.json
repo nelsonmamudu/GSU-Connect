@@ -3,8 +3,8 @@
   "generatedBy": "scripts/emit-function-grants.mjs",
   "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
   "chain": {
-    "migrations": 123,
-    "functions": 221
+    "migrations": 127,
+    "functions": 223
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -14,39 +14,15 @@
   },
   "counts": {
     "anon": 6,
-    "authenticated": 153,
+    "authenticated": 155,
     "serviceRole": 137,
     "noClientGrant": 68,
     "internal": 46,
-    "questions": 12,
+    "questions": 7,
     "overloads": 0
   },
   "overloads": [],
   "questions": [
-    {
-      "signature": "admin_begin_password_reset(uuid)",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
-    {
-      "signature": "admin_block_account(uuid,text)",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
-    {
-      "signature": "admin_get_last_logins(uuid[])",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
-    {
-      "signature": "admin_list_audit_log(integer)",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
-    {
-      "signature": "admin_list_feature_flags()",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
-    {
-      "signature": "admin_set_feature_flag(text,boolean)",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
     {
       "signature": "claim_push_device(uuid,text)",
       "question": "no guard recognised in the body — needs a human"
@@ -65,6 +41,10 @@
     },
     {
       "signature": "media_deletion_preflight(bigint,uuid)",
+      "question": "no guard recognised in the body — needs a human"
+    },
+    {
+      "signature": "nudge_pending_signup(uuid)",
       "question": "no guard recognised in the body — needs a human"
     },
     {
@@ -128,7 +108,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3645"
+        "src/services/supabaseService.ts:3667"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -155,7 +135,7 @@
       ],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2228",
+        "src/services/supabaseService.ts:2250",
         "supabase/functions/recovery-email/index.ts:37",
         "supabase/functions/staff-email/index.ts:10"
       ],
@@ -243,12 +223,12 @@
       "callSites": [
         "supabase/functions/admin-password-reset/index.ts:106"
       ],
-      "guard": "checks public.is_admin() and consumes per-admin/per-account rate limits before resolving a reset destination",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_block_account(uuid,text)",
@@ -263,14 +243,14 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2297"
+        "src/services/supabaseService.ts:2319"
       ],
-      "guard": "checks public.is_admin(), requires a reason, and revokes target auth sessions",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_expire_user(uuid)",
@@ -285,7 +265,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2284"
+        "src/services/supabaseService.ts:2306"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -307,14 +287,14 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2310"
+        "src/services/supabaseService.ts:2332"
       ],
-      "guard": "checks public.is_admin() before reading auth.users.last_sign_in_at",
+      "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_list_audit_log(integer)",
@@ -329,14 +309,14 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2383"
+        "src/services/supabaseService.ts:2405"
       ],
-      "guard": "checks public.is_admin() before reading the admin audit log",
+      "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_list_feature_flags()",
@@ -351,14 +331,14 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2357"
+        "src/services/supabaseService.ts:2379"
       ],
-      "guard": "checks public.is_admin() before reading feature flags",
+      "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_set_alumni_exempt(uuid,boolean)",
@@ -373,7 +353,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2272"
+        "src/services/supabaseService.ts:2294"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -395,7 +375,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3840"
+        "src/services/supabaseService.ts:3862"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -417,14 +397,14 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2363"
+        "src/services/supabaseService.ts:2385"
       ],
-      "guard": "checks public.is_admin() before toggling a feature flag",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_set_session(integer)",
@@ -459,7 +439,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:311"
+        "src/components/AdminView.tsx:360"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -1072,6 +1052,26 @@
       "question": null
     },
     {
+      "signature": "complete_pending_reminder(uuid,uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "complete_review_decision_email(bigint,text,text)",
       "anon": false,
       "authenticated": false,
@@ -1168,8 +1168,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:320",
-        "src/components/AdminView.tsx:659",
+        "src/components/AdminView.tsx:369",
+        "src/components/AdminView.tsx:709",
         "src/components/ReviewView.tsx:178"
       ],
       "guard": "reads auth.uid() inside the function",
@@ -1278,7 +1278,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3313"
+        "src/services/supabaseService.ts:3335"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -1300,7 +1300,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1992"
+        "src/services/supabaseService.ts:2014"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -1446,9 +1446,9 @@
       ],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:310",
+        "src/components/AdminView.tsx:359",
         "src/services/founder.ts:22",
-        "src/services/supabaseService.ts:5803"
+        "src/services/supabaseService.ts:5825"
       ],
       "guard": "reads auth.uid() inside the function; also an RLS policy expression (elevated_management on announcements (authenticated); elevated_management on calls (authenticated); entry_proof_read on objects (authenticated); elevated_management on chat_members (authenticated); elevated_management on chats (authenticated); elevated_management on confession_upvotes (authenticated); elevated_management on confessions (authenticated); elevated_management on events (authenticated); elevated_management on lecturer_radars (authenticated); elevated_management on marketplace_listings (authenticated); elevated_management on message_reports (authenticated); elevated_management on messages (authenticated); elevated_management on polls (authenticated); elevated_profile_read on profiles (authenticated); elevated_management on resources (authenticated); elevated_management on rides_errands (authenticated); elevated_management on statuses (authenticated); elevated_workspace_files on objects (authenticated); elevated_proof_read on objects (authenticated))",
       "before": {
@@ -1594,7 +1594,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AuthScreen.tsx:472"
+        "src/components/AuthScreen.tsx:474"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -1676,7 +1676,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2045"
+        "src/services/supabaseService.ts:2067"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -1804,7 +1804,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2232"
+        "src/services/supabaseService.ts:2254"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2440,7 +2440,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:4064"
+        "src/services/supabaseService.ts:4086"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2722,7 +2722,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:390"
+        "src/components/AdminView.tsx:439"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2766,7 +2766,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3704"
+        "src/services/supabaseService.ts:3726"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2874,7 +2874,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5060"
+        "src/services/supabaseService.ts:5082"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2896,7 +2896,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5286"
+        "src/services/supabaseService.ts:5308"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -2962,7 +2962,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:1894"
+        "src/components/AdminView.tsx:1956"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3046,7 +3046,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2417"
+        "src/services/supabaseService.ts:2439"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3068,7 +3068,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5153"
+        "src/services/supabaseService.ts:5175"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3258,7 +3258,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3608"
+        "src/services/supabaseService.ts:3630"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3280,7 +3280,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3632"
+        "src/services/supabaseService.ts:3654"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3485,15 +3485,13 @@
       "decidedBy": "reviewed manifest",
       "policyReferenced": [],
       "viewReferenced": [],
-      "callSites": [
-        "src/services/supabaseService.ts:1686"
-      ],
-      "guard": "delegates to a capability/role predicate inside the function",
+      "callSites": [],
+      "guard": "UNREVIEWED",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": null
+      "question": "no guard recognised in the body — needs a human"
     },
     {
       "signature": "on_announcement_award_points()",
@@ -3570,7 +3568,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3327"
+        "src/services/supabaseService.ts:3349"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3740,6 +3738,26 @@
       "before": {
         "anon": false,
         "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "prepare_pending_reminder(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
       },
       "question": null
     },
@@ -3945,7 +3963,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5042"
+        "src/services/supabaseService.ts:5064"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -4119,7 +4137,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5164"
+        "src/services/supabaseService.ts:5186"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -4183,7 +4201,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5078"
+        "src/services/supabaseService.ts:5100"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4249,7 +4267,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3545"
+        "src/services/supabaseService.ts:3567"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -4271,9 +4289,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3734",
-        "src/services/supabaseService.ts:3779",
-        "src/services/supabaseService.ts:3827"
+        "src/services/supabaseService.ts:3756",
+        "src/services/supabaseService.ts:3801",
+        "src/services/supabaseService.ts:3849"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -4463,8 +4481,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3787",
-        "src/services/supabaseService.ts:3819"
+        "src/services/supabaseService.ts:3809",
+        "src/services/supabaseService.ts:3841"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4552,8 +4570,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2658",
-        "src/services/supabaseService.ts:4660"
+        "src/services/supabaseService.ts:2680",
+        "src/services/supabaseService.ts:4682"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4597,7 +4615,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3697"
+        "src/services/supabaseService.ts:3719"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -4683,7 +4701,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5232"
+        "src/services/supabaseService.ts:5254"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4727,7 +4745,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3258"
+        "src/services/supabaseService.ts:3280"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4749,7 +4767,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3374"
+        "src/services/supabaseService.ts:3396"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4857,7 +4875,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2263"
+        "src/services/supabaseService.ts:2285"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -4879,7 +4897,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3074"
+        "src/services/supabaseService.ts:3096"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4901,7 +4919,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5009"
+        "src/services/supabaseService.ts:5031"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
