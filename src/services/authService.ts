@@ -35,8 +35,10 @@ export interface SignUpInput {
   inviteToken?: string;
   isGraduate?: boolean;
   graduationClassYear?: number;
-  /** Required: the person ticked "I am 18 or older". */
+  /** Required with terms: the person is 16 or older (checked from dateOfBirth). */
   ageConfirmed?: boolean;
+  /** Required: ISO date of birth (YYYY-MM-DD); the person must be at least 16. */
+  dateOfBirth: string;
   /** Required: the person accepted the Terms of Use and Privacy Policy. */
   termsAccepted?: boolean;
   /** Version of the policy pair they accepted, from app_settings.policy_version. */
@@ -45,7 +47,52 @@ export interface SignUpInput {
 
 /** Copy shown while the server-side consent check is not yet enforced. */
 export const CONSENT_REQUIRED_MESSAGE =
-  'Please confirm you are 18 or older and accept the Terms of Use and Privacy Policy.';
+  'Please confirm you are 16 or older and accept the Terms of Use and Privacy Policy.';
+
+/** Minimum age to join. */
+export const MIN_SIGNUP_AGE = 16;
+export const UNDER_SIXTEEN_MESSAGE = 'You must be 16 or older to join.';
+export const INVALID_DOB_MESSAGE = 'Enter a valid date of birth.';
+
+/** Build an ISO date (YYYY-MM-DD) from day/month/year parts, or null if invalid. */
+export function dateOfBirthFromParts(day: string, month: string, year: string): string | null {
+  const d = day.trim();
+  const m = month.trim();
+  const y = year.trim();
+  if (!/^\d{1,2}$/.test(d) || !/^\d{1,2}$/.test(m) || !/^\d{4}$/.test(y)) return null;
+  const dn = Number(d);
+  const mn = Number(m);
+  const yn = Number(y);
+  if (yn < 1900 || yn > 9999) return null;
+  const probe = new Date(Date.UTC(yn, mn - 1, dn));
+  if (
+    probe.getUTCFullYear() !== yn ||
+    probe.getUTCMonth() !== mn - 1 ||
+    probe.getUTCDate() !== dn
+  ) return null;
+  if (probe.getTime() > Date.now()) return null;
+  return `${String(yn).padStart(4, '0')}-${String(mn).padStart(2, '0')}-${String(dn).padStart(2, '0')}`;
+}
+
+/** Age in whole years on today's date (UTC), or null for a malformed date. */
+export function ageFromDateOfBirth(iso: string, now = new Date()): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso || '').trim());
+  if (!match) return null;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  if (
+    probe.getUTCFullYear() !== y ||
+    probe.getUTCMonth() !== m - 1 ||
+    probe.getUTCDate() !== d
+  ) return null;
+  let age = now.getUTCFullYear() - y;
+  const nowMonth = now.getUTCMonth() + 1;
+  const nowDay = now.getUTCDate();
+  if (nowMonth < m || (nowMonth === m && nowDay < d)) age -= 1;
+  return age;
+}
 
 /** Empty until the server supplies the policy currently being accepted. */
 export const SIGNUP_POLICY_FALLBACK_VERSION = '';
@@ -372,6 +419,10 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   if (input.ageConfirmed !== true || input.termsAccepted !== true) {
     throw new Error(CONSENT_REQUIRED_MESSAGE);
   }
+  const dateOfBirth = (input.dateOfBirth || '').trim();
+  const age = ageFromDateOfBirth(dateOfBirth);
+  if (age === null) throw new Error(INVALID_DOB_MESSAGE);
+  if (age < MIN_SIGNUP_AGE) throw new Error(UNDER_SIXTEEN_MESSAGE);
   const policyVersion = (input.policyVersion || '').trim();
   if (!policyVersion) throw new Error('Unable to load the current policy. Please refresh and try again.');
   if (
@@ -432,6 +483,7 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
     age_confirmed: true,
     terms_accepted: true,
     policy_version: policyVersion,
+    date_of_birth: dateOfBirth,
   };
 
   if (isGraduate && graduationClassYear !== undefined) {

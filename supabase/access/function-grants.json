@@ -3,8 +3,8 @@
   "generatedBy": "scripts/emit-function-grants.mjs",
   "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
   "chain": {
-    "migrations": 128,
-    "functions": 224
+    "migrations": 129,
+    "functions": 226
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -16,8 +16,8 @@
     "anon": 6,
     "authenticated": 156,
     "serviceRole": 138,
-    "noClientGrant": 68,
-    "internal": 46,
+    "noClientGrant": 70,
+    "internal": 48,
     "questions": 7,
     "overloads": 0
   },
@@ -86,7 +86,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:73"
+        "src/services/authService.ts:120"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -449,6 +449,26 @@
       "question": null
     },
     {
+      "signature": "age_band_for(date)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": false,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "pure helper: no table access",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
       "signature": "anonymize_expired_accounts()",
       "anon": false,
       "authenticated": false,
@@ -523,7 +543,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:221"
+        "src/services/authService.ts:268"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -1255,10 +1275,39 @@
       "takesAccountId": false,
       "internal": false,
       "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
+      "policyReferenced": [
+        "Users read own recovery email on account_recovery (authenticated)",
+        "calls read on calls (authenticated)",
+        "calls update on calls (authenticated)",
+        "funnel_events_insert_own on funnel_events (authenticated)",
+        "invitee or inviter reads on chat_invites (authenticated)",
+        "Capability catalog is readable on capabilities (authenticated)",
+        "Capability roles are readable on capability_roles (authenticated)",
+        "Read own notice acknowledgements on notice_acknowledgements (authenticated)",
+        "Role capabilities are readable on role_capabilities (authenticated)",
+        "Read own notifications on notifications (authenticated)",
+        "Update own notifications on notifications (authenticated)",
+        "media_assets_insert_own on media_assets (authenticated)",
+        "Read own activity on campus_daily_activity (authenticated)",
+        "own poll vote read on poll_votes (authenticated)",
+        "post reactions are private to their owner on post_reactions (authenticated)",
+        "members clear own focus presence on focus_presence (authenticated)",
+        "Read own streak on campus_streaks (authenticated)",
+        "calls delete on calls (authenticated)",
+        "calls_update_participant on calls (authenticated)",
+        "Read own badges on campus_badges (authenticated)",
+        "Read own points on campus_points (authenticated)",
+        "media_assets_read on media_assets (authenticated)",
+        "mutes are private to their owner on muted_users (authenticated)",
+        "Read own notification preferences on notification_preferences (authenticated)",
+        "profiles read on profiles (authenticated)",
+        "profiles update own on profiles (authenticated)",
+        "saved posts are private to their owner on saved_posts (authenticated)",
+        "participants read study partner invites on study_partner_invites (authenticated)"
+      ],
       "viewReferenced": [],
       "callSites": [],
-      "guard": "stable SECURITY INVOKER helper called from school-aware RLS policy expressions; not callable by anon",
+      "guard": "RLS policy expression (Users read own recovery email on account_recovery (authenticated); calls read on calls (authenticated); calls update on calls (authenticated); funnel_events_insert_own on funnel_events (authenticated); invitee or inviter reads on chat_invites (authenticated); Capability catalog is readable on capabilities (authenticated); Capability roles are readable on capability_roles (authenticated); Read own notice acknowledgements on notice_acknowledgements (authenticated); Role capabilities are readable on role_capabilities (authenticated); Read own notifications on notifications (authenticated); Update own notifications on notifications (authenticated); media_assets_insert_own on media_assets (authenticated); Read own activity on campus_daily_activity (authenticated); own poll vote read on poll_votes (authenticated); post reactions are private to their owner on post_reactions (authenticated); members clear own focus presence on focus_presence (authenticated); Read own streak on campus_streaks (authenticated); calls delete on calls (authenticated); calls_update_participant on calls (authenticated); Read own badges on campus_badges (authenticated); Read own points on campus_points (authenticated); media_assets_read on media_assets (authenticated); mutes are private to their owner on muted_users (authenticated); Read own notification preferences on notification_preferences (authenticated); profiles read on profiles (authenticated); profiles update own on profiles (authenticated); saved posts are private to their owner on saved_posts (authenticated); participants read study partner invites on study_partner_invites (authenticated))",
       "before": {
         "anon": false,
         "authenticated": true
@@ -1614,7 +1663,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AuthScreen.tsx:474"
+        "src/components/AuthScreen.tsx:485"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -2352,7 +2401,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:55"
+        "src/services/authService.ts:102"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2438,7 +2487,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:327"
+        "src/services/authService.ts:374"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -2698,6 +2747,26 @@
       "before": {
         "anon": false,
         "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "is_minor(uuid)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
       },
       "question": null
     },
@@ -3174,7 +3243,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:627"
+        "src/services/authService.ts:679"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -4049,7 +4118,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:275"
+        "src/services/authService.ts:322"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {

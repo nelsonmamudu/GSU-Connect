@@ -42,7 +42,15 @@ import {
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
-import { acceptCurrentPolicy, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
+import {
+  acceptCurrentPolicy,
+  ageFromDateOfBirth,
+  dateOfBirthFromParts,
+  INVALID_DOB_MESSAGE,
+  MIN_SIGNUP_AGE,
+  SIGNUP_POLICY_FALLBACK_VERSION,
+  UNDER_SIXTEEN_MESSAGE,
+} from '../services/authService';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
 import { withTimeout } from '../utils/timeout';
 import {
@@ -64,6 +72,7 @@ type FieldName =
   | 'level'
   | 'email'
   | 'password'
+  | 'dob'
   | 'forgotIdentifier';
 type FieldErrors = Partial<Record<FieldName, string>>;
 
@@ -89,6 +98,7 @@ const FIELD_ELEMENT_ID: Record<FieldName, string> = {
   level: 'student-level-group',
   email: 'email',
   password: 'password',
+  dob: 'dobDay',
   forgotIdentifier: 'forgotIdentifier',
 };
 
@@ -225,7 +235,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const signupHeadingRef = useRef<HTMLHeadingElement>(null);
   const forgotHeadingRef = useRef<HTMLHeadingElement>(null);
   const forgotSentRef = useRef<HTMLDivElement>(null);
-  const ageConsentRef = useRef<HTMLButtonElement>(null);
   const termsConsentRef = useRef<HTMLButtonElement>(null);
   const focusedModeRef = useRef<AuthMode | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -252,7 +261,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [signupNotice, setSignupNotice] = useState('');
   const [inviteToken] = useState(() => new URLSearchParams(location.search).get('invite') || '');
   const [inviteDept, setInviteDept] = useState('');
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [dobDay, setDobDay] = useState('');
+  const [dobMonth, setDobMonth] = useState('');
+  const [dobYear, setDobYear] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [policyVersion, setPolicyVersion] = useState(SIGNUP_POLICY_FALLBACK_VERSION);
   const [forgotIdentifier, setForgotIdentifier] = useState('');
@@ -533,6 +544,31 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     return true;
   };
 
+  const readDateOfBirth = (): { iso: string; age: number } | null => {
+    const iso = dateOfBirthFromParts(dobDay, dobMonth, dobYear);
+    if (!iso) return null;
+    const age = ageFromDateOfBirth(iso);
+    if (age === null) return null;
+    return { iso, age };
+  };
+
+  const validateAgeAndTerms = (): { iso: string } | null => {
+    const dob = readDateOfBirth();
+    if (!dob) {
+      fail(INVALID_DOB_MESSAGE, ['dob']);
+      return null;
+    }
+    if (dob.age < MIN_SIGNUP_AGE) {
+      fail(UNDER_SIXTEEN_MESSAGE, ['dob']);
+      return null;
+    }
+    if (!termsAccepted) {
+      fail('Please accept the Terms and the Privacy Policy to continue.', []);
+      return null;
+    }
+    return { iso: dob.iso };
+  };
+
   const validateStep2 = (): boolean => {
     if (!email.trim() || !/.+@.+\..+/.test(email.trim())) {
       fail('Enter a valid email address.', ['email']);
@@ -547,11 +583,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       fail(weak, ['password']);
       return false;
     }
-    if (!ageConfirmed || !termsAccepted) {
-      fail('Please accept both statements to continue.', []);
-      return false;
-    }
-    return true;
+    return validateAgeAndTerms() !== null;
   };
 
   const handleContinue = () => {
@@ -565,10 +597,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   const submitSignup = async (skipProof: boolean) => {
     if (submittingRef.current) return;
-    if (!ageConfirmed || !termsAccepted) {
-      fail('Please accept both statements to continue.', []);
-      return;
-    }
+    const dob = validateAgeAndTerms();
+    if (!dob) return;
     const isGraduateSelected = accountType === 'student' && level === 'graduate';
     const submittedLevel: AcademicLevel =
       accountType === 'staff'
@@ -594,7 +624,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         password,
         recoveryEmail: email,
         phone: '',
-        ageConfirmed,
+        dateOfBirth: dob.iso,
+        ageConfirmed: true,
         termsAccepted,
         policyVersion,
         idCardFile: file,
@@ -1323,28 +1354,50 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     <div className="l2 t-foot" id="strength" style={{ padding: '6px 6px 0' }} aria-live="polite">
                       {strengthText}
                     </div>
-                    <div className="grp flush" style={{ marginTop: 18 }}>
-                      <button
-                        ref={ageConsentRef}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={ageConfirmed}
-                        className="row hit-44"
-                        style={{ alignItems: 'flex-start', textAlign: 'left' }}
-                        onClick={() => { haptic('light'); setAgeConfirmed((v) => !v); clearErrors(); }}
-                      >
-                        <span
-                          className="rcheck"
-                          style={ageConfirmed
-                            ? { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, background: 'var(--tint2)', color: '#fff' }
-                            : { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, boxShadow: 'inset 0 0 0 1.8px var(--label3)' }}
-                        >
-                          {ageConfirmed && <Check size={14} strokeWidth={3.4} aria-hidden="true" />}
-                        </span>
-                        <span className="t-sub" style={{ flex: 1 }}>
-                          I’m a current or former GSU student, graduate or staff member aged 18 or over.
-                        </span>
-                      </button>
+                    <div className={`inset ${shake ? 'shake' : ''}`} style={{ marginTop: 18 }} onAnimationEnd={() => setShake(false)}>
+                      <div className={`f ${fieldErrors.dob ? 'err' : ''}`} id="f-dob" role="group" aria-labelledby="dob-label">
+                        <label id="dob-label" htmlFor="dobDay">Date of birth</label>
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center', paddingTop: 2 }}>
+                          <input
+                            id="dobDay"
+                            aria-label="Day of birth"
+                            inputMode="numeric"
+                            placeholder="DD"
+                            maxLength={2}
+                            autoComplete="bday-day"
+                            value={dobDay}
+                            aria-invalid={Boolean(fieldErrors.dob)}
+                            onChange={(e) => { setDobDay(e.target.value.replace(/\D/g, '')); clearErrors(); }}
+                            style={{ flex: '0 0 56px', width: 56 }}
+                          />
+                          <input
+                            id="dobMonth"
+                            aria-label="Month of birth"
+                            inputMode="numeric"
+                            placeholder="MM"
+                            maxLength={2}
+                            autoComplete="bday-month"
+                            value={dobMonth}
+                            aria-invalid={Boolean(fieldErrors.dob)}
+                            onChange={(e) => { setDobMonth(e.target.value.replace(/\D/g, '')); clearErrors(); }}
+                            style={{ flex: '0 0 56px', width: 56 }}
+                          />
+                          <input
+                            id="dobYear"
+                            aria-label="Year of birth"
+                            inputMode="numeric"
+                            placeholder="YYYY"
+                            maxLength={4}
+                            autoComplete="bday-year"
+                            value={dobYear}
+                            aria-invalid={Boolean(fieldErrors.dob)}
+                            onChange={(e) => { setDobYear(e.target.value.replace(/\D/g, '')); clearErrors(); }}
+                            style={{ flex: '0 0 84px', width: 84 }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="grp flush" style={{ marginTop: 12 }}>
                       <button
                         ref={termsConsentRef}
                         type="button"

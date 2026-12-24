@@ -163,7 +163,9 @@ async function fillStep1(page) {
 async function fillStep2(page) {
   await page.locator('#email').fill('amina@example.com');
   await page.locator('#password').fill('CedarRiver2048');
-  await page.getByRole('checkbox', {name: /current or former GSU student/}).click();
+  await page.locator('#dobDay').fill('12');
+  await page.locator('#dobMonth').fill('06');
+  await page.locator('#dobYear').fill('2002');
   await page.getByRole('checkbox', {name: /I accept the Terms and the Privacy Policy/}).click();
   await batch4Shot(page,'signup-secure');
   await page.getByRole('button', {name: 'Create account'}).click();
@@ -205,6 +207,7 @@ test('Step 3 submit with a proof file creates the account and lands on the pendi
   assert.equal(request.data.recovery_email, 'amina@example.com');
   assert.equal(request.data.age_confirmed, true);
   assert.equal(request.data.terms_accepted, true);
+  assert.match(String(request.data.date_of_birth), /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(request.data.policy_version, 'policy version is carried on the account');
   assert.ok(!JSON.stringify(request.data).includes('CedarRiver2048'), 'the password never rides along in metadata');
 

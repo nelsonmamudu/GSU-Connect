@@ -29,6 +29,9 @@ const allowed = new Set(['The security check didn’t finish. Please try again.'
   "Password cannot be your phone number.",
   "Password cannot be your email address.",
   "Please confirm you are 18 or older and accept the Terms of Use and Privacy Policy.",
+  "Please confirm you are 16 or older and accept the Terms of Use and Privacy Policy.",
+  "You must be 16 or older to join.",
+  "Enter a valid date of birth.",
   "We couldn't complete registration with those details. Check your entries or contact support.",
   "Security check failed, refresh and try again.",
   "Photo is too large",
@@ -81,6 +84,8 @@ export function formatAuthError(err: unknown): string {
     return 'The security check didn’t finish. Please try again.';
   }
   if (/invalid graduation year|graduation year is required|graduate status/.test(lower)) return graduateError();
+  if (lower.includes('16 or older')) return 'You must be 16 or older to join.';
+  if (lower.includes('valid date of birth')) return 'Enter a valid date of birth.';
   if (lower.includes('already registered') || lower.includes('already exists') || lower.includes('duplicate')) {
     return 'An account with this Matric Number / Staff ID already exists. Try signing in instead.';
   }
