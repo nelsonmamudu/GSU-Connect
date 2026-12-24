@@ -153,7 +153,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
   assert.equal(resetBodies[0].identifier,'UG25/QAT/9101');
   assert.equal(resetBodies[0].captchaToken,'fixture-turnstile-token');
   await page.getByText(/If an account matches, we’ve sent a reset link to/).waitFor();
-  await page.getByText(/UG•••/).waitFor();
+  await page.getByText(/U•••/).waitFor();
   await page.getByRole('button', {name:'Open Mail'}).waitFor();
   assert.equal(await page.getByRole('button', {name:/Resend link/}).count(),0,'final zip has no resend control');
   await page.getByRole('button', {name:'Back to sign in'}).click();
@@ -319,11 +319,13 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   assert.equal(await page.locator('#strength').innerText(),'Strong');
   assert.equal(await page.locator('#bars i.on').count(),4);
 
-  // ---------- Consent rows gate Create account and show zip copy ----------
+  // ---------- Date of birth and consent gate Create account ----------
   await email.fill('ada@example.com');
+  await page.locator('#dobDay').fill('12');
+  await page.locator('#dobMonth').fill('06');
+  await page.locator('#dobYear').fill('2002');
   await page.getByRole('button', {name:'Create account'}).click();
-  await page.getByText('Please accept both statements to continue.').waitFor();
-  await page.getByRole('checkbox', {name:/current or former GSU student/}).click();
+  await page.getByText('Please accept the Terms and the Privacy Policy to continue.').waitFor();
   await page.getByRole('checkbox', {name:/I accept the Terms and the Privacy Policy/}).click();
   await page.getByRole('button', {name:'Create account'}).click();
   await page.getByRole('heading', {name:'Add proof'}).waitFor();
@@ -479,6 +481,7 @@ test('Signing in with the right password lands on the workspace: tabs render, th
         confirmed_at:new Date().toISOString(), app_metadata:{provider:'email'}, user_metadata:{},
       }));
     }
+    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
       return res.end(JSON.stringify({status:'active', is_alumni:false, is_exempt:false,
         verify_deadline:null, alumni_verified_at:null, expires_at:null}));
@@ -555,7 +558,9 @@ test('Sign-up walks 1 to 3 and back again, keeping everything already typed', as
   // ---- Step 2: valid details advance to step 3 ----
   await page.locator('#email').fill('ada@example.com');
   await page.locator('#password').fill('CedarRiver2048');
-  await page.getByRole('checkbox', {name:/current or former GSU student/}).click();
+  await page.locator('#dobDay').fill('12');
+  await page.locator('#dobMonth').fill('06');
+  await page.locator('#dobYear').fill('2002');
   await page.getByRole('checkbox', {name:/I accept the Terms and the Privacy Policy/}).click();
   await page.getByRole('button', {name:'Create account'}).click();
   await page.getByRole('heading', {name:'Add proof'}).waitFor();
