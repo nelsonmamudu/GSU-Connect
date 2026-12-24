@@ -36,7 +36,7 @@ import { shouldReduceMotion } from '../../lib/motionPref';
 type PulseSegment = 'for-you' | 'connections' | 'campus' | 'whispers';
 
 const HOME_TABS: ReadonlyArray<{ key: PulseSegment; label: string }> = [
-  { key: 'for-you', label: 'For you' },
+  { key: 'for-you', label: 'For You' },
   { key: 'connections', label: 'Connections' },
   { key: 'campus', label: 'Campus' },
 ];
@@ -299,7 +299,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
       <div
         role="tablist"
         aria-label="Home sections"
-        className="no-scrollbar -mx-4 mb-2.5 mt-0.5 flex gap-6 overflow-x-auto border-b border-line px-4"
+        className="sticky top-[calc(48px+env(safe-area-inset-top,0px))] z-20 -mx-4 flex border-b border-line bg-bar px-4 backdrop-blur-xl"
       >
         {HOME_TABS.map((tab) => {
           const active = segment === tab.key;
@@ -314,17 +314,14 @@ export const PulseView: React.FC<PulseViewProps> = ({
                 haptic('selection');
                 setSegment(tab.key);
               }}
-              className={`gx-press relative -mb-px min-h-[44px] shrink-0 whitespace-nowrap pb-2 pt-1 text-[15px] transition-colors ${focusRing} ${
-                active ? 'font-semibold text-ink' : 'font-medium text-ink-2'
+              className={`gx-press relative flex-1 whitespace-nowrap pb-2.5 pt-1.5 text-center text-[15px] font-semibold transition-colors ${focusRing} ${
+                active ? 'text-ink' : 'text-ink-2'
               }`}
             >
               {tab.label}
-              <span
-                aria-hidden="true"
-                className={`absolute inset-x-0 bottom-0 mx-auto h-[2.5px] rounded-full transition-opacity ${
-                  active ? 'bg-brand opacity-100' : 'opacity-0'
-                }`}
-              />
+              {active && (
+                <span aria-hidden="true" className="absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-brand" />
+              )}
             </button>
           );
         })}

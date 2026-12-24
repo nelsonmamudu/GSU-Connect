@@ -114,16 +114,18 @@
   --mono: "SF Mono", ui-monospace, Menlo, "JetBrains Mono", monospace;
 
   /* Surfaces & ink (Final --bg / --card / --card2 / --l1). */
-  --bg: #f2f4f1;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --sunken: #f4f6f3;
+  --sunken: #f2f2f7;
+  /* The bar the Home header + tab row sit on (design `--bar`). */
+  --bar: rgba(250, 250, 252, 0.94);
   --ink: #0b0f0d;
   /* Counter chips: white on #FF3B30 is only 3.55:1, so the chip uses a
      deeper red that clears AA for 11px text. The dot keeps #FF3B30. */
   --red-badge: #c42016;
-  --ink-2: #3c4043;
+  --ink-2: #5f6367;
   --ink-3: #596066;
-  --line: rgba(60, 60, 67, 0.13);
+  --line: rgba(60, 60, 67, 0.16);
   --line-strong: rgba(60, 60, 67, 0.24);
 
   /* iOS system fills (segmented tracks, search fields, poll options). */
@@ -204,10 +206,8 @@
     rgba(255, 255, 255, 0.14) 100%
   );
 
-  /* RULE 4: ONE wash on every screen — green top-left 15%, gold top-right 18%. */
-  --wash:
-    radial-gradient(120% 46% at 0% 0%, rgba(10, 122, 79, 0.15), transparent 62%),
-    radial-gradient(90% 40% at 100% 0%, rgba(246, 185, 26, 0.18), transparent 62%);
+  /* The design's canvas is flat white: no ambient tint behind the content. */
+  --wash: none;
 
   /* Radii (Final §3.3): cards/groups 22, inner 16–18, notice 24, hero 28, sheet 38. */
   --r-card: 22px;
@@ -236,9 +236,10 @@ html.dark {
   --edge: 0.4;
   --shadow-rgb: 0, 0, 0;
 
-  --bg: #070a08;
-  --surface: #151917;
-  --sunken: #1d2220;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --sunken: #232326;
+  --bar: rgba(24, 24, 26, 0.92);
   --ink: #f5f8f6;
   --red-badge: #c42016;
   --ink-2: #b4bbb7;
@@ -311,12 +312,8 @@ html.dark {
     rgba(255, 255, 255, 0.05) 100%
   );
 
-  /* Dark wash covers the whole viewport so OLED phones never see a flat black void:
-     green top-left, warm gold top-right, and a quiet deep-green floor. */
-  --wash:
-    radial-gradient(120% 46% at 0% 0%, rgba(18, 165, 108, 0.22), transparent 62%),
-    radial-gradient(90% 40% at 100% 0%, rgba(246, 185, 26, 0.12), transparent 62%),
-    radial-gradient(120% 55% at 50% 100%, rgba(10, 122, 79, 0.16), transparent 70%);
+  /* Flat black canvas, like the design's dark screens. */
+  --wash: none;
 
   --sh-card: 0 0 0 0.5px var(--line);
   --sh-hero: 0 18px 36px rgba(0, 0, 0, 0.45);
@@ -388,6 +385,7 @@ html.dark[data-increase-contrast="true"] {
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
+  --color-bar: var(--bar);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-fill: var(--fill);

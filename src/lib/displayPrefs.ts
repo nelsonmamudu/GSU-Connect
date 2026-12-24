@@ -195,7 +195,7 @@ export function applyAccentPrefs(): void {
   const pageBg =
     (typeof getComputedStyle === 'function'
       ? getComputedStyle(root).getPropertyValue('--bg').trim()
-      : '') || (dark ? '#070a08' : '#f2f4f1');
+      : '') || (dark ? '#000000' : '#ffffff');
   // The design brightens the fill in the dark and puts ink on it: white on
   // #2BD68C is 1.8:1. `--on-accent` follows the same rule as `--on-brand`.
   root.style.setProperty('--accent', dark ? palette.inkDark : swatch.hex);

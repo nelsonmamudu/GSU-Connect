@@ -179,8 +179,13 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
  * No glass of its own — the capsule owns the single material. Rule 11: the
  * unread count on the bell is a RED system badge.
  */
-const NotificationBellBody: React.FC<{ uid: string; onOpen: () => void }> = ({ uid, onOpen }) => {
+const NotificationBellBody: React.FC<{ uid: string; onOpen: () => void; variant?: 'bare' | 'chip' }> = ({
+  uid,
+  onOpen,
+  variant = 'bare',
+}) => {
   const { unread } = useNotifications(uid);
+  const chip = variant === 'chip';
   return (
     <button
       type="button"
@@ -189,14 +194,24 @@ const NotificationBellBody: React.FC<{ uid: string; onOpen: () => void }> = ({ u
         onOpen();
       }}
       aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-      className={`gx-press relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill ${focusRing}`}
+      className={
+        chip
+          ? `gx-press hit-44 relative grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-fill text-ink transition-colors hover:bg-fill-2 ${focusRing}`
+          : `gx-press relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill ${focusRing}`
+      }
     >
       {unread > 0 ? (
-        <BellRing className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
+        <BellRing className={chip ? 'h-[17px] w-[17px]' : 'h-[22px] w-[22px]'} strokeWidth={2.2} aria-hidden="true" />
       ) : (
-        <Bell className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
+        <Bell className={chip ? 'h-[17px] w-[17px]' : 'h-[22px] w-[22px]'} strokeWidth={chip ? 2.2 : 2.4} aria-hidden="true" />
       )}
-      {unread > 0 && (
+      {unread > 0 && chip && (
+        <span
+          aria-hidden="true"
+          className="absolute right-[6px] top-[6px] h-[9px] w-[9px] rounded-full border-2 border-bg bg-red"
+        />
+      )}
+      {unread > 0 && !chip && (
         <span
           aria-hidden="true"
           className="absolute right-[3px] top-[4px] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[var(--red-badge)] px-1 text-[11px] font-bold leading-none tabular-nums text-white"
@@ -334,6 +349,8 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
   );
 };
 
-export const NotificationBell: React.FC<{ uid: string; onOpen: () => void }> = props => <NotificationBellBody key={props.uid} {...props} />;
+export const NotificationBell: React.FC<{ uid: string; onOpen: () => void; variant?: 'bare' | 'chip' }> = props => (
+  <NotificationBellBody key={props.uid} {...props} />
+);
 export const NotificationsScreen: React.FC<NotificationsScreenProps> = props => <NotificationsScreenBody key={props.user.uid} {...props} />;
 export default NotificationsScreen;

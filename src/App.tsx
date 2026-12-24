@@ -2660,7 +2660,8 @@ function MainApp() {
             <>
               {stageTab === 'pulse' ? (
           <ScreenHeader
-            title="Pulse"
+            title="GSU Connect"
+            variant="brand"
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
@@ -2671,9 +2672,9 @@ function MainApp() {
                 type="button"
                 onClick={openSearch}
                 aria-label="Search people and campus"
-                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill"
+                className="gx-press hit-44 grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-fill text-ink transition-colors hover:bg-fill-2"
               >
-                <Search className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
+                <Search className="h-[17px] w-[17px]" strokeWidth={2.2} aria-hidden="true" />
               </button>
             }
           />

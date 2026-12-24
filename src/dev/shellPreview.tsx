@@ -7,27 +7,34 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../index.css';
 import { TabBar } from '../components/shell/TabBar';
+import { BrandMark } from '../components/system/BrandMark';
 import type { PrimaryTab } from '../lib/tabNavigation';
 
-const HOME_TABS = ['For you', 'Connections', 'Campus'] as const;
+const HOME_TABS = ['For You', 'Connections', 'Campus'] as const;
 
 const Preview: React.FC = () => {
   const [tab, setTab] = useState<PrimaryTab>('pulse');
-  const [home, setHome] = useState<(typeof HOME_TABS)[number]>('For you');
+  const [home, setHome] = useState<(typeof HOME_TABS)[number]>('For You');
   return (
     <div className="mx-auto min-h-[868px] w-[414px] bg-bg pb-32">
-      <header className="flex items-center justify-between px-4 pt-3">
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-fill text-[13px] font-bold text-ink">AB</span>
-        <span className="flex items-center gap-1.5 text-[17px] font-bold tracking-[-0.01em] text-ink">
-          <span className="grid h-6 w-6 place-items-center rounded-[8px] bg-brand-fill text-on-brand text-[11px] font-black">G</span>
+      {/* Mirrors `ScreenHeader variant="brand"`: 48px bar, 32px avatar, mark +
+          wordmark centred by justify-between, two 34px fill chips. */}
+      <header className="flex h-12 items-center justify-between bg-bar px-4">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-fill text-[12px] font-bold text-on-brand">AB</span>
+        <span className="flex items-center gap-1.5 text-[19px] font-bold tracking-[-0.03em] text-ink">
+          <BrandMark size={22} />
           GSU Connect
         </span>
-        <span className="flex items-center gap-3 text-ink">
-          <span className="h-5 w-5 rounded-full border-2 border-current" aria-hidden="true" />
-          <span className="h-5 w-5 rounded-[6px] border-2 border-current" aria-hidden="true" />
+        <span className="flex items-center gap-2 text-ink">
+          <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-fill">
+            <span className="h-4 w-4 rounded-full border-2 border-current" aria-hidden="true" />
+          </span>
+          <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-fill">
+            <span className="h-4 w-4 rounded-[5px] border-2 border-current" aria-hidden="true" />
+          </span>
         </span>
       </header>
-      <div role="tablist" aria-label="Home sections" className="mt-2 flex gap-6 border-b border-line px-4">
+      <div role="tablist" aria-label="Home sections" className="flex border-b border-line bg-bar px-4">
         {HOME_TABS.map((label) => {
           const active = home === label;
           return (
@@ -37,13 +44,10 @@ const Preview: React.FC = () => {
               role="tab"
               aria-selected={active}
               onClick={() => setHome(label)}
-              className={`relative -mb-px min-h-[44px] pb-2 pt-1 text-[15px] ${active ? 'font-semibold text-ink' : 'font-medium text-ink-2'}`}
+              className={`relative flex-1 pb-2.5 pt-1.5 text-center text-[15px] font-semibold ${active ? 'text-ink' : 'text-ink-2'}`}
             >
               {label}
-              <span
-                aria-hidden="true"
-                className={`absolute inset-x-0 bottom-0 mx-auto h-[2.5px] rounded-full bg-brand ${active ? 'opacity-100' : 'opacity-0'}`}
-              />
+              {active && <span aria-hidden="true" className="absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-brand" />}
             </button>
           );
         })}

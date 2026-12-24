@@ -156,8 +156,8 @@ test('Android edge-to-edge strips follow app theme and WebView scrollbars are of
   assert.match(main, /setVerticalScrollBarEnabled\(false\)/);
   assert.match(plugin, /setAppearanceLightStatusBars\(!dark\)/);
   assert.match(plugin, /setAppearanceLightNavigationBars\(!dark\)/);
-  assert.match(lightColors, /#f2f4f1/i);
-  assert.match(darkColors, /#070a08/i);
+  assert.match(lightColors, /#ffffff/i);
+  assert.match(darkColors, /#000000/i);
   assert.match(app, /syncSystemChrome\(theme === 'dark'\)/);
   assert.match(html, /r\.classList\.toggle\('dark', dark\)/);
 });

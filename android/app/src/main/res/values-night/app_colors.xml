@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Matches the dark bg token in src/styles/tokens.css. -->
-    <color name="app_window_bg">#070a08</color>
+    <color name="app_window_bg">#000000</color>
 </resources>

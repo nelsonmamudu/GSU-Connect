@@ -195,11 +195,11 @@ test('Final palette anchors match the Final Interface Blueprint', () => {
   assert.equal(token('gold', 'light'), '#f5a300');
   assert.equal(token('gold', 'dark'), '#f5a300');
   assert.equal(token('red', 'light'), '#ff3b30');
-  assert.equal(token('canvas', 'light'), '#f2f4f1');
+  assert.equal(token('canvas', 'light'), '#ffffff');
   assert.equal(token('surface', 'light'), '#ffffff');
-  assert.equal(token('canvas', 'dark'), '#070a08');
-  assert.equal(token('surface', 'dark'), '#151917');
-  assert.equal(token('sunken', 'dark'), '#1d2220');
+  assert.equal(token('canvas', 'dark'), '#000000');
+  assert.equal(token('surface', 'dark'), '#1c1c1e');
+  assert.equal(token('sunken', 'dark'), '#232326');
   assert.equal(token('brand', 'light'), '#007a51', 'text/icons one step deeper than the fill, for AA on tinted grounds');
   assert.equal(token('brand', 'dark'), '#2bd68c', 'the design brightens green text/icons in the dark');
 });
@@ -251,16 +251,20 @@ test('the focus ring is Sky, distinct from the active brand state, and clears 3:
   }
 });
 
-test('the canvas, surface and sunken steps are ordered, not identical', () => {
-  const canvas = token('canvas');
-  const surface = token('surface');
-  const sunken = token('sunken');
-
-  // Light theme: canvas < sunken < surface in luminance, each visibly apart.
-  assert.ok(luminance(canvas) < luminance(surface), 'canvas sits below surface');
-  assert.ok(luminance(sunken) < luminance(surface), 'sunken sits below surface');
-  assert.notEqual(canvas, sunken);
-  assert.notEqual(sunken, surface);
+test('surfaces follow the design: flat canvas, elevated card and the bg2 step', () => {
+  // The design's canvas is flat (white / black) and cards are separated by
+  // hairlines, not by a tinted page. `bg2` is the recessed step (grouped rows,
+  // search fields) and the dark card is the one elevated surface.
+  assert.equal(token('canvas', 'light'), '#ffffff');
+  assert.equal(token('surface', 'light'), '#ffffff');
+  assert.equal(token('sunken', 'light'), '#f2f2f7');
+  assert.equal(token('canvas', 'dark'), '#000000');
+  assert.equal(token('surface', 'dark'), '#1c1c1e');
+  assert.ok(luminance(token('sunken', 'dark')) > luminance(token('surface', 'dark')), 'the dark sunken step reads above the card');
+  // The bar is the one translucent surface (design `--bar`).
+  assert.match(tokensCss, /--bar: rgba\(250, 250, 252, 0\.94\)/);
+  assert.match(tokensCss, /--bar: rgba\(24, 24, 26, 0\.92\)/);
+  assert.match(tokensCss, /--color-bar: var\(--bar\)/);
 });
 
 test('Final RULE 2: one SF-first sans for display and body; retired display faces are gone', () => {
