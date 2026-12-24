@@ -9,6 +9,8 @@ import { isOfficialChat, storedChatLevel } from '../lib/chatPresentation';
 import { MessageInfoSheet } from './chats/MessageInfoSheet';
 import { ChatAttachSheet } from './chats/ChatAttachSheet';
 import { useRequestScope } from '../lib/scopedRequest';
+import { requestErrorText } from '../lib/requestError';
+import { shortName } from '../lib/personName';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
@@ -179,7 +181,7 @@ import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
 import { useMobileThreadMotion } from '../lib/useMobileThreadMotion';
 import { localDateKey } from '../lib/campusSchedule';
-import { LAUNCH_SCOPE } from '../config/launchScope';
+import { featureEnabled } from '../lib/featureFlags';
 import { SwipeRow } from './ui/SwipeRow';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
 import { formatOnlineCount, pluralise } from '../utils/pluralise';
@@ -269,6 +271,9 @@ export function roomInitials(name: string): string {
     .join('')
     .toUpperCase();
 }
+
+/** `messagesError` for a thread opened offline that this session never loaded. */
+const THREAD_NOT_SAVED = 'thread-not-saved';
 
 export const ChatsView: React.FC<ChatsViewProps> = ({
   currentUser,
@@ -546,8 +551,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
   const feedContainerRef = useRef<HTMLDivElement | null>(null);
   const isNearBottomRef = useRef(true);
+  /** Threads opened since sign-in, so they can still be read without a connection. */
+  const openedThreadsRef = useRef(new Map<string, ChatMessage[]>());
   const prevMessageCountRef = useRef(0);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
   const msgRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const highlightTimerRef = useRef<number | null>(null);
@@ -698,7 +704,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       });
       setRadarModalOpen(false);
     } catch (err) {
-      setRadarFormError(err instanceof Error ? err.message : 'Could not broadcast live radar update.');
+      setRadarFormError(requestErrorText(err, 'Could not broadcast live radar update.'));
     } finally {
       radarLock.current = false;
       setRadarSaving(false);
@@ -714,7 +720,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       await clearChatLiveRadar(activeChat.id);
       setRadarModalOpen(false);
     } catch (err) {
-      setRadarFormError(err instanceof Error ? err.message : 'Could not clear radar status.');
+      setRadarFormError(requestErrorText(err, 'Could not clear radar status.'));
     } finally {
       radarLock.current = false;
       setRadarSaving(false);
@@ -1179,7 +1185,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       return;
     }
 
-    setLoadingMessages(true);
+    // With no connection the request only fails after several retries, which
+    // left grey placeholders under a banner promising saved content. Show the
+    // copy from earlier in this session, or say plainly that there is none.
+    const offlineCopy = navigator.onLine ? undefined : openedThreadsRef.current.get(activeChatId);
+    if (!navigator.onLine) setMessages(offlineCopy ?? []);
+    setMessagesError(!navigator.onLine && !offlineCopy ? THREAD_NOT_SAVED : null);
+    setLoadingMessages(navigator.onLine);
     setHasMoreOlderMessages(false);
     setLoadingOlderMessages(false);
     setReadReceiptsLoaded(false);
@@ -1187,6 +1199,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
     const roomHandle = subscribeToChatRoom(activeChatId, currentUser, userMap, {
       onMessages: (list) => {
+        // A failed load reports an empty list first; it must not wipe the copy.
+        if (list.length === 0 && !navigator.onLine) return;
+        openedThreadsRef.current.set(activeChatId, list);
         if (!threadSeededRef.current) {
           threadSeededRef.current = true;
           seenMsgIdsRef.current = new Set(list.map((m) => m.id));
@@ -1237,8 +1252,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         setHasMoreOlderMessages(hasMore);
       },
       onError: (message) => {
-        setMessagesError(message);
         setLoadingMessages(false);
+        if (!navigator.onLine && openedThreadsRef.current.has(activeChatId)) return;
+        setMessagesError(navigator.onLine ? message : THREAD_NOT_SAVED);
       },
     });
     chatRoomHandleRef.current = roomHandle;
@@ -1355,8 +1371,15 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   };
 
+  // Scrolls the thread's own container. scrollIntoView would also scroll every
+  // ancestor, the page included, whenever one of them happened to overflow.
+  const scrollFeedToEnd = (behavior: ScrollBehavior) => {
+    const el = feedContainerRef.current;
+    el?.scrollTo({ top: el.scrollHeight, behavior });
+  };
+
   const jumpToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    scrollFeedToEnd('smooth');
     isNearBottomRef.current = true;
     setShowScrollToBottom(false);
     setUnseenBelowCount(0);
@@ -1374,9 +1397,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const isInitialLoad = prevCount === 0;
     const sentByMe = latestMsg?.senderId === currentUser.uid;
     if (isInitialLoad || isNearBottomRef.current || sentByMe) {
-      messagesEndRef.current?.scrollIntoView({
-        behavior: isInitialLoad ? 'auto' : 'smooth',
-      });
+      scrollFeedToEnd(isInitialLoad ? 'auto' : 'smooth');
       setUnseenBelowCount(0);
     } else if (nextCount > prevCount) {
       setUnseenBelowCount((c) => c + (nextCount - prevCount));
@@ -1455,9 +1476,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       } catch (err) {
         if (saveToken !== editSaveTokenRef.current || currentChatIdRef.current !== editChatId || currentEditIdRef.current !== editMessageId) return;
         setSendError(
-          err instanceof Error
-            ? err.message
-            : 'Message could not be edited (15-minute window may have expired).'
+          requestErrorText(err, 'Message could not be edited (15-minute window may have expired).')
         );
       } finally {
         if (saveToken === editSaveTokenRef.current) setSavingEdit(false);
@@ -1479,7 +1498,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setMessageDraft((prev) => (prev ? prev : textToSend));
       if (currentChatIdRef.current === targetChatId) {
         setReplyingTo((previous) => previous || replyMessage);
-        setSendError(err instanceof Error ? err.message : 'Message could not be sent.');
+        setSendError(requestErrorText(err, 'Message could not be sent.'));
       }
     });
   };
@@ -1618,7 +1637,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         await starMessageForUser(currentUser.uid, activeChat, msg);
       }
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Could not update saved message.');
+      setSendError(requestErrorText(err, 'Could not update saved message.'));
     } finally {
       setStarringMsgId(null);
     }
@@ -1635,7 +1654,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         await pinMessageInGroup(activeChat.id, msg, currentUser);
       }
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Could not update pinned message.');
+      setSendError(requestErrorText(err, 'Could not update pinned message.'));
     } finally {
       setPinningMsgBusy(false);
     }
@@ -1647,7 +1666,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     try {
       await unpinMessageInGroup(activeChat.id);
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Could not unpin message.');
+      setSendError(requestErrorText(err, 'Could not unpin message.'));
     } finally {
       setPinningMsgBusy(false);
     }
@@ -1666,9 +1685,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     } catch (err) {
       if (!request.isCurrent()) return;
       setChatPinNotice(
-        err instanceof Error
-          ? err.message
-          : `You can pin up to ${MAX_PINNED_CHATS} chats.`
+        requestErrorText(err, `You can pin up to ${MAX_PINNED_CHATS} chats.`)
       );
     } finally {
       if (request.isCurrent()) setPinningChatId(null);
@@ -1701,7 +1718,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       }
       setConfirmDeleteMsg(null);
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Could not delete message.');
+      setSendError(requestErrorText(err, 'Could not delete message.'));
     } finally {
       setDeletingMsgBusy(false);
     }
@@ -1754,7 +1771,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setViewOnceVoice(false);
     } catch (err) {
       console.error('Failed sending voice note:', err);
-      setSendError(err instanceof Error ? err.message : 'Voice note could not be sent.');
+      setSendError(requestErrorText(err, 'Voice note could not be sent.'));
     } finally {
       setSendingVoice(false);
     }
@@ -1930,7 +1947,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         !iBlocked
       );
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Could not update block status.');
+      setSendError(requestErrorText(err, 'Could not update block status.'));
     } finally {
       setBlockingBusy(false);
     }
@@ -1971,7 +1988,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         reportTimerRef.current = window.setTimeout(() => setReportBanner(null), 4000);
       }
     } catch (err) {
-      if (request === safetyRequest.current) setSafetyError(err instanceof Error ? err.message : 'This action could not be saved. Please try again.');
+      if (request === safetyRequest.current) setSafetyError(requestErrorText(err, 'This action could not be saved. Please try again.'));
     } finally {
       if (request === safetyRequest.current) { safetyLock.current = false; setSafetyBusy(false); }
     }
@@ -1999,7 +2016,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       }
       reportTimerRef.current = window.setTimeout(() => setReportBanner(null), 4000);
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Could not submit report. Please try again.');
+      setSendError(requestErrorText(err, 'Could not submit report. Please try again.'));
     } finally {
       setSubmittingReport(false);
     }
@@ -2048,7 +2065,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setPollOptions(['', '']);
     } catch (err) {
       if (!request.isCurrent()) return;
-      setPollFormError(err instanceof Error ? err.message : 'Failed creating poll.');
+      setPollFormError(requestErrorText(err, 'Failed creating poll.'));
     } finally {
       if (request.isCurrent()) setSendingPoll(false);
       request.finish();
@@ -2063,7 +2080,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     try {
       await voteOnPoll(activeChat.id, msg.id, currentUser.uid, optionIndex);
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Could not record your vote.');
+      setSendError(requestErrorText(err, 'Could not record your vote.'));
     } finally {
       setVotingMsgId(null);
     }
@@ -2150,7 +2167,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       });
     } catch (err) {
       if (!current() || selection !== fileSelection.current) return;
-      setSendError(err instanceof Error ? err.message : 'Failed to load selected image.');
+      setSendError(requestErrorText(err, 'Failed to load selected image.'));
     }
   };
 
@@ -2209,7 +2226,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setViewOncePhoto(false);
     } catch (err) {
       if (!request.isCurrent()) return;
-      setAttachmentError(err instanceof Error ? err.message : 'Photo could not be sent.');
+      setAttachmentError(requestErrorText(err, 'Photo could not be sent.'));
     } finally {
       if (request.isCurrent()) setSendingMedia(false);
       request.finish();
@@ -2240,7 +2257,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setMediaCaption('');
     } catch (err) {
       if (!request.isCurrent()) return;
-      setAttachmentError(err instanceof Error ? err.message : 'Document could not be sent.');
+      setAttachmentError(requestErrorText(err, 'Document could not be sent.'));
     } finally {
       if (request.isCurrent()) setSendingMedia(false);
       request.finish();
@@ -2289,7 +2306,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setEventModalOpen(false);
     } catch (err) {
       if (!request.isCurrent()) return;
-      setEventFormError(err instanceof Error ? err.message : 'Could not share event.');
+      setEventFormError(requestErrorText(err, 'Could not share event.'));
     } finally {
       if (request.isCurrent()) setSendingEvent(false);
       request.finish();
@@ -2323,7 +2340,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setEventModalOpen(false);
     } catch (err) {
       if (!request.isCurrent()) return;
-      setEventFormError(err instanceof Error ? err.message : 'Could not share event.');
+      setEventFormError(requestErrorText(err, 'Could not share event.'));
     } finally {
       if (request.isCurrent()) setSendingEvent(false);
       request.finish();
@@ -2352,7 +2369,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setContactModalOpen(false);
     } catch (err) {
       if (!request.isCurrent()) return;
-      setAttachmentError(err instanceof Error ? err.message : 'Contact could not be shared.');
+      setAttachmentError(requestErrorText(err, 'Contact could not be shared.'));
     } finally {
       if (request.isCurrent()) setSendingContact(false);
       request.finish();
@@ -2381,7 +2398,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       refreshChatsNow();
       onSelectChat(dmChatId);
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Could not open direct chat.');
+      setSendError(requestErrorText(err, 'Could not open direct chat.'));
     } finally {
       setOpeningContactDmUid(null);
     }
@@ -2769,7 +2786,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     try {
       await openViewOnceMessage(activeChat.id, msg.id, currentUser.uid);
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Unable to open view-once media.');
+      setSendError(requestErrorText(err, 'Unable to open view-once media.'));
     } finally {
       setOpeningViewOnceMsgId(null);
     }
@@ -2808,7 +2825,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       refreshChatsNow();
       onSelectChat(dmId);
     } catch (err) {
-      if (request === groupInfoDmRequestRef.current && currentChatIdRef.current === sourceChatId) setSendError(err instanceof Error ? err.message : 'Could not open direct message.');
+      if (request === groupInfoDmRequestRef.current && currentChatIdRef.current === sourceChatId) setSendError(requestErrorText(err, 'Could not open direct message.'));
     } finally {
       if (request === groupInfoDmRequestRef.current) setGroupInfoDmBusyUid(null);
     }
@@ -2881,7 +2898,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       chat.sourceGroupType === 'faculty' ? 'Faculty' : isOfficialChat(chat) ? title : chat.type === 'department'
         ? title.replace(/^\d{3}L\s+/i, '') || title
         : chat.type === 'dm'
-          ? title.split(' ')[0]
+          ? shortName(title)
           : title;
     // A department room and its cohort room share the same title, so the tile
     // has to say which is which: "Department" for the whole department, the
@@ -2998,7 +3015,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const sender = (chat.lastMessageSender || '').trim();
     const preview =
       isGroup && sender && !knownEmpty && chat.lastMessageText
-        ? `${sender === currentUser.fullName ? 'You' : sender.split(' ')[0]}: ${rawPreview}`
+        ? `${sender === currentUser.fullName ? 'You' : shortName(sender)}: ${rawPreview}`
         : rawPreview;
     const radarLabel = chat.radarStatus
       ? [RADAR_STATUS_LABELS[chat.radarStatus], chat.radarVenue || chat.radarCourseCode]
@@ -3220,9 +3237,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         else next.add(chatId);
         return next;
       });
-      setSendError(err instanceof Error ? err.message : 'Could not change mute for this chat.');
+      setSendError(requestErrorText(err, 'Could not change mute for this chat.'));
       setListActionNotice(
-        err instanceof Error ? err.message : 'Could not change mute for this chat.'
+        requestErrorText(err, 'Could not change mute for this chat.')
       );
     } finally {
       if (request.isCurrent()) setMutingChatId(null);
@@ -3240,7 +3257,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       if (accept && chatId) onSelectChat(chatId);
     } catch (err) {
       setInviteError(
-        err instanceof Error ? err.message : 'Could not respond to that invitation.'
+        requestErrorText(err, 'Could not respond to that invitation.')
       );
     } finally {
       setInviteBusyId(null);
@@ -3290,7 +3307,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       await markChatAsRead(currentUser.uid, chatId, currentUser.fullName);
       if (request.isCurrent()) saveListState(previous => ({ ...previous, unread: previous.unread.filter(id => id !== chatId) }), 'Marked as read.');
     } catch (error) {
-      if (request.isCurrent()) setListActionNotice(error instanceof Error ? error.message : 'Could not mark this chat as read. Try again.');
+      if (request.isCurrent()) setListActionNotice(requestErrorText(error, 'Could not mark this chat as read. Try again.'));
     } finally { request.finish(); }
   };
 
@@ -3364,7 +3381,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              {LAUNCH_SCOPE.voiceCalls && (
+              {featureEnabled('voice_calls') && (
                 <button
                   type="button"
                   onClick={() => setCallsSheetOpen(true)}
@@ -3904,11 +3921,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full sm:hidden">
                 {renderThreadAvatar(activeChat.type === 'dm' && getDmPeer(activeChat) ? 'block' : 'grid')}
               </button>
-              <div className={`relative z-10 shrink-0 items-center gap-0.5 ${onInfoPageChange && !LAUNCH_SCOPE.voiceCalls ? 'hidden sm:flex' : 'flex'}`}>
+              <div className={`relative z-10 shrink-0 items-center gap-0.5 ${onInfoPageChange && !featureEnabled('voice_calls') ? 'hidden sm:flex' : 'flex'}`}>
                 {activeChat.type === 'dm' &&
                   getDmPeer(activeChat) &&
                   onStartVoiceCall &&
-                  LAUNCH_SCOPE.voiceCalls && (
+                  featureEnabled('voice_calls') && (
                     <button
                       type="button"
                       disabled={isDmBlocked}
@@ -3918,9 +3935,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         if (peer) {
                           Promise.resolve(onStartVoiceCall(peer)).catch((err) => {
                             setSendError(
-                              err instanceof Error
-                                ? err.message
-                                : 'Unable to start voice call right now.'
+                              requestErrorText(err, 'Unable to start voice call right now.')
                             );
                           });
                         }
@@ -4253,10 +4268,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               ) : messagesError ? (
                 <div className="py-12 text-center space-y-3" role="alert">
                   <p className="text-sm font-medium text-ink-body dark:text-ink-soft">
-                    We couldn&apos;t load this conversation.
+                    {messagesError === THREAD_NOT_SAVED
+                      ? 'This chat isn’t saved on your phone yet.'
+                      : 'We couldn’t load this conversation.'}
                   </p>
                   <p className="text-[14px] text-ink-2">
-                    Check your connection and try again. Nothing has been deleted.
+                    {messagesError === THREAD_NOT_SAVED
+                      ? 'It opens by itself when you’re back online. Nothing has been deleted.'
+                      : 'Check your connection and try again. Nothing has been deleted.'}
                   </p>
                   <button
                     type="button"
@@ -4300,9 +4319,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             });
                           } catch (err) {
                             setSendError(
-                              err instanceof Error
-                                ? `Could not load older messages: ${err.message}`
-                                : 'Could not load older messages. Check your connection and try again.'
+                              requestErrorText(err, 'Could not load older messages. Check your connection and try again.')
                             );
                           } finally {
                             setLoadingOlderMessages(false);
@@ -4797,7 +4814,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                       await downloadDataUrl(url, msg.fileName || 'gsu-photo.jpg');
                                     } catch (err) {
                                       setSendError(
-                                        err instanceof Error ? err.message : 'Unable to save image.'
+                                        requestErrorText(err, 'Unable to save image.')
                                       );
                                     }
                                   }}
@@ -4825,7 +4842,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                       type="button"
                                       onClick={() => {
                                         downloadChatDocument(msg.mediaData!, msg.fileName || 'document').catch(err => {
-                                          setSendError(err instanceof Error ? err.message : 'Unable to download document.');
+                                          setSendError(requestErrorText(err, 'Unable to download document.'));
                                         });
                                       }}
                                       aria-label={`Download ${msg.fileName || 'document'}`}
@@ -4850,7 +4867,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                             const signedUrl = await getSignedChatFileUrl(msg.mediaData!);
                                             setPreviewFile({fileName:msg.fileName || 'Document', mimeType:msg.mimeType, dataUrl:signedUrl,
                                               subtitle:`${badge} · ${formatFileSize(msg.fileSizeBytes || 0)}`});
-                                          } catch (err) {setSendError(err instanceof Error ? err.message : 'Unable to preview document.');}
+                                          } catch (err) {setSendError(requestErrorText(err, 'Unable to preview document.'));}
                                         }}
                                         aria-label={`Preview ${msg.fileName || 'document'}`}
                                         className="mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-current hover:bg-black/10">
@@ -5261,7 +5278,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 })}
                 </>
               )}
-              <div ref={messagesEndRef} />
               </div>
 
               {showScrollToBottom && (
@@ -5701,7 +5717,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       <ChatSafetySheet
         action={safetyAction}
-        firstName={activeChat && getDmPeer(activeChat)?.fullName.split(' ')[0] || 'member'}
+        firstName={shortName(activeChat && getDmPeer(activeChat)?.fullName, 'member')}
         blocked={Boolean(activeChat && currentUser.blockedUsers?.includes(getDmPeer(activeChat)?.uid || ''))}
         classRoom={activeChat?.type === 'department'}
         busy={safetyBusy} error={safetyError}
@@ -5783,7 +5799,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           }}
         />
 
-      {LAUNCH_SCOPE.voiceCalls && (
+      {featureEnabled('voice_calls') && (
         <CallsSheet
           open={callsSheetOpen}
           currentUser={currentUser}
@@ -5924,7 +5940,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               if (editingMessage?.id === hideMessageTarget.id) { setEditingMessage(null); setEditDraft(''); }
               setHideMessageTarget(null);
               if (!persisted) setSendError('Message hidden for this session. Device storage is unavailable, so it may return after reload.');
-            } catch (error) { setSendError(error instanceof Error ? error.message : 'Could not hide this message.'); setHideMessageTarget(null); }
+            } catch (error) { setSendError(requestErrorText(error, 'Could not hide this message.')); setHideMessageTarget(null); }
           }}>Delete for me</button>
         </div>}
       ><p className="text-[14px] leading-relaxed text-ink-2">Only this device is affected. The original message stays in the conversation for other members.</p></GlassSheet>

@@ -93,10 +93,11 @@ jobs:
           npm run test:phase4
           npm run check:migrations
           npm run test:capability-seed
+          npm run test:feature-switches
           npm run test:crash
           npm run test:api-crash
           npm run test:upload-errors
-          npx tsx --test tests/deep-link.test.ts tests/back-button.test.ts tests/pluralise.test.ts
+          npx tsx --test tests/deep-link.test.ts tests/back-button.test.ts tests/pluralise.test.ts tests/person-name.test.ts tests/request-error.test.ts
           node --test tests/push-send.test.mjs
 
   # Synthetic Vite + Playwright fixtures need a real Chromium binary, so they run

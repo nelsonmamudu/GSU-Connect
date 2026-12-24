@@ -3,7 +3,7 @@ import { Search, Sparkles } from 'lucide-react';
 import type { AppUser, ChatThread } from '../../types';
 import { PeopleView } from '../PeopleView';
 import { haptic } from '../../lib/haptics';
-import { LAUNCH_SCOPE } from '../../config/launchScope';
+import { featureEnabled } from '../../lib/featureFlags';
 
 export type ExploreSegment = 'people' | 'market' | 'rides';
 
@@ -60,8 +60,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 
   const isMarket = segment === 'market';
   const comingSoon =
-    (isMarket && !LAUNCH_SCOPE.marketplace) ||
-    (segment === 'rides' && !LAUNCH_SCOPE.ridesErrands);
+    (isMarket && !featureEnabled('marketplace')) ||
+    (segment === 'rides' && !featureEnabled('rides'));
 
   return (
     <div className="-mx-4 space-y-0">

@@ -56,6 +56,7 @@
     "test:glass-level": "node --test tests/glass-level-browser.test.mjs",
     "test:pluralise": "tsx --test tests/pluralise.test.ts",
     "test:capability-seed": "tsx --test tests/capability-seed.test.ts",
+    "test:feature-switches": "tsx --test tests/feature-switches.test.ts",
     "emit:capability-seed": "tsx scripts/emit-capability-seed.mjs --write",
     "test:cors": "tsx --test tests/cors.test.ts tests/api-cors.test.mjs",
     "test:deploy-guard": "tsx --test tests/deployment-guard.test.ts",

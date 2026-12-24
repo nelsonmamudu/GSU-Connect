@@ -9,6 +9,7 @@ import { isMediaBucket } from '../lib/uploadMedia';
 import { uploadPublicMedia } from '../lib/mediaStorage';
 import { teardownPushForSignOut } from '../lib/pushState';
 import { PRIVATE_CAMPUS_MEDIA } from '../config/storageFlags';
+import { featureEnabled } from '../lib/featureFlags';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import {
   POLL_DURATION_MS,
@@ -6312,7 +6313,7 @@ export function subscribeToWorkspaceData(
       return;
     }
 
-    if (key === 'hasMoreMarketplace' && LAUNCH_SCOPE.marketplace) {
+    if (key === 'hasMoreMarketplace' && featureEnabled('marketplace')) {
       const from = currentMarketplaceRows.length;
       const { data, error } = await supabase
         .from('marketplace_listings')
@@ -6348,7 +6349,7 @@ export function subscribeToWorkspaceData(
       return;
     }
 
-    if (key === 'hasMoreRideErrands' && LAUNCH_SCOPE.ridesErrands) {
+    if (key === 'hasMoreRideErrands' && featureEnabled('rides')) {
       const from = currentRideErrandRows.length;
       const { data, error } = await supabase
         .from('rides_errands')
@@ -6414,7 +6415,7 @@ export function subscribeToWorkspaceData(
             if (!active) return;
             void refreshStarred().catch(() => undefined);
             void refreshReports().catch(() => undefined);
-            if (LAUNCH_SCOPE.voiceCalls) {
+            if (featureEnabled('voice_calls')) {
               void refreshIncomingCalls().catch(() => undefined);
             }
           })
@@ -6422,9 +6423,9 @@ export function subscribeToWorkspaceData(
         void refreshAnnouncements().catch(() => undefined);
         void refreshCalendarEvents().catch(() => undefined);
         void refreshResources().catch(() => undefined);
-        if (LAUNCH_SCOPE.marketplace) void refreshMarketplace().catch(() => undefined);
+        if (featureEnabled('marketplace')) void refreshMarketplace().catch(() => undefined);
         void refreshStatuses().catch(() => undefined);
-        if (LAUNCH_SCOPE.ridesErrands) void refreshRideErrands().catch(() => undefined);
+        if (featureEnabled('rides')) void refreshRideErrands().catch(() => undefined);
         if (LAUNCH_SCOPE.anonymousFeed) void refreshConfessions().catch(() => undefined);
       })
       .catch(() => undefined);
@@ -6456,13 +6457,13 @@ export function subscribeToWorkspaceData(
       refreshResources()
     )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'marketplace_listings' }, () => {
-      if (LAUNCH_SCOPE.marketplace) refreshMarketplace();
+      if (featureEnabled('marketplace')) refreshMarketplace();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'statuses' }, () =>
       refreshStatuses()
     )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'rides_errands' }, () => {
-      if (LAUNCH_SCOPE.ridesErrands) refreshRideErrands();
+      if (featureEnabled('rides')) refreshRideErrands();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'confessions' }, () => {
       if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
@@ -6480,7 +6481,7 @@ export function subscribeToWorkspaceData(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'calls', filter: `receiver_id=eq.${uid}` },
       () => {
-        if (LAUNCH_SCOPE.voiceCalls) refreshIncomingCalls();
+        if (featureEnabled('voice_calls')) refreshIncomingCalls();
       }
     )
     .subscribe();
@@ -6526,13 +6527,13 @@ export function subscribeToWorkspaceData(
           refreshResources();
           break;
         case 'marketplace_listings':
-          if (LAUNCH_SCOPE.marketplace) refreshMarketplace();
+          if (featureEnabled('marketplace')) refreshMarketplace();
           break;
         case 'statuses':
           refreshStatuses();
           break;
         case 'rides_errands':
-          if (LAUNCH_SCOPE.ridesErrands) refreshRideErrands();
+          if (featureEnabled('rides')) refreshRideErrands();
           break;
         case 'confessions':
         case 'poll_votes':
@@ -6545,7 +6546,7 @@ export function subscribeToWorkspaceData(
           refreshReports();
           break;
         case 'calls':
-          if (LAUNCH_SCOPE.voiceCalls) refreshIncomingCalls();
+          if (featureEnabled('voice_calls')) refreshIncomingCalls();
           break;
         case 'messages':
           break;
@@ -6835,10 +6836,18 @@ export function subscribeToChatRoom(
     }
   });
 
+  // Back online: refresh the open thread without waiting for a tap.
+  const refreshOnReconnect = () => {
+    void loadLatestMessages(messageRowsMap.size === 0);
+    void loadReadState();
+  };
+  window.addEventListener('online', refreshOnReconnect);
+
   return {
     unsubscribe: () => {
       active = false;
       syncUnsub();
+      window.removeEventListener('online', refreshOnReconnect);
       supabase.removeChannel(dbChannel);
       supabase.removeChannel(memberChannel);
     },

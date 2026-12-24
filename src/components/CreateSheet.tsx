@@ -15,7 +15,7 @@ import {
   ShoppingBag,
   Users,
 } from 'lucide-react';
-import { LAUNCH_SCOPE } from '../config/launchScope';
+import { featureEnabled } from '../lib/featureFlags';
 import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { GlassSheet } from './ui/Glass';
 import { OverlayPortal } from './ui/OverlayPortal';
@@ -235,7 +235,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
     {
       key: 'sell',
-      soon: !LAUNCH_SCOPE.marketplace,
+      soon: !featureEnabled('marketplace'),
       label: 'Sell an item',
       hint: 'List in Market',
       icon: ShoppingBag,
@@ -243,7 +243,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
     {
       key: 'ride',
-      soon: !LAUNCH_SCOPE.ridesErrands,
+      soon: !featureEnabled('rides'),
       label: 'Offer a ride',
       hint: 'Share the fare',
       icon: Car,

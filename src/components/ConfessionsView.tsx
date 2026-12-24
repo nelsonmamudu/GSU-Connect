@@ -83,7 +83,7 @@ import { haptic } from '../lib/haptics';
 import { formatCompactCount, readPostReactions, readSavedPostIds } from '../lib/postEngagement';
 import { fetchPostReactionCounts, serverSetPostReaction, serverToggleSavedPost } from '../services/postEngagementService';
 import { pluralise } from '../utils/pluralise';
-import { LAUNCH_SCOPE } from '../config/launchScope';
+import { featureEnabled } from '../lib/featureFlags';
 import { usePermissions } from '../config/permissions';
 import { useToast } from './system/Toast';
 import {
@@ -91,6 +91,8 @@ import {
   SAFETY_REASON_LABELS,
   type UnmaskLogRow,
 } from '../services/grants';
+import { shortName } from '../lib/personName';
+import { requestErrorText } from '../lib/requestError';
 
 interface ConfessionsViewProps {
   currentUser: AppUser;
@@ -360,7 +362,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       setMySubmissions(rows);
     } catch (err) {
       if (viewMode === 'mine') {
-        setBannerError(err instanceof Error ? err.message : 'Unable to load your posts.');
+        setBannerError(requestErrorText(err, 'Unable to load your posts.'));
       }
     } finally {
       setLoadingMine(false);
@@ -378,7 +380,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       fetchCampusReports()
         .then(setReports)
         .catch((err) =>
-          setBannerError(err instanceof Error ? err.message : 'Unable to load reported posts.')
+          setBannerError(requestErrorText(err, 'Unable to load reported posts.'))
         )
         .finally(() => setLoadingReports(false));
     }
@@ -414,7 +416,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   }, [approvedIdsKey]);
 
   useEffect(() => {
-    if (!LAUNCH_SCOPE.anonymousComments) return;
+    if (!featureEnabled('anonymous_comments')) return;
     const ids = approvedList.map((c) => c.id);
     if (!ids.length) {
       setCommentCounts({});
@@ -438,7 +440,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     [approvedList, room],
   );
 
-  // Signed replies on named posts load regardless of LAUNCH_SCOPE.anonymousComments
+  // Signed replies on named posts load regardless of featureEnabled('anonymous_comments')
   // (which only gates anonymous whisper comments).
   useEffect(() => {
     if (!namedPostIdsKey) return;
@@ -707,7 +709,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       );
       loadMySubmissions();
     } catch (err) {
-      if (live.current) setFormError(err instanceof Error ? err.message : 'Could not publish post.');
+      if (live.current) setFormError(requestErrorText(err, 'Could not publish post.'));
     } finally {
       submitLock.current = false;
       if (live.current) setSubmitting(false);
@@ -796,7 +798,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       );
     } catch (err) {
       if (!live.current) return;
-      setBannerError(err instanceof Error ? err.message : 'Could not update like.');
+      setBannerError(requestErrorText(err, 'Could not update like.'));
     } finally {
       actionLocks.current.delete('like');
       if (!live.current) return;
@@ -815,7 +817,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       toast.show(decision === 'approve' ? 'Post restored to Campus.' : 'Post removed from Campus.', 'success');
     } catch (err) {
       if (!live.current) return;
-      setBannerError(err instanceof Error ? err.message : 'Could not review post.');
+      setBannerError(requestErrorText(err, 'Could not review post.'));
     } finally { actionLocks.current.delete('review'); }
   };
 
@@ -973,7 +975,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         delete next[post.id];
         return next;
       });
-      setBannerError(err instanceof Error ? err.message : 'Could not record your vote.');
+      setBannerError(requestErrorText(err, 'Could not record your vote.'));
     } finally {
       actionLocks.current.delete('vote');
       if (!live.current) return;
@@ -1173,7 +1175,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
     const commentsBlock = (
       <>
-        {LAUNCH_SCOPE.anonymousComments && !options.detail && post.status === 'approved' && comments > 0 && (
+        {featureEnabled('anonymous_comments') && !options.detail && post.status === 'approved' && comments > 0 && (
           <button
             type="button"
             onClick={() => setDetailPostId(post.id)}
@@ -1188,7 +1190,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             View {comments} {comments === 1 ? 'comment' : 'comments'}
           </button>
         )}
-        {LAUNCH_SCOPE.anonymousComments && options.detail && post.status === 'approved' && (
+        {featureEnabled('anonymous_comments') && options.detail && post.status === 'approved' && (
           <div className="px-4 pb-4">
             <AnonymousComments postId={post.id} />
           </div>
@@ -1257,7 +1259,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 onOpenReplies={() => openPostDetail(post.id)}
                 onShare={() => void handleShare(post)}
                 onToast={showToastNote}
-                showReplies={LAUNCH_SCOPE.anonymousComments}
+                showReplies={featureEnabled('anonymous_comments')}
                 zeroReplyLabel="Reply"
                 dark
                 likeAriaLabel={hasUpvoted ? 'Remove heat' : 'Add heat'}
@@ -1432,7 +1434,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     }
 
     if (isShoutout) {
-      const firstName = (post.authorName || 'a classmate').trim().split(/\s+/)[0];
+      const firstName = shortName(post.authorName, 'a classmate');
       return (
         <article
           key={post.id}
@@ -1471,7 +1473,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   <Heart className={`h-4 w-4 ${hasUpvoted ? 'fill-current' : ''}`} aria-hidden="true" />
                   {upvoteCount > 0 ? upvoteCount : 'Cheer'}
                 </button>
-                {LAUNCH_SCOPE.anonymousComments && (
+                {featureEnabled('anonymous_comments') && (
                   <button
                     type="button"
                     onClick={() => setDetailPostId(post.id)}
@@ -1640,7 +1642,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             </span>
           )}
 
-          {LAUNCH_SCOPE.anonymousComments && post.status === 'approved' && (
+          {featureEnabled('anonymous_comments') && post.status === 'approved' && (
             <button
               type="button"
               onClick={() => setDetailPostId(post.id)}
@@ -1719,7 +1721,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   // Bug B fix: every composer label follows how the post will actually publish.
   // Pulse rooms lock the identity (For you / My dept = signed, Whispers =
   // anonymous), so Create → Whisper can never present named-post copy.
-  const firstName = currentUser.fullName.trim().split(/\s+/)[0] || 'you';
+  const firstName = shortName(currentUser.fullName, 'you');
   const composerCopy =
     postAs === 'anonymous'
       ? {
@@ -1771,7 +1773,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       onPointerCancel={endFeedPostPress}
       onContextMenu={onFeedContextMenu}
     >
-      {LAUNCH_SCOPE.anonymousComments && commentReviewOpen && canUnmaskAuthor && <AnonymousCommentReview />}
+      {featureEnabled('anonymous_comments') && commentReviewOpen && canUnmaskAuthor && <AnonymousCommentReview />}
 
       {/* Zip Pulse composer row: avatar, campus prompt, and media shortcut in a full-width surface row. */}
       {viewMode === 'feed' && room !== 'anonymous' && (
@@ -1923,7 +1925,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 {sortBy === 'top' ? 'Top' : 'Newest'}
               </button>
             )}
-            {LAUNCH_SCOPE.anonymousComments && isAdmin && hasFounderAccess && (
+            {featureEnabled('anonymous_comments') && isAdmin && hasFounderAccess && (
               <button
                 type="button"
                 onClick={() => setCommentReviewOpen((open) => !open)}
@@ -2468,7 +2470,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
                 >
                   <span className="min-w-0 flex-1 break-words">
-                    {LAUNCH_SCOPE.anonymousComments || anchoredPost.postAs === 'named'
+                    {featureEnabled('anonymous_comments') || anchoredPost.postAs === 'named'
                       ? 'Open post & comments'
                       : 'Open full post'}
                   </span>
@@ -2522,7 +2524,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                       }
                     } catch (error) {
                       if (live.current) {
-                        showToastNote(error instanceof Error ? error.message : 'Could not save this post. Please try again.');
+                        showToastNote(requestErrorText(error, 'Could not save this post. Please try again.'));
                       }
                     }
                   })();
@@ -2646,7 +2648,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   <Eye className="h-4 w-4" />
                 </span>
                 <span className="text-sm font-semibold text-ink">
-                  {LAUNCH_SCOPE.anonymousComments || menuPost.postAs === 'named' ? 'Open post & comments' : 'Open full post'}
+                  {featureEnabled('anonymous_comments') || menuPost.postAs === 'named' ? 'Open post & comments' : 'Open full post'}
                 </span>
               </button>
             )}
