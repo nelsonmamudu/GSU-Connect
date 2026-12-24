@@ -4,7 +4,7 @@
   "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
   "chain": {
     "migrations": 123,
-    "functions": 221
+    "functions": 222
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -14,8 +14,8 @@
   },
   "counts": {
     "anon": 6,
-    "authenticated": 153,
-    "serviceRole": 137,
+    "authenticated": 154,
+    "serviceRole": 138,
     "noClientGrant": 68,
     "internal": 46,
     "questions": 12,
@@ -1242,6 +1242,26 @@
       "before": {
         "anon": false,
         "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "current_school_id()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "stable SECURITY INVOKER helper called from school-aware RLS policy expressions; not callable by anon",
+      "before": {
+        "anon": false,
+        "authenticated": true
       },
       "question": null
     },
