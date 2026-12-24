@@ -1845,7 +1845,7 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
                   <span
                     aria-hidden="true"
                     className={`grid h-5 w-5 place-items-center rounded-full ${
-                      met ? 'bg-brand-fill text-white' : 'bg-fill text-transparent shadow-[inset_0_0_0_1px_var(--gx-hairline)]'
+                      met ? 'bg-brand-fill text-on-brand' : 'bg-fill text-transparent shadow-[inset_0_0_0_1px_var(--gx-hairline)]'
                     }`}
                   >
                     <Check className="h-3 w-3" strokeWidth={3} />

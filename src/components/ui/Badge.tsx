@@ -21,7 +21,7 @@ const tones: Record<BadgeTone, string> = {
   warn: 'bg-gold-soft text-gold-ink',
   info: 'bg-sky-soft text-sky-ink',
   danger: 'bg-coral-soft text-coral-ink',
-  unread: 'bg-brand-fill text-white',
+  unread: 'bg-brand-fill text-on-brand',
   system: 'bg-[var(--red-badge)] text-white',
 };
 

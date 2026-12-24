@@ -158,6 +158,7 @@ export const Forward = icon('Forward', 'fwd');
 export const Ghost = icon('Ghost', 'ghost');
 export const Globe = icon('Globe', 'globe');
 export const GraduationCap = icon('GraduationCap', 'grad');
+export const Home = icon('Home', 'home');
 export const HandHeart = icon('HandHeart', 'heart');
 export const HardDriveDownload = icon('HardDriveDownload', 'download');
 export const Heart = icon('Heart', 'heart');

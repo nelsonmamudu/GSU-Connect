@@ -55,6 +55,8 @@ import { haptic } from '../../lib/haptics';
 import { getFilePreviewKind } from '../../utils/fileHelpers';
 import { isOfficialChat } from '../../lib/chatPresentation';
 import { SignedChatImage } from './chatMedia';
+import { shortName } from '../../lib/personName';
+import { requestErrorText } from '../../lib/requestError';
 
 export interface GroupInfoMemberEntry {
   uid: string;
@@ -253,7 +255,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
         {groupInfoTab === 'members' && <section className="px-5 pb-[14px] pt-1.5 text-center">
           {/* Match the actual room kind rather than substituting group initials. */}
           {activeChat.type === 'dm' && peer ? <UserAvatar name={peer.fullName} photoURL={peer.photoURL} avatarId={peer.avatarId} className={`!h-[84px] !w-[84px] !text-[28px] ${page ? '' : 'mx-auto'}`} size="2xl" /> : <span
-            className={`${page ? '' : 'mx-auto'} grid h-20 w-20 place-items-center rounded-full bg-brand-fill text-2xl font-bold text-white shadow-sm`}
+            className={`${page ? '' : 'mx-auto'} grid h-20 w-20 place-items-center rounded-full bg-brand-fill text-2xl font-bold text-on-brand shadow-sm`}
             aria-hidden="true"
           >
             {/* Room identity tile uses initials when no uploaded group artwork exists. */}
@@ -413,7 +415,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
               )}
               </>}
               <ListGroup label="Conversation safety">
-                <ListRow title={activeChat.type === 'dm' ? `Report ${peer?.fullName.split(' ')[0] || 'member'}` : 'Report group'} icon={Flag} tone="orange" onClick={onReport} />
+                <ListRow title={activeChat.type === 'dm' ? `Report ${shortName(peer?.fullName, 'member')}` : 'Report group'} icon={Flag} tone="orange" onClick={onReport} />
                 {activeChat.type === 'dm' ? <ListRow title={blocked ? 'Unblock' : 'Block'} icon={Ban} destructive onClick={onBlock} disabled={!peer} />
                   : <ListRow title={activeChat.type === 'department' ? 'Leave class room' : 'Leave group'} icon={LogOut} destructive wrap onClick={onLeave} />}
               </ListGroup>
@@ -559,9 +561,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                                   });
                                 } catch (err) {
                                   onError(
-                                    err instanceof Error
-                                      ? err.message
-                                      : 'Unable to preview document.',
+                                    requestErrorText(err, 'Unable to preview document.'),
                                   );
                                 }
                               }}
@@ -581,9 +581,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                                 docMsg.fileName || 'document',
                               ).catch((err) => {
                                 onError(
-                                  err instanceof Error
-                                    ? err.message
-                                    : 'Unable to download document.',
+                                  requestErrorText(err, 'Unable to download document.'),
                                 );
                               });
                             }}
@@ -878,7 +876,7 @@ const PushedChatInfoPage: React.FC<PushedChatInfoPageProps> = ({
         subtitle: `${formatFileSize(message.fileSizeBytes || 0)} · ${message.senderName}`,
       });
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Unable to preview this file.');
+      onError(requestErrorText(err, 'Unable to preview this file.'));
     }
   };
 
@@ -918,7 +916,7 @@ const PushedChatInfoPage: React.FC<PushedChatInfoPageProps> = ({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
         <section className="flex flex-col items-center px-2 pb-4 pt-4 text-center">
-          {isDirect && peer ? <UserAvatar name={peer.fullName} photoURL={peer.photoURL} avatarId={peer.avatarId} size="2xl" roundedClass="rounded-full"  /> : <span aria-hidden="true" className="grid h-20 w-20 place-items-center rounded-full bg-brand-fill text-2xl font-bold text-white">{displayTitle.split(/\s+/).filter((word) => /^[a-z]/i.test(word)).slice(0, 2).map((word) => word[0]).join('').toUpperCase() || 'G'}</span>}
+          {isDirect && peer ? <UserAvatar name={peer.fullName} photoURL={peer.photoURL} avatarId={peer.avatarId} size="2xl" roundedClass="rounded-full"  /> : <span aria-hidden="true" className="grid h-20 w-20 place-items-center rounded-full bg-brand-fill text-2xl font-bold text-on-brand">{displayTitle.split(/\s+/).filter((word) => /^[a-z]/i.test(word)).slice(0, 2).map((word) => word[0]).join('').toUpperCase() || 'G'}</span>}
           <h1 className="mt-3 break-words text-[22px] font-bold leading-tight text-ink">{displayTitle}</h1>
           <p className="mt-1 text-[13px] text-ink-2">{subtitle}</p>
         </section>
@@ -965,7 +963,7 @@ const PushedChatInfoPage: React.FC<PushedChatInfoPageProps> = ({
                 return <button key={candidate.uid} type="button" aria-pressed={selected} onClick={() => setInviteSelection((current) => { const next = new Set(current); selected ? next.delete(candidate.uid) : next.add(candidate.uid); return next; })} className="flex min-h-[52px] w-full items-center gap-2.5 px-1 text-left">
                   <UserAvatar name={candidate.fullName} photoURL={candidate.photoURL} avatarId={candidate.avatarId} size="xs" />
                   <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{candidate.fullName}</span>
-                  <span className={`grid h-6 w-6 place-items-center rounded-full ${selected ? 'bg-brand-fill text-white' : 'border border-line text-transparent'}`}><Check className="h-4 w-4" aria-hidden="true" /></span>
+                  <span className={`grid h-6 w-6 place-items-center rounded-full ${selected ? 'bg-brand-fill text-on-brand' : 'border border-line text-transparent'}`}><Check className="h-4 w-4" aria-hidden="true" /></span>
                 </button>;
               })}
             </div> : <p className="px-2 py-3 text-[13px] text-ink-2">No more approved students to invite.</p>}
@@ -981,7 +979,7 @@ const PushedChatInfoPage: React.FC<PushedChatInfoPageProps> = ({
                   setInviteSelection(new Set());
                   setInviteMessage('Invitations sent. They can accept from their Chats inbox.');
                 } catch (err) {
-                  setInviteMessage(err instanceof Error ? err.message : 'Could not send invitations. Try again.');
+                  setInviteMessage(requestErrorText(err, 'Could not send invitations. Try again.'));
                 } finally { setInviting(false); }
               }} className="min-h-[44px] rounded-full bg-brand-fill px-4 text-[13px] font-semibold text-on-brand disabled:opacity-50">{inviting ? 'Sending…' : 'Invite selected'}</button>
             </div>
@@ -1012,7 +1010,7 @@ const PushedChatInfoPage: React.FC<PushedChatInfoPageProps> = ({
         </section>
 
         <section className="mt-5 space-y-2">
-          <button type="button" onClick={onReport} className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] bg-surface px-4 text-left text-[14px] font-semibold text-danger ring-[0.5px] ring-line"><Flag className="h-[18px] w-[18px]" aria-hidden="true" />Report {isDirect ? peer?.fullName.split(/\s+/)[0] || 'member' : 'group'}</button>
+          <button type="button" onClick={onReport} className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] bg-surface px-4 text-left text-[14px] font-semibold text-danger ring-[0.5px] ring-line"><Flag className="h-[18px] w-[18px]" aria-hidden="true" />Report {isDirect ? shortName(peer?.fullName, 'member') : 'group'}</button>
           {isDirect ? <button type="button" onClick={onBlock} className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] bg-surface px-4 text-left text-[14px] font-semibold text-danger ring-[0.5px] ring-line"><Ban className="h-[18px] w-[18px]" aria-hidden="true" />{blocked ? 'Unblock contact' : 'Block contact'}</button> : <button type="button" onClick={onLeave} className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] bg-surface px-4 text-left text-[14px] font-semibold text-danger ring-[0.5px] ring-line"><LogOut className="h-[18px] w-[18px]" aria-hidden="true" />Leave group</button>}
         </section>
       </div>

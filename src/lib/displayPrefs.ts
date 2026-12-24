@@ -112,13 +112,15 @@ export { shouldReduceMotion } from './motionPref';
    Brand greens (`--brand*`), gold (`--gold*`) and warn colours are separate
    tokens and are never recoloured by this preference. */
 
-export type AccentChoice = 'green' | 'blue' | 'violet' | 'rose';
+export type AccentChoice = 'green' | 'blue' | 'violet' | 'rose' | 'orange';
 
+/** The five swatches the design draws in Appearance → Accent colour. */
 export const ACCENT_SWATCHES: ReadonlyArray<{ id: AccentChoice; label: string; hex: string }> = [
-  { id: 'green', label: 'Green', hex: '#0A7A4F' },
-  { id: 'blue', label: 'Blue', hex: '#0A66D8' },
-  { id: 'violet', label: 'Violet', hex: '#6B3FD4' },
-  { id: 'rose', label: 'Rose', hex: '#C23A5B' },
+  { id: 'green', label: 'Green', hex: '#00875A' },
+  { id: 'blue', label: 'Blue', hex: '#007AFF' },
+  { id: 'violet', label: 'Violet', hex: '#5856D6' },
+  { id: 'rose', label: 'Rose', hex: '#FF2D55' },
+  { id: 'orange', label: 'Orange', hex: '#FF9500' },
 ];
 
 const ACCENT_KEY = 'gsu_accent_v1';
@@ -128,10 +130,11 @@ export const ACCENT_PREFS_EVENT = 'gsu:accent-prefs-changed';
 /** Per-swatch ink/soft pair: light (ink on white AA) and dark (ink on dark
     canvas AA); each pair clears 4.5:1 — see tests/palette.test.ts. */
 const ACCENT_PALETTES: Record<AccentChoice, { ink: string; soft: string; inkDark: string; softDark: string }> = {
-  green: { ink: '#075537', soft: '#DFF2EA', inkDark: '#4BE0A0', softDark: '#12271E' },
+  green: { ink: '#00613F', soft: '#E3F2EC', inkDark: '#2BD68C', softDark: '#12271E' },
   blue: { ink: '#0A56B8', soft: '#E1ECFC', inkDark: '#7FB2FF', softDark: '#101E33' },
-  violet: { ink: '#5B31C4', soft: '#EBE4FC', inkDark: '#A98CFF', softDark: '#1B1633' },
-  rose: { ink: '#A82A4B', soft: '#FBE6EC', inkDark: '#F08CA6', softDark: '#2E1620' },
+  violet: { ink: '#4A3FC0', soft: '#EBE9FC', inkDark: '#A98CFF', softDark: '#1B1633' },
+  rose: { ink: '#C81D45', soft: '#FBE6EC', inkDark: '#FF6B8E', softDark: '#2E1620' },
+  orange: { ink: '#8A5000', soft: '#FDF0D9', inkDark: '#FFB340', softDark: '#2B1F0C' },
 };
 
 function emitAccentPrefs(): void {
@@ -193,10 +196,12 @@ export function applyAccentPrefs(): void {
     (typeof getComputedStyle === 'function'
       ? getComputedStyle(root).getPropertyValue('--bg').trim()
       : '') || (dark ? '#070a08' : '#f2f4f1');
-  root.style.setProperty('--accent', swatch.hex);
+  // The design brightens the fill in the dark and puts ink on it: white on
+  // #2BD68C is 1.8:1. `--on-accent` follows the same rule as `--on-brand`.
+  root.style.setProperty('--accent', dark ? palette.inkDark : swatch.hex);
   root.style.setProperty('--accent-ink', dark ? palette.inkDark : palette.ink);
   root.style.setProperty('--accent-soft', mixHex(soft, pageBg, tint));
-  root.style.setProperty('--on-accent', '#FFFFFF');
+  root.style.setProperty('--on-accent', dark ? '#04231A' : '#FFFFFF');
 }
 
 export function applyDisplayPrefs(): void {

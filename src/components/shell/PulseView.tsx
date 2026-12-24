@@ -17,8 +17,9 @@ import {
   type ConfessionCategory,
   type CampusConfession,
 } from '../../types';
-import { GlassSegmented } from '../ui/Glass';
+import HomeCampusStream from './HomeCampusStream';
 import { UserAvatar } from '../UserAvatar';
+import { focusRing } from '../ui/styles';
 import { countArrivedSince } from '../../lib/feedFreshness';
 import { MomentsStrip } from '../MomentsStrip';
 import { ConfessionsView } from '../ConfessionsView';
@@ -26,7 +27,19 @@ import { haptic } from '../../lib/haptics';
 import { formatTime12, localDateKey, sortEventsChronologically } from '../../lib/campusSchedule';
 import { shouldReduceMotion } from '../../lib/motionPref';
 
-type PulseSegment = 'for-you' | 'my-dept' | 'whispers';
+/**
+ * Home's three tabs, as the design draws them: For You, Connections, Campus.
+ * `whispers` is not a tab — Anonymous is its own destination — but the composer
+ * can still open the anonymous room, so it stays as an internal segment until
+ * the Create sheet routes it there (feed chapter).
+ */
+type PulseSegment = 'for-you' | 'connections' | 'campus' | 'whispers';
+
+const HOME_TABS: ReadonlyArray<{ key: PulseSegment; label: string }> = [
+  { key: 'for-you', label: 'For you' },
+  { key: 'connections', label: 'Connections' },
+  { key: 'campus', label: 'Campus' },
+];
 
 interface PulseViewProps {
   currentUser: AppUser;
@@ -53,6 +66,8 @@ interface PulseViewProps {
   onOpenChat: (chatId: string) => void;
   onOpenNotice: (noticeId: string | null) => void;
   onOpenCalendar: () => void;
+  /** Home → Campus ends with “All notices”, which opens the board itself. */
+  onOpenNoticeBoard?: () => void;
   onExplore: () => void;
   onOpenOwnProfile?: () => void;
   /** Final §7.3: tapping a signed post pushes Post detail + replies. */
@@ -85,6 +100,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
   onOpenChat,
   onOpenNotice,
   onOpenCalendar,
+  onOpenNoticeBoard,
   onExplore: _onExplore,
   onOpenOwnProfile,
   onOpenPost,
@@ -171,7 +187,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
   );
 
   const visibleNotices = useMemo(() => {
-    if (segment !== 'my-dept') return approvedNotices;
+    if (segment !== 'campus') return approvedNotices;
     const mine = approvedNotices.filter(
       (n) =>
         (n.audienceKind === 'department' && n.audienceValue === currentUser.department) ||
@@ -188,7 +204,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
         .filter((event) => event.date >= today && !event.personal)
         .filter(
           (event) =>
-            segment !== 'my-dept' || !event.department || event.department === currentUser.department,
+            segment !== 'campus' || !event.department || event.department === currentUser.department,
         ),
     );
   }, [calendarEvents, segment, currentUser.department]);
@@ -280,24 +296,58 @@ export const PulseView: React.FC<PulseViewProps> = ({
         />
       )}
 
-      <div className="no-scrollbar -mx-4 mb-2.5 mt-0.5 overflow-x-auto px-4">
-        <GlassSegmented
-          className="gx-pulse-seg w-max min-w-full"
-          label="Pulse sections"
-          items={[
-            { key: 'for-you', label: 'For you' },
-            { key: 'my-dept', label: 'My dept' },
-            { key: 'whispers', label: 'Whispers' },
-          ]}
-          value={segment}
-          onChange={(next) => {
-            haptic('selection');
-            setSegment(next);
-          }}
-        />
+      <div
+        role="tablist"
+        aria-label="Home sections"
+        className="no-scrollbar -mx-4 mb-2.5 mt-0.5 flex gap-6 overflow-x-auto border-b border-line px-4"
+      >
+        {HOME_TABS.map((tab) => {
+          const active = segment === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                if (active) return;
+                haptic('selection');
+                setSegment(tab.key);
+              }}
+              className={`gx-press relative -mb-px min-h-[44px] shrink-0 whitespace-nowrap pb-2 pt-1 text-[15px] transition-colors ${focusRing} ${
+                active ? 'font-semibold text-ink' : 'font-medium text-ink-2'
+              }`}
+            >
+              {tab.label}
+              <span
+                aria-hidden="true"
+                className={`absolute inset-x-0 bottom-0 mx-auto h-[2.5px] rounded-full transition-opacity ${
+                  active ? 'bg-brand opacity-100' : 'opacity-0'
+                }`}
+              />
+            </button>
+          );
+        })}
+        {segment === 'whispers' && (
+          <span className="mb-px shrink-0 self-center rounded-full bg-fill px-2.5 py-1 text-[12px] font-semibold text-ink">
+            Anonymous
+          </span>
+        )}
       </div>
 
-      {segment === 'whispers' ? (
+      {segment === 'campus' ? (
+        <HomeCampusStream
+          announcements={approvedNotices}
+          classUpdates={chats}
+          loading={confessionsLoading && !approvedNotices.length}
+          onOpenNotice={onOpenNotice}
+          onOpenChat={onOpenChat}
+          onOpenNoticeBoard={() => {
+            haptic('light');
+            onOpenNoticeBoard?.();
+          }}
+        />
+      ) : segment === 'whispers' ? (
         <ConfessionsView
           currentUser={currentUser}
           confessions={confessions}
@@ -330,8 +380,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           loadingMore={loadingMoreConfessions}
           onLoadMore={onLoadMoreConfessions}
           composeIntent={composeIntent}
-          room={segment === 'my-dept' ? 'named' : 'all'}
-          deptOnly={segment === 'my-dept'}
+          room={segment === 'connections' ? 'named' : 'all'}
           hideScopeSwitcher
           onOpenOwnProfile={onOpenOwnProfile}
           feedSlot={feedSlot}

@@ -82,6 +82,7 @@
   --orange: #ff9500;
   --blue: #0a84ff;
   --purple: #af52de;
+  --indigo: #5856d6;
   --card: var(--surface);
   --card2: var(--sunken);
   --sunk: #ebeeea;
@@ -130,18 +131,21 @@
   --fill-2: rgba(120, 120, 128, 0.2);
 
   /* GSU Green — one tint for actions, active states, links, chat unread. */
-  --brand: #0a7a4f;
-  --brand-fill: #0a7a4f;
-  --brand-fill-hover: #096b45;
+  /* The design's accent. The fill is #00875A (white on it is 4.55:1); the text
+     and icon role is one step deeper (#007A51, 5.38:1 on white) so links, tab
+     labels and icons still clear AA on the tinted canvas and the soft green. */
+  --brand: #007a51;
+  --brand-fill: #00875a;
+  --brand-fill-hover: #00704a;
   --tint-2: #12a56c;
-  --brand-soft: #e5f0ea;
-  --brand-ink: #075e3b;
-  --brand-deep: #0b3d2e;
+  --brand-soft: #e3f2ec;
+  --brand-ink: #00613f;
+  --brand-deep: #00402c;
   --on-brand: #ffffff;
-  --tint-bg: rgba(10, 122, 79, 0.11);
+  --tint-bg: rgba(0, 135, 90, 0.11);
 
   /* Gold — deadlines, streaks, rewards, the sun motif. Fill, never body text. */
-  --gold: #f6b91a;
+  --gold: #f5a300;
   --gold-soft: #fdf3d3;
   --gold-ink: #7a5200;
   --on-gold: #0b0f0d;
@@ -152,9 +156,12 @@
      the page background inside applyAccentPrefs (JS), so the soft surfaces
      lean without a CSS color-mix. Brand greens and gold stay fixed. */
   --accent: var(--brand-fill);
-  --accent-ink: #075537;
-  --accent-soft: #dff2ea;
+  --accent-ink: #00643f;
+  --accent-soft: #e3f2ec;
   --on-accent: var(--on-brand);
+  /* The deep-green hero card is dark in both themes, so its label stays white
+     even though a bright accent fill in the dark carries ink. */
+  --on-brand-deep: #ffffff;
 
   /* Red — system alerts/badges, cancelled class, urgent radar only. */
   --red: #ff3b30;
@@ -207,7 +214,7 @@
   --r-notice: 24px;
   --r-hero: 28px;
   --r-inner: 16px;
-  --r-sheet: 38px;
+  --r-sheet: 40px;
 
   /* Content cards rest flat on a 0.5px hairline; only heroes/popovers lift. */
   --sh-card: 0 0 0 0.5px var(--line);
@@ -242,24 +249,28 @@ html.dark {
   --fill: rgba(120, 120, 128, 0.24);
   --fill-2: rgba(120, 120, 128, 0.36);
 
-  /* Tint text/icons brighten to #4BE0A0; solid buttons stay rich #0A7A4F + white. */
-  --brand: #4be0a0;
-  --brand-fill: #0a7a4f;
-  --brand-fill-hover: #096b45;
+  /* The design brightens the accent to #2BD68C in the dark and sets the label
+     on a filled button to black (white on #2BD68C is 1.8:1, unreadable). */
+  --brand: #2bd68c;
+  --brand-fill: #2bd68c;
+  --brand-fill-hover: #24bd7b;
   --tint-2: #12a56c;
   --brand-soft: #152b21;
-  --brand-ink: #4be0a0;
+  --brand-ink: #2bd68c;
   --brand-deep: #0b3d2e;
-  --on-brand: #ffffff;
-  --tint-bg: rgba(75, 224, 160, 0.16);
+  --on-brand: #04231a;
+  --tint-bg: rgba(43, 214, 140, 0.16);
 
-  --gold: #f6b91a;
+  --gold: #f5a300;
   --gold-soft: #2b250f;
   --gold-ink: #ffd45e;
   --on-gold: #0b0f0d;
 
-  /* Accent ink/soft flip for the dark canvas; the fill and on-accent
-     white text stay the same as :root (inherited). */
+  /* Accent ink/soft flip for the dark canvas, and the fill and its label are
+     re-declared here so they resolve against THIS theme's values: a custom
+     property declared in :root keeps the colour it had there. */
+  --accent: var(--brand-fill);
+  --on-accent: var(--on-brand);
   --accent-ink: var(--brand-ink);
   --accent-soft: #12271e;
 
@@ -394,6 +405,7 @@ html.dark[data-increase-contrast="true"] {
   --color-brand-deep: var(--brand-deep);
   --color-brand-strong: var(--brand-ink);
   --color-on-brand: var(--on-brand);
+  --color-on-brand-deep: var(--on-brand-deep);
 
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
@@ -431,7 +443,7 @@ html.dark[data-increase-contrast="true"] {
 
   /* Outgoing chat bubble stays rich GSU Green in both themes with white text. */
   --color-bubble-out: var(--brand-fill);
-  --color-on-bubble-out: #ffffff;
+  --color-on-bubble-out: var(--on-brand);
 
   /* Legacy aliases so unmigrated views adopt Final tokens without breaking. */
   --color-ink-soft: var(--ink-2);
@@ -448,7 +460,7 @@ html.dark[data-increase-contrast="true"] {
   --color-accent-deep: var(--accent-ink);
   --color-accent-subtle: var(--accent-soft);
   --color-on-accent: var(--on-accent);
-  --color-accent-on-brand: var(--on-accent);
+  --color-accent-on-brand: var(--on-brand-deep);
 
   --color-violet: var(--ink-2);
   --color-violet-subtle: var(--sunken);

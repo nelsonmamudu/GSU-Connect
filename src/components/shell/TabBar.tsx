@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Activity,
   Camera,
   CheckCircle2,
   Compass,
   EyeOff,
   GraduationCap,
+  Home,
   Megaphone,
   MessageCircle,
   PenLine,
@@ -19,16 +19,27 @@ import { focusRing } from '../ui/styles';
 import { GlassBend } from '../system/GlassBend';
 import { SPRING_DEFAULT } from '../../lib/motion';
 
+/**
+ * The four destinations, in the design's order: Home · Explore · Chats · Campus,
+ * with Create as the middle slot of the same capsule (design kit, TabBar).
+ * `pulse` stays the id of the Home tab so that every link, saved session and
+ * back-stack entry that already points at it keeps working.
+ */
 export const PRIMARY_TAB_ITEMS: ReadonlyArray<{
   id: PrimaryTab;
   label: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number; fill?: string }>;
+  /** The design fills Home and Chats when they are the current tab. */
+  fillsWhenActive?: boolean;
 }> = [
-  { id: 'pulse', label: 'Pulse', icon: Activity },
-  { id: 'chats', label: 'Chats', icon: MessageCircle },
-  { id: 'campus', label: 'Campus', icon: GraduationCap },
+  { id: 'pulse', label: 'Home', icon: Home, fillsWhenActive: true },
   { id: 'explore', label: 'Explore', icon: Compass },
+  { id: 'chats', label: 'Chats', icon: MessageCircle, fillsWhenActive: true },
+  { id: 'campus', label: 'Campus', icon: GraduationCap },
 ];
+
+/** Slot order inside the capsule: two tabs, Create, the other two. */
+const SLOT_ORDER: ReadonlyArray<PrimaryTab | 'create'> = ['pulse', 'explore', 'create', 'chats', 'campus'];
 
 export type TabQuickAction =
   | 'post'
@@ -317,7 +328,7 @@ export const TabBar: React.FC<TabBarProps> = ({
           <nav
             ref={navRef}
             style={{
-              width: minimised ? 'min(248px, calc(100vw - 110px))' : 'calc(100% - 100px)',
+              width: minimised ? 'min(268px, calc(100vw - 56px))' : 'calc(100% - 28px)',
               transition: 'width 540ms var(--spring), height 450ms var(--spring), bottom 450ms var(--spring)',
             }}
             onPointerDown={startThumbDrag}
@@ -327,7 +338,7 @@ export const TabBar: React.FC<TabBarProps> = ({
             aria-label="Primary navigation"
             data-ds="tabbar"
             data-minimised={minimised || undefined}
-            className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[86px] grid grid-cols-4 rounded-[33px] p-[5px] ${
+            className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[14px] grid grid-cols-5 items-center rounded-[33px] p-[5px] ${
               minimised
                 ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[58px]'
                 : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px]'
@@ -337,17 +348,19 @@ export const TabBar: React.FC<TabBarProps> = ({
             <span
               ref={thumbRef}
               aria-hidden="true"
-              className={`absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/4)] rounded-[28px] transition-[transform,width,opacity] duration-[540ms] [transition-timing-function:var(--spring)] motion-reduce:transition-none ${
+              className={`absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/5)] rounded-full transition-[transform,width,opacity] duration-[540ms] [transition-timing-function:var(--spring)] motion-reduce:transition-none ${
                 activeIndex < 0 ? 'opacity-0' : 'opacity-100'
               }`}
               style={{
-                transform: `translateX(${Math.max(0, activeIndex) * 100}%)`,
+                /* Create sits in the third slot, so every tab after it is one
+                   slot further along than its index. */
+                transform: `translateX(${(activeIndex < 0 ? 0 : activeIndex < 2 ? activeIndex : activeIndex + 1) * 100}%)`,
               }}
             >
               <span
                 ref={glideRef}
                 aria-hidden="true"
-                className="block h-full w-full rounded-[28px] bg-tint-bg"
+                className="block h-full w-full rounded-full bg-fill"
                 style={{
                   // Rim light on the selection lens: a bright line on the top
                   // rim, a soft inner shadow on the opposite edge, the hairline
@@ -359,7 +372,43 @@ export const TabBar: React.FC<TabBarProps> = ({
                 }}
               />
             </span>
-            {PRIMARY_TAB_ITEMS.map((item) => {
+            {SLOT_ORDER.map((slot) => {
+              if (slot === 'create') {
+                return (
+                  <button
+                    key="create"
+                    type="button"
+                    onPointerDown={() => startTabLongPress('fab')}
+                    onPointerUp={clearLongPress}
+                    onPointerCancel={clearLongPress}
+                    onContextMenu={(e) => {
+                      if (!onQuickAction) return;
+                      e.preventDefault();
+                      haptic('medium');
+                      setQuickMenu('fab');
+                    }}
+                    onClick={(event) => {
+                      if (suppressClickRef.current) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        return;
+                      }
+                      haptic('light');
+                      onCreate();
+                    }}
+                    aria-label="Create"
+                    className={`relative z-10 mx-auto grid h-[50px] w-[54px] place-items-center rounded-full bg-brand-fill text-on-brand shadow-[0_6px_14px_-4px_rgba(0,135,90,0.6)] ${focusRing}`}
+                  >
+                    <Plus
+                      className={minimised ? 'h-[22px] w-[22px]' : 'h-[26px] w-[26px]'}
+                      strokeWidth={2.6}
+                      aria-hidden="true"
+                    />
+                  </button>
+                );
+              }
+              const item = PRIMARY_TAB_ITEMS.find((t) => t.id === slot);
+              if (!item) return null;
               const Icon = item.icon;
               const active = activeTab === item.id;
               const badge = item.id === 'chats' ? unreadChats : 0;
@@ -389,11 +438,16 @@ export const TabBar: React.FC<TabBarProps> = ({
                     onSelect(item.id);
                   }}
                   className={`gx-press relative z-10 flex min-h-[46px] min-w-[44px] flex-col items-center justify-center gap-[3px] rounded-[28px] transition-colors ${focusRing} ${
-                    active ? 'font-semibold text-brand' : 'font-medium text-ink-2 hover:text-ink'
+                    active ? 'text-brand' : 'text-ink-2 hover:text-ink'
                   }`}
                 >
                   <span className="relative">
-                    <Icon className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+                    <Icon
+                      className={minimised ? 'h-[22px] w-[22px]' : 'h-[23px] w-[23px]'}
+                      strokeWidth={active ? 2.4 : 2.2}
+                      fill={active && item.fillsWhenActive ? 'currentColor' : 'none'}
+                      aria-hidden="true"
+                    />
                     {badge > 0 && (
                       <span
                         aria-label={`${badge} unread ${badge === 1 ? 'message' : 'messages'}`}
@@ -421,39 +475,6 @@ export const TabBar: React.FC<TabBarProps> = ({
             })}
           </nav>
 
-          <button
-            type="button"
-            onPointerDown={() => startTabLongPress('fab')}
-            onPointerUp={clearLongPress}
-            onPointerCancel={clearLongPress}
-            onContextMenu={(e) => {
-              if (!onQuickAction) return;
-              e.preventDefault();
-              haptic('medium');
-              setQuickMenu('fab');
-            }}
-            onClick={(event) => {
-              if (suppressClickRef.current) {
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-              }
-              haptic('light');
-              onCreate();
-            }}
-            aria-label="Create"
-            className={`glass live gx-create-fab gx-fab-motion gx-press pointer-events-auto absolute right-[14px] grid place-items-center rounded-full text-white shadow-[var(--ds-elevation-brand),inset_0_1.5px_0_rgba(255,255,255,0.5),inset_0_0_0_0.6px_rgba(255,255,255,0.3)] ${focusRing} ${
-              minimised
-                ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[58px] w-[58px]'
-                : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px] w-[66px]'
-            }`}
-          >
-            <Plus
-              className={minimised ? 'h-6 w-6' : 'h-[30px] w-[30px]'}
-              strokeWidth={2.2}
-              aria-hidden="true"
-            />
-          </button>
         </div>
       </div>
     </>

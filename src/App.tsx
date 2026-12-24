@@ -79,6 +79,7 @@ const LazyFocusModeBar = lazyChunk(() =>
 );
 import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { reportCrash } from './lib/crash';
+import { OFFLINE_MESSAGE, isConnectionError, requestErrorText } from './lib/requestError';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, withoutConsumedDeepLink, parseDeepLink, parseNotificationLink } from './lib/deepLink';
 import { AlertTriangle, CheckCircle2, Flame, Hourglass, Mail, Radio, Search, SlidersHorizontal, SquarePen, WifiOff, X } from 'lucide-react';
@@ -125,45 +126,56 @@ import { usePermissions } from './config/permissions';
 
 // Lazy shell destinations and the merged Create sheet: only loaded when shown.
 const LazyPulseView = lazyChunk(() =>
-  import('./components/shell/PulseView').then((m) => ({ default: m.PulseView }))
+  import('./components/shell/PulseView').then((m) => ({ default: m.PulseView })),
+  'inline'
 );
 const LazyExploreView = lazyChunk(() =>
-  import('./components/shell/ExploreView').then((m) => ({ default: m.ExploreView }))
+  import('./components/shell/ExploreView').then((m) => ({ default: m.ExploreView })),
+  'inline'
 );
 
 const LazyCreateSheet = lazyChunk(() =>
-  import('./components/CreateSheet').then((m) => ({ default: m.CreateSheet }))
+  import('./components/CreateSheet').then((m) => ({ default: m.CreateSheet })),
+  'cover'
 );
 
 const LazyAuthScreen = lazyChunk(() =>
-  import('./components/AuthScreen').then((m) => ({ default: m.AuthScreen }))
+  import('./components/AuthScreen').then((m) => ({ default: m.AuthScreen })),
+  'inline'
 );
 const LazySetPasswordScreen = lazyChunk(() =>
-  import('./components/AuthScreen').then((m) => ({ default: m.SetPasswordScreen }))
+  import('./components/AuthScreen').then((m) => ({ default: m.SetPasswordScreen })),
+  'inline'
 );
 const LazyPolicyReacceptanceScreen = lazyChunk(() =>
-  import('./components/AuthScreen').then((m) => ({ default: m.PolicyReacceptanceScreen }))
+  import('./components/AuthScreen').then((m) => ({ default: m.PolicyReacceptanceScreen })),
+  'inline'
 );
 const LazyStatusGateScreen = lazyChunk(() =>
-  import('./components/StatusGateScreen').then((m) => ({ default: m.StatusGateScreen }))
+  import('./components/StatusGateScreen').then((m) => ({ default: m.StatusGateScreen })),
+  'inline'
 );
 const LazyChatsView = lazyChunk(() =>
-  import('./components/ChatsView').then((m) => ({ default: m.ChatsView }))
+  import('./components/ChatsView').then((m) => ({ default: m.ChatsView })),
+  'inline'
 );
 const LazyPushedShellLayer = lazyChunk(() =>
   import('./components/shell/PushedShellLayer').then((m) => ({ default: m.PushedShellLayer }))
 );
 
 const LazyFocusRoomScreen = lazyChunk(() =>
-  import('./components/FocusRoomScreen').then((m) => ({ default: m.FocusRoomScreen }))
+  import('./components/FocusRoomScreen').then((m) => ({ default: m.FocusRoomScreen })),
+  'cover'
 );
 const LazyCampusView = lazyChunk(() =>
-  import('./components/CampusView').then((m) => ({ default: m.CampusView }))
+  import('./components/CampusView').then((m) => ({ default: m.CampusView })),
+  'inline'
 );
 import { isCurrentUserFounder } from './services/founder';
 
 const LazyAdminView = lazyChunk(() =>
-  import('./components/AdminView').then((m) => ({ default: m.AdminView }))
+  import('./components/AdminView').then((m) => ({ default: m.AdminView })),
+  'inline'
 );
 
 const DEFAULT_PAGINATION_STATE: WorkspacePaginationState = {
@@ -727,7 +739,7 @@ function MainApp() {
         setGrantRoles([]);
         setIsFounder(false);
         setAccountStatusError(
-          err instanceof Error ? err.message : 'Your account status could not be loaded.',
+          requestErrorText(err, 'Your account status could not be loaded.'),
         );
         // Stop showing reviewer data immediately; the cleanup is scoped to the
         // account captured by this check and must not clear a later sign-in.
@@ -776,7 +788,7 @@ function MainApp() {
         if (!active) return;
         setPolicyAccepted(null);
         setPolicyCheckError(
-          err instanceof Error ? err.message : 'Policy acceptance could not be checked.',
+          requestErrorText(err, 'Policy acceptance could not be checked.'),
         );
       });
     return () => {
@@ -1184,6 +1196,7 @@ function MainApp() {
 
     const handleReconnect = () => {
       refreshOwnProfile();
+      setWorkspaceError((shown) => (shown === OFFLINE_MESSAGE ? null : shown));
       workspaceHandleRef.current?.retryAll();
     };
 
@@ -1313,7 +1326,8 @@ function MainApp() {
         },
         onReports: setReports,
         onPaginationState: setPaginationState,
-        onError: (message, scope) => {
+        onError: (raw, scope) => {
+          const message = raw && isConnectionError(raw) ? OFFLINE_MESSAGE : raw;
           if (scope === 'confessions') setConfessionsError(message);
           setWorkspaceError(message);
           setWorkspaceErrorScope(message ? scope ?? null : null);
@@ -1366,9 +1380,7 @@ function MainApp() {
       setWorkspaceError(null);
     } catch (err) {
       setWorkspaceError(
-        err instanceof Error
-          ? `Unable to load more items: ${err.message}`
-          : 'Unable to load more items. Please check your connection and try again.'
+        requestErrorText(err, 'Unable to load more items. Please check your connection and try again.')
       );
     } finally {
       setLoadingMoreKey(null);
@@ -1827,7 +1839,7 @@ function MainApp() {
       refreshOwnProfile();
     } catch (err) {
       setVerifyAlumniError(
-        err instanceof Error ? err.message : 'Unable to verify your Alumni account right now.'
+        requestErrorText(err, 'Unable to verify your Alumni account right now.')
       );
     } finally {
       setVerifyingAlumni(false);
@@ -2873,7 +2885,8 @@ function MainApp() {
           </div>
         )}
 
-        {workspaceError && (activeTab !== 'explore' || workspaceErrorScope === null || workspaceErrorScope === 'members' || workspaceErrorScope === 'chats') && (
+        {/* Offline, the pill already says so; a second notice would push the screen down. */}
+        {isOnline && workspaceError && (activeTab !== 'explore' || workspaceErrorScope === null || workspaceErrorScope === 'members' || workspaceErrorScope === 'chats') && (
           <div
             role="alert"
             className="flex flex-wrap items-center justify-between gap-3 border-b border-coral/25 bg-coral-soft px-4 py-2 text-[13px] font-medium text-coral-ink"
@@ -2911,7 +2924,11 @@ function MainApp() {
           </div>
         )}
 
-          <main className="gx-dock-clear flex w-full flex-1 flex-col bg-transparent">
+          {/* The dock is hidden inside a conversation, so its clearance goes too.
+              The thread is exactly one screen tall: any padding under it makes
+              the page itself scroll, and opening a chat then pushes the
+              thread header off the top. */}
+          <main className={inChatThread ? 'flex w-full flex-1 flex-col bg-transparent' : 'gx-dock-clear flex w-full flex-1 flex-col bg-transparent'}>
           {currentUser.accountType === 'staff' && !inChatThread && (
             <div className={viewPadding}>
               <React.Suspense fallback={<ShellSkeleton label="Loading verification requests…" rows={3} />}>
@@ -2961,6 +2978,7 @@ function MainApp() {
                   onOpenPost={(postId) => openPost(postId, 'pulse')}
                   onToggleRsvp={handleToggleEventRsvp}
                   onOpenNotice={(noticeId) => openNoticeBoard(noticeId)}
+                  onOpenNoticeBoard={() => openNoticeBoard(null)}
                   onOpenCalendar={() => openCampusPush('calendar')}
                   onExplore={() => handleSelectPrimaryTab('explore')}
                   onOpenOwnProfile={openProfile}

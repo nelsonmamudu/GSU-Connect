@@ -4848,7 +4848,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                       aria-label={`Download ${msg.fileName || 'document'}`}
                                       className="gx-doc-open flex min-h-[58px] min-w-0 flex-1 items-center gap-2.5 p-2.5 text-left"
                                     >
-                                      <span className="gx-doc-icon grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] bg-brand-fill text-white">
+                                      <span className="gx-doc-icon grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] bg-brand-fill text-on-brand">
                                         <FileText className="h-[20px] w-[20px]" aria-hidden="true" />
                                       </span>
                                       <span className="min-w-0 flex-1">
