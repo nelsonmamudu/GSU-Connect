@@ -47,6 +47,8 @@ import {
   ageFromDateOfBirth,
   dateOfBirthFromParts,
   INVALID_DOB_MESSAGE,
+  INVITE_CODE_INVALID_MESSAGE,
+  INVITE_CODE_PATTERN,
   MIN_SIGNUP_AGE,
   SIGNUP_POLICY_FALLBACK_VERSION,
   UNDER_SIXTEEN_MESSAGE,
@@ -73,6 +75,7 @@ type FieldName =
   | 'email'
   | 'password'
   | 'dob'
+  | 'inviteCode'
   | 'forgotIdentifier';
 type FieldErrors = Partial<Record<FieldName, string>>;
 
@@ -99,6 +102,7 @@ const FIELD_ELEMENT_ID: Record<FieldName, string> = {
   email: 'email',
   password: 'password',
   dob: 'dobDay',
+  inviteCode: 'inviteCode',
   forgotIdentifier: 'forgotIdentifier',
 };
 
@@ -260,6 +264,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [duplicateIdError, setDuplicateIdError] = useState('');
   const [signupNotice, setSignupNotice] = useState('');
   const [inviteToken] = useState(() => new URLSearchParams(location.search).get('invite') || '');
+  const [inviteCode, setInviteCode] = useState('');
   const [inviteDept, setInviteDept] = useState('');
   const [dobDay, setDobDay] = useState('');
   const [dobMonth, setDobMonth] = useState('');
@@ -537,6 +542,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     if (idNumber.trim().length < 3) bad.push('idNumber');
     if (!department.trim()) bad.push('department');
     if (!level) bad.push('level');
+    if (accountType === 'student' && inviteCode && !INVITE_CODE_PATTERN.test(inviteCode)) {
+      fail(INVITE_CODE_INVALID_MESSAGE, ['inviteCode']);
+      return false;
+    }
     if (bad.length) {
       fail('Fill in your name, matric number, department and level.', bad);
       return false;
@@ -633,6 +642,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           ? (proof === 'id' ? 'id' : proof === 'adm' ? 'document' : proof === 'vouch' ? 'vouch' : 'email')
           : undefined,
         inviteToken: accountType === 'student' && department === inviteDept ? inviteToken : undefined,
+        inviteCode: accountType === 'student' ? inviteCode || undefined : undefined,
         ...(isGraduateSelected
           ? { isGraduate: true, graduationClassYear: getGraduationClassYear() }
           : {}),
@@ -1300,6 +1310,26 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         </button>
                       ))}
                     </div>
+                    {accountType === 'student' && (
+                      <div style={{ marginTop: 12 }}>
+                        {renderField('inviteCode', 'Invite code (optional)', {
+                          ph: '8 characters, e.g. K7M2PQ9X',
+                          val: inviteCode,
+                          ac: 'off',
+                          err: Boolean(fieldErrors.inviteCode),
+                          onChange: (e) => setInviteCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)),
+                          inputProps: {
+                            minLength: 8,
+                            maxLength: 8,
+                            autoCapitalize: 'characters',
+                            autoCorrect: 'off',
+                            spellCheck: false,
+                            inputMode: 'text',
+                            enterKeyHint: 'next',
+                          },
+                        })}
+                      </div>
+                    )}
                     <div id="su-err">{errorLine}</div>
                   </div>
                 )}

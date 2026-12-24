@@ -33,6 +33,8 @@ export interface SignUpInput {
   idCardFile?: File | null;
   staffPath?: 'email'|'id'|'document'|'vouch';
   inviteToken?: string;
+  /** Optional class invite code from a class rep or admin. */
+  inviteCode?: string;
   isGraduate?: boolean;
   graduationClassYear?: number;
   /** Required with terms: the person is 16 or older (checked from dateOfBirth). */
@@ -51,6 +53,8 @@ export const CONSENT_REQUIRED_MESSAGE =
 
 /** Minimum age to join. */
 export const MIN_SIGNUP_AGE = 16;
+export const INVITE_CODE_INVALID_MESSAGE = 'This invite code is invalid or has already been used up.';
+export const INVITE_CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/;
 export const UNDER_SIXTEEN_MESSAGE = 'You must be 16 or older to join.';
 export const INVALID_DOB_MESSAGE = 'Enter a valid date of birth.';
 
@@ -141,6 +145,9 @@ function signUpErrorMessage(raw: string): string {
   }
   if (/phone|email/.test(lower) && /(taken|in use|used|exists)/.test(lower)) {
     return "We couldn't complete registration with those details. Check your entries or contact support.";
+  }
+  if (/invite code/.test(lower)) {
+    return INVITE_CODE_INVALID_MESSAGE;
   }
   return '';
 }
@@ -399,6 +406,7 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   const level: AcademicLevel = input.accountType === 'staff' ? 'Staff' : input.level;
   const cleanRecoveryEmail = clampStr((input.recoveryEmail || '').toLowerCase(), 120);
   const cleanPhone = clampStr((input.phone || '').trim(), 20);
+  const cleanInviteCode = (input.inviteCode || '').trim().toUpperCase();
 
   if (fullName.length < 2) {
     throw new Error('Full name must be at least 2 characters.');
@@ -418,6 +426,9 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   if (weakPassword) throw new Error(weakPassword);
   if (input.ageConfirmed !== true || input.termsAccepted !== true) {
     throw new Error(CONSENT_REQUIRED_MESSAGE);
+  }
+  if (cleanInviteCode && !INVITE_CODE_PATTERN.test(cleanInviteCode)) {
+    throw new Error(INVITE_CODE_INVALID_MESSAGE);
   }
   const dateOfBirth = (input.dateOfBirth || '').trim();
   const age = ageFromDateOfBirth(dateOfBirth);
@@ -476,6 +487,7 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
     requested_role: requestedRole,
     staff_proof_route: input.staffPath,
     ...(input.inviteToken && input.accountType === 'student' ? {entry_invite: input.inviteToken} : {}),
+    ...(cleanInviteCode && input.accountType === 'student' ? {invite_code: cleanInviteCode} : {}),
     recovery_email: cleanRecoveryEmail,
     phone: cleanPhone || null,
     // Written to phase1_private.signup_consent by handle_new_user(). Sent now so
@@ -502,7 +514,11 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   });
 
   if (signUpError) {
-    throw new Error(signUpErrorMessage(signUpError.message) || signUpError.message);
+    const mapped = signUpErrorMessage(signUpError.message);
+    if (!mapped && cleanInviteCode && /database error|saving new user/i.test(signUpError.message)) {
+      throw new Error(INVITE_CODE_INVALID_MESSAGE);
+    }
+    throw new Error(mapped || signUpError.message);
   }
   const authUser = signUpData.user;
   if (!authUser) {

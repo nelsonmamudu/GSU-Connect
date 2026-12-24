@@ -30,6 +30,7 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   saved: 'Saved',
   help: 'Help & FAQ',
   about: 'About',
+  'invite-codes': 'Invite codes',
 };
 
 const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-[max(28px,env(safe-area-inset-bottom,0px))] pt-1 min-[1000px]:pb-12';

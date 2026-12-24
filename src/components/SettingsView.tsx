@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   Contrast,
+  Copy,
   Download,
   Eye,
   FileText,
@@ -23,6 +24,7 @@ import {
   Megaphone,
   MessageCircle,
   Moon,
+  Plus,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -107,6 +109,7 @@ import {
 import { useTurnstile } from './Turnstile';
 import { GlassSegmented } from './ui/Glass';
 import { useToast } from './system/Toast';
+import { supabase } from '../lib/supabase';
 import { IconTile } from './ui/IconTile';
 import { ListGroup, ListRow, Toggle } from './ui/ListGroup';
 import { Button } from './ui/Button';
@@ -118,6 +121,27 @@ import { AvatarPickerDialog } from './AvatarPickerDialog';
 import { SavedScreen } from './SavedScreen';
 
 export type ThemePreference = 'light' | 'dark' | 'auto';
+
+const INVITE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+type InviteCodeRow = {
+  id: string;
+  code: string;
+  department: string;
+  level: string;
+  max_uses: number;
+  uses: number;
+  expires_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+};
+
+/** Crypto-random 8-character code without confusing 0/O/1/I. */
+function generateInviteCode(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => INVITE_CODE_ALPHABET[b % INVITE_CODE_ALPHABET.length]).join('');
+}
 type SettingsIcon = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 
 export interface SettingsViewProps {
@@ -207,6 +231,15 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const [notifRetry, setNotifRetry] = useState(0);
   const [notifLoadError, setNotifLoadError] = useState(false);
   const toast = useToast();
+  const [inviteCodes, setInviteCodes] = useState<InviteCodeRow[]>([]);
+  const [inviteLoading, setInviteLoading] = useState(false);
+  const [inviteLoadError, setInviteLoadError] = useState(false);
+  const [inviteRetry, setInviteRetry] = useState(0);
+  const [inviteDepartment, setInviteDepartment] = useState(currentUser.department || '');
+  const [inviteLevel, setInviteLevel] = useState<string>(currentUser.level || '');
+  const [inviteMaxUses, setInviteMaxUses] = useState('1');
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteBusy, setInviteBusy] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutScope, setSignOutScope] = useState<'local' | 'global'>('local');
   const signOutRef = useRef<HTMLDivElement>(null);
@@ -276,6 +309,30 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     window.addEventListener('gsu:app-resumed', onResume);
     return () => window.removeEventListener('gsu:app-resumed', onResume);
   }, [page]);
+
+  useEffect(() => {
+    if (page !== 'invite-codes') return;
+    let alive = true;
+    setInviteLoading(true);
+    setInviteLoadError(false);
+    void supabase
+      .from('invite_codes')
+      .select('id, code, department, level, max_uses, uses, expires_at, revoked_at, created_at')
+      .eq('created_by', currentUser.uid)
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!alive) return;
+        setInviteLoading(false);
+        if (error) {
+          setInviteLoadError(true);
+          return;
+        }
+        setInviteCodes((data as InviteCodeRow[] | null) || []);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [page, currentUser.uid, inviteRetry]);
 
   const applyNotificationPrefs = async (
     patch: Partial<NotificationPreferences> & { clearQuietHours?: boolean },
@@ -666,6 +723,77 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     }
   };
 
+  const handleCreateInviteCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (inviteBusy) return;
+    const department = inviteDepartment.trim();
+    const level = inviteLevel.trim();
+    const maxUses = Number(inviteMaxUses);
+    if (!department || !level) {
+      setInviteError('Department and level are required.');
+      return;
+    }
+    if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > 100) {
+      setInviteError('Uses must be a whole number from 1 to 100.');
+      return;
+    }
+    setInviteError(null);
+    setInviteBusy('create');
+    try {
+      const code = generateInviteCode();
+      const { data, error } = await supabase
+        .from('invite_codes')
+        .insert({
+          code,
+          created_by: currentUser.uid,
+          department,
+          level,
+          max_uses: maxUses,
+        })
+        .select('id, code, department, level, max_uses, uses, expires_at, revoked_at, created_at')
+        .single();
+      if (error) throw new Error(error.message);
+      setInviteCodes((prev) => [data as InviteCodeRow, ...prev]);
+      showSavedToast('Invite code created.');
+    } catch (err) {
+      setInviteError(err instanceof Error ? err.message : 'Could not create the invite code.');
+    } finally {
+      if (live.current) setInviteBusy(null);
+    }
+  };
+
+  const handleRevokeInviteCode = async (row: InviteCodeRow) => {
+    if (inviteBusy) return;
+    setInviteError(null);
+    setInviteBusy(row.id);
+    try {
+      const revokedAt = new Date().toISOString();
+      const { error } = await supabase
+        .from('invite_codes')
+        .update({ revoked_at: revokedAt })
+        .eq('id', row.id)
+        .eq('created_by', currentUser.uid);
+      if (error) throw new Error(error.message);
+      setInviteCodes((prev) =>
+        prev.map((item) => (item.id === row.id ? { ...item, revoked_at: revokedAt } : item)),
+      );
+      showSavedToast('Invite code revoked.');
+    } catch (err) {
+      setInviteError(err instanceof Error ? err.message : 'Could not revoke the invite code.');
+    } finally {
+      if (live.current) setInviteBusy(null);
+    }
+  };
+
+  const handleCopyInviteCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      showSavedToast('Invite code copied.');
+    } catch {
+      setInviteError('Could not copy the code. Select it and copy it instead.');
+    }
+  };
+
   const ndpaMailtoHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
     `NDPA Account & Data Deletion Request · ${currentUser.idNumber}`
   )}&body=${encodeURIComponent(
@@ -741,6 +869,9 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
 
   const inputCls =
     'min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus/50';
+
+  const canManageInviteCodes = ['class_rep', 'dept_admin', 'faculty_admin', 'founder'].includes(currentUser.role);
+  const canSetInviteScope = currentUser.role === 'founder';
 
   let body: React.ReactNode = null;
 
@@ -831,13 +962,14 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           <ListGroup className="grp">{aboutRows.map(renderSettingsRow)}</ListGroup>
         </section>
 
-        {(canReview || canPublishNotice || canAccessAdmin) && (
+        {(canReview || canPublishNotice || canAccessAdmin || canManageInviteCodes) && (
           <section>
             <div className="sect mb-2 mt-1 px-1"><h2>Staff tools</h2></div>
             <ListGroup className="grp">
               {canReview && onOpenReview && <ListRow icon={BadgeCheck} tone="gold" title="Verification queue" subtitle="Approve or reject sign-ups with proof" value={reviewCount > 0 ? String(reviewCount) : undefined} wrap chevron onClick={onOpenReview} />}
               {canPublishNotice && onComposeNotice && <ListRow icon={Megaphone} tone="orange" title="Post a notice" subtitle="Send an announcement to your students" wrap chevron onClick={onComposeNotice} />}
               {canPublishNotice && onOpenNotices && <ListRow icon={Megaphone} tone="blue" title="Posted notices" chevron onClick={onOpenNotices} />}
+              {canManageInviteCodes && <ListRow icon={KeyRound} tone="green" title="Invite codes" subtitle="Create codes for new students in your class" wrap chevron onClick={() => onNavigate('settings/invite-codes')} />}
               {canAccessAdmin && onOpenAdminPanel && <ListRow icon={ShieldCheck} tone="purple" title="Admin workspace" subtitle="Reports, roles, groups & departments" wrap chevron onClick={onOpenAdminPanel} />}
             </ListGroup>
           </section>
@@ -1759,6 +1891,108 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
         <p className="px-3 pt-1 text-center text-[13px] leading-relaxed text-ink-2">Independent and student-built. Not affiliated with, endorsed by or operated by Gombe State University.</p>
         <p className="px-3 text-center text-[12px] leading-relaxed text-ink-3">Typography uses Noto Sans, Noto Serif, and Noto Sans Mono (SIL Open Font License 1.1).</p>
       </div>
+    );
+  } else if (page === 'invite-codes') {
+    const now = Date.now();
+    const activeCodes = inviteCodes.filter(
+      (code) => !code.revoked_at && code.uses < code.max_uses && (!code.expires_at || new Date(code.expires_at).getTime() > now),
+    );
+    body = canManageInviteCodes ? (
+      <div className="space-y-4 pt-1">
+        <form onSubmit={handleCreateInviteCode} className="gx-card space-y-3 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
+          <p className="text-[13px] leading-snug text-ink-2">
+            New students who enter this code are routed to your class when their account is reviewed.
+          </p>
+          <div className="space-y-1.5">
+            <label htmlFor="invite-department" className="text-[13px] font-medium text-ink-2">Department</label>
+            <input
+              id="invite-department"
+              value={inviteDepartment}
+              readOnly={!canSetInviteScope}
+              onChange={(e) => setInviteDepartment(e.target.value)}
+              className={inputCls}
+              autoComplete="off"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="invite-level" className="text-[13px] font-medium text-ink-2">Level</label>
+            <input
+              id="invite-level"
+              value={inviteLevel}
+              readOnly={!canSetInviteScope}
+              onChange={(e) => setInviteLevel(e.target.value)}
+              className={inputCls}
+              autoComplete="off"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="invite-max-uses" className="text-[13px] font-medium text-ink-2">Uses</label>
+            <input
+              id="invite-max-uses"
+              type="number"
+              min={1}
+              max={100}
+              inputMode="numeric"
+              value={inviteMaxUses}
+              onChange={(e) => setInviteMaxUses(e.target.value)}
+              className={inputCls}
+            />
+          </div>
+          {inviteError && <p role="alert" className="text-[13px] text-danger">{inviteError}</p>}
+          <Button type="submit" full loading={inviteBusy === 'create'} loadingLabel="Creating…">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Create invite code
+          </Button>
+        </form>
+
+        <section>
+          <GroupLabel>Your unused codes</GroupLabel>
+          {inviteLoading ? (
+            <p className="px-1 text-[13px] text-ink-2">Loading invite codes…</p>
+          ) : inviteLoadError ? (
+            <div role="alert" className="px-1 text-[13px] text-ink-2">
+              Invite codes could not be loaded.{' '}
+              <Button variant="gray" size="sm" onClick={() => setInviteRetry((n) => n + 1)}>Retry</Button>
+            </div>
+          ) : activeCodes.length === 0 ? (
+            <p className="px-1 text-[13px] text-ink-2">No unused invite codes yet.</p>
+          ) : (
+            <ListGroup>
+              {activeCodes.map((row) => (
+                <div key={row.id} className="gx-list-row items-start gap-3 py-3" style={{ '--row-sep-left': '16px' } as React.CSSProperties}>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-mono text-[17px] font-bold tracking-[0.12em] text-ink">{row.code}</p>
+                    <p className="mt-0.5 text-[13px] text-ink-2">
+                      {row.department} · {formatCompactLevelLabel(row.level)} · {row.uses}/{row.max_uses} used
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Copy invite code ${row.code}`}
+                      onClick={() => void handleCopyInviteCode(row.code)}
+                      className="grid h-11 w-11 place-items-center rounded-full text-brand"
+                    >
+                      <Copy className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Revoke invite code ${row.code}`}
+                      disabled={inviteBusy === row.id}
+                      onClick={() => void handleRevokeInviteCode(row)}
+                      className="grid h-11 w-11 place-items-center rounded-full text-danger disabled:opacity-50"
+                    >
+                      <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </ListGroup>
+          )}
+        </section>
+      </div>
+    ) : (
+      <p className="pt-1 text-[14px] text-ink-2">Only class reps and admins can create invite codes.</p>
     );
   }
 

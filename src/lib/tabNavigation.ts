@@ -29,7 +29,8 @@ export type SettingsSubpage =
   | 'muted'
   | 'saved'
   | 'help'
-  | 'about';
+  | 'about'
+  | 'invite-codes';
 
 export type AppTab =
   | PrimaryTab
