@@ -7,6 +7,7 @@ test('account deletion covers owned anonymous content and queues owned media, pr
   const u='00000000-0000-4000-8000-000000000111', other='00000000-0000-4000-8000-000000000112';
   try {
   await db.exec("insert into public.app_settings(key,value) values ('policy_version','2026-12-01') on conflict(key) do update set value=excluded.value");
+    await db.exec("insert into public.feature_flags(key,label,description,enabled) values ('anonymous_comments','Anonymous comments','test fixture',true) on conflict (key) do update set enabled=true");
     // The captured chain baseline omits this column that exists on staging.
     await db.exec('alter table public.profiles add column if not exists faculty text');
     await db.exec(`insert into auth.users(id,email,raw_user_meta_data) values
