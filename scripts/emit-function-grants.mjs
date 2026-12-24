@@ -30,6 +30,7 @@ const SIGNED_OUT_ALLOWED = new Set([
   'session_end_year',
   'entry_config',
   'entry_invite_department',
+  'redeem_invite_code',
 ]);
 
 // Reviewed: not client API, revoked from anon and authenticated even though the

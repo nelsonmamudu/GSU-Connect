@@ -120,6 +120,26 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   return authSignUpUser(input);
 }
 
+/**
+ * Redeems a class invite code through the public RPC. Sign-up itself sends the
+ * code in auth metadata so handle_new_user redeems it in the same transaction.
+ */
+export async function redeemInviteCode(
+  code: string
+): Promise<{ department: string; level: string; inviterName: string } | null> {
+  const { data, error } = await withTimeout(
+    supabase.rpc('redeem_invite_code', { p_code: code.trim().toUpperCase() })
+  );
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return null;
+  return {
+    department: String((row as { department?: unknown }).department || ''),
+    level: String((row as { level?: unknown }).level || ''),
+    inviterName: String((row as { inviter_name?: unknown }).inviter_name || ''),
+  };
+}
+
 export const PUBLIC_PROFILE_COLUMNS =
   'id, full_name, role, status, matric_no, staff_id, department, level, photo_url, avatar_id, last_seen, study_courses, study_bio, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at';
 
