@@ -31,6 +31,8 @@ export interface AttendanceClassMark {
   venue: string;
   status: 'present' | 'late' | 'absent';
   checked_in_at: string | null;
+  /** A far-from-room check-in the lecturer has not accepted yet. */
+  flagged?: boolean;
 }
 
 export interface AttendanceCourse extends AttendanceCourseSummary {

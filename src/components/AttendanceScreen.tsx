@@ -14,6 +14,7 @@ import {
   formatClassDate,
   type AttendanceCourse,
 } from '../lib/attendance';
+import { Badge } from './ui/Badge';
 
 /**
  * Screen 383 — My attendance (`n05_campus.tsx` → `attendance-mine`).
@@ -183,12 +184,18 @@ const CourseCard: React.FC<{
                     </p>
                     {mark.venue && <p className="truncate text-[12px] text-ink-3">{mark.venue}</p>}
                   </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${
-                      ATTENDANCE_STATUS_TONE[mark.status]
-                    }`}
-                  >
-                    {ATTENDANCE_STATUS_LABEL[mark.status]}
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {/* Only the flagged class carries the tag, and only here:
+                        the card face never shows it, and it goes when the
+                        lecturer accepts the flag. */}
+                    {mark.flagged && <Badge tone="warn">Flagged</Badge>}
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${
+                        ATTENDANCE_STATUS_TONE[mark.status]
+                      }`}
+                    >
+                      {ATTENDANCE_STATUS_LABEL[mark.status]}
+                    </span>
                   </span>
                 </li>
               ))}

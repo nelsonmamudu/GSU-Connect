@@ -59,6 +59,22 @@ export async function classCheckinWorld() {
         department = excluded.department, level = excluded.level
     `);
   }
+  // Which lecturer teaches which course. Only these courses may be opened by the
+  // lecturer; MTH 201 is deliberately left unassigned so the tests can show that
+  // an unassigned course can only be opened by an admin or HOD.
+  const assigned = [
+    ['CSC 301', '300', ids.lecturer],
+    ['CSC 205', '300', ids.lecturer],
+    ['CSC 401', '300', ids.lecturer],
+  ];
+  for (const [course, level, lecturer] of assigned) {
+    await db.exec(`
+      insert into public.course_lecturers (department, level, course_code, lecturer_id, assigned_by)
+      values ('${DEPT}', '${level}', '${course}', '${lecturer}', '${ids.hod}')
+      on conflict do nothing
+    `);
+  }
+
   await db.exec('set session_replication_role = origin');
 
   return { db, ...ids };

@@ -94,6 +94,28 @@
       "question": null
     },
     {
+      "signature": "accept_class_checkin_flag(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only the session's lecturer, the assigned lecturer, an HOD of that department or a faculty admin may accept a flag; logged as accepted",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "accept_current_policy(uuid,text)",
       "anon": false,
       "authenticated": true,
@@ -183,6 +205,28 @@
       "before": {
         "anon": false,
         "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "add_class_checkin_by_hand(uuid,uuid,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only a manager of the open session, and only a student in that department and level; logged as added",
+      "before": {
+        "anon": false,
+        "authenticated": true
       },
       "question": null
     },
@@ -549,6 +593,28 @@
       "before": {
         "anon": false,
         "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "assign_course_lecturer(text,text,text,uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); an HOD only in their own department, a faculty admin or founder in any; the lecturer must be approved staff of that department; logged as assignment",
+      "before": {
+        "anon": false,
+        "authenticated": true
       },
       "question": null
     },
@@ -1726,6 +1792,28 @@
       "guard": "returns switch booleans only — no account data and nothing about a feature's rows",
       "before": {
         "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "fetch_class_checkin_board(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); the session's lecturer, the assigned lecturer, an HOD of that department, a faculty admin or founder; returns no secret to a non-creator",
+      "before": {
+        "anon": false,
         "authenticated": true
       },
       "question": null
@@ -2929,6 +3017,28 @@
       "question": null
     },
     {
+      "signature": "list_course_lecturers(text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); an HOD for their own department, a faculty admin or founder for any; returns the department's staff as the picker",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "list_departments()",
       "anon": true,
       "authenticated": true,
@@ -2946,6 +3056,28 @@
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
         "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_my_course_assignments(date)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); a lecturer's own assignments, an HOD their department's, faculty admin and founder all; students refused",
+      "before": {
+        "anon": false,
         "authenticated": true
       },
       "question": null
@@ -3978,6 +4110,28 @@
       "question": null
     },
     {
+      "signature": "refuse_class_checkin_record(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); the same managers as accept; deletes the record so it leaves the student's 383; logged as refused",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "register_push_device(text,text,text)",
       "anon": false,
       "authenticated": true,
@@ -3993,6 +4147,28 @@
         "src/services/notifications.ts:164"
       ],
       "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "remove_course_lecturer(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); an HOD only in their own department, a faculty admin or founder in any; logged as assignment removed",
       "before": {
         "anon": false,
         "authenticated": true

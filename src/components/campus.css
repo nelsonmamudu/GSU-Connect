@@ -600,35 +600,14 @@
   line-height: 1.35;
 }
 
-.checkin-code {
-  position: relative;
-  display: grid;
-  min-height: 210px;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 24px;
-  background: #0b0f0d;
-}
-
-.checkin-code p {
-  position: absolute;
-  right: 12px;
-  bottom: 8px;
-  left: 12px;
-  margin: 0;
-  color: rgb(255 255 255 / 83%);
-  font-size: 12px;
-  text-align: center;
-}
-
 .checkin-code-enter {
-  animation: checkin-code-in 0.35s ease-out;
+  animation: checkin-code-shake 0.32s ease-in-out;
 }
 
-@keyframes checkin-code-in {
-  from {
-    opacity: 0;
-  }
+@keyframes checkin-code-shake {
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
 }
 
 @media (max-width: 360px) {

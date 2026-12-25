@@ -29,7 +29,7 @@
     "test:api-crash": "node --test tests/crash-endpoint.test.mjs",
     "lint:functions": "tsc -p tsconfig.functions.json",
     "test:phase1": "node supabase/tests/phase1-access.mjs",
-    "test:class-checkin": "tsx --test tests/class-checkin.test.ts && node supabase/tests/class-checkin-rotation.mjs && node supabase/tests/class-checkin.mjs",
+    "test:class-checkin": "tsx --test tests/class-checkin.test.ts && node supabase/tests/class-checkin-rotation.mjs && node supabase/tests/class-checkin.mjs && node supabase/tests/class-checkin-lecturer.mjs",
     "test:post-engagement": "tsx --test tests/post-engagement.test.ts && node supabase/tests/post-engagement.mjs",
     "test:media": "node --test tests/media-presign.test.mjs tests/media-verify.test.mjs tests/media-worker-security.test.mjs tests/b2-lifecycle.test.mjs",
     "test:upload-errors": "tsx --test tests/upload-errors.test.mjs",

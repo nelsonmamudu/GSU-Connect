@@ -148,7 +148,7 @@ export async function openClassCheckinSession(input: {
     p_starts_at: input.startsAt ?? new Date().toISOString(),
     p_venue_lat: input.venueLat ?? null,
     p_venue_lng: input.venueLng ?? null,
-    p_radius_m: input.radiusM ?? 60,
+    p_radius_m: input.radiusM ?? 150,
     p_department: input.department ?? null,
   });
   if (error) throw error;
@@ -214,4 +214,162 @@ export async function fetchClassCheckinRoster(sessionId: string): Promise<Checki
   });
   if (error) throw error;
   return data as CheckinRosterResult;
+}
+
+/* --------------------------------------------------------------------------
+ * The lecturer side.
+ *
+ * These reads and writes are for the person who teaches the class: which
+ * courses they may start today, the live board behind the roster, accepting or
+ * refusing a flag, adding a student by hand, and ending the session. Every one
+ * of them is refused by the server for anybody else.
+ * ------------------------------------------------------------------------ */
+
+/** One course the signed-in lecturer (or their department) teaches. */
+export interface CourseAssignment {
+  course_id: string;
+  course_code: string;
+  level: string | null;
+  department: string;
+  lecturer_id: string;
+  lecturer_name: string;
+  is_mine: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  venue: string;
+  open_session_id: string | null;
+}
+
+export interface CheckinBoardRow {
+  record_id: string;
+  student_id: string;
+  full_name: string;
+  id_number: string;
+  level: string;
+  checked_in_at: string;
+  status: CheckinMark;
+  flag: CheckinFlag;
+  distance_m: number | null;
+  edited_at: string | null;
+  duplicate_device: boolean;
+}
+
+export interface CheckinAbsentRow {
+  student_id: string;
+  full_name: string;
+  id_number: string;
+  level: string;
+}
+
+export interface CheckinBoard {
+  session: OpenedCheckinSession & {
+    closed_at: string | null;
+    created_by: string;
+    creator_name: string;
+    flagged_count: number;
+    absent_count: number;
+  };
+  present: CheckinBoardRow[];
+  flagged: CheckinBoardRow[];
+  absent: CheckinAbsentRow[];
+}
+
+export interface CourseLecturerRow {
+  id: string;
+  department: string;
+  level: string | null;
+  course_code: string;
+  lecturer_id: string;
+  lecturer_name: string;
+  lecturer_email: string;
+  assigned_at: string;
+}
+
+export interface CourseLecturerManagement {
+  department: string;
+  assignments: CourseLecturerRow[];
+  staff: Array<{ id: string; full_name: string; staff_id: string; level: string }>;
+  can_assign: boolean;
+}
+
+export async function fetchMyCourseAssignments(day?: string): Promise<CourseAssignment[]> {
+  const { data, error } = await supabase.rpc('list_my_course_assignments', {
+    p_day: day ?? null,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? (data as CourseAssignment[]) : [];
+}
+
+export async function fetchClassCheckinBoard(sessionId: string): Promise<CheckinBoard> {
+  const { data, error } = await supabase.rpc('fetch_class_checkin_board', {
+    p_session_id: sessionId,
+  });
+  if (error) throw error;
+  return data as CheckinBoard;
+}
+
+export async function acceptClassCheckinFlag(recordId: string): Promise<{ record_id: string; flag: null }> {
+  const { data, error } = await supabase.rpc('accept_class_checkin_flag', {
+    p_record_id: recordId,
+  });
+  if (error) throw error;
+  return data as { record_id: string; flag: null };
+}
+
+export async function refuseClassCheckinRecord(
+  recordId: string,
+  reason?: string,
+): Promise<{ record_id: string; removed: boolean; student_id: string }> {
+  const { data, error } = await supabase.rpc('refuse_class_checkin_record', {
+    p_record_id: recordId,
+    p_reason: reason ?? '',
+  });
+  if (error) throw error;
+  return data as { record_id: string; removed: boolean; student_id: string };
+}
+
+export async function addClassCheckinByHand(input: {
+  sessionId: string;
+  studentId: string;
+  status?: 'present' | 'late';
+  note?: string;
+}): Promise<{ record_id: string; student_id: string; status: CheckinMark; checked_in_at: string }> {
+  const { data, error } = await supabase.rpc('add_class_checkin_by_hand', {
+    p_session_id: input.sessionId,
+    p_student_id: input.studentId,
+    p_status: input.status ?? 'present',
+    p_note: input.note ?? null,
+  });
+  if (error) throw error;
+  return data as { record_id: string; student_id: string; status: CheckinMark; checked_in_at: string };
+}
+
+export async function listCourseLecturers(department?: string | null): Promise<CourseLecturerManagement> {
+  const { data, error } = await supabase.rpc('list_course_lecturers', {
+    p_department: department ?? null,
+  });
+  if (error) throw error;
+  return data as CourseLecturerManagement;
+}
+
+export async function assignCourseLecturer(input: {
+  department: string;
+  level: string;
+  courseCode: string;
+  lecturerId: string;
+}): Promise<{ id: string; department: string; level: string | null; course_code: string; lecturer_id: string }> {
+  const { data, error } = await supabase.rpc('assign_course_lecturer', {
+    p_department: input.department,
+    p_level: input.level,
+    p_course_code: input.courseCode,
+    p_lecturer_id: input.lecturerId,
+  });
+  if (error) throw error;
+  return data as { id: string; department: string; level: string | null; course_code: string; lecturer_id: string };
+}
+
+export async function removeCourseLecturer(id: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('remove_course_lecturer', { p_id: id });
+  if (error) throw error;
+  return Boolean(data);
 }

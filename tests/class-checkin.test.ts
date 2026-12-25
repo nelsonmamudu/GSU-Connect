@@ -96,17 +96,20 @@ test('CampusView draws the tile from a real session and asks for location only o
   assert.match(campus, /listActiveClassCheckinSessions/);
   assert.match(campus, /openClassCheckinSession/);
   assert.match(campus, /submitClassCheckin\(\{/);
-  assert.match(campus, /fetchClassCheckinRoster/);
-  assert.match(campus, /closeClassCheckinSession/);
   assert.match(campus, /isCheckinBackendUnavailableError/);
+  // The lecturer's own screens live in their own file now, and Campus hands the
+  // sheet over to them instead of drawing a host form inline.
+  assert.match(campus, /CheckinLecturerSheet/);
+  assert.match(read('src/components/checkin/CheckinLecturer.tsx'), /closeClassCheckinSession/);
 
   // The sessionStorage mock and the "not official attendance" copy are gone.
   assert.doesNotMatch(campus, /gsu_class_checkins_/);
   assert.doesNotMatch(campus, /sessionStorage/);
   assert.doesNotMatch(campus, /not official|personal check-in|Personal check-in/i);
   assert.doesNotMatch(campus, /Saved on this device|Marked on this device/);
-  assert.match(campus, /CHECKIN_CORRECTION_COPY/);
-  assert.match(read('src/lib/classCheckinHelpers.ts'), /Your lecturer can correct this record\./);
+  // The design's result sheet carries no footer line; the correction promise is
+  // made on the roster instead, where the lecturer can actually do it.
+  assert.doesNotMatch(campus, /CHECKIN_CORRECTION_COPY/);
 
   // The tile is drawn from the student's own live session, and the pin says the
   // lecturer gave the room a position while the code icon says they did not.
@@ -346,29 +349,35 @@ test('20261317 keeps all five RPCs authenticated only with security definer and 
 
 test('lecturer screen derives the rotating code locally and student screen keeps typed entry', () => {
   const campus = read('src/components/CampusView.tsx');
+  const lecturer = read('src/components/checkin/CheckinLecturer.tsx');
   const css = read('src/components/campus.css');
   const service = read('src/services/classCheckinService.ts');
 
   // Lecturer device: local derivation from the creator secret, countdown ring
-  // and number, motion in place, instant swap under reduced motion.
-  assert.match(campus, /deriveCheckinCode\(hostSessionSecret, hostStep\)/);
-  assert.match(campus, /New code in \{hostSecondsLeft\} seconds/);
-  assert.match(campus, /stroke: 'var\(--brand-fill\)'/);
-  assert.match(campus, /strokeDashoffset/);
-  assert.match(campus, /reduceMotion \? undefined : 'checkin-code-enter'/);
-  assert.match(campus, /server_now_ms/);
-  assert.match(css, /\.checkin-code-enter \{[^}]*animation: checkin-code-in/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.checkin-code-enter \{[^}]*animation: none;/s);
+  // and number, a real 20 second step, and a server clock anchor.
+  assert.match(lecturer, /deriveCheckinCode\(secret, step\)/);
+  assert.match(lecturer, /New code in \{secondsLeft\}s/);
+  assert.match(lecturer, /stroke="var\(--brand-fill\)"/);
+  assert.match(lecturer, /strokeDashoffset/);
+  assert.match(lecturer, /server_now_ms/);
+  assert.match(lecturer, /CHECKIN_CODE_STEP_SECONDS \* 1000/);
 
-  // Student device: typed code only, six boxes, the design's words, the rolling
-  // countdown and auto-submit on the last character.
+  // Student device: typed code only, six boxes, the design's words, auto-submit
+  // on the last character, and no button or countdown line under the boxes.
   assert.match(campus, /Enter the code on the board/);
   assert.match(campus, /It changes every 20 seconds/);
-  assert.match(campus, /Code changes in \{checkinSecondsLeft\(nowMs\)\}s/);
+  assert.doesNotMatch(campus, /Code changes in/);
+  assert.doesNotMatch(campus, />\s*Check in\s*<\/Button>/);
   assert.match(campus, /normalizeCheckinCode\(value\)\.slice\(0, CHECKIN_CODE_LENGTH\)/);
   assert.match(campus, /next\.length === CHECKIN_CODE_LENGTH && !checkinSubmitting/);
   assert.match(campus, /friendlyCheckinSubmitError\(err\)/);
   assert.doesNotMatch(campus, /deriveCheckinCode\(checkin/);
+
+  // A wrong code shakes the boxes, and the shake is switched off for reduced
+  // motion: the red border and the line already say what went wrong.
+  assert.match(campus, /checkinError && !checkinSubmitting \? 'checkin-code-enter'/);
+  assert.match(css, /\.checkin-code-enter \{[^}]*animation: checkin-code-shake/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.checkin-code-enter \{[^}]*animation: none;/s);
 
   // The service types carry the rotation fields without exposing a secret on
   // the student-facing active session type.
@@ -379,4 +388,112 @@ test('lecturer screen derives the rotating code locally and student screen keeps
     service.indexOf('export interface OpenedCheckinSession'),
   );
   assert.doesNotMatch(activeType, /code_secret/);
+});
+
+test('the result sheets match 387/389: solid tick, real streak, gated points, pinned action', () => {
+  const campus = read('src/components/CampusView.tsx');
+  const helpers = read('src/lib/classCheckinHelpers.ts');
+
+  // Success: solid green squircle with a white tick, one course name, and the
+  // action pinned to the bottom of the sheet.
+  assert.match(campus, /bg-\[#22C55E\] text-white/);
+  assert.match(campus, /h-10 w-10" strokeWidth=\{3\.2\}/);
+  assert.match(campus, /You’re checked in!/);
+  assert.match(campus, /flex min-h-\[62vh\] flex-col justify-between/);
+  assert.match(campus, /className="w-full shrink-0"/);
+
+  // The streak chip is real data and hidden at zero; +10 pts only when the
+  // streaks_points switch is on.
+  assert.match(campus, /course\?\.current_streak \?\? 0/);
+  assert.match(campus, /courseStreak > 0/);
+  assert.match(campus, /featureEnabled\('streaks_points'\)/);
+  assert.match(campus, /streaksPointsOn &&/);
+
+  // Far: orange squircle, the distance in the meta line, Okay at the bottom and
+  // a link that explains the flag rather than a bare message.
+  assert.match(campus, /bg-\[#D97706\] text-white/);
+  assert.match(campus, /m away` : 'location off'/);
+  assert.match(campus, /I’m in class\. Why is this\?/);
+  assert.match(campus, /myRecord\.flag === 'far_from_room' \? 'Okay' : 'Done'/);
+  assert.match(campus, /past the \{studentSession\.radius_m\} m radius/);
+
+  // The extra count line and the footer are gone from the sheet; the count sits
+  // on the Campus tile once the record exists.
+  assert.doesNotMatch(campus, /Checked in · \{checkinCountLine/);
+  assert.match(campus, /`Checked in · \$\{checkinCountLine\(myRecord\.attendee_count/);
+  assert.match(helpers, /export function checkinCountLine/);
+});
+
+test('383 tags only the flagged class row and never the card face', () => {
+  const screen = read('src/components/AttendanceScreen.tsx');
+  const lib = read('src/lib/attendance.ts');
+  const sql = read('supabase/migrations/20261336_class_checkin_lecturer.sql');
+
+  assert.match(lib, /flagged\?: boolean;/);
+  assert.match(screen, /\{mark\.flagged && <Badge tone="warn">Flagged<\/Badge>\}/);
+  // The tag lives inside the expanded class list, which only renders when open.
+  const openBlock = screen.slice(screen.indexOf('{open && ('));
+  assert.match(openBlock, /mark\.flagged/);
+  const cardFace = screen.slice(0, screen.indexOf('{open && ('));
+  assert.doesNotMatch(cardFace, /Flagged/);
+  // And it comes from the server's flag, carried through the overview, so
+  // accepting it clears the tag on the next read.
+  assert.match(sql, /'flagged', ranked\.flag is not null/);
+});
+
+test('lecturer start sheet maps "Open for" onto the enforced 15 minute window', () => {
+  const lecturer = read('src/components/checkin/CheckinLecturer.tsx');
+  assert.match(lecturer, /export function startsAtForOpenMinutes\(nowMs: number, minutes: number\)/);
+  assert.match(lecturer, /closesIn - 15/);
+  assert.match(lecturer, /Math\.max\(5, Math\.round\(minutes\)\)/);
+  assert.match(lecturer, /radiusM: gpsCheck \? radius : 150/);
+  assert.match(lecturer, /const \[radius, setRadius\] = useState\(150\)/);
+  assert.match(lecturer, /subtitle=\{`Flag students outside \$\{radius\} m`\}/);
+  // The rotating code switch is on and cannot be turned off: the server always
+  // rotates, so a switch that could say otherwise would be a lie.
+  assert.match(lecturer, /Changes every 20 seconds/);
+  assert.match(lecturer, /<Badge tone="brand">On<\/Badge>/);
+});
+
+test('the admin screen assigns, lists and removes a course lecturer', () => {
+  const lecturer = read('src/components/checkin/CheckinLecturer.tsx');
+  const service = read('src/services/classCheckinService.ts');
+
+  assert.match(lecturer, /Courses and lecturers/);
+  assert.match(lecturer, /listCourseLecturers/);
+  assert.match(lecturer, /assignCourseLecturer\(\{/);
+  assert.match(lecturer, /removeCourseLecturer\(row\.id\)/);
+  assert.match(lecturer, /Course code \(e\.g\. CSC 301\)/);
+  assert.match(lecturer, /Level \(optional, e\.g\. 300\)/);
+  assert.match(lecturer, /data\.staff\.map/);
+  assert.match(service, /export async function assignCourseLecturer/);
+  assert.match(service, /export async function removeCourseLecturer/);
+  assert.match(service, /p_radius_m: input\.radiusM \?\? 150/);
+});
+
+test('the lecturer board splits present, flagged and absent and logs every correction', () => {
+  const lecturer = read('src/components/checkin/CheckinLecturer.tsx');
+  const sql = read('supabase/migrations/20261336_class_checkin_lecturer.sql');
+
+  assert.match(lecturer, /Present \$\{counts\.present\}/);
+  assert.match(lecturer, /Flagged \$\{counts\.flagged\}/);
+  assert.match(lecturer, /Absent \$\{counts\.absent\}/);
+  assert.match(lecturer, /acceptClassCheckinFlag\(recordId\)/);
+  assert.match(lecturer, /refuseClassCheckinRecord\(recordId, reason\)/);
+  assert.match(lecturer, /addClassCheckinByHand\(\{ sessionId: session\.id, studentId \}\)/);
+  assert.match(lecturer, /End this session\?/);
+  assert.match(lecturer, /Keep open/);
+  assert.match(lecturer, /End now/);
+  assert.match(lecturer, /window\.setInterval\(\(\) => void load\(\), 15_000\)/);
+
+  for (const action of ['accepted', 'refused', 'added', 'assignment']) {
+    assert.match(sql, new RegExp(`'${action}'`));
+  }
+  // Sessions can only be opened by the assigned lecturer, and the guard is a
+  // trigger so no path around the RPC skips it.
+  assert.match(sql, /create trigger enforce_checkin_assignment/);
+  assert.match(sql, /Only the lecturer assigned to this course can open check-in/);
+  assert.match(sql, /alter column radius_m set default 150/);
+  assert.match(sql, /phase1_private\.checkin_manages/);
+  assert.match(sql, /phase1_private\.course_admin_scope/);
 });
