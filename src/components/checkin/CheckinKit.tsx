@@ -87,7 +87,7 @@ export const Tap: React.FC<{
 export const Btn: React.FC<{
   children?: React.ReactNode;
   variant?: 'fill' | 'tint' | 'gray' | 'plain' | 'danger';
-  size?: 'lg' | 'md' | 'sm';
+  size?: 'lg' | 'md' | 'sm' | 'xs';
   icon?: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
   full?: boolean;
   onClick?: () => void;
@@ -96,7 +96,13 @@ export const Btn: React.FC<{
   disabled?: boolean;
   type?: 'button' | 'submit';
 }> = ({ children, variant = 'fill', size = 'lg', icon: Icon, full = true, onClick, className = '', loading = false, disabled = false, type = 'button' }) => {
-  const sizes = { lg: 'h-[52px] text-[17px] px-6', md: 'h-[44px] text-[16px] px-5', sm: 'h-[32px] text-[14px] px-4' };
+  // xs is 381's state-card pill: one line beside a 15px title at 375.
+  const sizes = {
+    lg: 'h-[52px] text-[17px] px-6',
+    md: 'h-[44px] text-[16px] px-5',
+    sm: 'h-[32px] text-[14px] px-4',
+    xs: 'h-[28px] text-[12px] px-2.5',
+  };
   const variants = {
     fill: 'ck-acc-fill',
     tint: 'ck-accsoft ck-acc',
@@ -113,7 +119,7 @@ export const Btn: React.FC<{
         full ? 'w-full' : 'w-fit shrink-0'
       } disabled:opacity-60 ${className}`}
     >
-      {Icon && <Icon size={size === 'sm' ? 15 : 20} strokeWidth={2.4} />}
+      {Icon && <Icon size={size === 'xs' ? 13 : size === 'sm' ? 15 : 20} strokeWidth={2.4} />}
       {children}
     </button>
   );

@@ -109,22 +109,30 @@ const CodeTiles: React.FC<{ value: string; wrong?: boolean }> = ({ value, wrong 
   );
 };
 
+/**
+ * 381's one-card state, drawn to p.124.
+ *
+ * The design's 16/13 type and 32px pill wrap both lines even on its own page;
+ * at 375 the card has to keep each line whole beside the pill, so the type,
+ * the icon and the pill sit one step down (15/12.5, a 40px icon, a 28px pill)
+ * and the card keeps the design's 22px radius, 16px padding and fill icon.
+ */
 const StateCard: React.FC<{
   icon: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
   title: string;
   sub: string;
   action?: { label: string; onClick: () => void };
 }> = ({ icon: Icon, title, sub, action }) => (
-  <div className="ck-card flex items-center gap-3 rounded-[22px] p-4 shadow-[0_0_0_1px_var(--ck-sep)]">
-    <span className="ck-fill ck-l2 flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[14px]">
-      <Icon size={22} strokeWidth={2.2} />
+  <div className="ck-card flex items-center gap-2 rounded-[22px] p-4 shadow-[0_0_0_1px_var(--ck-sep)]">
+    <span className="ck-fill ck-l2 flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[13px]">
+      <Icon size={20} strokeWidth={2.2} />
     </span>
     <span className="min-w-0 flex-1">
-      <span className="ck-label block text-[16px] font-semibold">{title}</span>
-      <span className="ck-l2 block text-[13px] leading-snug">{sub}</span>
+      <span className="ck-label block text-[15px] font-semibold">{title}</span>
+      <span className="ck-l2 block text-[12.5px] leading-snug">{sub}</span>
     </span>
     {action && (
-      <Btn size="sm" variant="tint" full={false} onClick={action.onClick}>
+      <Btn size="xs" variant="tint" full={false} onClick={action.onClick}>
         {action.label}
       </Btn>
     )}
