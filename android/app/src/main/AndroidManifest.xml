@@ -46,6 +46,13 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Class check-in compares the student's position with the lecturer's radius.
+         Capacitor 8's BridgeWebChromeClient asks Android for these the moment the
+         page calls navigator.geolocation, so no extra plugin is needed; the app's
+         own pre-prompt stays the only place the user is asked. A change here only
+         reaches devices in the next release build. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Android 13+ gates notifications behind a runtime grant. The Capacitor
          push plugin declares this in its own @Permission annotation, but it is

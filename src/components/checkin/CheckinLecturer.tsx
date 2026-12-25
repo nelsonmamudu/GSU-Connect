@@ -1063,7 +1063,7 @@ export function CheckinLecturerSheet({
         {sessionId && <LiveSession sessionId={sessionId} onClosed={close} />}
       </GlassSheet>
 
-      <AttendanceReportsFlow open={open && step === 'reports'} onClose={() => setStep('start')} currentUser={currentUser} />
+      <AttendanceReportsFlow open={open && step === 'reports'} onClose={() => setStep('start')} />
 
       <CoursesAndLecturersSheet
         open={open && step === 'courses'}

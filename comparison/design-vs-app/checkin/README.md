@@ -24,3 +24,8 @@ The lecturer half of the story — the start sheet, the live code, roster and fl
 rows, the end dialog, the reports (386/395) and the warning confirm — is in
 `lecturer/`, and projector mode (394) in `projector/`. Each folder has its own README
 with the same 375 / 320, light / dark coverage.
+
+The deploy now sends `Permissions-Policy: geolocation=(self)` (it used to be
+`geolocation=()`), and `AndroidManifest.xml` declares `ACCESS_FINE_LOCATION` and
+`ACCESS_COARSE_LOCATION`; the lecturer README explains why, and that those manifest
+entries only apply to the next release build.

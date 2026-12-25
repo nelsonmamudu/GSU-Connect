@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, ChevronLeft, ChevronRight, Download, Send } from 'lucide-react';
+import { AlertCircle, BellRing, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { GlassSheet } from '../ui/Glass';
 import { OverlayPortal } from '../ui/OverlayPortal';
 import { ListGroup, ListRow } from '../ui/ListGroup';
@@ -7,10 +7,10 @@ import { StateBlock } from '../ui/StateBlock';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { UserAvatar } from '../UserAvatar';
+import { focusRing } from '../ui/styles';
 import { haptic } from '../../lib/haptics';
 import { requestErrorText } from '../../lib/requestError';
 import { saveFileToDevice } from '../../lib/saveFile';
-import { formatClock12Lower, type AppUser } from '../../types';
 import { formatClassDate } from '../../lib/attendance';
 import { classListCsv, csvFileName, reportCsv } from '../../lib/attendanceCsv';
 import {
@@ -41,12 +41,10 @@ function csvBlob(body: string): Blob {
 export function AttendanceReportsSheet({
   open,
   onClose,
-  currentUser,
   onOpenReport,
 }: {
   open: boolean;
   onClose: () => void;
-  currentUser: AppUser;
   onOpenReport: (row: CheckinReportRow) => void;
 }) {
   const [rows, setRows] = useState<CheckinReportRow[] | null>(null);
@@ -124,7 +122,26 @@ export function AttendanceReportsSheet({
   };
 
   return (
-    <GlassSheet open={open} onClose={onClose} title="Attendance reports" size="tall" bare>
+    <GlassSheet
+      open={open}
+      onClose={onClose}
+      title="Attendance reports"
+      size="tall"
+      bare
+      footer={
+        rows && rows.length > 0 ? (
+          <Button
+            variant="gray"
+            full
+            loading={busy === rows[0].session_id}
+            onClick={() => void download(rows[0])}
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Download class list
+          </Button>
+        ) : undefined
+      }
+    >
       <div className="space-y-4">
         <div className="flex items-center gap-1">
           <button
@@ -135,10 +152,10 @@ export function AttendanceReportsSheet({
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[17px] font-semibold leading-tight text-ink">Attendance reports</h2>
-            <p className="truncate text-[12px] text-ink-3">{currentUser.department ?? ''}</p>
-          </div>
+          <h2 className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold leading-tight text-ink">
+            Attendance reports
+          </h2>
+          <span aria-hidden="true" className="h-11 w-11 shrink-0" />
         </div>
 
         {error && (
@@ -170,7 +187,10 @@ export function AttendanceReportsSheet({
                 <ListRow
                   key={row.session_id}
                   title={formatClassDate(row.session_date)}
-                  subtitle={`${row.course_code} · ${row.present} present, ${row.late} late, ${row.absent} absent`}
+                  // Non-breaking spaces keep each count next to its word, so at 320
+                  // the line breaks before "18 absent" instead of orphaning it.
+                  subtitle={`${row.course_code} · ${row.present}\u00a0present, ${row.late}\u00a0late, ${row.absent}\u00a0absent`}
+                  wrap
                   chevron
                   onClick={() => {
                     haptic('light');
@@ -181,31 +201,27 @@ export function AttendanceReportsSheet({
             </ListGroup>
 
             <div className="rounded-[18px] bg-fill p-4">
-              <h3 className="text-[13px] font-semibold text-ink-2">This session</h3>
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">This session</h3>
               {(() => {
                 const latest = rows[0];
                 return (
-                  <div className="mt-1 space-y-3">
-                    <p className="text-[15px] text-ink">
+                  <div className="mt-1.5 space-y-2.5">
+                    <p className="text-[15px] font-medium text-ink">
                       {latest.course_code} · {formatClassDate(latest.session_date)}
                     </p>
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="gray" loading={busy === latest.session_id} onClick={() => void download(latest)}>
-                        <Download className="h-4 w-4" aria-hidden="true" />
-                        Download class list
-                      </Button>
-                      <Button
-                        disabled={latest.absent === 0}
-                        onClick={() => {
-                          haptic('light');
-                          setMessage(`You missed ${latest.course_code}. Come and see me after the next class.`);
-                          setWarningFor(latest);
-                        }}
-                      >
-                        <Send className="h-4 w-4" aria-hidden="true" />
-                        Send a warning
-                      </Button>
-                    </div>
+                    <button
+                      type="button"
+                      disabled={latest.absent === 0}
+                      onClick={() => {
+                        haptic('light');
+                        setMessage(`You missed ${latest.course_code}. Come and see me after the next class.`);
+                        setWarningFor(latest);
+                      }}
+                      className={`hit-44 inline-flex items-center gap-1.5 rounded-full bg-tint-bg px-3.5 py-1.5 text-[13px] font-semibold text-brand disabled:opacity-50 ${focusRing}`}
+                    >
+                      <BellRing className="h-[15px] w-[15px]" aria-hidden="true" />
+                      Send a warning
+                    </button>
                     <p className="text-[12px] text-ink-2">
                       {latest.absent === 0
                         ? 'Everyone was in this class, so there is nobody to warn.'
@@ -318,7 +334,7 @@ export function CourseReportSheet({
   return (
     <GlassSheet open={open} onClose={onClose} title="Attendance report" size="tall" bare>
       <div className="space-y-4">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onClose}
@@ -327,16 +343,19 @@ export function CourseReportSheet({
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[17px] font-semibold leading-tight text-ink">Attendance report</h2>
-            <p className="truncate text-[12px] text-ink-3">
-              {report ? `${report.course_code}${report.level ? ` · ${report.level}` : ''}` : ''}
-            </p>
-          </div>
-          <Button variant="gray" aria-label="Export this report as a CSV" loading={busy} onClick={() => void exportCsv()}>
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Export
-          </Button>
+          <h2 className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold leading-tight text-ink">
+            Attendance report
+          </h2>
+          <button
+            type="button"
+            aria-label="Export this report as a CSV"
+            aria-busy={busy || undefined}
+            disabled={busy || !report}
+            onClick={() => void exportCsv()}
+            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-fill text-ink disabled:opacity-50 ${focusRing}`}
+          >
+            <Download className="h-[18px] w-[18px]" aria-hidden="true" />
+          </button>
         </div>
 
         {error && (
@@ -358,18 +377,25 @@ export function CourseReportSheet({
                 <span className="pb-1 text-[20px] font-semibold text-ink-2">% avg</span>
               </p>
 
-              <div className="mt-4 flex h-[90px] items-end gap-2" role="img" aria-label={`Attendance for the last ${report.sessions.length} sessions`}>
-                {report.sessions.map((row) => (
+              {/* Bars run oldest to newest and shade light to dark, so the newest
+                  class reads without a caption. Heights stay the real percentages. */}
+              <div className="mt-4 flex h-[90px] items-end gap-2" role="img" aria-label={`Attendance for the last ${report.sessions.length} sessions, oldest first`}>
+                {report.sessions.map((row, index) => (
                   <div key={row.session_id} className="flex h-full flex-1 items-end">
                     <div
                       className="w-full rounded-t-[8px] bg-brand-fill"
-                      style={{ height: `${Math.max(6, (row.percentage / peak) * 100)}%` }}
+                      style={{
+                        height: `${Math.max(6, (row.percentage / peak) * 100)}%`,
+                        opacity:
+                          report.sessions.length === 1
+                            ? 1
+                            : 0.4 + (index / (report.sessions.length - 1)) * 0.6,
+                      }}
                       title={`${formatClassDate(row.session_date)} · ${row.percentage}%`}
                     />
                   </div>
                 ))}
               </div>
-              <p className="mt-2 text-[12px] text-ink-3">Oldest on the left · each bar is one class</p>
             </div>
 
             <div>
@@ -404,15 +430,7 @@ export function CourseReportSheet({
 }
 
 /** The two report screens as one step the lecturer flow can mount. */
-export function AttendanceReportsFlow({
-  open,
-  onClose,
-  currentUser,
-}: {
-  open: boolean;
-  onClose: () => void;
-  currentUser: AppUser;
-}) {
+export function AttendanceReportsFlow({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [row, setRow] = useState<CheckinReportRow | null>(null);
 
   useEffect(() => {
@@ -424,7 +442,6 @@ export function AttendanceReportsFlow({
       <AttendanceReportsSheet
         open={open && !row}
         onClose={onClose}
-        currentUser={currentUser}
         onOpenReport={(next) => setRow(next)}
       />
       <CourseReportSheet open={open && Boolean(row)} onClose={() => setRow(null)} sessionId={row?.session_id ?? null} />

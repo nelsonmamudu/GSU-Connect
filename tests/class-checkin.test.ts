@@ -257,6 +257,42 @@ test('a location failure never rejects, and a missing geolocation is a state', a
   assert.deepEqual(ok, { state: 'granted', lat: 11.15, lng: 7.42, accuracyM: 12 });
 });
 
+test('the deploy allows same-origin geolocation, so a real fix is not reported as location off', async () => {
+  // The header is the whole reason the browser used to refuse: with `geolocation=()`
+  // the Geolocation API rejects for this origin and every check-in lands on "off".
+  const vercel = JSON.parse(read('vercel.json')) as {
+    headers: { source: string; headers: { key: string; value: string }[] }[];
+  };
+  const policy = vercel.headers
+    .flatMap((entry) => entry.headers)
+    .find((header) => header.key === 'Permissions-Policy');
+  assert.ok(policy, 'vercel.json must send a Permissions-Policy header');
+  assert.equal(policy.value, 'camera=(self), microphone=(self), geolocation=(self)');
+  assert.match(policy.value, /geolocation=\(self\)/);
+  assert.doesNotMatch(policy.value, /geolocation=\(\)/);
+
+  // Capacitor 8's BridgeWebChromeClient asks Android for these at the moment the
+  // page calls navigator.geolocation, so the manifest must declare both. They only
+  // reach devices in the next release build.
+  const manifest = read('android/app/src/main/AndroidManifest.xml');
+  assert.match(manifest, /<uses-permission android:name="android\.permission\.ACCESS_FINE_LOCATION" \/>/);
+  assert.match(manifest, /<uses-permission android:name="android\.permission\.ACCESS_COARSE_LOCATION" \/>/);
+
+  // With the header fixed, a returned position is a granted fix — not "off".
+  const fix = await readCheckinLocation({
+    getCurrentPosition: (success) => success({ coords: { latitude: 11.9948, longitude: 8.5148, accuracy: 9 } }),
+  });
+  assert.equal(fix.state, 'granted');
+  assert.notEqual(fix.state, 'off');
+  assert.equal(fix.lat, 11.9948);
+  assert.equal(fix.lng, 8.5148);
+  // A policy that still refuses answers with code 1, which stays a flag.
+  const refused = await readCheckinLocation({
+    getCurrentPosition: (_ok, fail) => fail({ code: 1 }),
+  });
+  assert.equal(refused.state, 'denied');
+});
+
 test('20261317 fixes the roster id_number from matric_no or staff_id and keeps the JSON shape', () => {
   const sql = read('supabase/migrations/20261317_fix_class_checkin_roster.sql');
 
@@ -539,10 +575,14 @@ test('the projector shows the code and a QR that opens the class', () => {
 test('the reports screen lists past sessions, exports a CSV and confirms the warning', async () => {
   const reports = read('src/components/checkin/AttendanceReports.tsx');
 
-  assert.match(reports, /title="Attendance reports" size="tall" bare/);
+  assert.match(reports, /title="Attendance reports"\s+size="tall"\s+bare/);
   assert.match(reports, /fetchMyCheckinReports/);
-  assert.match(reports, /\$\{row\.present\} present, \$\{row\.late\} late, \$\{row\.absent\} absent/);
+  assert.match(reports, /\$\{row\.present\}\\u00a0present, \$\{row\.late\}\\u00a0late, \$\{row\.absent\}\\u00a0absent/);
+  // The design puts the download at the foot of the sheet, not in the card.
   assert.match(reports, /Download class list/);
+  assert.match(reports, /footer=\{/);
+  assert.match(reports, /<BellRing className="h-\[15px\] w-\[15px\]" aria-hidden="true" \/>/);
+  assert.doesNotMatch(reports, /Oldest on the left/);
   assert.match(reports, /classListCsv/);
   assert.match(read('src/lib/attendanceCsv.ts'), /export function classListCsv/);
   assert.match(reports, /saveFileToDevice\(\{/);
@@ -557,7 +597,9 @@ test('the reports screen lists past sessions, exports a CSV and confirms the war
 
   // 395: the average, one bar per session, and only the students under 75.
   assert.match(reports, /% avg/);
-  assert.match(reports, /report\.sessions\.map\(\(row\) => \(/);
+  assert.match(reports, /report\.sessions\.map\(\(row, index\) => \(/);
+  // Oldest lightest, newest darkest, off the real session order.
+  assert.match(reports, /0\.4 \+ \(index \/ \(report\.sessions\.length - 1\)\) \* 0\.6/);
   assert.match(reports, /Needs attention/);
   assert.match(reports, /student\.attended\} of \$\{student\.total\} · \$\{student\.percentage\}%/);
   assert.match(reports, /const WATCH_PERCENTAGE = 75/);
