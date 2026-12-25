@@ -279,8 +279,8 @@ CURATED = [
     ('outside-safety-icons', None, 'New', 'Store pictures, app icon and splash. Work outside the app.'),
     ('checkin-student', A + '380' + '.png', 'Rebuild',
      "Rebuilt to design p.124: full page with the live class banner, the 24/700 heading, six 48x66 digit tiles, the gold 'Code changes in 12s' line and the dashed outcomes strip. The keyboard in the design is the phone's own, so it is not in the capture."),
-    ('checkin-states', A + '381' + '.png', 'Extend',
-     'Rebuilt to design p.124: the four states — no class open, already checked in, session closed, no network — as one card each on the same page, with the Timetable and Try again chips.'),
+    ('checkin-states', A + '381-sheet' + '.png', 'Rebuild',
+     "Rebuilt to design p.124 as four separate single-state pages: a student sees only the state that is true now — no class open (the real next class, and a Timetable chip that opens the timetable), already checked in (the record's own time), the session closed (when the server says the window closed) and no network (its Try again reloads the session, never the code page). The design's four-card page is a family, not a screen: the four real captures are shown side by side below as the sheet, and nothing in the app stacks them. Open: the design's offline card promises a queued code and the app has no offline queue, so that one sentence says a connection is needed."),
     ('checkin-why', A + '382' + '.png', 'New',
      "Built to design p.124: the gold distance box, the 150 m rule in words, the two rows (precise location, try again) and the 'Ask my lecturer to accept' foot. The paper-plane and refresh glyphs now match the design icon set."),
     ('attendance-mine', A + '383' + '.png', 'New',
@@ -488,7 +488,13 @@ for fid in FLOW_ORDER:
     for scr, aid, verdict, note in rows:
         dcap = f'{scr["no"]} · {scr["title"]}'
         left = fig(f'{DSHOT}/{scr["id"]}.jpg', dcap, 'd')
-        if aid and aid.startswith('/'):
+        sheet = bool(aid and aid.startswith('/') and aid.endswith('-sheet.png'))
+        if sheet:
+            # A state sheet is one row of real screens shown together in the
+            # proof only; the row keeps one real screen and prints the sheet
+            # full width underneath.
+            middle = fig(f'{ROOT}{aid.replace("-sheet", "-no-class")}', f'GSU Connect · {scr["no"]}', 'a')
+        elif aid and aid.startswith('/'):
             middle = fig(f'{ROOT}{aid}', f'GSU Connect · {scr["no"]}', 'a')
         elif aid:
             middle = fig(f'{ASHOT}/{aid}.jpg', f'{aid} · {APPBY[aid]["title"]}', 'a')
@@ -503,10 +509,22 @@ for fid in FLOW_ORDER:
         desc = (scr.get('desc') or '').strip()
         if len(desc) > 175:
             desc = desc[:172].rsplit(' ', 1)[0] + '…'
+        txt = (f'<span class="tag {verdict.lower()}">{verdict}</span>'
+               f'<p class="cap">{esc(scr["title"])}</p><p>{esc(note)}</p>'
+               f'<p class="d">{esc(desc)}</p>')
+        if sheet:
+            # A state sheet is one page of real screens shown together in the
+            # proof only. It gets its own block so the row and the sheet can
+            # never land on different pages.
+            w('</tbody></table>')
+            w(f'<section class="sheetpair"><div class="sp-top">{left}'
+              f'<div class="sp-txt txt">{txt}</div></div>'
+              f'<figure class="sheet"><img src="{ROOT}{aid}">'
+              f'<figcaption>GSU Connect · {scr["no"]} — the same four states, captured one at a time, shown side by side as the design\'s sheet. No screen in the app stacks them.</figcaption></figure></section>')
+            w('<table class="grid"><colgroup><col style="width:34mm"><col style="width:38mm"><col></colgroup><tbody>')
+            continue
         w(f'<tr><td class="c1">{left}</td><td class="c2">{middle}</td>'
-          f'<td class="c3 txt"><span class="tag {verdict.lower()}">{verdict}</span>'
-          f'<p class="cap">{esc(scr["title"])}</p><p>{esc(note)}</p>'
-          f'<p class="d">{esc(desc)}</p></td></tr>')
+          f'<td class="c3 txt">{txt}</td></tr>')
     w('</tbody></table></section>')
 
 # ---------------------------------------------------------------- deviations
@@ -564,6 +582,13 @@ tr{break-inside:avoid}thead{display:table-header-group}
 .grid th{border:0}
 figure{margin:0}
 figure img{width:34mm;display:block;border-radius:1.6mm;border:.4pt solid #dde2df}
+.sheetpair{break-inside:avoid;border-bottom:.5pt solid #e6eae8;padding:4pt 0 5pt}
+.sheetpair .sp-top{display:flex;gap:4mm;align-items:flex-start}
+.sheetpair .sp-top figure img{width:34mm}
+.sheetpair .sp-txt{flex:1}
+figure.sheet{margin-top:3pt}
+figure.sheet img{width:100%;display:block;border-radius:1.6mm;border:.4pt solid #dde2df}
+figure.sheet figcaption{font-size:6.8pt;color:#5b6661;margin-top:2pt;line-height:1.25}
 figcaption{font-size:6.6pt;color:#5b6661;margin-top:1pt;line-height:1.2}
 .ph{width:34mm;aspect-ratio:414/868;border:.6pt dashed #c3cbc7;border-radius:1.8mm;display:flex;align-items:center;justify-content:center;text-align:center;font-size:6.8pt;color:#9aa5a0;padding:3pt;line-height:1.3}
 .ph.flag{border-color:#e0cfa8;color:#8a5a00;background:#fdf8ee}

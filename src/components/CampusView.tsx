@@ -26,7 +26,7 @@ import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
 import { CheckinLecturerSheet } from './checkin/CheckinLecturer';
-import { StudentCheckinPage } from './checkin/StudentCheckinPages';
+import { StudentCheckinPage, type StudentCheckinState } from './checkin/StudentCheckinPages';
 import { haptic } from '../lib/haptics';
 import { fetchMyAttendanceOverview } from '../services/attendanceService';
 import type { AttendanceCourse } from '../lib/attendance';
@@ -218,7 +218,11 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
   const [farExplained, setFarExplained] = useState(false);
   const [courseStreak, setCourseStreak] = useState(0);
   /** A state the student navigated to inside the check-in page (why, attendance…). */
-  const [studentState, setStudentState] = useState<'why' | 'attendance' | 'states' | 'entry' | null>(null);
+  const [studentState, setStudentState] = useState<'why' | 'attendance' | 'entry' | null>(null);
+  /** The server said the window closed on the code the student just sent. */
+  const [closedCheckin, setClosedCheckin] = useState(false);
+  /** The phone's own connection, so 381's no-network card is a real state. */
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
   const [attendanceCourses, setAttendanceCourses] = useState<AttendanceCourse[]>([]);
   const [askedLecturer, setAskedLecturer] = useState(false);
   const streaksPointsOn = featureEnabled('streaks_points');
@@ -232,6 +236,17 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
     const onOpenCheckin = () => setCheckinOpen(true);
     window.addEventListener('gsu:open-checkin', onOpenCheckin);
     return () => window.removeEventListener('gsu:open-checkin', onOpenCheckin);
+  }, []);
+
+  useEffect(() => {
+    const up = () => setIsOnline(true);
+    const down = () => setIsOnline(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => {
+      window.removeEventListener('online', up);
+      window.removeEventListener('offline', down);
+    };
   }, []);
 
   const refreshLiveSessions = React.useCallback(async () => {
@@ -271,6 +286,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
     setCheckinResult(null);
     setCheckinError(null);
     setCheckinCodeDraft('');
+    setClosedCheckin(false);
     setFarExplained(false);
     setCourseStreak(0);
   }, [checkinOpen]);
@@ -338,6 +354,17 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
     if (upcomingToday) return upcomingToday;
     return timetableClasses.find((event) => event.date > todayKey) ?? null;
   }, [now, todayKey, timetableClasses, todaysClasses]);
+
+  /** The design's line for 381: the class that is next, in words. */
+  const nextClassLine = useMemo(() => {
+    if (!nextClass) return 'Your next class will appear here when it’s on your timetable.';
+    const when = nextClass.date === todayKey
+      ? ''
+      : ` on ${new Date(`${nextClass.date}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long' })}`;
+    const start = formatTime12(nextClass.startTime);
+    const code = nextClass.courseCode || nextClass.title.split('·')[0].trim();
+    return `Next: ${code}${when}${start ? ` at ${start}` : ''}${nextClass.venue ? ` in ${nextClass.venue}` : ''}`;
+  }, [nextClass, todayKey]);
 
   const minutesUntilNextClass = useMemo(() => {
     if (!nextClass || nextClass.date !== todayKey || scheduleClassForNow(nextClass, now) === 'live') return null;
@@ -412,6 +439,28 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
           expected_count: studentSession.expected_count,
         }
       : null;
+
+  /**
+   * Exactly one of 381's four states, chosen from the real session — a student
+   * never sees the design's four-card sheet, which is a family, not a page.
+   */
+  const studentCheckinState: StudentCheckinState =
+    studentState ??
+    (checkinResult
+      ? checkinResult.flag === 'far_from_room'
+        ? 'far'
+        : 'success'
+      : closedCheckin
+        ? 'closed'
+        : myRecord
+          ? 'checked-in'
+          : checkinError
+            ? 'wrong'
+            : !isOnline || checkinBackendUnavailable
+              ? 'offline'
+              : studentSession
+                ? 'entry'
+                : 'no-class');
 
   /** Ask the device once the student has agreed to the card. Never on mount. */
   const takeLocationFix = async (uid: string) => {
@@ -493,7 +542,10 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
       haptic('warning');
       // The digits stay on screen, in red: the design shows what was typed so the
       // student can see it was a code and not a typing mistake.
-      setCheckinError(friendlyCheckinSubmitError(err) || 'Could not submit class check-in.');
+      const message = friendlyCheckinSubmitError(err) || 'Could not submit class check-in.';
+      // A closed window is its own state (381), not a wrong code (388).
+      if (/check-in has ended/i.test(message)) setClosedCheckin(true);
+      setCheckinError(message);
     } finally {
       setCheckinSubmitting(false);
     }
@@ -758,18 +810,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
 
       {checkinOpen && !canManageCheckin && (
         <StudentCheckinPage
-          state={
-            studentState ??
-            (myRecord
-              ? myRecord.flag === 'far_from_room'
-                ? 'far'
-                : 'success'
-              : checkinError
-                ? 'wrong'
-                : studentSession
-                  ? 'entry'
-                  : 'states')
-          }
+          state={studentCheckinState}
           session={studentSession}
           record={myRecord}
           code={checkinCodeDraft}
@@ -800,15 +841,30 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
             setStudentState('attendance');
           }}
           onScan={() => undefined}
+          nextClassLine={nextClassLine}
           onRetry={() => {
             setCheckinError(null);
+            setClosedCheckin(false);
             setStudentState('entry');
           }}
-          onShowStates={() => setStudentState('states')}
+          /* 381's Try again reloads the session; it never jumps to the code
+             page, which a student with no live class cannot use. */
+          onRetrySession={() => {
+            setCheckinError(null);
+            setClosedCheckin(false);
+            void refreshLiveSessions();
+          }}
+          onOpenTimetable={() => {
+            setStudentState(null);
+            setCheckinOpen(false);
+            onOpenAcademics('timetable');
+          }}
         />
       )}
 
-      {checkinOpen && !canManageCheckin && !locationAsked && studentSession && (
+      {/* The pre-prompt belongs to typing a code, not to a state card. */}
+      {checkinOpen && !canManageCheckin && !locationAsked && studentSession &&
+        (studentCheckinState === 'entry' || studentCheckinState === 'wrong') && (
         <div className="fixed inset-0 z-[65] flex items-end bg-black/40 p-4">
           <div className="w-full rounded-[22px] bg-surface p-4 text-ink">
             <p className="text-[14px] leading-[1.4]">{CHECKIN_LOCATION_PROMPT}</p>

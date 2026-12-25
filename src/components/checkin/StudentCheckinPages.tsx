@@ -28,11 +28,24 @@ import { Back, Btn, Foot, Hero, NavBar, Progress, Row, Rows, Screen, Tap } from 
  *
  * Each is a full-screen page in the final design, so none is drawn in a sheet.
  * The six tiles are the same component on 380 and 388 — the design only changes
- * their paint for the wrong-code state — and 381's four cards are the design's
- * four honest states on one card family.
+ * their paint for the wrong-code state — and 381's four cards are one card
+ * family drawn once per state: a student sees the one that is true now, never
+ * the four-card sheet (the sheet exists only in the design and in the proof).
  */
 
-export type StudentCheckinState = 'entry' | 'wrong' | 'success' | 'far' | 'states' | 'why' | 'attendance';
+export type StudentCheckinState =
+  | 'entry'
+  | 'wrong'
+  | 'success'
+  | 'far'
+  | 'why'
+  | 'attendance'
+  /* 381's four states, each its own page: no class open, already checked in,
+     the session closed, no network. */
+  | 'no-class'
+  | 'checked-in'
+  | 'closed'
+  | 'offline';
 
 export interface StudentCheckinProps {
   state: StudentCheckinState;
@@ -54,8 +67,12 @@ export interface StudentCheckinProps {
   onAskLecturer: () => void;
   onOpenAttendance: () => void;
   onScan: () => void;
+  /** The class that is next on the timetable, already in the design's words. */
+  nextClassLine: string;
   onRetry: () => void;
-  onShowStates: () => void;
+  /** Reload the live session — the offline state's Try again, never the code page. */
+  onRetrySession: () => void;
+  onOpenTimetable: () => void;
 }
 
 function courseLine(session: ActiveClassCheckinSession | null): string {
@@ -136,8 +153,10 @@ export const StudentCheckinPage: React.FC<StudentCheckinProps> = ({
   onAskLecturer,
   onOpenAttendance,
   onScan,
+  nextClassLine,
   onRetry,
-  onShowStates,
+  onRetrySession,
+  onOpenTimetable,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const venue = session?.venue || 'the room';
@@ -179,30 +198,52 @@ export const StudentCheckinPage: React.FC<StudentCheckinProps> = ({
     );
   }
 
-  /* 381 · the four states of the same card family. */
-  if (state === 'states') {
+  /* 381 · the four states of the same card family, one page each. The design
+     draws them together to show the family; a student only ever gets the one
+     that is true now, chosen from the real session in CampusView. */
+  if (state === 'no-class' || state === 'checked-in' || state === 'closed' || state === 'offline') {
+    const checkedInAt = record?.checked_in_at ? clockLine(record.checked_in_at) : '';
+    const closedAt = session?.expires_at ? clockLine(session.expires_at) : '';
     return (
       <Screen tab>
         <NavBar left={<Back onClick={onClose} />} title="Check in" />
-        <div className="mx-4 space-y-3">
-          <StateCard
-            icon={CalendarDays}
-            title="No class is open right now"
-            sub="Next: CSC 301 at 8:00 in LT3"
-            action={{ label: 'Timetable', onClick: onShowStates }}
-          />
-          <StateCard icon={CheckCircle2} title="You’re already checked in" sub="CSC 301 · 8:04 AM · counted present" />
-          <StateCard
-            icon={Lock}
-            title="This session has closed"
-            sub="The lecturer ended it at 10:00. Ask them if you were there."
-          />
-          <StateCard
-            icon={WifiOff}
-            title="No network"
-            sub="Your code is saved. We’ll send it as soon as you’re online."
-            action={{ label: 'Try again', onClick: onRetry }}
-          />
+        <div className="mx-4">
+          {state === 'no-class' && (
+            <StateCard
+              icon={CalendarDays}
+              title="No class is open right now"
+              sub={nextClassLine}
+              action={{ label: 'Timetable', onClick: onOpenTimetable }}
+            />
+          )}
+          {state === 'checked-in' && (
+            <StateCard
+              icon={CheckCircle2}
+              title="You’re already checked in"
+              sub={[session?.course_code, checkedInAt, 'counted present'].filter(Boolean).join(' · ')}
+            />
+          )}
+          {state === 'closed' && (
+            <StateCard
+              icon={Lock}
+              title="This session has closed"
+              sub={
+                closedAt
+                  ? `The lecturer ended it at ${closedAt}. Ask them if you were there.`
+                  : 'The lecturer ended it. Ask them if you were there.'
+              }
+            />
+          )}
+          {state === 'offline' && (
+            <StateCard
+              icon={WifiOff}
+              title="No network"
+              /* The design promises the code is queued; the app has no offline
+                 queue, so the sentence says what actually happens. */
+              sub="Check-in needs a connection. Try again when you’re back online."
+              action={{ label: 'Try again', onClick: onRetrySession }}
+            />
+          )}
         </div>
       </Screen>
     );
@@ -358,17 +399,13 @@ export const StudentCheckinPage: React.FC<StudentCheckinProps> = ({
 
       {/* The wrong page stops at the error line in the design. */}
       {!wrong && (
+      /* The design's strip is a legend of the three outcomes, not three doors.
+         Tapping one must not fake a state, so it reads as words, as drawn. */
       <div className="ck-sep mx-5 mt-4 flex justify-center gap-2 rounded-[14px] border border-dashed p-2 text-[11px] font-semibold">
         <span className="ck-l2">Outcomes:</span>
-        <button type="button" onClick={onShowStates} className="ck-acc hit-44">
-          Success
-        </button>
-        <button type="button" onClick={onRetry} className="ck-red hit-44">
-          Wrong code
-        </button>
-        <button type="button" onClick={onWhy} className="ck-orange hit-44">
-          Outside class
-        </button>
+        <span className="ck-acc">Success</span>
+        <span className="ck-red">Wrong code</span>
+        <span className="ck-orange">Outside class</span>
       </div>
       )}
     </Screen>
