@@ -1,25 +1,44 @@
 /**
- * The owner-approved first-release scope.
+ * Compatibility view of the legacy launch scope.
  *
- * `false` means the feature is not offered in this release. The interface must
- * not link to it and the workspace should not fetch or subscribe to its tables,
- * so a stale/old client is not the only thing keeping it quiet. This is still a
- * client-side restriction: it does not revoke database privileges or stop other
- * clients from calling the APIs. Server-side enforcement is tracked separately
- * in the launch checklist.
+ * The single source of truth is featureRegistry.ts and the live store in
+ * featureFlags.ts. These getters keep older imports working while every screen
+ * reads the runtime switch value.
  */
+import { isFeatureEnabled, useFeatureFlag } from './featureFlags';
+
 export const LAUNCH_SCOPE = {
-  marketplace: false,
-  ridesErrands: false,
-  /** The anonymous campus feed is part of this release; comments stay gated. */
-  anonymousFeed: true,
-  anonymousComments: false,
-  /** One-to-one voice calls are a limited pilot and stay hidden until gated. */
-  voiceCalls: false,
+  get marketplace() {
+    return isFeatureEnabled('marketplace');
+  },
+  get ridesErrands() {
+    return isFeatureEnabled('rides_errands');
+  },
+  get anonymousFeed() {
+    return isFeatureEnabled('confessions');
+  },
+  get anonymousComments() {
+    return isFeatureEnabled('anonymous_comments');
+  },
+  get voiceCalls() {
+    return isFeatureEnabled('voice_calls');
+  },
 } as const;
 
 export type LaunchFeature = keyof typeof LAUNCH_SCOPE;
 
+const LAUNCH_FEATURE_KEYS: Record<LaunchFeature, Parameters<typeof isFeatureEnabled>[0]> = {
+  marketplace: 'marketplace',
+  ridesErrands: 'rides_errands',
+  anonymousFeed: 'confessions',
+  anonymousComments: 'anonymous_comments',
+  voiceCalls: 'voice_calls',
+};
+
 export function isLaunchFeatureEnabled(feature: LaunchFeature): boolean {
-  return Boolean(LAUNCH_SCOPE[feature]);
+  return isFeatureEnabled(LAUNCH_FEATURE_KEYS[feature]);
+}
+
+export function useLaunchFeature(feature: LaunchFeature): boolean {
+  return useFeatureFlag(LAUNCH_FEATURE_KEYS[feature]);
 }

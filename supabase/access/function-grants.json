@@ -3,8 +3,8 @@
   "generatedBy": "scripts/emit-function-grants.mjs",
   "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
   "chain": {
-    "migrations": 130,
-    "functions": 227
+    "migrations": 132,
+    "functions": 228
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -14,7 +14,7 @@
   },
   "counts": {
     "anon": 7,
-    "authenticated": 157,
+    "authenticated": 158,
     "serviceRole": 138,
     "noClientGrant": 70,
     "internal": 48,
@@ -439,7 +439,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:360"
+        "src/components/AdminView.tsx:382"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -504,6 +504,28 @@
         "src/components/StaffVerification.tsx:279"
       ],
       "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "app_feature_flags()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/config/featureFlags.ts:73"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
       "before": {
         "anon": false,
         "authenticated": true
@@ -1188,8 +1210,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:369",
-        "src/components/AdminView.tsx:709",
+        "src/components/AdminView.tsx:391",
+        "src/components/AdminView.tsx:732",
         "src/components/ReviewView.tsx:178"
       ],
       "guard": "reads auth.uid() inside the function",
@@ -1518,7 +1540,7 @@
       ],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:359",
+        "src/components/AdminView.tsx:381",
         "src/services/founder.ts:22",
         "src/services/supabaseService.ts:5845"
       ],
@@ -2815,7 +2837,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:439"
+        "src/components/AdminView.tsx:461"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3055,7 +3077,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:1956"
+        "src/components/AdminView.tsx:1980"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {

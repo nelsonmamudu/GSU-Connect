@@ -59,11 +59,11 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   for(const settings of [{width:393},{width:320,height:640,dark:true,xl:true},{width:1280}]){
     await t.test(`Explore and gated previews geometry ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);await sections(page).waitFor();await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).first().waitFor();await noOverflow(page);await shot(page,`explore-${settings.width}${settings.dark?'-dark-xl':''}`);
-      for(const name of ['Market','Rides']){
-        await sections(page).getByRole('tab',{name,exact:true}).click();await page.getByText(name==='Market'?'Campus Market — coming soon':'Rides & errands — coming soon',{exact:true}).waitFor();
-        assert.equal(await page.getByRole('button',{name:/Request ride|Buy now|Contact seller|Sell an item/}).count(),0);await noOverflow(page);await shot(page,`${name.toLowerCase()}-${settings.width}${settings.dark?'-dark-xl':''}`);
-        await page.getByRole('button',{name:'Browse people instead',exact:true}).click();assert.equal(await sections(page).getByRole('tab',{name:'People',exact:true}).getAttribute('aria-selected'),'true');
-      }noDeferredRequests();
+      assert.equal(await sections(page).getByRole('tab',{name:'Market',exact:true}).count(),0,'market tab is absent while the switch is off');
+      assert.equal(await sections(page).getByRole('tab',{name:'Rides',exact:true}).count(),0,'rides tab is absent while the switch is off');
+      assert.equal(await sections(page).getByRole('tab',{name:'People',exact:true}).getAttribute('aria-selected'),'true');
+      assert.equal(await page.getByText(/coming soon/i).count(),0);
+      assert.equal(await page.getByRole('button',{name:/Request ride|Buy now|Contact seller|Sell an item/}).count(),0);noOverflow(page);noDeferredRequests();
     });
     await t.test(`Filters geometry and nested focus ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);const opener=page.getByRole('button',{name:'Faculty and role filters',exact:true});await opener.click();await filters(page).waitFor();await noOverflow(page);
@@ -71,7 +71,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
       await shot(page,`filters-${settings.width}${settings.dark?'-dark-xl':''}`);await page.keyboard.press('Escape');await filters(page).waitFor({state:'detached'});assert.equal(await opener.evaluate(e=>document.activeElement===e),true);
     });
     await t.test(`Create geometry and locked alert ${JSON.stringify(settings)}`,async t=>{
-      const page=await pageFor(t,settings);await page.getByRole('button',{name:'Create',exact:true}).click();await create(page).waitFor();assert.equal(await create(page).getByRole('button',{name:'Sell an item',exact:true}).getAttribute('aria-describedby'),'create-hint-sell');await noOverflow(page);await shot(page,`create-${settings.width}${settings.dark?'-dark-xl':''}`);
+      const page=await pageFor(t,settings);await page.getByRole('button',{name:'Create',exact:true}).click();await create(page).waitFor();assert.equal(await create(page).getByRole('button',{name:'Sell an item',exact:true}).count(),0);assert.equal(await create(page).getByRole('button',{name:'Offer a ride',exact:true}).count(),0);await noOverflow(page);await shot(page,`create-${settings.width}${settings.dark?'-dark-xl':''}`);
       const notice=create(page).getByRole('button',{name:'Notice',exact:true});await notice.click({force:true});const alert=page.getByRole('alertdialog',{name:'Staff & class reps only',exact:true});await alert.waitFor();
       await alert.getByRole('button',{name:'OK',exact:true}).focus();await page.keyboard.press('Tab');assert.equal(await alert.evaluate(e=>e.contains(document.activeElement)),true);await page.keyboard.press('Escape');await alert.waitFor({state:'detached'});assert.equal(await create(page).count(),1);assert.equal(await notice.evaluate(e=>document.activeElement===e),true);
       await back(page);await create(page).waitFor({state:'detached'});
@@ -108,11 +108,13 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
     await page.getByRole('button',{name:'Load more members',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'More directory members'}).waitFor();
   });
 
-  await t.test('Explore keyboard sections and Create preview handoffs remain launch safe',async t=>{
-    const page=await pageFor(t);await sections(page).getByRole('tab',{name:'People',exact:true}).focus();await page.keyboard.press('End');assert.equal(await sections(page).getByRole('tab',{name:'Rides',exact:true}).getAttribute('aria-selected'),'true');await page.keyboard.press('Home');
-    for(const [action,title] of [['Sell an item','Campus Market — coming soon'],['Offer a ride','Rides & errands — coming soon']]){
-      await page.getByRole('button',{name:'Create',exact:true}).click();await create(page).getByRole('button',{name:action,exact:true}).click();await create(page).waitFor({state:'detached'});await page.getByText(title,{exact:true}).waitFor();
-    }assert.equal(await page.getByRole('status',{name:'Fixture result'}).count(),0);noDeferredRequests();
+  await t.test('Explore keyboard sections and Create remain launch safe with hidden switches off',async t=>{
+    const page=await pageFor(t);await sections(page).getByRole('tab',{name:'People',exact:true}).focus();await page.keyboard.press('End');assert.equal(await sections(page).getByRole('tab',{name:'People',exact:true}).getAttribute('aria-selected'),'true');await page.keyboard.press('Home');
+    await page.getByRole('button',{name:'Create',exact:true}).click();await create(page).waitFor();
+    assert.equal(await create(page).getByRole('button',{name:'Sell an item',exact:true}).count(),0);
+    assert.equal(await create(page).getByRole('button',{name:'Offer a ride',exact:true}).count(),0);
+    assert.equal(await page.getByRole('status',{name:'Fixture result'}).count(),0);
+    await back(page);await create(page).waitFor({state:'detached'});noDeferredRequests();
   });
 
   await t.test('Create staff alert Back and one-shot selection guard prevent double routing',async t=>{
@@ -246,9 +248,12 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
     await openSearch(page);await search(page).fill('CSC');await page.getByRole('region',{name:'People results',exact:true}).waitFor();await page.getByRole('button',{name:'Back',exact:true}).click();await sections(page).waitFor();assert.equal(await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Explore',exact:true}).getAttribute('aria-current'),'page');await shot(page,'signed-shell-explore');noDeferredRequests();
   });
 
-  await t.test('signed-in Create routes to real coming-soon destinations and no deferred table fetches',async t=>{
-    const page=await signedIn(t);for(const [action,title] of [['Sell an item','Campus Market — coming soon'],['Offer a ride','Rides & errands — coming soon']]){
-      await page.getByRole('button',{name:'Create',exact:true}).click();await create(page).getByRole('button',{name:action,exact:true}).click();await create(page).waitFor({state:'detached'});await page.getByText(title,{exact:true}).waitFor();
-    }assert.equal(await page.getByRole('button',{name:'Faculty and role filters',exact:true}).count(),0);await shot(page,'signed-shell-rides');noDeferredRequests();
+  await t.test('signed-in Create hides switched-off destinations and makes no deferred table fetches',async t=>{
+    const page=await signedIn(t);await page.getByRole('button',{name:'Create',exact:true}).click();await create(page).waitFor();
+    assert.equal(await create(page).getByRole('button',{name:'Sell an item',exact:true}).count(),0);
+    assert.equal(await create(page).getByRole('button',{name:'Offer a ride',exact:true}).count(),0);
+    await back(page);await create(page).waitFor({state:'detached'});
+    assert.equal(await page.getByText(/coming soon/i).count(),0);
+    assert.equal(await page.getByRole('button',{name:'Faculty and role filters',exact:true}).count(),0);noDeferredRequests();
   });
 });

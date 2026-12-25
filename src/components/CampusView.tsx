@@ -24,6 +24,7 @@ import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
 import { haptic } from '../lib/haptics';
+import { useFeatureFlag } from '../config/featureFlags';
 import {
   classifyTodayEvents,
   formatTime12,
@@ -341,6 +342,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
   streakDays = 0,
   hideHeader = false,
 }) => {
+  const checkinEnabled = useFeatureFlag('class_checkin');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [selectedDate, setSelectedDate] = useState(() => localDateKey());
   const [checkinOpen, setCheckinOpen] = useState(false);
@@ -367,12 +369,21 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
   );
 
   useEffect(() => {
+    if (!checkinEnabled) {
+      setCheckinOpen(false);
+      setLiveSessions([]);
+      return;
+    }
     const onOpenCheckin = () => setCheckinOpen(true);
     window.addEventListener('gsu:open-checkin', onOpenCheckin);
     return () => window.removeEventListener('gsu:open-checkin', onOpenCheckin);
-  }, []);
+  }, [checkinEnabled]);
 
   const refreshLiveSessions = React.useCallback(async () => {
+    if (!checkinEnabled) {
+      setLiveSessions([]);
+      return;
+    }
     setSessionsLoading(true);
     setCheckinError(null);
     try {
@@ -398,12 +409,12 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
     } finally {
       setSessionsLoading(false);
     }
-  }, [selectedSessionId]);
+  }, [selectedSessionId, checkinEnabled]);
 
   useEffect(() => {
-    if (!checkinOpen) return;
+    if (!checkinOpen || !checkinEnabled) return;
     void refreshLiveSessions();
-  }, [checkinOpen, refreshLiveSessions]);
+  }, [checkinOpen, checkinEnabled, refreshLiveSessions]);
 
   useEffect(() => {
     let active = true;
@@ -677,7 +688,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
               <p className="hero-no-class">Your next class will appear here when it’s on your timetable.</p>
             )}
             <div className="hero-actions">
-              {nextClass || liveSessions.length > 0 || canManageCheckin ? (
+              {checkinEnabled && (nextClass || liveSessions.length > 0 || canManageCheckin ? (
                 <button
                   type="button"
                   className="hero-action-primary min-h-[44px]"
@@ -700,7 +711,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                 <p className="hero-no-class" data-testid="checkin-no-class">
                   No class to check in right now
                 </p>
-              )}
+              ))}
               {classChat && onOpenChat && (
                 <button
                   type="button"
@@ -833,6 +844,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
         </div>
       </section>
 
+      {checkinEnabled && (
       <GlassSheet
         open={checkinOpen}
         onClose={() => setCheckinOpen(false)}
@@ -1046,6 +1058,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
           )}
         </div>
       </GlassSheet>
+      )}
     </div>
   );
 };

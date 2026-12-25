@@ -179,7 +179,7 @@ import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
 import { useMobileThreadMotion } from '../lib/useMobileThreadMotion';
 import { localDateKey } from '../lib/campusSchedule';
-import { LAUNCH_SCOPE } from '../config/launchScope';
+import { useFeatureFlag } from '../config/featureFlags';
 import { SwipeRow } from './ui/SwipeRow';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
 import { formatOnlineCount, pluralise } from '../utils/pluralise';
@@ -305,6 +305,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   contactsLoading = false,
   isActive = true,
 }) => {
+  const voiceCallsEnabled = useFeatureFlag('voice_calls');
   const [inChatSearchOpen, setInChatSearchOpen] = useState(false);
   const [inChatSearchQuery, setInChatSearchQuery] = useState('');
   const [inChatSearchActiveIdx, setInChatSearchActiveIdx] = useState(0);
@@ -3364,7 +3365,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              {LAUNCH_SCOPE.voiceCalls && (
+              {voiceCallsEnabled && (
                 <button
                   type="button"
                   onClick={() => setCallsSheetOpen(true)}
@@ -3904,11 +3905,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full sm:hidden">
                 {renderThreadAvatar(activeChat.type === 'dm' && getDmPeer(activeChat) ? 'block' : 'grid')}
               </button>
-              <div className={`relative z-10 shrink-0 items-center gap-0.5 ${onInfoPageChange && !LAUNCH_SCOPE.voiceCalls ? 'hidden sm:flex' : 'flex'}`}>
+              <div className={`relative z-10 shrink-0 items-center gap-0.5 ${onInfoPageChange && !voiceCallsEnabled ? 'hidden sm:flex' : 'flex'}`}>
                 {activeChat.type === 'dm' &&
                   getDmPeer(activeChat) &&
                   onStartVoiceCall &&
-                  LAUNCH_SCOPE.voiceCalls && (
+                  voiceCallsEnabled && (
                     <button
                       type="button"
                       disabled={isDmBlocked}
@@ -5783,7 +5784,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           }}
         />
 
-      {LAUNCH_SCOPE.voiceCalls && (
+      {voiceCallsEnabled && (
         <CallsSheet
           open={callsSheetOpen}
           currentUser={currentUser}

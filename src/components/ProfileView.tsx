@@ -46,6 +46,7 @@ import { AvatarPickerDialog } from './AvatarPickerDialog';
 import { ShareSheet } from './ShareSheet';
 import { useToast, type ToastTone } from './system/Toast';
 import type { Badge, BadgeFamily, PointsBreakdown, StreakState } from '../lib/engagement';
+import { useFeatureFlag } from '../config/featureFlags';
 
 export type { AppTheme };
 
@@ -104,6 +105,8 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   canAccessAdmin = false,
   reviewCount = 0,
 }) => {
+  const momentsEnabled = useFeatureFlag('moments');
+  const confessionsEnabled = useFeatureFlag('confessions');
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
   const [profileSheet, setProfileSheet] = useState<'card' | 'posts' | 'moments' | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -137,7 +140,10 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
     let alive = true;
     setMyPosts([]);
     setMyMoments([]);
-    void Promise.allSettled([fetchMyConfessions(), fetchMoments()])
+    void Promise.allSettled([
+      confessionsEnabled ? fetchMyConfessions() : Promise.resolve([]),
+      momentsEnabled ? fetchMoments() : Promise.resolve([]),
+    ])
       .then(([posts, moments]) => {
         if (!alive) return;
         if (posts.status === 'fulfilled') setMyPosts(posts.value);
@@ -149,7 +155,11 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
     return () => {
       alive = false;
     };
-  }, [currentUser.uid]);
+  }, [currentUser.uid, confessionsEnabled, momentsEnabled]);
+
+  useEffect(() => {
+    if (!momentsEnabled && profileSheet === 'moments') setProfileSheet(null);
+  }, [momentsEnabled, profileSheet]);
 
   const showSavedToast = (message = 'Profile updated.', tone: ToastTone = 'success') => {
     if (!live.current) return;
@@ -400,14 +410,16 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
             chevron
             onClick={onOpenSaved}
           />
-          <ListRow
-            icon={Camera}
-            tone="orange"
-            title="My Moments"
-            value={String(myMoments.length)}
-            chevron
-            onClick={() => setProfileSheet('moments')}
-          />
+          {momentsEnabled && (
+            <ListRow
+              icon={Camera}
+              tone="orange"
+              title="My Moments"
+              value={String(myMoments.length)}
+              chevron
+              onClick={() => setProfileSheet('moments')}
+            />
+          )}
           <ListRow
             icon={FileText}
             tone="blue"
@@ -551,7 +563,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
       </GlassSheet>
 
       <GlassSheet
-        open={profileSheet === 'moments'}
+        open={momentsEnabled && profileSheet === 'moments'}
         onClose={() => setProfileSheet(null)}
         title="My Moments"
         subtitle={`${myMoments.length} ${myMoments.length === 1 ? 'moment' : 'moments'}`}

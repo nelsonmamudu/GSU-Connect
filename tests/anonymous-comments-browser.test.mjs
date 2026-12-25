@@ -1,6 +1,6 @@
 // Synthetic component/browser tests. Every RPC is intercepted; no live service.
-// Production keeps LAUNCH_SCOPE.anonymousComments = false (locked by launch-scope.test.tsx);
-// only this test server stubs that flag on so the gated components can be exercised.
+// Production keeps the anonymous_comments switch off by default (locked by launch-scope.test.tsx);
+// only this test server stubs that switch on so the gated components can be exercised.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
@@ -9,6 +9,7 @@ const post='00000000-0000-4000-8000-000000000010';
 const comment='00000000-0000-4000-8000-000000000011';
 const account='00000000-0000-4000-8000-000000000012';
 const scopeStub='\0fixture-launch-scope';
+const flagsStub='\0fixture-feature-flags';
 
 test('anonymous comment and moderation workflows use privacy-safe RPCs',async t=>{
   const server=await createServer({
@@ -16,9 +17,11 @@ test('anonymous comment and moderation workflows use privacy-safe RPCs',async t=
       name:'fixture-enable-anonymous-comments',
       enforce:'pre',
       resolveId(id){
+        if(id.endsWith('/config/featureFlags')||id.endsWith('/config/featureFlags.ts'))return flagsStub;
         if(id.endsWith('/config/launchScope')||id.endsWith('/config/launchScope.ts'))return scopeStub;
       },
       load(id){
+        if(id===flagsStub)return `export function useFeatureFlag(key){return key==='anonymous_comments';}\nexport function isFeatureEnabled(key){return key==='anonymous_comments';}`;
         if(id===scopeStub)return `export const LAUNCH_SCOPE={marketplace:false,ridesErrands:false,anonymousFeed:true,anonymousComments:true,voiceCalls:false};
 export function isLaunchFeatureEnabled(feature){return Boolean(LAUNCH_SCOPE[feature]);}`;
       },

@@ -2,6 +2,8 @@ import {chooseLevelMessage, clearLevelWarning, levelDifference} from '../utils/e
 import { haptic } from '../lib/haptics';
 import { supabase } from '../lib/supabase';
 import { usePermissions } from '../config/permissions';
+import { FEATURE_KEYS, FEATURE_META } from '../config/featureRegistry';
+import { applyFeatureFlags, isFeatureEnabled } from '../config/featureFlags';
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -182,6 +184,26 @@ function auditDetailsText(details: Record<string, unknown> | null | undefined): 
   return Object.entries(details)
     .map(([key, value]) => `${key.replace(/_/g, ' ')}: ${auditDetailValue(value)}`)
     .join(' · ');
+}
+
+/** Show every registry key even when the server list is partial or offline. */
+function withRegistryKeys(rows: FeatureFlagRow[]): FeatureFlagRow[] {
+  const byKey = new Map(rows.map((row) => [row.key, row]));
+  const merged = [...rows];
+  for (const key of FEATURE_KEYS) {
+    if (!byKey.has(key)) {
+      merged.push({
+        key,
+        label: FEATURE_META[key].label,
+        description: FEATURE_META[key].description,
+        enabled: isFeatureEnabled(key),
+        updated_at: null,
+        updated_by: null,
+        updated_by_name: null,
+      });
+    }
+  }
+  return merged.sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export const AdminView: React.FC<AdminViewProps> = ({
@@ -608,7 +630,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setFlagsError(null);
     fetchFeatureFlags()
       .then((rows) => {
-        if (active) setFeatureFlags(rows);
+        applyFeatureFlags(rows);
+        if (active) setFeatureFlags(withRegistryKeys(rows));
       })
       .catch((err) => {
         if (active) setFlagsError(err instanceof Error ? err.message : 'Unable to load feature switches.');
@@ -1023,7 +1046,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
     try {
       await setFeatureFlag(flag.key, !flag.enabled);
       const rows = await fetchFeatureFlags();
-      setFeatureFlags(rows);
+      applyFeatureFlags(rows);
+      setFeatureFlags(withRegistryKeys(rows));
     } catch (err) {
       setFlagsError(
         err instanceof Error ? err.message : 'Unable to update feature flag.'
