@@ -20,6 +20,10 @@
   ],
   "rewrites": [
     {
+      "source": "/live",
+      "destination": "/index.html"
+    },
+    {
       "source": "/delete-account",
       "destination": "/delete-account.html"
     },

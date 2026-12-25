@@ -1,16 +1,49 @@
-# Chapter 13 — lecturer side (screens 384, 390, 391, 392, 393) and the admin screen
+# Chapter 13 — lecturer side (screens 384, 390, 391, 392, 393, 385, 386, 395) and the admin screen
 
 Captured from the running app with a mocked backend (`/tmp/shot-lecturer.mjs`), the
-same harness pattern as the rest of `comparison/design-vs-app`.
+same harness pattern as the rest of `comparison/design-vs-app`. Every screen is
+shown at 375 px and 320 px, light and dark.
 
 | # | File | Design | What to look at |
 |---|------|--------|-----------------|
-| 01–03 | `0{1,2,3}-start-*` | 384 / 390 | Class list from the real assignment table, "Open for", the rotating-code row (on, not switchable — the server always rotates), GPS check with the editable radius, and *Start session*. 03 is 320 px. |
-| 04–06 | `0{4,5,6}-live-*` | 391 | The 20 second ring, "New code in Ns", the live count card, and the flag shortcut. |
-| 07–09 | `0{7,8,9}-roster-*` | 393 | Present / Flagged / Absent with counts, timestamp per row, *Add a student by hand*. |
-| 10–11 | `1{0,1}-flagged-*` | 393 | The flagged rows: what the flag was (far, location off, second device), distance, then *Accept* or *Refuse*. Refusing the record removes it. |
-| 12–13 | `1{2,3}-end-*` | 392 | "End this session?" with the real counts, *Keep open* and *End now*. |
-| 14–16 | `1{4,5,6}-courses-*` | admin | "Courses and lecturers": the department's assignments with *Remove*, then code, level and the staff picker. 16 is 320 px. |
+| 01–03 | `0{1,2,3}-start-*` | 384 / 390 | One class row (green code icon, `CSC 301`, course title · venue · time, chevron), one *Open for* row, then verification: *Rotating code* (on, not switchable) and the GPS switch with its single *Radius* row. *Start session* pinned, full width. The whole sheet fits at 375 and 320 without scrolling. |
+| 04–06 | `0{4,5,6}-live-*` | 391 | No title bar and no close button: *End* left, `CSC 301 · live` centred in lowercase, projector control right. Ring, code, `New code in Ns`, the count card and the flag shortcut underneath. At 320 the projector control drops to its icon. |
+| 07–09 | `0{7,8,9}-roster-*` | 393 | No title bar: back chevron and `Roster · 62` left, *End* right, tabs beneath. Present / Flagged / Absent with counts and a timestamp per row. |
+| 10–11, 28 | `1{0,1}-flagged-*`, `28-flagged-320` | 393 / 385 | The same screen on the flagged tab: what the flag was (far, location off, second device), distance, *Accept* / *Refuse*. No helper sentence above the rows. |
+| 12–13, 29 | `1{2,3}-end-*`, `29-end-320` | 392 | A centred glass dialog over the dimmed, blurred sheet — icon, `End this session?`, the real count line, *Keep open* (grey) and *End now* (red-tinted) side by side. |
+| 14–16 | `1{4,5,6}-courses-*` | admin | *Courses and lecturers*: the department's assignments with *Remove*, then code, level and the staff picker. |
+| 17 | `17-start-class-picker-light` | 390 | The class picker: this lecturer's assigned classes, including the one that is not on today's timetable. |
+| 18 | `18-start-open-picker-light` | 384 | *Open for* → 5, 10, 15, 20, 25, 30 minutes. |
+| 19–21 | `19-*`…`21-reports-*` | 386 | Past sessions, newest first, each with date, course and present / late / absent. *Download class list* writes the CSV through `saveFileToDevice`; *Send a warning* opens the confirm dialog below. |
+| 22–24 | `22-*`…`24-report-*` | 395 | Per-course report: session count, average percentage, one bar per session, and *Needs attention* listing only the students under 75%. |
+| 25–27 | `25-*`…`27-warning-*` | 386 | The confirm step: who it goes to, the message with its 3–280 counter, *Keep it* and *Send now*. Nothing is sent until the tap on *Send now*; the tap calls `notify_class_checkin_absentees`. |
 
-Not built yet, by instruction: 394 (projector) and 386/395/385 (the rest of the
-lecturer story).
+The entry point is the lecturer *Attendance reports* row on Campus, behind the
+`class_checkin` switch and the lecturer/admin role.
+
+## Projector
+
+`../projector/` holds screen 394: black screen, `CSC 301 · CHECK IN`, the giant
+green code, the QR code, and `gsuconnect.com/live · New code in Ns` in the footer.
+The QR was decoded from the rendered screenshot, not assumed:
+
+```
+$ node /tmp/qrcheck/decode.mjs comparison/design-vs-app/checkin/projector/01-projector-light.png
+https://gsuconnect.com/live?c=CSC%20301
+```
+
+That is the deep link plus the current code, so a student who scans it lands on the
+check-in entry with the class already filled in. The code and the ring refresh every
+20 s off the same rotation the student screen uses; the screen is kept awake with a
+`wakeLock` while it is open, and the exit control appears on tap (also Escape and the
+Android back gesture).
+
+## Known environment conflict
+
+The site sends `Permissions-Policy: geolocation=()` (a deliberate restriction from an
+earlier chapter). That policy blocks the Geolocation API for this origin, so the GPS
+half of the check-in cannot report a position in the deployed app today; the client
+already treats a missing position as "location off" and flags the record instead of
+refusing it. The server-side rule is in place either way. This needs a decision —
+either drop `geolocation` from that header for the check-in route, or accept
+"location off" flags for every check-in.

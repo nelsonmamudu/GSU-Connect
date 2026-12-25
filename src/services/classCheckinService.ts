@@ -229,6 +229,7 @@ export async function fetchClassCheckinRoster(sessionId: string): Promise<Checki
 export interface CourseAssignment {
   course_id: string;
   course_code: string;
+  course_title: string;
   level: string | null;
   department: string;
   lecturer_id: string;
@@ -372,4 +373,80 @@ export async function removeCourseLecturer(id: string): Promise<boolean> {
   const { data, error } = await supabase.rpc('remove_course_lecturer', { p_id: id });
   if (error) throw error;
   return Boolean(data);
+}
+
+/* --------------------------------------------------------------------------
+ * After the class: the reports (386, 395) and the warning.
+ * ------------------------------------------------------------------------ */
+
+/** One past session in the lecturer's list. */
+export interface CheckinReportRow {
+  session_id: string;
+  session_date: string;
+  starts_at: string;
+  course_code: string;
+  course_title: string;
+  venue: string;
+  level: string;
+  status: 'open' | 'closed';
+  present: number;
+  late: number;
+  absent: number;
+  expected: number;
+}
+
+export interface CourseReportSession {
+  session_id: string;
+  session_date: string;
+  starts_at: string;
+  present: number;
+  late: number;
+  absent: number;
+  expected: number;
+  percentage: number;
+}
+
+export interface CourseReportStudent {
+  student_id: string;
+  full_name: string;
+  id_number: string;
+  level: string;
+  attended: number;
+  total: number;
+  percentage: number;
+}
+
+export interface CourseAttendanceReport {
+  course_code: string;
+  course_title: string;
+  department: string;
+  level: string;
+  session_count: number;
+  average_percentage: number;
+  sessions: CourseReportSession[];
+  needs_attention: CourseReportStudent[];
+}
+
+export async function fetchMyCheckinReports(limit = 40): Promise<CheckinReportRow[]> {
+  const { data, error } = await supabase.rpc('list_my_checkin_reports', { p_limit: limit });
+  if (error) throw error;
+  return Array.isArray(data) ? (data as CheckinReportRow[]) : [];
+}
+
+export async function fetchCourseAttendanceReport(sessionId: string): Promise<CourseAttendanceReport> {
+  const { data, error } = await supabase.rpc('course_attendance_report', { p_session_id: sessionId });
+  if (error) throw error;
+  return data as CourseAttendanceReport;
+}
+
+export async function notifyCheckinAbsentees(
+  sessionId: string,
+  message: string,
+): Promise<{ session_id: string; sent: number }> {
+  const { data, error } = await supabase.rpc('notify_class_checkin_absentees', {
+    p_session_id: sessionId,
+    p_message: message,
+  });
+  if (error) throw error;
+  return data as { session_id: string; sent: number };
 }

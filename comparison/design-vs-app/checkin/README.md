@@ -19,3 +19,8 @@ Captured from the running app with a mocked backend (`/tmp/shot-checkin.mjs` and
 
 The streak chip and the *+10 pts* chip only draw from real data: the chip hides at
 zero and the points chip needs the `streaks_points` switch on.
+
+The lecturer half of the story — the start sheet, the live code, roster and flagged
+rows, the end dialog, the reports (386/395) and the warning confirm — is in
+`lecturer/`, and projector mode (394) in `projector/`. Each folder has its own README
+with the same 375 / 320, light / dark coverage.

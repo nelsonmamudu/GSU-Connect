@@ -172,6 +172,12 @@ interface GlassSheetProps {
   morphOrigin?: 'bottom' | 'fab';
   /** Put the round close button on the left side of the sheet header (e.g. My card). */
   closePosition?: 'right' | 'left';
+  /**
+   * Draw no header at all. The caller owns the top line (a live code has "End"
+   * and the course there, not a title and a close button), and the title stays
+   * as the accessible name.
+   */
+  bare?: boolean;
 }
 
 interface DragState {
@@ -195,6 +201,7 @@ export function GlassSheet({
   size = 'default',
   morphOrigin = 'bottom',
   closePosition = 'right',
+  bare = false,
 }: GlassSheetProps) {
   const reduce = usePrefersReducedMotion();
   const titleId = useId();
@@ -366,6 +373,13 @@ export function GlassSheet({
                   : 'transform 430ms var(--out)',
         }}
       >
+        {bare ? (
+          // No chrome: the caller's own top line is the header. The heading
+          // stays for the accessible name, and there is nothing to drag by.
+          <h2 id={titleId} className="sr-only">
+            {title}
+          </h2>
+        ) : (
         <div
           className="relative z-10 shrink-0"
           onPointerDown={startDrag}
@@ -431,6 +445,7 @@ export function GlassSheet({
           </div>
           {subtitle && <p className="-mt-1 break-words px-5 pb-3 text-[15px] leading-snug text-ink-2">{subtitle}</p>}
         </div>
+        )}
 
         <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">
           {children}

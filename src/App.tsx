@@ -962,6 +962,12 @@ function MainApp() {
 
   useEffect(() => {
     if (!isApproved) return;
+    // /live is the projector's QR: the class's check-in, straight away.
+    if (/^\/live\/?$/i.test(window.location.pathname)) {
+      setActiveTab('campus');
+      window.dispatchEvent(new Event('gsu:open-checkin'));
+      return;
+    }
     const target = parseDeepLink(window.location.search, window.location.hash, window.location.pathname);
     if (target) handleDeepLink(deepLinkToQuery(target));
   }, [isApproved, handleDeepLink]);

@@ -1334,6 +1334,28 @@
       "question": null
     },
     {
+      "signature": "course_attendance_report(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only a manager of that session (its lecturer, the assigned lecturer, an HOD of the department, a faculty admin or founder); the class_checkin switch gates it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "decline_chat_invite(uuid)",
       "anon": false,
       "authenticated": true,
@@ -3061,6 +3083,28 @@
       "question": null
     },
     {
+      "signature": "list_my_checkin_reports(integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); the lecturer's own sessions plus the courses they are assigned, an HOD for their department, a faculty admin or founder; students refused; the class_checkin switch gates it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "list_my_course_assignments(date)",
       "anon": false,
       "authenticated": true,
@@ -3649,6 +3693,28 @@
       "before": {
         "anon": false,
         "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "notify_class_checkin_absentees(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only a manager of that session, message 3 to 280 characters, one notification per student with no record, logged as warned; the class_checkin switch gates it",
+      "before": {
+        "anon": false,
+        "authenticated": true
       },
       "question": null
     },

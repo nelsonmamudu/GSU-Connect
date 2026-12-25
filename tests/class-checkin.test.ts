@@ -441,18 +441,154 @@ test('383 tags only the flagged class row and never the card face', () => {
   assert.match(sql, /'flagged', ranked\.flag is not null/);
 });
 
-test('lecturer start sheet maps "Open for" onto the enforced 15 minute window', () => {
+test('the start sheet is one compact screen: class row, Open for, verification, radius', () => {
   const lecturer = read('src/components/checkin/CheckinLecturer.tsx');
+
   assert.match(lecturer, /export function startsAtForOpenMinutes\(nowMs: number, minutes: number\)/);
   assert.match(lecturer, /closesIn - 15/);
   assert.match(lecturer, /Math\.max\(5, Math\.round\(minutes\)\)/);
-  assert.match(lecturer, /radiusM: gpsCheck \? radius : 150/);
-  assert.match(lecturer, /const \[radius, setRadius\] = useState\(150\)/);
-  assert.match(lecturer, /subtitle=\{`Flag students outside \$\{radius\} m`\}/);
-  // The rotating code switch is on and cannot be turned off: the server always
-  // rotates, so a switch that could say otherwise would be a lie.
+
+  // One selected class row with the course title, venue and time, which opens
+  // the lecturer's own list rather than showing every class at once.
+  assert.match(lecturer, /title=\{selected\?\.course_code \?\? 'Choose a class'\}/);
+  assert.match(lecturer, /subtitle=\{selected \? courseSubtitle\(selected\) : 'No class selected'\}/);
+  assert.match(lecturer, /function courseSubtitle\(row: CourseAssignment\): string/);
+  assert.match(lecturer, /Not on today’s timetable/);
+  assert.match(lecturer, /title="Choose the class"/);
+
+  // "Open for" is one row with the current value, not five chips.
+  assert.match(lecturer, /title="Open for"/);
+  assert.match(lecturer, /value=\{`\$\{minutes\} min`\}/);
+  assert.match(lecturer, /OPEN_FOR_CHOICES = \[5, 10, 15, 20, 30\]/);
+  assert.doesNotMatch(lecturer, /\{OPEN_FOR_CHOICES\.map\(\(mins\)/);
+
+  // Verification keeps exactly two rows, and the radius appears as one small row
+  // under GPS check that opens the four distances.
+  assert.match(lecturer, /title="Rotating code"/);
   assert.match(lecturer, /Changes every 20 seconds/);
   assert.match(lecturer, /<Badge tone="brand">On<\/Badge>/);
+  assert.match(lecturer, /title="GPS check"/);
+  assert.match(lecturer, /title="Radius"/);
+  assert.match(lecturer, /value=\{`\$\{radius\} m`\}/);
+  assert.match(lecturer, /RADIUS_CHOICES = \[50, 100, 150, 250\]/);
+  assert.match(lecturer, /const \[radius, setRadius\] = useState\(150\)/);
+
+  // Start session is the last thing in the sheet and full width.
+  assert.match(lecturer, /className="mt-auto pt-3"/);
+  assert.match(lecturer, /className="w-full" loading=\{starting\} onClick=\{\(\) => void start\(\)\}/);
+});
+
+test('the live screen is the design top line, and the end confirm is a dialog', () => {
+  const lecturer = read('src/components/checkin/CheckinLecturer.tsx');
+
+  // No title bar: End on the left, the course in lowercase in the middle, and
+  // Project on the right now that 394 exists.
+  assert.match(lecturer, /title="Live check-in" bare/);
+  assert.match(lecturer, /\{session\.course_code\} · live/);
+  assert.doesNotMatch(lecturer, /CSC 301 · Live/);
+
+  // The ring, the code and the count card stay; the flagged shortcut only draws
+  // when there is something to review.
+  assert.match(lecturer, /New code in \{secondsLeft\}s/);
+  assert.match(lecturer, /of \{session\.expected_count\} students checked in/);
+  assert.match(lecturer, /session\.flagged_count > 0 &&/);
+
+  // 392 is a centred alertdialog over the dimmed sheet with the real counts.
+  assert.match(lecturer, /role="alertdialog"/);
+  assert.match(lecturer, /End this session\?/);
+  assert.match(lecturer, /\{attendeeCount\} of \{expectedCount\} students have checked in/);
+  assert.match(lecturer, /Keep open/);
+  assert.match(lecturer, /End now/);
+  assert.match(lecturer, /grid-cols-1 gap-2 min-\[360px\]:grid-cols-2/);
+
+  // 393's top line is a back chevron with the count on the left and End on the right.
+  assert.match(lecturer, /<ChevronLeft className="h-5 w-5 text-brand"/);
+  assert.match(lecturer, /Roster · \{board\.session\.attendee_count\}/);
+});
+
+test('the projector shows the code and a QR that opens the class', () => {
+  const projector = read('src/components/checkin/CheckinProjector.tsx');
+
+  assert.match(projector, /export function projectorUrl\(courseCode: string\)/);
+  assert.match(projector, /https:\/\/gsuconnect\.com\/live\?c=/);
+  assert.match(projector, /role="img"/);
+  assert.match(projector, /aria-label="QR code that opens this class on gsuconnect\.com\/live"/);
+
+  // Full black screen, the small label, the giant code, the footer line.
+  assert.match(projector, /fixed inset-0 z-\[95\][^"]*bg-black/);
+  assert.match(projector, /\{courseCode\} · Check in/);
+  assert.match(projector, /text-\[80px\] font-black/);
+  assert.match(projector, /gsuconnect\.com\/live · New code in \{secondsLeft\}s/);
+
+  // It keeps rotating every twenty seconds from the same secret, and stays awake.
+  assert.match(projector, /deriveCheckinCode\(secret, step\)/);
+  assert.match(projector, /checkinStepForTime\(nowMs\)/);
+  assert.match(projector, /wakeLock/);
+  assert.match(projector, /request\('screen'\)/);
+
+  // A tap reveals the exit control; Escape and Back leave; /live is a real route.
+  assert.match(projector, /const revealExit = useCallback/);
+  assert.match(projector, /showExit && \(/);
+  assert.match(projector, /event\.key === 'Escape'/);
+  assert.match(projector, /pushBackHandler\(\(\) => \{/);
+  assert.match(read('src/App.tsx'), /window\.location\.pathname/);
+  assert.match(read('src/App.tsx'), /gsu:open-checkin/);
+  assert.match(read('vercel.json'), /"source": "\/live"/);
+});
+
+test('the reports screen lists past sessions, exports a CSV and confirms the warning', async () => {
+  const reports = read('src/components/checkin/AttendanceReports.tsx');
+
+  assert.match(reports, /title="Attendance reports" size="tall" bare/);
+  assert.match(reports, /fetchMyCheckinReports/);
+  assert.match(reports, /\$\{row\.present\} present, \$\{row\.late\} late, \$\{row\.absent\} absent/);
+  assert.match(reports, /Download class list/);
+  assert.match(reports, /classListCsv/);
+  assert.match(read('src/lib/attendanceCsv.ts'), /export function classListCsv/);
+  assert.match(reports, /saveFileToDevice\(\{/);
+  assert.match(reports, /text\/csv;charset=utf-8/);
+
+  // The warning is never sent without the tap: a dialog first, then the RPC.
+  assert.match(reports, /Send a warning/);
+  assert.match(reports, /Send this warning\?/);
+  assert.match(reports, /onClick=\{\(\) => void sendWarning\(\)\}/);
+  assert.match(reports, /notifyCheckinAbsentees\(target\.session_id, message\.trim\(\)\)/);
+  assert.match(reports, /message\.trim\(\)\.length < 3/);
+
+  // 395: the average, one bar per session, and only the students under 75.
+  assert.match(reports, /% avg/);
+  assert.match(reports, /report\.sessions\.map\(\(row\) => \(/);
+  assert.match(reports, /Needs attention/);
+  assert.match(reports, /student\.attended\} of \$\{student\.total\} · \$\{student\.percentage\}%/);
+  assert.match(reports, /const WATCH_PERCENTAGE = 75/);
+  assert.match(reports, /Export/);
+  assert.match(read('src/lib/attendanceCsv.ts'), /export function reportCsv/);
+
+  // The CSV is real: a header row, one line per student, the absent student
+  // blank in the checked-in column, and a comma in a name quoted.
+  const { classListCsv, reportCsv } = await import('../src/lib/attendanceCsv');
+  const csv = classListCsv([
+    { full_name: 'Amina Bello', id_number: 'GSU/21/CSC/1001', level: '300', status: 'present', checked_in_at: '2026-12-17T09:03:00Z', flag: null, distance_m: 12 },
+    { full_name: 'Musa Idris', id_number: '', level: '300', status: 'absent', checked_in_at: null, flag: null, distance_m: null },
+  ]);
+  const lines = csv.split('\r\n');
+  assert.equal(lines[0], 'Name,Matric number,Level,Mark,Checked in,Flag,Distance (m)');
+  assert.match(lines[1], /^Amina Bello,GSU\/21\/CSC\/1001,300,present,2026-12-17T09:03:00\.000Z,,12$/);
+  assert.match(lines[2], /^Musa Idris,,300,absent,,,$/);
+
+  const courseCsv = reportCsv({
+    sessions: [
+      { session_id: 's1', session_date: '2026-12-17', present: 2, late: 1, absent: 1, expected: 4, percentage: 75 },
+    ],
+  });
+  assert.equal(courseCsv.split('\r\n')[0], 'Session,Date,Present,Late,Absent,Class size,Percentage');
+  assert.match(courseCsv, /s1,2026-12-17,2,1,1,4,75/);
+
+  // A cell with a comma is quoted, so a name never splits the row.
+  const quoted = classListCsv([
+    { full_name: 'Musa, Idris', id_number: '1', level: '300', status: 'present', checked_in_at: null, flag: null, distance_m: null },
+  ]);
+  assert.match(quoted, /"Musa, Idris"/);
 });
 
 test('the admin screen assigns, lists and removes a course lecturer', () => {
