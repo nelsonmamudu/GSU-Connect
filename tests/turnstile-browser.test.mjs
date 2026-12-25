@@ -32,7 +32,7 @@ test('direct Auth never waits on a client-only challenge; server-verified reset 
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await page.locator('#idNumber').fill('qa@example.test');await page.locator('#password').fill('1234567');
   await page.getByText('Welcome back. Use your matric number or email.',{exact:true}).waitFor();
-  await page.locator('form button[type=submit]').click();await page.getByRole('alert').filter({hasText:/incorrect/i}).waitFor();
+  await page.locator('form button[type=submit]').click();await page.getByRole('alert').filter({hasText:/That didn't work/}).waitFor();
   const loginCall=calls.find(c=>c.path==='/auth/v1/token');
   assert.equal(loginCall.data.gotrue_meta_security?.captcha_token,undefined);
   assert.equal(loads,0,'direct sign-in must not depend on the Cloudflare script');
@@ -48,10 +48,12 @@ test('direct Auth never waits on a client-only challenge; server-verified reset 
   await page.getByRole('button',{name:'Continue',exact:true}).click();
   await page.locator('#email').fill('qa@example.test');
   await page.locator('#password').fill('Fixture1234');
-  // Step 2: both consent rows must be ticked before Create account.
-  await page.getByRole('checkbox').nth(0).click();
-  await page.getByRole('checkbox').nth(1).click();
-  await page.getByRole('button',{name:'Create account',exact:true}).click();
+  // Step 2: date of birth and the Terms/Privacy consent are required.
+  await page.locator('#dobDay').fill('12');
+  await page.locator('#dobMonth').fill('06');
+  await page.locator('#dobYear').fill('2002');
+  await page.getByRole('checkbox', {name:/I accept the Terms and the Privacy Policy/}).click();
+  await page.getByRole('button', {name:'Create account',exact:true}).click();
   await page.getByRole('heading',{name:'Add proof'}).waitFor();
   await page.locator('form button[type=submit]').click();
   await page.getByRole('alert').waitFor();
