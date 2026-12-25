@@ -41,6 +41,16 @@
   margin: 0 -24px;
   flex: none;
 }
+/* ---- the design's flat auth room ---------------------------------------
+   Screens 9–14 sit on one flat surface: no wash behind the header, a bare
+   green chevron instead of the frosted circle, and flat buttons. Scoped to
+   `.flat` so the welcome band and the guest screens keep their own drawing. */
+.auth-zip.flat .canvas { background: var(--bg); }
+.auth-zip.flat .zip-hdr { padding-left: 6px; padding-right: 6px; }
+.auth-zip.flat .zip-back { border-radius: 0; background: none; color: var(--accent); }
+.auth-zip.flat .btn.p { box-shadow: none; }
+.auth-zip.flat .btn:active { filter: none; }
+
 .auth-zip .zip-hdr {
   min-height: calc(var(--sat) + 56px);
   padding: var(--sat) 14px 0;

@@ -1743,12 +1743,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     body = (
       <div className="space-y-4 pt-1">
         <div className="px-4 py-2 text-center">
-          <span
-            role="img"
-            aria-label="GSU Connect app icon"
-            className="mx-auto block h-[84px] w-[84px] rounded-[22px]"
-            style={{ backgroundImage: 'var(--brand-tile)', backgroundSize: 'cover' }}
-          />
+          <img src="/icon.png" width="84" height="84" className="mx-auto h-[84px] w-[84px] rounded-[22px] " alt="GSU Connect app icon" />
           <h2 className="mt-3 text-[22px] font-bold leading-tight text-ink">GSU Connect</h2>
           <p className="mt-1 text-[13px] text-ink-2">Version {APP_VERSION} · Android &amp; iPhone</p>
         </div>

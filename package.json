@@ -95,6 +95,7 @@
     "test:push-native-config": "tsx --test tests/push-native-config.test.ts",
     "test:push-preference-sync": "tsx --test tests/push-preference-sync.test.ts",
     "android:sync": "cap sync android",
+    "generate:brand": "node scripts/generate-brand-assets.mjs",
     "android:aab": "node scripts/android-release.mjs",
     "android:aab:dry": "node scripts/android-release.mjs --dry-run",
     "test:author-audit": "node supabase/tests/confession-author-audit.mjs && node supabase/tests/anonymous-comments.mjs && node supabase/tests/founder-badge.mjs",

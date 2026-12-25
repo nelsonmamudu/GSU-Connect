@@ -588,7 +588,7 @@ test('root build generates landing assets before Vite copies public and verifies
 });
 
 test('landing photos are separate optimized WebP assets and below-fold photos are lazy', () => {
-  const assets = ['community.webp', 'community-480.webp', 'students.webp', 'students-480.webp', 'founder.webp', 'founder-480.webp', 'campus.webp', 'campus-800.webp', 'papers.webp', 'papers-600.webp', 'noise.svg'];
+  const assets = ['community.webp', 'community-480.webp', 'students.webp', 'students-480.webp', 'founder.webp', 'founder-480.webp', 'campus.webp', 'campus-800.webp', 'papers.webp', 'papers-600.webp', 'favicon.svg', 'noise.svg'];
   for (const asset of assets) {
     assert.ok(existsSync(path.join(ROOT, 'public/landing', asset)), `${asset} must be present under public/landing`);
   }

@@ -94,15 +94,8 @@ because the shout and connect cards use `shadow-card`.
 ## Deliberate differences from the design
 
 1. **The mark.** The design's splash tile, welcome hero and Get started hero hold
-   the design brand's two-ring glyph. Ours holds the supplied GSU Connect tile —
-   a speech bubble, a cap and the gold tassel — cropped from the designer's
-   sheet by `scripts/make-brand-assets.py`. Nothing is redrawn: screens 1 and 5
-   crop the sheet's white-tile ("green splash") cell, which is the same drawing
-   the launcher, the favicon and the in-app hero all come from.
-   The tile follows the ground it sits on: the light art on white and pale
-   mint, the mint-on-black art on `html.dark` (Get started), and the white art
-   on the green launch wash in both themes (splash). One `--brand-tile` token
-   carries the swap, so no screen picks its own icon.
+   the design brand's two-ring glyph. Ours holds the GSU Connect cap
+   (`BrandCap`, `src/components/ui/brandPaths.ts`) — our own logo, as required.
 2. **Screen 3's cards are 20 px shorter.** At 390 × 844 the design's own two
    anonymous cards run past the bottom of its 480 px visual block and print over
    its headline (visible in `design/3-welcome-anonymous.png`). The same cards,
@@ -115,14 +108,15 @@ because the shout and connect cards use `shadow-card`.
 4. **The Registry glyph** is drawn to the design's columns (`LandmarkGlyph`); the
    app's icon set has no landmark.
 
-## Recaptured for the logo change (round 30)
+## Round 31 — the mark goes back
 
-Screens 1–5 were captured again at 375 × 844 and 320 × 640, light and dark,
-because screens 1 and 5 are the two launch screens that show the mark. The
-splash is now the sheet's white tile on the green wash; Get started is the light
-tile on the pale band and the mint-on-black tile in dark mode. Screens 2–4 do
-not carry the mark and are unchanged in the app, but were shot in the same pass
-so the strips and the PDF rows stay one run.
+The supplied tile was reverted: the splash, the welcome hero, the Get started
+hero and the login-lookup header hold the GSU Connect cap again
+(`BrandCap`, `src/components/ui/brandPaths.ts`), drawn white on the green
+squircle and green on the white tools tile. Screens 1–5 were captured again at
+375 × 844 and 320 × 640, light and dark, from the reverted build; screens 2–4
+carry no mark and are unchanged, but were shot in the same pass so the strips
+and the PDF rows stay one run.
 
 ## What is left
 

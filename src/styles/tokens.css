@@ -72,8 +72,6 @@
 :root {
   /* Dynamic Type multiplier (S .9 · M 1 · L 1.12 · XL 1.25 — Final §12). */
   --ts: 1;
-  /* The app tile: the light art on light grounds, the dark-mode art on dark. */
-  --brand-tile: url(/icon-tile.png);
   /* Liquid Glass frosting level (0 Clearer · 0.6 Balanced default · 1 Frosted). */
   --glass-level: 0.6;
 
@@ -204,7 +202,6 @@
 }
 
 html.dark {
-  --brand-tile: url(/icon-tile-dark.png);
   --sunk: #0e1210;
   --label2: #b7c0bb;
   --label3: #8c9792;
