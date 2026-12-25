@@ -43,7 +43,12 @@ export interface AttendanceOverall extends AttendanceCourseSummary {
 }
 
 export interface AttendanceOverview {
-  late_grace_minutes: number;
+  /**
+   * Minutes after the class start at which a check-in stops being present.
+   * Zero: the mark is late as soon as the start minute has passed, and the same
+   * rule decides the record and this screen (phase1_private.checkin_mark).
+   */
+  late_after_start_minutes: number;
   overall: Omit<AttendanceOverall, 'course_code' | 'course_title' | 'classes'>;
   courses: AttendanceCourse[];
 }

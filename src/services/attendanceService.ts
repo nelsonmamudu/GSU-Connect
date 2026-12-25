@@ -14,7 +14,7 @@ export async function fetchMyAttendanceOverview(): Promise<AttendanceOverview> {
   if (error) throw error;
   const payload = (data ?? {}) as Partial<AttendanceOverview>;
   return {
-    late_grace_minutes: payload.late_grace_minutes ?? 10,
+    late_after_start_minutes: payload.late_after_start_minutes ?? 0,
     overall: payload.overall ?? {
       total_sessions: 0,
       attended: 0,

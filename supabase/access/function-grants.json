@@ -469,6 +469,28 @@
       "question": null
     },
     {
+      "signature": "amend_class_checkin_record(uuid,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only the course lecturer or an admin may amend, and every amendment writes class_checkin_events",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "anonymize_expired_accounts()",
       "anon": false,
       "authenticated": false,
@@ -814,6 +836,32 @@
       "question": null
     },
     {
+      "signature": "can_review(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "approvers read id cards on objects (authenticated)",
+        "approvers delete id cards on objects (authenticated)"
+      ],
+      "viewReferenced": [
+        "entry_review_queue",
+        "public_profiles"
+      ],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (approvers read id cards on objects (authenticated); approvers delete id cards on objects (authenticated))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "can_review_notice(text,text,text)",
       "anon": false,
       "authenticated": true,
@@ -851,32 +899,6 @@
       "viewReferenced": [],
       "callSites": [],
       "guard": "reads auth.uid() inside the function; also an RLS policy expression (Read approved notices, own requests or review queue on announcements (authenticated); resources read on resources (authenticated); Reviewers can read notice acknowledgements on notice_acknowledgements (authenticated))",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "can_review(uuid)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": true,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [
-        "approvers read id cards on objects (authenticated)",
-        "approvers delete id cards on objects (authenticated)"
-      ],
-      "viewReferenced": [
-        "entry_review_queue",
-        "public_profiles"
-      ],
-      "callSites": [],
-      "guard": "reads auth.uid() inside the function; also an RLS policy expression (approvers read id cards on objects (authenticated); approvers delete id cards on objects (authenticated))",
       "before": {
         "anon": false,
         "authenticated": true
@@ -1050,7 +1072,7 @@
       "question": null
     },
     {
-      "signature": "close_class_checkin_session(uuid)",
+      "signature": "close_class_checkin_session(uuid,text)",
       "anon": false,
       "authenticated": true,
       "serviceRole": false,
@@ -1062,9 +1084,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/classCheckinService.ts:92"
+        "src/services/classCheckinService.ts"
       ],
-      "guard": "reads auth.uid() inside the function",
+      "guard": "auth.uid(); only the session's creator, the course lecturer or an admin may close it",
       "before": {
         "anon": false,
         "authenticated": true
@@ -1520,7 +1542,7 @@
       "question": null
     },
     {
-      "signature": "entry_cleanup_batch_approved(integer)",
+      "signature": "entry_cleanup_batch()",
       "anon": false,
       "authenticated": false,
       "serviceRole": true,
@@ -1540,7 +1562,7 @@
       "question": null
     },
     {
-      "signature": "entry_cleanup_batch()",
+      "signature": "entry_cleanup_batch_approved(integer)",
       "anon": false,
       "authenticated": false,
       "serviceRole": true,
@@ -2163,7 +2185,7 @@
       "question": null
     },
     {
-      "signature": "guard_id_card_path_insert()",
+      "signature": "guard_id_card_path()",
       "anon": false,
       "authenticated": true,
       "serviceRole": false,
@@ -2183,7 +2205,7 @@
       "question": null
     },
     {
-      "signature": "guard_id_card_path()",
+      "signature": "guard_id_card_path_insert()",
       "anon": false,
       "authenticated": true,
       "serviceRole": false,
@@ -3581,7 +3603,7 @@
       "question": null
     },
     {
-      "signature": "open_class_checkin_session(text,text,text,text,integer)",
+      "signature": "open_class_checkin_session(text,text,text,text,timestamp with time zone,double precision,double precision,integer,text)",
       "anon": false,
       "authenticated": true,
       "serviceRole": false,
@@ -3593,9 +3615,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/classCheckinService.ts:80"
+        "src/services/classCheckinService.ts"
       ],
-      "guard": "reads auth.uid() inside the function",
+      "guard": "auth.uid(); rejects class_rep/student/alumni, a lecturer's department must be their own, admins logged",
       "before": {
         "anon": false,
         "authenticated": true
@@ -3771,15 +3793,15 @@
       "question": null
     },
     {
-      "signature": "prepare_message_report()",
+      "signature": "prepare_message()",
       "anon": false,
       "authenticated": false,
-      "serviceRole": false,
+      "serviceRole": true,
       "definer": true,
       "triggerOnly": true,
       "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [],
@@ -3791,15 +3813,15 @@
       "question": null
     },
     {
-      "signature": "prepare_message()",
+      "signature": "prepare_message_report()",
       "anon": false,
       "authenticated": false,
-      "serviceRole": true,
+      "serviceRole": false,
       "definer": true,
       "triggerOnly": true,
       "takesAccountId": false,
-      "internal": true,
-      "decidedBy": "internal (reviewed)",
+      "internal": false,
+      "decidedBy": "reviewed manifest",
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [],
@@ -4476,6 +4498,26 @@
       "question": null
     },
     {
+      "signature": "set_notification_preferences(boolean,boolean,boolean,boolean,time without time zone,time without time zone,boolean)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "set_notification_preferences_v2(boolean,boolean,boolean,boolean,boolean,boolean,boolean,time without time zone,time without time zone,boolean)",
       "anon": false,
       "authenticated": true,
@@ -4490,26 +4532,6 @@
       "callSites": [
         "src/services/notifications.ts:113"
       ],
-      "guard": "reads auth.uid() inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "set_notification_preferences(boolean,boolean,boolean,boolean,time without time zone,time without time zone,boolean)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [],
       "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
@@ -4674,7 +4696,7 @@
       "question": null
     },
     {
-      "signature": "submit_class_checkin(uuid,text)",
+      "signature": "submit_class_checkin(uuid,text,text,text,double precision,double precision,double precision)",
       "anon": false,
       "authenticated": true,
       "serviceRole": false,
@@ -4686,9 +4708,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/classCheckinService.ts:103"
+        "src/services/classCheckinService.ts"
       ],
-      "guard": "reads auth.uid() inside the function",
+      "guard": "auth.uid(); one record per student per session, department and level must match the session",
       "before": {
         "anon": false,
         "authenticated": true

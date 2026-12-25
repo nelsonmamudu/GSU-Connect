@@ -43,9 +43,19 @@ test('repository metadata and entry copy do not claim an official GSU relationsh
 
 test('launch scope flags keep deferred tables out of normal loading', () => {
   const config = readFileSync(new URL('../src/config/launchScope.ts', import.meta.url), 'utf8');
-  // Deferred in this release.
-  for (const feature of ['marketplace', 'ridesErrands', 'anonymousComments', 'voiceCalls']) {
-    assert.match(config, new RegExp(`${feature}: false`), `${feature} must stay off`);
+  const registry = readFileSync(new URL('../src/config/features.ts', import.meta.url), 'utf8');
+  // Deferred in this release. The value is no longer written twice: launchScope
+  // reads the one registry, so the registry's default is what has to be off.
+  const defaults = new Map<string, boolean>();
+  for (const match of registry.matchAll(/([a-z_]+):\s*\{[^}]*?defaultEnabled:\s*(true|false)/gs)) {
+    defaults.set(match[1], match[2] === 'true');
+  }
+  assert.equal(defaults.get('marketplace'), false, 'marketplace must stay off');
+  assert.equal(defaults.get('rides'), false, 'rides must stay off');
+  assert.equal(defaults.get('anonymous_comments'), false, 'anonymous comments must stay off');
+  assert.equal(defaults.get('voice_calls'), false, 'voice calls must stay off');
+  for (const feature of ['marketplace', 'rides', 'anonymous_comments', 'voice_calls']) {
+    assert.match(config, new RegExp(`${feature === 'rides' ? 'ridesErrands' : feature === 'anonymous_comments' ? 'anonymousComments' : feature === 'voice_calls' ? 'voiceCalls' : feature}: featureDefault\\('`));
   }
   // Shipped in the first release: anonymous posts are in, anonymous comments
   // are not. Asserted explicitly in both directions so flipping either one is a
@@ -53,10 +63,12 @@ test('launch scope flags keep deferred tables out of normal loading', () => {
   assert.match(config, /anonymousFeed: true/);
   assert.doesNotMatch(config, /anonymousComments: true/);
   const service = readFileSync(new URL('../src/services/supabaseService.ts', import.meta.url), 'utf8');
-  assert.match(service, /if \(LAUNCH_SCOPE\.marketplace\) void refreshMarketplace\(\)/);
-  assert.match(service, /if \(LAUNCH_SCOPE\.ridesErrands\) void refreshRideErrands\(\)/);
+  // The workspace reads the live registry for the deferred tables, so a switch an
+  // admin flips is honoured by the next load rather than by the next release.
+  assert.match(service, /if \(featureEnabled\('marketplace'\)\) void refreshMarketplace\(\)/);
+  assert.match(service, /if \(featureEnabled\('rides'\)\) void refreshRideErrands\(\)/);
   assert.match(service, /if \(LAUNCH_SCOPE\.anonymousFeed\) void refreshConfessions\(\)/);
-  assert.match(service, /if \(LAUNCH_SCOPE\.voiceCalls\) \{\s*void refreshIncomingCalls\(\)/);
+  assert.match(service, /featureEnabled\('voice_calls'\)[\s\S]{0,40}refreshIncomingCalls\(\)/);
 });
 
 test('terms, privacy and support are reachable before signup', () => {
@@ -138,8 +150,10 @@ test('Explore uses its zip layout, preserves directory actions, and gates deferr
   assert.match(explore, /Search people, notices, files/);
   assert.match(explore, /Coming soon/);
   assert.match(explore, /variant="zipExplore"/);
-  assert.match(explore, /!LAUNCH_SCOPE\.marketplace/);
-  assert.match(explore, /!LAUNCH_SCOPE\.ridesErrands/);
+  // Deferred segments are gated on the live registry value, not the build-time
+  // launch scope, so an admin can switch one on without a new client.
+  assert.match(explore, /!featureEnabled\('marketplace'\)/);
+  assert.match(explore, /!featureEnabled\('rides'\)/);
   assert.doesNotMatch(explore, /MarketplaceView|RidesErrandsView/);
   assert.match(people, /openOrCreateDmChat\(currentUser, target\)/);
   assert.match(people, /setProfileModalUid\(person.uid\)/);

@@ -67,6 +67,36 @@ export async function deriveCheckinCode(secret: string, step: number): Promise<s
   return checkinCodeFromBytes(new Uint8Array(signature));
 }
 
+/** The design's words for a wrong or rotated code, used in both cases. */
+export const CHECKIN_CODE_CHANGED_COPY = 'That code has changed. Look at the board for the new one.';
+
+/** The one line the sheet keeps at the foot, replacing "not official attendance". */
+export const CHECKIN_CORRECTION_COPY = 'Your lecturer can correct this record.';
+
+/** The location pre-prompt. Shown as a card before the system dialog, once. */
+export const CHECKIN_LOCATION_PROMPT =
+  'GSU-Connect uses your location only while you check in to a class. It never tracks you in the background.';
+
+/**
+ * "Checked in · 24 of 64 here".
+ *
+ * Both numbers come from the server: `attendee_count` is the session's records
+ * and `expected_count` the approved students of that department and level. A
+ * missing class size drops the second half rather than inventing one.
+ */
+export function checkinCountLine(attendeeCount: number, expectedCount: number | null | undefined): string {
+  const here = Math.max(0, Math.floor(attendeeCount) || 0);
+  const expected = typeof expectedCount === 'number' && expectedCount > 0 ? Math.floor(expectedCount) : null;
+  return expected === null ? `${here} here` : `${here} of ${expected} here`;
+}
+
+/** What the check-in card says about the location flag. Never a refusal. */
+export function checkinFlagNote(flag: 'location_off' | 'far_from_room' | null | undefined): string | null {
+  if (flag === 'location_off') return 'Location is off. Your check-in still counts.';
+  if (flag === 'far_from_room') return 'Your check-in was recorded but flagged for the lecturer to review.';
+  return null;
+}
+
 export function friendlyCheckinSubmitError(err: unknown): string {
   const prop = (err as { message?: unknown } | null)?.message;
   const msg =
@@ -77,11 +107,19 @@ export function friendlyCheckinSubmitError(err: unknown): string {
         : err == null
           ? ''
           : String(err);
-  if (/just expired/i.test(msg)) {
-    return 'That code has just expired. Type the new code shown on screen and try again.';
+  if (/has changed|just expired|not the one on the board/i.test(msg)) return CHECKIN_CODE_CHANGED_COPY;
+  if (/session has closed|check-in window has closed/i.test(msg)) {
+    return 'This check-in has ended. Ask your lecturer to open a new one.';
   }
-  if (/incorrect check-in code/i.test(msg)) {
-    return 'That code is not correct. Type the new code shown on screen and try again.';
+  if (/has not opened yet|opens ten minutes before/i.test(msg)) {
+    return 'Check-in opens ten minutes before the class starts.';
   }
+  if (/another department|another level|not for your class/i.test(msg)) {
+    return 'This check-in is not for your class.';
+  }
+  if (/only the lecturer of this class can open check-in/i.test(msg)) {
+    return 'Only the lecturer of this class can open check-in.';
+  }
+  if (/disabled/i.test(msg)) return 'Class check-in is switched off right now.';
   return msg;
 }
