@@ -118,7 +118,11 @@ export function ListRow({
     <>
       {leading ??
         (icon && (
-          <IconTile icon={icon} tone={tone} size={rich ? 'lg' : 'sm'} className="gx-row-leading" />
+          // The wrapper, not the tile, takes the full row at large text sizes.
+          // On the tile itself that width stretched the coloured square.
+          <span className="gx-row-leading shrink-0">
+            <IconTile icon={icon} tone={tone} size={rich ? 'lg' : 'sm'} />
+          </span>
         ))}
       <span className="min-w-0 flex-1">
         <span

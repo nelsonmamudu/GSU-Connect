@@ -75,11 +75,26 @@
   }
 }
 
+/* Glass surfaces are positioned so the bend layers can sit inside them. This is
+   a default, not a rule: in the components layer a caller's own `absolute`,
+   `fixed` or `sticky` utility wins. Unlayered, it beat them, and controls that
+   were meant to float dropped into the page flow instead. The rail and
+   `.gx-sheet` always state their own position, so they are not listed. */
+@layer components {
+  .glass,
+  .glass-pill,
+  .glass-strong,
+  .glass-sheet,
+  .glass-pop,
+  .glass-bar {
+    position: relative;
+  }
+}
+
 .glass,
 .glass-chrome,
 .glass-rail,
 .glass-pill {
-  position: relative;
   background-color: var(--glass-fill);
   background-image: var(--glass-sheen);
   /* The plain blur is the fallback. The second declaration adds the shared
@@ -98,7 +113,6 @@
 .glass-sheet,
 .gx-sheet,
 .glass-pop {
-  position: relative;
   background-color: var(--glass-fill-strong);
   background-image: var(--glass-sheen);
   -webkit-backdrop-filter: var(--gx-warp) blur(38px) saturate(2);
@@ -114,7 +128,6 @@
    No bottom feather mask: Android WebView drops sticky+mask+backdrop-filter
    layers on scroll/resume, letting avatars and headings show through the bar. */
 .glass-bar {
-  position: relative;
   background-color: var(--glass-bar-fill);
   -webkit-backdrop-filter: var(--gx-warp) blur(24px) saturate(1.8);
   backdrop-filter: var(--gx-warp) blur(24px) saturate(1.8);
@@ -371,13 +384,6 @@ html[data-increase-contrast="true"] .app-shell::before {
     transition: none;
     transform: none;
   }
-}
-
-/* The desktop rail is fixed. The shared glass block above sets relative, which
-   lifted later CSS over the `fixed` utility and put the rail in flow, so the
-   whole stage started 402px down at 1000px and wider. */
-.glass-rail {
-  position: fixed;
 }
 
 /* Liquid Glass quality selector from the Final design. Refract uses the

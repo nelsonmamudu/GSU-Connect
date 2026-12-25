@@ -661,17 +661,11 @@ textarea::placeholder {
 
 .glass-hero,
 .glass-toggle,
-.glass-chip,
 .gx-chip {
   position: relative;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   box-shadow: var(--gx-shadow-float);
-}
-
-.glass-pill {
-  position: relative;
-  border: 0;
 }
 
 /*
@@ -700,12 +694,10 @@ textarea::placeholder {
 
 .glass-pill,
 .glass-toggle,
-.glass-chip,
 .gx-chip {
   border-radius: 999px;
 }
 
-.glass-chip,
 .gx-chip {
   background: var(--color-surface);
   box-shadow: none;
@@ -757,17 +749,6 @@ textarea::placeholder {
   flex: 1;
 }
 
-.lg-thumb {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  border-radius: 999px;
-  background: var(--color-surface);
-  box-shadow: var(--gx-shadow);
-  transition:
-    transform 220ms var(--spring),
-    width 220ms var(--spring);
-}
 
 /* ---- Grouped lists ------------------------------------------------------ */
 
@@ -830,9 +811,6 @@ html[data-rail] .app-rail,
 
 .gx-dock-motion {
   transition: transform .5s var(--spring), opacity .3s ease-out;
-}
-.gx-fab-motion {
-  transition: width .45s var(--spring), height .45s var(--spring), bottom .45s var(--spring);
 }
 .gx-post-action {
   transition: transform .35s var(--spring), color .2s;
@@ -898,21 +876,6 @@ html.dark .gx-tab-glide {
   isolation: isolate;
 }
 
-/* Pulse keeps the zip's 40px visual segment while each tab retains a 44px hit area. */
-.gx-pulse-seg {
-  height: 40px;
-}
-.gx-pulse-seg::before {
-  inset: 0;
-}
-.gx-pulse-seg > button {
-  height: 40px;
-  min-height: 40px;
-}
-.gx-pulse-seg .gx-seg-thumb {
-  top: 4px;
-  bottom: 4px;
-}
 .gx-seg::before {
   content: "";
   position: absolute;
@@ -971,41 +934,6 @@ html.dark .chip-selected {
   line-height: 1.45;
 }
 
-/* ---- Hub tiles ---------------------------------------------------------- */
-
-.neo-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 106px;
-  padding: 14px;
-  border-radius: 22px;
-  text-align: left;
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  box-shadow: none;
-  transition:
-    transform 160ms var(--spring),
-    border-color 160ms var(--spring);
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.neo-tile:active {
-  transform: scale(0.985);
-}
-
-.neo-tile-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  color: var(--tile-ink, var(--color-ink));
-  background: var(--tile-bg, var(--color-sunken));
-}
 
 /* Overlay fades and mount transitions use explicit keyframes without @starting-style races. */
 @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1537,7 +1465,6 @@ html[data-increase-contrast="true"] :is(
   .neo-tile,
   .glass-hero,
   .glass-toggle,
-  .glass-chip,
   .gx-chip,
   .lg,
   .glass-sheet,
@@ -1563,7 +1490,6 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
     .neo-tile,
     .glass-hero,
     .glass-toggle,
-    .glass-chip,
     .gx-chip,
     .lg,
     .glass-sheet,

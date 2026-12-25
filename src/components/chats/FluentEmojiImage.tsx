@@ -21,7 +21,7 @@ export const FluentEmojiImage: React.FC<FluentEmojiImageProps> = ({ emoji, label
     setSrc('');
     void import('../../lib/emojiManifest').then(({ EMOJI_URL_BY_KEY }) => {
       if (current) setSrc(EMOJI_URL_BY_KEY[emoji] ?? '');
-    });
+    }).catch(() => undefined);
     return () => { current = false; };
   }, [emoji]);
 

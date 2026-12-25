@@ -248,13 +248,6 @@ html.dark {
   box-shadow: var(--ds-elevation-raised);
 }
 
-/* A mint wash block: composer well, quiet notice, selected area. */
-.ds-mint-panel {
-  border-radius: var(--ds-radius-card);
-  background: var(--ds-mint);
-  color: var(--ds-on-mint);
-}
-
 /* Inset grouped list, matching .gx-list-group but named for new work. */
 .ds-group {
   position: relative;
@@ -498,23 +491,6 @@ html.dark {
   height: 44px;
   padding: 2px;
   border-radius: var(--ds-radius-pill);
-}
-
-.ds-header-action {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: var(--ds-radius-pill);
-  color: var(--ink);
-  transition:
-    background-color 200ms var(--out),
-    color 200ms var(--out);
-}
-
-.ds-header-action[aria-current="page"],
-.ds-header-action[data-active="true"] {
-  color: var(--brand);
 }
 
 /* ---- Toast -------------------------------------------------------------- */

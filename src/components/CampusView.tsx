@@ -54,6 +54,8 @@ import {
   type CheckinRosterResult,
   type OpenedCheckinSession,
 } from '../services/classCheckinService';
+import { shortName } from '../lib/personName';
+import { requestErrorText } from '../lib/requestError';
 
 export type CampusToolSection = 'timetable' | 'materials' | 'gpa' | 'partners';
 
@@ -105,7 +107,7 @@ function lecturerFromDescription(description?: string): string | null {
 }
 
 function firstName(user: AppUser): string {
-  return user.fullName.trim().split(/\s+/)[0] || 'there';
+  return shortName(user.fullName, 'there');
 }
 
 function greetingFor(hour: number): string {
@@ -393,7 +395,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
       if (isCheckinBackendUnavailableError(err)) {
         setCheckinBackendUnavailable(true);
       } else {
-        setCheckinError(err instanceof Error ? err.message : 'Could not load active check-in sessions.');
+        setCheckinError(requestErrorText(err, 'Could not load active check-in sessions.'));
       }
     } finally {
       setSessionsLoading(false);
@@ -586,7 +588,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
       setHostRoster({ session: opened, attendees: [] });
       await refreshLiveSessions();
     } catch (err) {
-      setCheckinError(err instanceof Error ? err.message : 'Could not open check-in session.');
+      setCheckinError(requestErrorText(err, 'Could not open check-in session.'));
     } finally {
       setHostStarting(false);
     }
@@ -599,7 +601,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
       const next = await fetchClassCheckinRoster(hostRoster.session.id);
       setHostRoster(next);
     } catch (err) {
-      setCheckinError(err instanceof Error ? err.message : 'Could not refresh attendance roster.');
+      setCheckinError(requestErrorText(err, 'Could not refresh attendance roster.'));
     } finally {
       setRosterLoading(false);
     }
@@ -613,7 +615,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
       setHostRoster(null);
       await refreshLiveSessions();
     } catch (err) {
-      setCheckinError(err instanceof Error ? err.message : 'Could not close check-in session.');
+      setCheckinError(requestErrorText(err, 'Could not close check-in session.'));
     }
   };
 

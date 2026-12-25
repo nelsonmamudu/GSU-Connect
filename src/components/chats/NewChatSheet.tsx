@@ -8,6 +8,7 @@ import {
 import { type AppUser, formatCompactLevelLabel } from '../../types';
 import { getCachedDmChatId, openOrCreateDmChat } from '../../services/supabaseService';
 import { haptic } from '../../lib/haptics';
+import { requestErrorText } from '../../lib/requestError';
 import { GlassSheet } from '../ui/Glass';
 import { ListGroup, ListRow } from '../ui/ListGroup';
 import { RoleBadge } from '../RoleBadge';
@@ -155,10 +156,7 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
                   }
                 } catch (err) {
                   if (active.current) {
-                    const message = err instanceof Error ? err.message : '';
-                    setError(!navigator.onLine || /failed to fetch|networkerror|load failed/i.test(message)
-                      ? 'You appear to be offline. Check your connection and try again.'
-                      : message || 'Could not open direct chat. Try again.');
+                    setError(requestErrorText(err, 'Could not open direct chat. Try again.'));
                   }
                 } finally {
                   onBusyUidChange(null);

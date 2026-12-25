@@ -7,6 +7,7 @@ import {
 import type {ConfessionSafetyReason} from '../services/supabaseService';
 import {formatShortTime} from '../types';
 import {Chip, ChipRow} from './ui/Chip';
+import { requestErrorText } from '../lib/requestError';
 
 const REPORT_REASONS: ReadonlyArray<{value: AnonymousReportReason; label: string}> = [
   {value: 'harassment', label: 'Harassment'},
@@ -41,7 +42,7 @@ export function AnonymousComments({postId}:{postId:string}) {
       const result=await listAnonymousComments(postId,cursor);
       setRows(previous=>append ? [...previous,...result] : result);
       setMore(result.length===50);
-    } catch (err) { setError(err instanceof Error?err.message:'Could not load comments.'); }
+    } catch (err) { setError(requestErrorText(err, 'Could not load comments.')); }
     finally {setLoading(false);}
   },[postId]);
   useEffect(()=>{
@@ -54,14 +55,14 @@ export function AnonymousComments({postId}:{postId:string}) {
     event.preventDefault(); if(busy || !text.trim()) return;
     setBusy(true);setError('');setNotice('');
     try {await submitAnonymousComment(postId,text,replyTo?.id);setText('');setReplyTo(null);await load();setNotice('Comment posted.');}
-    catch(err){setError(err instanceof Error?err.message:'Could not submit your comment.');}
+    catch(err){setError(requestErrorText(err, 'Could not submit your comment.'));}
     finally{setBusy(false);}
   }
   async function report(id:string) {
     const reason=reasons[id]; if(!reason||reporting) return;
     setReporting(id);setError('');setNotice('');
     try {await reportAnonymousComment(id,reason);setNotice('Report sent for review.');}
-    catch(err){setError(err instanceof Error?err.message:'Could not send your report.');}
+    catch(err){setError(requestErrorText(err, 'Could not send your report.'));}
     finally{setReporting(null);}
   }
   return <section className="space-y-3 border-t border-line pt-3" aria-label="Anonymous comments">
@@ -116,20 +117,20 @@ export function AnonymousCommentReview() {
   const load=useCallback(async ()=>{
     setLoading(true);setError('');
     try {setRows(await listAnonymousCommentReview());}
-    catch(err){setError(err instanceof Error?err.message:'Could not load review queue.');}
+    catch(err){setError(requestErrorText(err, 'Could not load review queue.'));}
     finally{setLoading(false);}
   },[]);
   useEffect(()=>{void load();},[load]);
   async function review(id:string,decision:AnonymousReviewDecision) {
     if(busy) return;setBusy(id);setError('');
     try {await reviewAnonymousComment(id,decision);await load();}
-    catch(err){setError(err instanceof Error?err.message:'Could not review comment.');}
+    catch(err){setError(requestErrorText(err, 'Could not review comment.'));}
     finally{setBusy(null);}
   }
   async function reveal(id:string) {
     const reason=reasons[id];if(busy||!reason) return;setBusy(id);setError('');
     try {const author=await revealAnonymousCommentAuthor(id,reason);setAuthors(previous=>({...previous,[id]:author}));}
-    catch(err){setError(err instanceof Error?err.message:'Could not look up author.');}
+    catch(err){setError(requestErrorText(err, 'Could not look up author.'));}
     finally{setBusy(null);}
   }
   return <section aria-label="Comment moderation" className="space-y-3 rounded-2xl border border-line/80 glass-card p-4">

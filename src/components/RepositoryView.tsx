@@ -51,6 +51,7 @@ import {
 import { haptic } from '../lib/haptics';
 import { GlassSheet } from './ui/Glass';
 import { useSheetOpen } from './ui/Glass';
+import { requestErrorText } from '../lib/requestError';
 
 interface RepositoryViewProps {
   currentUser: AppUser;
@@ -345,7 +346,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
       );
       setUploadOpen(false);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to upload resource.');
+      setFormError(requestErrorText(err, 'Failed to upload resource.'));
     } finally {
       setUploading(false);
     }
@@ -449,7 +450,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
         await incrementResourceDownload(item.id).catch(() => undefined);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not complete download.';
+      const message = requestErrorText(err, 'Could not complete download.');
       setBannerError(message);
       // When invoked from FilePreviewModal, let the modal surface it in view too.
       if (previewItem?.id === item.id) throw err;
@@ -465,7 +466,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     try {
       await reviewScopedItem('resource', item.id, decision);
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Unable to review this material.');
+      setBannerError(requestErrorText(err, 'Unable to review this material.'));
     } finally {
       setReviewingId(null);
     }
@@ -479,7 +480,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
       if (confirmDeleteId === item.id) setConfirmDeleteId(null);
       if (previewItem?.id === item.id) closePreview();
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Could not delete resource.');
+      setBannerError(requestErrorText(err, 'Could not delete resource.'));
     } finally {
       setDeletingId(null);
     }

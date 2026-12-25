@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import {
   Check,
   Copy,
@@ -23,13 +23,21 @@ import {
   MESSAGE_REACTIONS,
 } from '../../types';
 import { haptic } from '../../lib/haptics';
+import { lazyChunk } from '../../lib/lazyChunk';
 import { GlassSheet } from '../ui/Glass';
 import { AnchoredActions } from '../ui/AnchoredActions';
 import { normaliseReactions } from './chatMedia';
 import { REACTION_EMOJI_URLS } from '../../lib/reactionEmojiAssets';
 
-const EmojiPickerSheet = lazy(() => import('./EmojiPickerSheet'));
+const EmojiPickerSheet = lazyChunk(() => import('./EmojiPickerSheet'), 'cover');
 type MessageReactionEmoji = string;
+
+/** Inside a Suspense boundary this runs once the lazy sibling has arrived. */
+function OnMount({ run }: { run: () => void }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(run, []);
+  return null;
+}
 
 export interface MessageActionSheetProps {
   actionSheetMsg: ChatMessage | null;
@@ -84,17 +92,22 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
 }) => {
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [emojiPickerMounted, setEmojiPickerMounted] = useState(false);
+  const [emojiPickerReady, setEmojiPickerReady] = useState(false);
   useEffect(() => {
     if (!actionSheetMsg) {
       setEmojiPickerOpen(false);
       setEmojiPickerMounted(false);
+      setEmojiPickerReady(false);
     }
   }, [actionSheetMsg]);
 
   return (
     <>
     <AnchoredActions
-      open={Boolean(actionSheetMsg && activeChat)}
+      // One overlay at a time: the menu sits above every sheet, so leaving it up
+      // hid the emoji picker behind it. It stays until the picker has downloaded,
+      // and comes back when the picker is closed.
+      open={Boolean(actionSheetMsg && activeChat) && !(emojiPickerOpen && emojiPickerReady)}
       onClose={onClose}
       anchor={anchor}
       label="Message actions"
@@ -331,6 +344,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
             onClose();
           }}
         />
+        <OnMount run={() => setEmojiPickerReady(true)} />
       </Suspense>
     )}
     </>

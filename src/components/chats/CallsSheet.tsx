@@ -17,6 +17,7 @@ import { GlassSegmented, GlassSheet } from '../ui/Glass';
 import { SkeletonRows } from '../ui/DataState';
 import { StateBlock } from '../ui/StateBlock';
 import { haptic } from '../../lib/haptics';
+import { requestErrorText } from '../../lib/requestError';
 
 export interface CallsSheetProps {
   open: boolean;
@@ -64,7 +65,7 @@ export const CallsSheet: React.FC<CallsSheetProps> = ({
         }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Could not load call history.');
+          setError(requestErrorText(err, 'Could not load call history.'));
         }
       } finally {
         if (active) setLoading(false);

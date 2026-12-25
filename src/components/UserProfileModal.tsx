@@ -40,6 +40,7 @@ import { useFounderAccount, useIsCurrentUserFounder } from '../hooks/useFounder'
 import { UserAvatar } from './UserAvatar';
 import { Chip, ChipRow } from './ui/Chip';
 import { OverlayPortal } from './ui/OverlayPortal';
+import { requestErrorText } from '../lib/requestError';
 
 interface UserProfileModalProps {
   currentUser: AppUser;
@@ -155,7 +156,7 @@ const UserProfileModalBody: React.FC<UserProfileModalProps> = ({
       await onMessage(targetUser);
       if (version === messageVersion.current) onClose();
     } catch (err) {
-      if (version === messageVersion.current) setErrorMsg(err instanceof Error ? err.message : 'Could not open chat.');
+      if (version === messageVersion.current) setErrorMsg(requestErrorText(err, 'Could not open chat.'));
     } finally {
       if (version === messageVersion.current) setMessagingBusy(false);
     }
@@ -169,7 +170,7 @@ const UserProfileModalBody: React.FC<UserProfileModalProps> = ({
       await onVoiceCall(targetUser);
       onClose();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not start voice call.');
+      setErrorMsg(requestErrorText(err, 'Could not start voice call.'));
     } finally {
       setCallingBusy(false);
     }
@@ -194,7 +195,7 @@ const UserProfileModalBody: React.FC<UserProfileModalProps> = ({
         nextShouldBlock ? `${targetUser.fullName} blocked.` : `${targetUser.fullName} unblocked.`
       );
     } catch (err) {
-      if (live.current) setErrorMsg(err instanceof Error ? err.message : 'Failed to update block status.');
+      if (live.current) setErrorMsg(requestErrorText(err, 'Failed to update block status.'));
     } finally {
       operation.current = false;
       if (live.current) setBlockingBusy(false);
@@ -212,7 +213,7 @@ const UserProfileModalBody: React.FC<UserProfileModalProps> = ({
       setRoleValue(nextRole);
       showTempFeedback(`Role updated to ${ROLE_LABELS[nextRole]}.`);
     } catch (err) {
-      if (live.current) setErrorMsg(err instanceof Error ? err.message : 'Could not update role.');
+      if (live.current) setErrorMsg(requestErrorText(err, 'Could not update role.'));
     } finally {
       operation.current = false;
       if (live.current) setAdminBusy(false);
@@ -235,7 +236,7 @@ const UserProfileModalBody: React.FC<UserProfileModalProps> = ({
           : `${targetUser.fullName} has been reactivated.`
       );
     } catch (err) {
-      if (live.current) setErrorMsg(err instanceof Error ? err.message : 'Could not update account status.');
+      if (live.current) setErrorMsg(requestErrorText(err, 'Could not update account status.'));
     } finally {
       operation.current = false;
       if (live.current) setAdminBusy(false);

@@ -30,6 +30,8 @@ import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
 import { GlassSheet } from './ui/Glass';
 import { haptic } from '../lib/haptics';
+import { shortName } from '../lib/personName';
+import { requestErrorText } from '../lib/requestError';
 
 interface PeopleViewProps {
   currentUser: AppUser;
@@ -155,7 +157,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
     listOutgoingStudyPartnerInvites(currentUser.uid)
       .then((ids) => { if (live) setInvitedUids(new Set(ids)); })
       .catch((error) => {
-        if (live) setActionError(error instanceof Error ? error.message : 'Could not load study invites.');
+        if (live) setActionError(requestErrorText(error, 'Could not load study invites.'));
       });
     return () => { live = false; };
   }, [isPartners, currentUser.uid]);
@@ -172,12 +174,12 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         else next.delete(person.uid);
         return next;
       });
-      const firstName = person.fullName.trim().split(/\s+/)[0] || 'them';
+      const firstName = shortName(person.fullName, 'them');
       window.dispatchEvent(new CustomEvent('gsu:toast', {
         detail: { text: inviting ? `Study invite sent to ${firstName}` : 'Invite withdrawn', tone: 'success' },
       }));
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Could not update study invite.');
+      setActionError(requestErrorText(error, 'Could not update study invite.'));
     } finally {
       setInviteBusyUid(null);
     }
@@ -288,7 +290,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       if (activeRef.current && actorRef.current === actor) onStartDm(chatId);
     } catch (err) {
       if (activeRef.current && actorRef.current === actor) setActionError(
-        err instanceof Error ? err.message : 'Unable to start direct message.'
+        requestErrorText(err, 'Unable to start direct message.')
       );
     } finally {
       dmBusyRef.current = false;

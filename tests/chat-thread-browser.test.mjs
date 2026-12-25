@@ -28,10 +28,10 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
     await page.getByRole('button',{name:`Open info for ${name}`,exact:true}).waitFor();
     await message(page).waitFor();
   }
-  async function pageFor(t,{width=393,height=852,dark=false,xl=false}={}){
+  async function pageFor(t,{width=393,height=852,dark=false,xl=false,motion=false}={}){
     state.messageError=null;state.messageDelayMs=0;state.editDelayMs=0;
     state.messages=[...seedMessages(),{id:'m-edit',chat_id:C3,sender_id:'u-me',content:'A recent editable message',created_at:ago(1)}];
-    const page=await browser.newPage({viewport:{width,height},colorScheme:dark?'dark':'light',reducedMotion:'reduce',serviceWorkers:'block'});
+    const page=await browser.newPage({viewport:{width,height},colorScheme:dark?'dark':'light',reducedMotion:motion?'no-preference':'reduce',serviceWorkers:'block'});
     page.setDefaultTimeout(10000);t.after(()=>page.close());
     const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
     await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
@@ -230,6 +230,39 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
     await bubble(page,'m2').waitFor();assert.equal(await page.getByRole('button',{name:/Broadcast.*radar/i}).count(),0);
     if(process.env.CAPTURE_REMAINING_DIR){await mkdir(process.env.CAPTURE_REMAINING_DIR,{recursive:true});await page.screenshot({path:`${process.env.CAPTURE_REMAINING_DIR}/official-channel.png`,animations:'disabled'});}
     await page.getByRole('button',{name:'Back to chats',exact:true}).click();await page.getByRole('navigation',{name:'Primary navigation'}).waitFor();
+  });
+
+  // Phone layout faults found while photographing every screen. Motion stays on:
+  // the menu was only misplaced while its opening animation ran.
+  await t.test('an open chat is exactly one screen tall, so its header and composer both stay in view',async t=>{
+    const page=await pageFor(t,{motion:true});await page.waitForTimeout(600);
+    const layout=await page.evaluate(()=>({scrolled:scrollY,overflow:document.documentElement.scrollHeight-innerHeight,
+      header:[...document.querySelectorAll('.gx-chat-header')].find(e=>e.getClientRects().length).getBoundingClientRect().top}));
+    assert.deepEqual(layout,{scrolled:0,overflow:0,header:0});
+  });
+  await t.test('the message menu fits the screen for the newest message, received or sent',async t=>{
+    const page=await pageFor(t,{motion:true});
+    for(const id of ['m-edit','m3']){
+      await actions(page,id);const menu=page.getByRole('dialog',{name:'Message actions',exact:true});await page.waitForTimeout(900);
+      const box=await menu.boundingBox();
+      assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=393&&box.y+box.height<=852,`${id}: ${JSON.stringify(box)}`);
+      await page.keyboard.press('Escape');await menu.waitFor({state:'detached'});
+    }
+  });
+  await t.test('More reactions replaces the menu, and closing it brings the menu back',async t=>{
+    const page=await pageFor(t);await actions(page,'m3');const menu=page.getByRole('dialog',{name:'Message actions',exact:true});
+    await menu.getByRole('button',{name:/^More reactions/}).click();
+    const picker=page.getByRole('dialog',{name:'Choose a reaction',exact:true});await picker.waitFor();await menu.waitFor({state:'detached'});
+    assert.equal(await picker.evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),true,'nothing covers the picker');
+    await page.keyboard.press('Escape');await menu.waitFor();await picker.waitFor({state:'detached'});
+  });
+  await t.test('the Latest button floats at the bottom right and does not cover the row',async t=>{
+    const page=await pageFor(t);await page.getByRole('button',{name:'Back to chats',exact:true}).click();
+    for(let i=0;i<30;i++)state.messages.push({id:`m-long-${i}`,chat_id:C3,sender_id:'u-ibrahim',content:`Reading list, part ${i+1}`,created_at:ago(0.9-i/100)});
+    await openDm(page);const last=bubble(page,'m-long-29');await last.waitFor();
+    await last.evaluate(e=>{let box=e.parentElement;while(!/(auto|scroll)/.test(getComputedStyle(box).overflowY))box=box.parentElement;box.scrollTop=0;});
+    const latest=page.getByRole('button',{name:/Scroll to latest/});await latest.waitFor();
+    const box=await latest.boundingBox();assert.ok(box.width<160&&box.x>393/2,JSON.stringify(box));
   });
 
 });

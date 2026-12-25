@@ -3,6 +3,7 @@ import { Check, Forward, Search, Users } from 'lucide-react';
 import { GlassSheet } from '../ui/Glass';
 import type { ChatMessage } from '../../types';
 import { UserAvatar } from '../UserAvatar';
+import { requestErrorText } from '../../lib/requestError';
 
 export interface ForwardTarget {
   id: string;
@@ -71,7 +72,7 @@ export const ForwardMessageSheet: React.FC<ForwardMessageSheetProps> = ({
       await onForward(chatId);
       if (token === generation.current) setSentTo({ id: chatId, title });
     } catch (err) {
-      if (token === generation.current) setError(err instanceof Error ? err.message : 'Could not forward that message. Try again.');
+      if (token === generation.current) setError(requestErrorText(err, 'Could not forward that message. Try again.'));
     }
   };
 

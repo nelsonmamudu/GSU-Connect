@@ -43,6 +43,7 @@ import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
 import { haptic } from '../lib/haptics';
 import { formatTime12, localDateKey, sortEventsChronologically, toMinutes } from '../lib/campusSchedule';
+import { requestErrorText } from '../lib/requestError';
 
 export interface CalendarViewProps {
   mode?: 'timetable' | 'calendar';
@@ -469,7 +470,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
       if (mode === 'timetable' && savedWeekday <= 7) setDay(savedWeekday);
       setModalOpen(false);
     } catch (err) {
-      if (live.current) setFormError(err instanceof Error ? err.message : 'Could not save this entry.');
+      if (live.current) setFormError(requestErrorText(err, 'Could not save this entry.'));
     } finally {
       saveLock.current = false;
       if (live.current) setSaving(false);
@@ -493,7 +494,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
       setRemovedIds(prev => new Set(prev).add(ev.id));
       if (confirmDeleteId === ev.id) setConfirmDeleteId(null);
     } catch (err) {
-      if (live.current) setBannerError(err instanceof Error ? err.message : 'Could not remove that entry.');
+      if (live.current) setBannerError(requestErrorText(err, 'Could not remove that entry.'));
     } finally {
       deleteLock.current = false;
       if (live.current) setBusyId(null);

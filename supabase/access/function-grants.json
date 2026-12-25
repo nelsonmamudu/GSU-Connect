@@ -13,8 +13,8 @@
     "newFunctions": "not in this file = no reviewed client grant; actual grants fail the check"
   },
   "counts": {
-    "anon": 6,
-    "authenticated": 153,
+    "anon": 7,
+    "authenticated": 154,
     "serviceRole": 137,
     "noClientGrant": 68,
     "internal": 46,
@@ -1681,6 +1681,29 @@
       "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "feature_flags_public()",
+      "anon": true,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/lib/featureFlags.ts:33",
+        "src/lib/featureFlags.ts:42"
+      ],
+      "guard": "returns switch booleans only \u2014 no account data and nothing about a feature's rows",
+      "before": {
+        "anon": true,
         "authenticated": true
       },
       "question": null

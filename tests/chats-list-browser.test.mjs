@@ -248,6 +248,30 @@ test('Offline pill appears when the browser goes offline and clears on reconnect
   await page.getByText(/You're offline/).waitFor({state: 'detached', timeout: 5000});
 });
 
+test('A lost connection never shows the browser\'s own error, and offline the pill is the only notice', async (t) => {
+  const {handler} = chatsDouble();
+  const {page, base} = await launchApp(t, handler);
+  await signIn(page, base);
+  await rowButton(page, 'Ibrahim Sani').waitFor({state: 'visible', timeout: 15000});
+
+  // The phone still reports a network, but nothing gets through.
+  await page.route('**/rest/v1/**', (route) => route.abort('internetdisconnected'));
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  const notice = page.getByRole('alert').filter({hasText: 'You appear to be offline. Check your connection and try again.'});
+  await notice.waitFor({state: 'visible', timeout: 30000});
+  assert.equal(await page.getByText(/Failed to fetch/).count(), 0);
+
+  await page.context().setOffline(true);
+  await page.getByText(/You're offline/).waitFor({state: 'visible', timeout: 5000});
+  assert.equal(await notice.count(), 0, 'the pill already says it');
+
+  await page.unroute('**/rest/v1/**');
+  await page.context().setOffline(false);
+  await page.getByText(/You're offline/).waitFor({state: 'detached', timeout: 5000});
+  assert.equal(await notice.count(), 0, 'the notice does not outlive the connection problem');
+  assert.equal(await rowButton(page, 'Ibrahim Sani').count(), 1);
+});
+
 test('Delete chat: Cancel keeps the row; confirmation hides without archiving or erasing messages, including after reload', async (t) => {
   const {handler} = chatsDouble();
   const {page, base} = await launchApp(t, handler);

@@ -72,6 +72,7 @@ function workspaceDouble() {
     if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
       return res.end(JSON.stringify({ status: 'active', is_alumni: false, is_exempt: false, verify_deadline: null, alumni_verified_at: null, expires_at: null }));
     }
+    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/check_own_entry') return res.end(JSON.stringify(approvedProfile()));
     if (req.method === 'POST' && url === '/rest/v1/rpc/list_departments') return res.end(JSON.stringify(DEPTS));
     if (req.method === 'POST' && url === '/rest/v1/rpc/has_accepted_current_policy') return res.end('true');
@@ -150,4 +151,29 @@ test('A blocked lazy chunk shows the retry screen instead of a stuck loading fra
 
   await page.getByRole('button', {name: 'Chats'}).waitFor({state: 'visible', timeout: 15000});
   assert.equal(await page.getByRole('heading', {name: 'Something went wrong'}).count(), 0, 'the retry recovers once the chunk is reachable');
+});
+
+test('With no connection a new screen says so, keeps the app open, and loads itself on reconnect', async t => {
+  const {handler} = workspaceDouble();
+  const {page, base} = await launchApp(t, handler);
+  await page.goto(base);
+  await page.getByRole('button', {name: 'Sign in'}).click();
+  await page.getByLabel('Matric number or email').fill('UG25/QAT/9101');
+  await page.locator('#password').fill('Campus123');
+  await page.locator('form button[type=submit]').click();
+  const nav = page.getByRole('navigation', {name: 'Primary navigation'});
+  await nav.getByRole('button', {name: 'Campus'}).waitFor({state: 'visible', timeout: 15000});
+
+  let documents = 0;
+  page.on('request', request => { if (request.isNavigationRequest()) documents += 1; });
+  await page.context().setOffline(true);
+  await nav.getByRole('button', {name: 'Campus'}).click();
+  await page.getByRole('heading', {name: /isn’t on your phone yet/}).waitFor({state: 'visible', timeout: 15000});
+  assert.equal(await page.getByRole('heading', {name: 'Something went wrong'}).count(), 0);
+  assert.ok(await nav.isVisible(), 'the tab bar is still there to leave by');
+
+  await page.context().setOffline(false);
+  await page.getByRole('heading', {name: /isn’t on your phone yet/}).waitFor({state: 'detached', timeout: 20000});
+  assert.equal(await nav.getByRole('button', {name: 'Campus'}).getAttribute('aria-current'), 'page');
+  assert.equal(documents, 0, 'the page was never reloaded');
 });

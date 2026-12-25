@@ -22,6 +22,7 @@ import { SkeletonRows } from './ui/DataState';
 import { Select } from './ui/Select';
 import { StateBlock } from './ui/StateBlock';
 import { GlassSheet } from './ui/Glass';
+import { requestErrorText } from '../lib/requestError';
 
 export interface ReviewViewProps {
   currentUser: AppUser;
@@ -152,7 +153,7 @@ const ReviewViewBody: React.FC<ReviewViewProps> = ({
         url: null,
         isPdf: false,
         loading: false,
-        error: err instanceof Error ? err.message : 'Unable to load verification proof.',
+        error: requestErrorText(err, 'Unable to load verification proof.'),
       });
     }
   };

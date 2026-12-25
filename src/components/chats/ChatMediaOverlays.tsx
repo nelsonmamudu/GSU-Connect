@@ -11,6 +11,7 @@ import { GlassSheet } from '../ui/Glass';
 import { OverlayPortal } from '../ui/OverlayPortal';
 import { VoiceNotePlayer } from '../VoiceNotePlayer';
 import { SignedChatImage } from './chatMedia';
+import { requestErrorText } from '../../lib/requestError';
 
 export interface ActiveViewOncePayload {
   kind: 'image' | 'voice';
@@ -147,67 +148,69 @@ export const ViewOnceMediaModal: React.FC<ViewOnceMediaModalProps> = ({
   onClose,
 }) => {
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="View-once media"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-black/95 p-4 text-white sm:p-6"
-    >
-      <div className="flex w-full max-w-xl items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-brand text-xs font-bold text-success">
-            1
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold">{payload.senderName}</p>
-            <p className="truncate text-[12px] text-ink-muted">
-              {payload.kind === 'voice'
-                ? 'View-once voice message'
-                : 'View-once photo'}{' '}
-              · Hidden after opening. This is not a guarantee that the media is erased from the server, and it cannot prevent screenshots or recording.
-            </p>
+    <OverlayPortal>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="View-once media"
+        className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-black/95 p-4 text-white sm:p-6"
+      >
+        <div className="flex w-full max-w-xl items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-brand text-xs font-bold text-success">
+              1
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold">{payload.senderName}</p>
+              <p className="truncate text-[12px] text-ink-muted">
+                {payload.kind === 'voice'
+                  ? 'View-once voice message'
+                  : 'View-once photo'}{' '}
+                · Hidden after opening. This is not a guarantee that the media is erased from the server, and it cannot prevent screenshots or recording.
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close view-once media"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
+
+        <div className="flex w-full max-w-xl flex-1 items-center justify-center py-6">
+          {payload.kind === 'image' && payload.mediaData ? (
+            <SignedChatImage
+              src={payload.mediaData}
+              alt="View-once photo"
+              className="max-h-[72dvh] w-auto select-none rounded-2xl object-contain shadow-overlay"
+            />
+          ) : payload.kind === 'voice' && payload.audioData ? (
+            <div className="w-full max-w-md space-y-4 rounded-[28px] border border-white/10 bg-[#141a17] p-6">
+              <div className="flex items-center gap-2 text-xs font-semibold text-success">
+                <Volume2 className="h-4 w-4" />
+                <span>Listen once before closing</span>
+              </div>
+              <VoiceNotePlayer
+                src={payload.audioData}
+                durationSec={payload.durationSec}
+                inverted={true}
+              />
+            </div>
+          ) : null}
+        </div>
+
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close view-once media"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"
+          className="min-h-[44px] cursor-pointer rounded-full bg-white/15 px-6 text-sm font-semibold text-white hover:bg-white/25"
         >
-          <X className="h-5 w-5" />
+          Done
         </button>
       </div>
-
-      <div className="flex w-full max-w-xl flex-1 items-center justify-center py-6">
-        {payload.kind === 'image' && payload.mediaData ? (
-          <SignedChatImage
-            src={payload.mediaData}
-            alt="View-once photo"
-            className="max-h-[72dvh] w-auto select-none rounded-2xl object-contain shadow-overlay"
-          />
-        ) : payload.kind === 'voice' && payload.audioData ? (
-          <div className="w-full max-w-md space-y-4 rounded-[28px] border border-white/10 bg-[#141a17] p-6">
-            <div className="flex items-center gap-2 text-xs font-semibold text-success">
-              <Volume2 className="h-4 w-4" />
-              <span>Listen once before closing</span>
-            </div>
-            <VoiceNotePlayer
-              src={payload.audioData}
-              durationSec={payload.durationSec}
-              inverted={true}
-            />
-          </div>
-        ) : null}
-      </div>
-
-      <button
-        type="button"
-        onClick={onClose}
-        className="min-h-[44px] cursor-pointer rounded-full bg-white/15 px-6 text-sm font-semibold text-white hover:bg-white/25"
-      >
-        Done
-      </button>
-    </div>
+    </OverlayPortal>
   );
 };
 
@@ -331,7 +334,7 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
                   await downloadDataUrl(url, image.fileName);
                 } catch (err) {
                   onDownloadError(
-                    err instanceof Error ? err.message : 'Unable to download image.',
+                    requestErrorText(err, 'Unable to download image.'),
                   );
                 }
               }}

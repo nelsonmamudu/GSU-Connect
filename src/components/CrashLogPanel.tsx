@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { fetchCrashReports, type CrashReport } from '../services/diagnostics';
 import { SectionTitle } from './ui/SectionTitle';
+import { requestErrorText } from '../lib/requestError';
 
 const KIND_STYLE: Record<string, string> = {
   render: 'bg-danger-bg text-danger',
@@ -41,7 +42,7 @@ export const CrashLogPanel: React.FC = () => {
     try {
       setReports(await fetchCrashReports(50));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load crash reports.');
+      setError(requestErrorText(err, 'Could not load crash reports.'));
     } finally {
       setBusy(false);
     }

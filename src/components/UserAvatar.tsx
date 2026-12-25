@@ -144,6 +144,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   const preset = avatarId ? PRESET_AVATARS.find((p) => p.id === avatarId) : undefined;
   const sizeClass = SIZE_CLASSES[size];
   const iconSizeClass = ICON_SIZE_CLASSES[size];
+  // On the wrapper too, so a ring passed in `className` follows the picture.
   const shapeClass = roundedClass ?? (variant === 'squircle' ? 'rounded-[30%]' : 'rounded-full');
   const resolvedFallback = fallbackClassName ?? avatarGradientClass(name);
   const onlineRingClass = online ? 'ring-[1.5px] ring-[#34c759] ring-offset-1 ring-offset-bg' : '';
@@ -156,7 +157,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 
   if (cleanPhoto && !imgError) {
     return (
-      <div className={`relative shrink-0 ${sizeClass} ${className}`}>
+      <div className={`relative shrink-0 ${shapeClass} ${sizeClass} ${className}`}>
         <div
           className={`relative h-full w-full overflow-hidden ${shapeClass} ${onlineRingClass} bg-sunken dark:bg-sunken`}
         >
@@ -173,7 +174,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 
   if (preset) {
     return (
-      <div className={`relative shrink-0 ${sizeClass} ${className}`}>
+      <div className={`relative shrink-0 ${shapeClass} ${sizeClass} ${className}`}>
         <div
           className={`relative flex h-full w-full items-center justify-center overflow-hidden ${shapeClass} ${onlineRingClass} bg-gradient-to-br ${preset.gradientClass} text-white shadow-resting`}
           aria-label={`${name || 'GSU Member'} avatar`}
@@ -186,7 +187,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   }
 
   return (
-    <div className={`relative shrink-0 ${sizeClass} ${className}`}>
+    <div className={`relative shrink-0 ${shapeClass} ${sizeClass} ${className}`}>
       <div
         className={`relative flex h-full w-full items-center justify-center overflow-hidden ${shapeClass} ${onlineRingClass} ${resolvedFallback} font-semibold`}
         style={{ fontSize: `calc(${INITIALS_PX[size]}px / var(--ts, 1))` }}

@@ -116,6 +116,7 @@ import { avatarGradientClass } from '../lib/avatarGradient';
 import { EditProfileSheet } from './EditProfileSheet';
 import { AvatarPickerDialog } from './AvatarPickerDialog';
 import { SavedScreen } from './SavedScreen';
+import { requestErrorText } from '../lib/requestError';
 
 export type ThemePreference = 'light' | 'dark' | 'auto';
 type SettingsIcon = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
@@ -601,7 +602,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       );
     } catch (err) {
       setExportNotice(
-        err instanceof Error ? `Could not prepare your data: ${err.message}` : 'Could not prepare your data.'
+        requestErrorText(err, 'Could not prepare your data.')
       );
     } finally {
       mutationLocks.current.delete('export');

@@ -44,6 +44,8 @@ import { SkeletonRows } from './ui/DataState';
 import { haptic } from '../lib/haptics';
 import { useToast } from './system/Toast';
 import { WEB_APP_ORIGIN } from '../lib/platform';
+import { shortName } from '../lib/personName';
+import { requestErrorText } from '../lib/requestError';
 
 interface PostScreenProps {
   currentUser: AppUser;
@@ -165,7 +167,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
       setReplies(rows);
       replyCountCallback.current?.(postId, rows.length);
     } catch (err) {
-      if (live.current && version === repliesVersion.current) setReplyError(err instanceof Error ? err.message : 'Could not load replies.');
+      if (live.current && version === repliesVersion.current) setReplyError(requestErrorText(err, 'Could not load replies.'));
     } finally {
       if (live.current && version === repliesVersion.current) setLoadingReplies(false);
     }
@@ -202,7 +204,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   // Author identity is never resolved from a display name: names are not
   // unique and the approved directory is paged, so a match could pick another
   // account's photo or role badge. The post shows the server-derived name only.
-  const firstName = (post?.authorName || 'the author').trim().split(/\s+/)[0] || 'the author';
+  const firstName = shortName(post?.authorName, 'the author');
   const liked = likeOverride?.liked ?? Boolean(post?.upvotedByMe);
   const likeCount = likeOverride?.count ?? post?.upvoteCount ?? 0;
   const totalReplies = loadingReplies && replies.length === 0 ? (replyCount ?? 0) : replies.length;
@@ -294,7 +296,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
       setReplies(prev => prev.filter(r => r.id !== tempId));
       replyCountCallback.current?.(postId, replies.length);
       setDraft(body);
-      setReplyError(err instanceof Error ? err.message : 'Could not send your reply.');
+      setReplyError(requestErrorText(err, 'Could not send your reply.'));
     } finally {
       locks.current.delete('send');
       if (live.current) { setSending(false); inputRef.current?.focus(); }

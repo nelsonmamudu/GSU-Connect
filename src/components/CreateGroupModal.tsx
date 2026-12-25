@@ -16,6 +16,8 @@ import { DepartmentPicker } from './DepartmentPicker';
 import { UserAvatar } from './UserAvatar';
 import { GlassSheet } from './ui/Glass';
 import { topModal } from '../lib/dialogFocus';
+import { shortName } from '../lib/personName';
+import { requestErrorText } from '../lib/requestError';
 import { SheetPicker } from './ui/SheetPicker';
 
 interface GroupDraft {
@@ -275,14 +277,7 @@ const CreateGroupBody: React.FC<CreateGroupModalProps> = ({
       if (active.current) onCreated(chatId);
     } catch (err) {
       if (!active.current) return;
-      const raw = err instanceof Error ? err.message : '';
-      const offline =
-        !navigator.onLine || /failed to fetch|networkerror|load failed|typeerror/i.test(raw);
-      setError(
-        offline
-          ? 'You appear to be offline. Check your connection and try again.'
-          : raw || 'Unable to create group.'
-      );
+      setError(requestErrorText(err, 'Unable to create group.'));
     } finally {
       submitLock.current = false;
       if (active.current) setBusy(false);
@@ -412,7 +407,7 @@ const CreateGroupBody: React.FC<CreateGroupModalProps> = ({
                         className={`gx-press inline-flex min-h-[44px] max-w-full items-center rounded-full text-left text-on-brand ${page ? "text-[14px] font-medium" : "bg-brand-fill px-3 text-[13px] font-semibold"}`}
                       >
                         <span className={`inline-flex max-w-full items-center gap-1.5 ${page ? "min-h-[34px] rounded-full bg-brand-fill px-3.5" : "gap-2"}`}>
-                          <span className="min-w-0 break-words">{page ? label.split(' ')[0] : label}</span>
+                          <span className="min-w-0 break-words">{page ? shortName(label) : label}</span>
                           <X className="h-3 w-3 shrink-0" aria-hidden="true" />
                         </span>
                       </button>
