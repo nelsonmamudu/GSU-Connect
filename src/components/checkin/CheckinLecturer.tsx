@@ -75,9 +75,13 @@ export function startsAtForOpenMinutes(nowMs: number, minutes: number): string {
   return new Date(nowMs + (closesIn - 15) * 60_000).toISOString();
 }
 
-export function flagLabel(row: Pick<CheckinBoardRow, 'flag' | 'duplicate_device'>): string | null {
-  if (row.flag === 'far_from_room') return 'Far';
-  if (row.flag === 'location_off') return 'Location off';
+export function flagLabel(
+  row: Pick<CheckinBoardRow, 'flag' | 'duplicate_device' | 'distance_m'>,
+): string | null {
+  if (row.flag === 'far_from_room') {
+    return row.distance_m === null ? 'Far from the room' : `${Math.round(row.distance_m)} m away`;
+  }
+  if (row.flag === 'location_off') return 'Phone offline';
   if (row.duplicate_device) return 'Second device';
   return null;
 }
@@ -365,7 +369,7 @@ function StartAttendance({
     <>
       <LecturerStartPage
         courseCode={selected?.course_code ?? ''}
-        courseLine={selected ? courseSubtitle(selected) : 'No class selected'}
+        courseLine={selected ? [selected.course_title, selected.venue].filter(Boolean).join(' · ') || courseSubtitle(selected) : 'No class selected'}
         minutes={minutes}
         gpsCheck={gpsCheck}
         radius={CHECKIN_RADIUS_M}

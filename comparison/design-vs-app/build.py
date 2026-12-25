@@ -128,6 +128,8 @@ for scr in SCREENS:
 
 # Curated rows: where I have already checked the design against the app by eye.
 # (design id, app id or None, verdict, note)
+A = '/comparison/design-vs-app/checkin/app/'
+
 CURATED = [
     ('home-foryou', 'C-001', 'Rebuild', 'Same job, new skin. The app has one feed; the design puts three tabs above it.'),
     ('home-following', None, 'New', 'No Connections tab exists. New tab, new empty state.'),
@@ -275,25 +277,40 @@ CURATED = [
     ('outside-emails', None, 'New', 'The app sends emails; the design shows the six of them. Work outside the app.'),
     ('outside-website', None, 'New', 'The website exists; the design shows it as part of the set.'),
     ('outside-safety-icons', None, 'New', 'Store pictures, app icon and splash. Work outside the app.'),
-    ('checkin-student', 'F-006', 'Rebuild', 'Check-in exists. The design puts the code entry on the class card, not behind a button.'),
-    ('checkin-states', 'F-007', 'Extend', '“No live code” exists. The design adds already-in, closed and no-network to the same card.'),
-    ('checkin-why', None, 'New', 'There is no explanation of a flagged attendance.'),
-    ('attendance-mine', None, 'New', 'No per-course attendance history today.'),
-    ('lect-class-pick', None, 'New', 'The lecturer picks a class from a list today, with no time and no window.'),
-    ('roster-flagged', None, 'New', 'No flagged or absent lists for a lecturer.'),
-    ('attendance-export', '/comparison/design-vs-app/checkin/lecturer/19-reports-light.png', 'Extend',
-     'Built to the design in Chapter 13: past sessions with present, late and absent, the CSV pinned at the foot of the sheet, and the warning as a confirm-first pill. The per-student record row and Send a shout-out are post-launch.'),
-    ('checkin-success', 'F-011', 'Rebuild', 'Checked in exists. The design shows the streak and where the record went.'),
-    ('checkin-wrong', 'F-010', 'Extend', 'Wrong code exists. The design adds “expired” as a separate reason.'),
-    ('checkin-gps', None, 'New', 'No class-area check.'),
-    ('checkin-lecturer-start', 'F-036', 'Rebuild', 'Starting a session exists. The design adds the window and who can see the code.'),
-    ('checkin-lecturer-code', 'F-037', 'Rebuild', 'The live code exists. The design puts the roster beside it, counting live.'),
-    ('checkin-end-confirm', 'F-038', 'Extend', 'Ending a session exists. The design confirms first and says what is kept.'),
-    ('checkin-roster', 'F-037', 'Rebuild', 'The roster exists on the same screen as the code; the design splits them for the lecturer.'),
-    ('checkin-projector', None, 'New', 'No projector mode.'),
-    ('checkin-summary', '/comparison/design-vs-app/checkin/lecturer/22-report-light.png', 'Keep',
-     'Built to the design in Chapter 13: the session count, the average, one bar per class shaded oldest to newest, and only the students under 75%. Export is the round glass button in the header.'),
+    ('checkin-student', A + '380' + '.png', 'Rebuild',
+     "Rebuilt to design p.124: full page with the live class banner, the 24/700 heading, six 48x66 digit tiles, the gold 'Code changes in 12s' line and the dashed outcomes strip. The keyboard in the design is the phone's own, so it is not in the capture."),
+    ('checkin-states', A + '381' + '.png', 'Extend',
+     'Rebuilt to design p.124: the four states — no class open, already checked in, session closed, no network — as one card each on the same page, with the Timetable and Try again chips.'),
+    ('checkin-why', A + '382' + '.png', 'New',
+     "Built to design p.124: the gold distance box, the 150 m rule in words, the two rows (precise location, try again) and the 'Ask my lecturer to accept' foot. The paper-plane and refresh glyphs now match the design icon set."),
+    ('attendance-mine', A + '383' + '.png', 'New',
+     "Built to design p.125: one card per course, the percentage in the design colour (green, amber, red), the bar and 'n of m classes', with 'attend N more to reach 75%' and 'at risk'. Open: the shell's pushed-page header still draws the back chevron in a glass circle, and the card radius is 20 not 22."),
+    ('lect-class-pick', A + '384' + '.png', 'Rebuild',
+     "The same page as 390. Design p.126 draws the Class row as 'CSC 301 · LT2' on the right with no sub-line and no tab bar; p.126 also draws it with the class title under the code and the tab bar. The 390 form is kept for both; choosing a class opens the picker sheet."),
+    ('roster-flagged', A + '385' + '.png', 'New',
+     "Built to design p.128: flagged rows as list rows with the reason under the name ('420 m away', 'Phone offline') in the design gold, Accept and Refuse chips, and the 'Add a student by hand' pill. Open: p.128 titles this page 'CSC 301 · live' while p.129 titles the same page 'Roster · 62'; the roster title is reused. Avatars are the app's initials until a student photo is on file."),
+    ('attendance-export', A + '386' + '.png', 'Extend',
+     "Rebuilt to design p.129: past sessions, 'One student' with the real student nearest the line (name, '3 of 8 · 38%'), the Send a warning / Send a shout-out chips, and the grey 'Download class list' foot with the spreadsheet glyph. Open: avatars are initials until a photo is on file."),
+    ('checkin-success', A + '387' + '.png', 'Rebuild',
+     "Built to design p.125: full page, 104 px green tick, 'You're checked in!', the class line, the streak and +10 points chips, and the full-width Done at the foot."),
+    ('checkin-wrong', A + '388' + '.png', 'Extend',
+     "Rebuilt to design p.125: full page, back chevron, centred 'Class check-in', 24/700 heading, six red ringed digit tiles and the red line with the info icon. No banner, no single field, no green button."),
+    ('checkin-gps', A + '389' + '.png', 'New',
+     "Built to design p.125: orange pin-off hero, 'You seem far from LT2', the flagged-not-blocked sentence, Okay and 'I'm in class. Why is this?'."),
+    ('checkin-lecturer-start', A + '390' + '.png', 'Rebuild',
+     "Rebuilt to design p.126: Class and Open for rows, the rotating code switch, the GPS check switch, and the Start session foot above the app's own tab bar. Content rows line up with the design within 2 px at 2x."),
+    ('checkin-lecturer-code', A + '391' + '.png', 'Rebuild',
+     "Rebuilt to design p.126: the 300 px ring, the 58 px code, 'New code in Ns', and the '62 of 128 students checked in' pill that opens the roster. Ring and code match the design box for box; the count pill is within 1 px."),
+    ('checkin-end-confirm', A + '392' + '.png', 'Extend',
+     "Built to design p.127: a 290 px alert over the roster, 'End this session?', the checked-in sentence, Keep open in green and End now in red, on a black 40% scrim. Open: the design draws this over a page with no tab bar; the roster keeps its bar."),
+    ('checkin-roster', A + '393' + '.png', 'Rebuild',
+     "Rebuilt to design p.127: 'Roster · 62' with End, the Present / Flagged / Absent segments, avatar rows with the check-in time, and the late mark."),
+    ('checkin-projector', A + '394' + '.png', 'New',
+     "Built to design p.129: black page, letterspaced 'CSC 301 · CHECK IN', the 84 px green code, a 160 px white QR tile and 'gsuconnect.com/in · New code in Ns'. The QR is a real, scannable code; the design draws a placeholder glyph."),
+    ('checkin-summary', A + '395' + '.png', 'Keep',
+     "Built to design p.129: 'Attendance report' with the share button, the session count and 86 % average card with one bar per class, and only the students under 75 % with LOW and WATCH pills. Open: avatars are initials until a photo is on file."),
 ]
+
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
 
 VERDICT_ORDER = ['Keep', 'Extend', 'Rebuild', 'Move', 'New', 'Flag', 'Fix']

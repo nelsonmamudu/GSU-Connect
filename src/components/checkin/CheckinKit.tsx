@@ -17,17 +17,18 @@ export const Screen: React.FC<{
   tab?: boolean;
   children: React.ReactNode;
   className?: string;
-}> = ({ tab = false, children, className = '' }) => (
-  <OverlayPortal>
-    {/* Portaled so the page is never trapped in a tab panel's stacking context:
-        a tab-less page covers the shell's bar (z-40), a tab page sits under it. */}
-    <div
-      className={`ck fixed inset-0 flex flex-col bg-[var(--ck-bg)] ${tab ? 'z-[39]' : 'z-[60]'} ${className}`}
-    >
-      <div className="ck-scroll relative min-h-0 flex-1">{children}</div>
-    </div>
-  </OverlayPortal>
-);
+}> = ({ tab = false, children, className = '' }) => {
+  /* The app's tab dock is 96px tall and belongs to the shell, so a page that
+     keeps it stops 96px short and the shell's own bar shows through. */
+  const box = tab ? 'inset-0 z-[39]' : 'inset-0 z-[60]';
+  return (
+    <OverlayPortal layer={tab ? 'app' : 'body'}>
+      <div className={`ck fixed ${box} flex flex-col bg-[var(--ck-bg)] ${className}`}>
+        <div className="ck-scroll relative min-h-0 flex-1">{children}</div>
+      </div>
+    </OverlayPortal>
+  );
+};
 
 export const NavBar: React.FC<{
   title?: React.ReactNode;
@@ -264,31 +265,33 @@ export const AlertBox: React.FC<{
   message?: string;
   actions: { label: string; onClick: () => void; danger?: boolean; bold?: boolean }[];
 }> = ({ title, message, actions }) => (
-  <div className="absolute inset-0 z-[45] flex items-center justify-center bg-black/40">
-    <div
-      role="alertdialog"
-      aria-modal="true"
-      aria-label={title}
-      className="glass-strong w-[290px] overflow-hidden rounded-[30px] text-center"
-    >
-      <div className="px-5 pb-5 pt-6">
-        <div className="text-[17px] font-semibold">{title}</div>
-        {message && <div className="ck-label mt-1 text-[14px] leading-snug">{message}</div>}
-      </div>
-      <div className="flex">
-        {actions.map((action, index) => (
-          <button
-            key={action.label}
-            type="button"
-            onClick={action.onClick}
-            className={`ck-sep flex h-[48px] flex-1 items-center justify-center border-t text-[17px] ${
-              index > 0 ? 'border-l' : ''
-            } ${action.bold ? 'font-semibold' : ''} ${action.danger ? 'ck-red' : 'ck-acc'}`}
-          >
-            {action.label}
-          </button>
-        ))}
+  <OverlayPortal>
+    <div className="ck fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={title}
+        className="glass-strong w-[290px] overflow-hidden rounded-[30px] text-center"
+      >
+        <div className="px-5 pb-5 pt-6">
+          <div className="text-[17px] font-semibold">{title}</div>
+          {message && <div className="ck-label mt-1 text-[14px] leading-snug">{message}</div>}
+        </div>
+        <div className="flex">
+          {actions.map((action, index) => (
+            <button
+              key={action.label}
+              type="button"
+              onClick={action.onClick}
+              className={`ck-sep flex h-[48px] flex-1 items-center justify-center border-t text-[17px] ${
+                index > 0 ? 'border-l' : ''
+              } ${action.bold ? 'font-semibold' : ''} ${action.danger ? 'ck-red' : 'ck-acc'}`}
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
-  </div>
+  </OverlayPortal>
 );

@@ -487,7 +487,8 @@ test('390 is the design start page: class group, verification group, Start sessi
   assert.match(pages, /<Group header="Class">/);
   assert.match(pages, /title=\{courseCode \|\| 'Choose a class'\}/);
   assert.match(pages, /sub=\{courseLine\}/);
-  assert.match(lecturer, /courseLine=\{selected \? courseSubtitle\(selected\) : 'No class selected'\}/);
+  assert.match(lecturer, /courseLine=\{selected \? \[/);
+  assert.match(lecturer, /'No class selected'/);
   assert.match(lecturer, /function courseSubtitle\(row: CourseAssignment\): string/);
   assert.match(lecturer, /Not on today’s timetable/);
   assert.match(lecturer, /title="Choose the class"/);
@@ -498,10 +499,11 @@ test('390 is the design start page: class group, verification group, Start sessi
   assert.doesNotMatch(lecturer, /\{OPEN_FOR_CHOICES\.map\(\(mins\)/);
 
   // Verification is exactly the design's two rows: the rotating code with its
-  // On pill, and GPS check with the flag radius said in the subtitle.
+  // on switch, and GPS check with the flag radius said in the subtitle.
   assert.match(pages, /<Group header="Verification">/);
-  assert.match(pages, /title="Rotating code" sub="Changes every 20 seconds"/);
-  assert.match(pages, />On</);
+  assert.match(pages, /title="Rotating code"/);
+  assert.match(pages, /sub="Changes every 20 seconds"/);
+  assert.match(pages, /<Toggle on label="Rotating code, always on" \/>/);
   assert.match(pages, /title="GPS check"/);
   assert.match(pages, /Flag students outside \$\{radius\} m/);
   assert.match(lecturer, /const CHECKIN_RADIUS_M = 150/);
@@ -558,8 +560,8 @@ test('the projector shows the code and a QR that opens the class', () => {
   // Full black screen, the small label, the giant code, the footer line.
   assert.match(projector, /fixed inset-0 z-\[95\][^"]*bg-black/);
   assert.match(projector, /\{courseCode\} · Check in/);
-  assert.match(projector, /text-\[80px\] font-black/);
-  assert.match(projector, /gsuconnect\.com\/live · New code in \{secondsLeft\}s/);
+  assert.match(projector, /text-\[84px\] font-black/);
+  assert.match(projector, /gsuconnect\.com\/in · New code in \{secondsLeft\}s/);
 
   // It keeps rotating every twenty seconds from the same secret, and stays awake.
   assert.match(projector, /deriveCheckinCode\(secret, step\)/);

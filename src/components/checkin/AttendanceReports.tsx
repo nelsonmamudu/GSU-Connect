@@ -72,6 +72,31 @@ export function AttendanceReportsSheet({
     if (open) void load();
   }, [open, load]);
 
+  /* 386's "One student" card names a real student near the threshold, so it
+     reads the latest class's report the way the design does. */
+  const [student, setStudent] = useState<{ name: string; line: string } | null>(null);
+  useEffect(() => {
+    const latestRow = rows?.[0];
+    if (!open || !latestRow) return;
+    let live = true;
+    void fetchCourseAttendanceReport(latestRow.session_id)
+      .then((report) => {
+        if (!live) return;
+        const first = report.needs_attention[0];
+        setStudent(
+          first
+            ? { name: first.full_name, line: `${first.attended} of ${first.total} · ${first.percentage}%` }
+            : null,
+        );
+      })
+      .catch(() => {
+        if (live) setStudent(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [open, rows]);
+
   const download = async (row: CheckinReportRow) => {
     setBusy(row.session_id);
     try {
@@ -124,6 +149,9 @@ export function AttendanceReportsSheet({
 
   const latest = rows?.[0] ?? null;
 
+  // A page, not a sheet: nothing is drawn until the flow asks for it.
+  if (!open) return null;
+
   return (
     <>
       <LecturerReportsPage
@@ -132,7 +160,7 @@ export function AttendanceReportsSheet({
           title: formatClassDate(row.session_date),
           sub: `${row.course_code} · ${row.present + row.late} / ${row.expected}`,
         }))}
-        student={latest ? { name: latest.course_code, line: `${formatClassDate(latest.session_date)} · ${latest.present + latest.late} of ${latest.expected}` } : null}
+        student={student}
         onClose={onClose}
         onOpenSession={() => {
           if (!latest) return;

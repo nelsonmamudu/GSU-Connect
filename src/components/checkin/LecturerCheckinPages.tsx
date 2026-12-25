@@ -85,7 +85,7 @@ export const LecturerStartPage: React.FC<{
   onStart,
   onCourses,
 }) => (
-  <Screen>
+  <Screen tab>
     <NavBar left={<Back onClick={onClose} />} title="Start attendance" />
     {loading ? (
       <div className="ck-l2 mt-10 text-center text-[15px]">Loading your classes…</div>
@@ -123,7 +123,13 @@ export const LecturerStartPage: React.FC<{
           <Row icon={Clock} color="var(--ck-orange)" title="Open for" right={`${minutes} min`} chev onClick={onPickOpen} />
         </Group>
         <Group header="Verification">
-          <Row icon={RefreshCw} color="var(--ck-green)" title="Rotating code" sub="Changes every 20 seconds" right={<OnChip />} />
+          <Row
+            icon={RefreshCw}
+            color="var(--ck-green)"
+            title="Rotating code"
+            sub="Changes every 20 seconds"
+            trailing={<Toggle on label="Rotating code, always on" />}
+          />
           <Row
             icon={MapPin}
             color="var(--ck-red)"
@@ -132,7 +138,7 @@ export const LecturerStartPage: React.FC<{
             trailing={<Toggle on={gpsCheck} onChange={onToggleGps} label="GPS check" />}
           />
         </Group>
-        <Foot>
+        <Foot tab>
           <Btn icon={Play} loading={starting} onClick={onStart}>
             {openSessionId ? 'Open live session' : 'Start session'}
           </Btn>
@@ -140,11 +146,6 @@ export const LecturerStartPage: React.FC<{
       </>
     )}
   </Screen>
-);
-
-/** The design's "On" pill for the rotating code, which is always on. */
-const OnChip: React.FC = () => (
-  <span className="ck-accsoft ck-acc rounded-full px-2.5 py-1 text-[13px] font-semibold">On</span>
 );
 
 /* ------------------------------------------------- 391 · the live code */
@@ -199,11 +200,15 @@ export const LecturerLivePage: React.FC<{
           </div>
         </div>
       </div>
-      <Tap onClick={onRoster} className="ck-fill mx-4 mt-3 flex items-center gap-3 rounded-[22px] p-4" label="Open the roster">
-        <span className="ck-acc text-[34px] font-bold leading-none tabular-nums">{attendeeCount}</span>
+      <Tap
+        onClick={onRoster}
+        className="ck-fill mx-4 mt-3 flex w-[calc(100%-2rem)] items-center gap-3 rounded-[22px] px-4 py-[18px]"
+        label="Open the roster"
+      >
+        <span className="ck-acc text-[40px] font-bold leading-[1.15] tabular-nums">{attendeeCount}</span>
         <span className="flex-1 text-[15px]">
           of {expectedCount} students checked in
-          <Progress value={expectedCount > 0 ? attendeeCount / expectedCount : 0} className="mt-1.5" />
+          <Progress value={expectedCount > 0 ? attendeeCount / expectedCount : 0} className="mt-2" />
         </span>
         <ChevronRight size={18} className="ck-l3" strokeWidth={2.6} aria-hidden="true" />
       </Tap>
@@ -273,11 +278,11 @@ export const LecturerRosterPage: React.FC<{
         <>
           {board.flagged.length === 0 && <div className="ck-l2 mt-3 px-4 text-[14px]">No flags right now.</div>}
           {board.flagged.map((row) => (
-            <div key={row.record_id} className="ck-card mx-4 mt-2.5 flex items-center gap-3 rounded-[20px] p-3">
-              <CkAvatar name={row.full_name} size={42} />
+            <div key={row.record_id} className="ck-sep flex items-center gap-3 border-b px-4 py-2.5">
+              <CkAvatar name={row.full_name} size={34} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[16px] font-semibold">{row.full_name}</div>
-                <div className="ck-orange truncate text-[13px]">{flagText(row) ?? 'Flagged'}</div>
+                <div className="ck-gold truncate text-[13px]">{flagText(row) ?? "Flagged"}</div>
               </div>
               <Btn size="sm" full={false} disabled={busy} onClick={() => onAccept(row.record_id)}>
                 Accept
@@ -335,7 +340,7 @@ export const LecturerEndConfirm: React.FC<{
     message={`${attendeeCount} of ${expectedCount} students have checked in. Late students can ask you to accept them.`}
     actions={[
       { label: 'Keep open', onClick: onKeep },
-      { label: 'End now', onClick: busy ? () => undefined : onEnd, danger: true, bold: true },
+      { label: 'End now', onClick: busy ? () => undefined : onEnd, danger: true },
     ]}
   />
 );
@@ -457,7 +462,7 @@ export const LecturerSummaryPage: React.FC<{
           sub={row.sub}
           right={
             <span
-              className={`rounded-full px-2.5 py-1 text-[13px] font-semibold ${
+              className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
                 row.tone === 'red' ? 'ck-red ck-red-15' : 'ck-gold ck-gold-15'
               }`}
             >

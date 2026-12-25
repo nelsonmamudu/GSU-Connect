@@ -184,10 +184,6 @@ export function CheckinProjector({
   if (!open) return null;
 
   const secondsLeft = checkinSecondsLeft(nowMs);
-  const progress = Math.max(
-    0,
-    Math.min(1, (checkinWindowEndsAtMs(step) - nowMs) / (CHECKIN_CODE_STEP_SECONDS * 1000)),
-  );
 
   return (
     <OverlayPortal>
@@ -203,27 +199,20 @@ export function CheckinProjector({
       </p>
 
       <p
-        className="mt-6 text-[80px] font-black leading-none tracking-[0.03em] text-[#22C55E] tabular-nums"
+        className="mt-6 text-[84px] font-black leading-none tracking-[0.03em] text-[#22C55E] tabular-nums"
         style={reduceMotion ? undefined : { letterSpacing: '0.03em' }}
         aria-live="polite"
       >
         {current || '······'}
       </p>
 
-      <div className="mt-6 rounded-[24px] bg-white p-3">
-        <QrCode value={projectorUrl(courseCode)} size={148} />
+      <div className="mt-6 grid h-[160px] w-[160px] place-items-center rounded-[24px] bg-white">
+        <QrCode value={projectorUrl(courseCode)} size={132} />
       </div>
 
       <p className="mt-6 text-[17px] text-white/60">
-        gsuconnect.com/live · New code in {secondsLeft}s
+        gsuconnect.com/in · New code in {secondsLeft}s
       </p>
-
-      <div className="mt-4 h-1 w-[220px] overflow-hidden rounded-full bg-white/15" aria-hidden="true">
-        <div
-          className="h-full rounded-full bg-[#22C55E]"
-          style={{ width: `${progress * 100}%`, transition: reduceMotion ? undefined : 'width 480ms linear' }}
-        />
-      </div>
 
       {showExit && (
         <button

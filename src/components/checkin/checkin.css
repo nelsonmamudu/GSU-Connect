@@ -70,6 +70,8 @@
 .ck-acc-ring { box-shadow: 0 0 0 2px var(--ck-acc); }
 .ck-orange-soft { background: color-mix(in srgb, var(--ck-orange) 15%, transparent); }
 .ck-red-15 { background: color-mix(in srgb, var(--ck-red) 15%, transparent); }
+.ck-gold-15 { background: color-mix(in srgb, var(--ck-gold) 15%, transparent); }
+.ck-orange-15 { background: color-mix(in srgb, var(--ck-orange) 15%, transparent); }
 
 .ck-scroll { overflow-y: auto; overscroll-behavior: contain; }
 .ck-scroll::-webkit-scrollbar { display: none; }
