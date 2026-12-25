@@ -41,6 +41,7 @@ const GLYPHS: Record<string, string> = {
   eye: "<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
   eyeoff: "<path d=\"M3 3l18 18M10.6 6.1A9 9 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 7.6A17 17 0 0 0 2 12s4 6 10 6a9.5 9.5 0 0 0 3.4-.6\"/>",
   pin: "<path d=\"M9 3h6l-1 6 3 3v2H7v-2l3-3z\"/><path d=\"M12 14v7\"/>",
+  pinoff: "<path d=\"M9 3h6l-1 6 3 3v2H7v-2l3-3z\"/><path d=\"M12 14v7\"/><path d=\"M3 3l18 18\"/>",
   mute: "<path d=\"M6 8a6 6 0 0 1 9.5-4.9M18 11c0 5 3 5 3 5H5\"/><path d=\"M3 3l18 18M10 20a2 2 0 0 0 4 0\"/>",
   trash: "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6\"/>",
   copy: "<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"3\"/><path d=\"M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2\"/>",
@@ -87,6 +88,11 @@ const GLYPHS: Record<string, string> = {
   home: "<path d=\"m3 11 9-8 9 8M5 10v10h14V10\"/>",
   link: "<path d=\"M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4L11.5 6M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5\"/>",
   apple: "<path d=\"M16.5 3c0 2-1.6 3.6-3.4 3.6-.2-1.9 1.5-3.6 3.4-3.6zM12 7.5c1.2 0 2.2.7 3.3.7 1 0 2-.7 3.2-.7-1.8 1-2.5 2.6-2.5 4.4 0 2.2 1.6 3.4 2.8 3.9-.9 2.7-2.6 5.2-4.2 5.2-1 0-1.5-.6-2.6-.6s-1.600.6-2.600.6c-1.800 0-4.900-3.600-4.900-8.200 0-3 1.900-4.700 3.800-4.700 1.200 0 2.200.9 3.700.9z\"/>",
+  calcheck: "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4\"/>",
+  sheet: "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M3 10h18M3 15h18M9 4v16M15 4v16\"/>",
+  userplus: "<circle cx=\"9\" cy=\"8\" r=\"3.6\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M18 8v6M15 11h6\"/>",
+  pie: "<path d=\"M21.2 15.9A10 10 0 1 1 8 2.8\"/><path d=\"M22 12A10 10 0 0 0 12 2v10z\"/>",
+  scanqr: "<path d=\"M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2\"/><path d=\"M8 8h3v3H8zM14 8h2M14 11h2M8 14h2M8 17h2M13 14h3v3h-3z\"/>",
   android: "<path d=\"M5 17V10a7 7 0 0 1 14 0v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 4 6.5 2M16 4l1.500-2M9.500 10v.01M14.500 10v.01\"/>",
 };
 
@@ -106,6 +112,8 @@ function icon(name: string, glyph: string, rotate?: number) {
 
 
 export const Activity = icon('Activity', 'pulse');
+export const ChartPie = icon('ChartPie', 'pie');
+export const ScanQrCode = icon('ScanQrCode', 'scanqr');
 export const AlertCircle = icon('AlertCircle', 'info');
 export const AlertTriangle = icon('AlertTriangle', 'info');
 export const Archive = icon('Archive', 'arch');
@@ -128,6 +136,7 @@ export const Briefcase = icon('Briefcase', 'arch');
 export const Building2 = icon('Building2', 'home');
 export const Calculator = icon('Calculator', 'calc');
 export const CalendarDays = icon('CalendarDays', 'calendar');
+export const CalendarCheck = icon('CalendarCheck', 'calcheck');
 export const Camera = icon('Camera', 'camera');
 export const Car = icon('Car', 'car');
 export const Check = icon('Check', 'check');
@@ -150,6 +159,7 @@ export const ExternalLink = icon('ExternalLink', 'link');
 export const Eye = icon('Eye', 'eye');
 export const EyeOff = icon('EyeOff', 'eyeoff');
 export const FileText = icon('FileText', 'file');
+export const FileSpreadsheet = icon('FileSpreadsheet', 'sheet');
 export const Filter = icon('Filter', 'filter');
 export const Flag = icon('Flag', 'flag');
 export const Flame = icon('Flame', 'flame');
@@ -193,7 +203,7 @@ export const Phone = icon('Phone', 'phone');
 export const PhoneCall = icon('PhoneCall', 'phone');
 export const PhoneMissed = icon('PhoneMissed', 'phone');
 export const Pin = icon('Pin', 'pin');
-export const PinOff = icon('PinOff', 'pin');
+export const PinOff = icon('PinOff', 'pinoff');
 export const Play = icon('Play', 'play');
 export const Plus = icon('Plus', 'plus');
 export const QrCode = icon('QrCode', 'qr');
@@ -229,6 +239,7 @@ export const TriangleAlert = icon('TriangleAlert', 'info');
 export const Trophy = icon('Trophy', 'badge');
 export const Upload = icon('Upload', 'upload');
 export const UserCheck = icon('UserCheck', 'user');
+export const UserPlus = icon('UserPlus', 'userplus');
 export const UserRound = icon('UserRound', 'user');
 export const UserX = icon('UserX', 'ban');
 export const Users = icon('Users', 'users');

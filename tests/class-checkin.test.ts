@@ -386,34 +386,33 @@ test('20261317 keeps all five RPCs authenticated only with security definer and 
 test('lecturer screen derives the rotating code locally and student screen keeps typed entry', () => {
   const campus = read('src/components/CampusView.tsx');
   const lecturer = read('src/components/checkin/CheckinLecturer.tsx');
-  const css = read('src/components/campus.css');
+  const pages = read('src/components/checkin/LecturerCheckinPages.tsx');
+  const student = read('src/components/checkin/StudentCheckinPages.tsx');
   const service = read('src/services/classCheckinService.ts');
 
-  // Lecturer device: local derivation from the creator secret, countdown ring
-  // and number, a real 20 second step, and a server clock anchor.
+  // Lecturer device: local derivation from the creator secret, the design's ring
+  // and countdown, a real 20 second step, and a server clock anchor.
   assert.match(lecturer, /deriveCheckinCode\(secret, step\)/);
-  assert.match(lecturer, /New code in \{secondsLeft\}s/);
-  assert.match(lecturer, /stroke="var\(--brand-fill\)"/);
-  assert.match(lecturer, /strokeDashoffset/);
+  assert.match(pages, /New code in \{secondsLeft\}s/);
+  assert.match(pages, /stroke="var\(--ck-acc\)"/);
+  assert.match(pages, /strokeDashoffset/);
   assert.match(lecturer, /server_now_ms/);
   assert.match(lecturer, /CHECKIN_CODE_STEP_SECONDS \* 1000/);
 
   // Student device: typed code only, six boxes, the design's words, auto-submit
-  // on the last character, and no button or countdown line under the boxes.
-  assert.match(campus, /Enter the code on the board/);
-  assert.match(campus, /It changes every 20 seconds/);
-  assert.doesNotMatch(campus, /Code changes in/);
-  assert.doesNotMatch(campus, />\s*Check in\s*<\/Button>/);
+  // on the last character. The countdown line under the boxes is the design's.
+  assert.match(student, /Enter the code on the board/);
+  assert.match(student, /It changes every 20 seconds/);
+  assert.match(student, /Code changes in \$\{secondsLeft\}s/);
   assert.match(campus, /normalizeCheckinCode\(value\)\.slice\(0, CHECKIN_CODE_LENGTH\)/);
   assert.match(campus, /next\.length === CHECKIN_CODE_LENGTH && !checkinSubmitting/);
   assert.match(campus, /friendlyCheckinSubmitError\(err\)/);
   assert.doesNotMatch(campus, /deriveCheckinCode\(checkin/);
+  assert.doesNotMatch(campus, />\s*Check in\s*<\/Button>/);
 
-  // A wrong code shakes the boxes, and the shake is switched off for reduced
-  // motion: the red border and the line already say what went wrong.
-  assert.match(campus, /checkinError && !checkinSubmitting \? 'checkin-code-enter'/);
-  assert.match(css, /\.checkin-code-enter \{[^}]*animation: checkin-code-shake/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.checkin-code-enter \{[^}]*animation: none;/s);
+  // A wrong code turns the six tiles red, ring included, and says why in words.
+  assert.match(student, /ck-red-soft ck-red ck-red-ring/);
+  assert.match(student, /That code has changed\. Look at the board for the new one\./);
 
   // The service types carry the rotation fields without exposing a secret on
   // the student-facing active session type.
@@ -426,38 +425,36 @@ test('lecturer screen derives the rotating code locally and student screen keeps
   assert.doesNotMatch(activeType, /code_secret/);
 });
 
-test('the result sheets match 387/389: solid tick, real streak, gated points, pinned action', () => {
+test('the result screens match 387/389: the design hero, the real streak, the pinned action', () => {
   const campus = read('src/components/CampusView.tsx');
-  const helpers = read('src/lib/classCheckinHelpers.ts');
+  const student = read('src/components/checkin/StudentCheckinPages.tsx');
 
-  // Success: solid green squircle with a white tick, one course name, and the
-  // action pinned to the bottom of the sheet.
-  assert.match(campus, /bg-\[#22C55E\] text-white/);
-  assert.match(campus, /h-10 w-10" strokeWidth=\{3\.2\}/);
-  assert.match(campus, /You’re checked in!/);
-  assert.match(campus, /flex min-h-\[62vh\] flex-col justify-between/);
-  assert.match(campus, /className="w-full shrink-0"/);
+  // 387: the design's green hero with a white tick, the class line, the streak
+  // chip, the points chip, and Done pinned at the foot.
+  assert.match(student, /icon=\{Check\}/);
+  assert.match(student, /You’re checked in!/);
+  assert.match(student, /\{streak\}-class streak/);
+  assert.match(student, /\+\{points \|\| 10\} pts/);
+  assert.match(student, /<Btn onClick=\{onDone\}>Done<\/Btn>/);
 
-  // The streak chip is real data and hidden at zero; +10 pts only when the
-  // streaks_points switch is on.
-  assert.match(campus, /course\?\.current_streak \?\? 0/);
-  assert.match(campus, /courseStreak > 0/);
+  // The streak is the student's real run of attended classes, read from the
+  // attendance overview rather than invented, and the points switch still gates.
+  assert.match(campus, /setCourseStreak\(course\?\.current_streak \?\? 0\)/);
+  assert.match(campus, /streak=\{Math\.max\(1, courseStreak\)\}/);
   assert.match(campus, /featureEnabled\('streaks_points'\)/);
-  assert.match(campus, /streaksPointsOn &&/);
 
-  // Far: orange squircle, the distance in the meta line, Okay at the bottom and
-  // a link that explains the flag rather than a bare message.
-  assert.match(campus, /bg-\[#D97706\] text-white/);
-  assert.match(campus, /m away` : 'location off'/);
-  assert.match(campus, /I’m in class\. Why is this\?/);
-  assert.match(campus, /myRecord\.flag === 'far_from_room' \? 'Okay' : 'Done'/);
-  assert.match(campus, /past the \{studentSession\.radius_m\} m radius/);
+  // 389: the orange hero, the venue from the session, Okay, and the link that
+  // explains the flag instead of a bare message.
+  assert.match(student, /tone="orange"/);
+  assert.match(student, /You seem far from \$\{venue\}/);
+  assert.match(student, /I’m in class\. Why is this\?/);
+  assert.match(student, /<Btn onClick=\{onDone\}>Okay<\/Btn>/);
+  assert.match(student, /Math\.round\(record\.distance_m\)/);
 
-  // The extra count line and the footer are gone from the sheet; the count sits
-  // on the Campus tile once the record exists.
+  // The extra count line is gone from the sheet; the count sits on the Campus
+  // tile once the record exists.
   assert.doesNotMatch(campus, /Checked in · \{checkinCountLine/);
   assert.match(campus, /`Checked in · \$\{checkinCountLine\(myRecord\.attendee_count/);
-  assert.match(helpers, /export function checkinCountLine/);
 });
 
 test('383 tags only the flagged class row and never the card face', () => {
@@ -477,69 +474,77 @@ test('383 tags only the flagged class row and never the card face', () => {
   assert.match(sql, /'flagged', ranked\.flag is not null/);
 });
 
-test('the start sheet is one compact screen: class row, Open for, verification, radius', () => {
+test('390 is the design start page: class group, verification group, Start session', () => {
   const lecturer = read('src/components/checkin/CheckinLecturer.tsx');
+  const pages = read('src/components/checkin/LecturerCheckinPages.tsx');
 
   assert.match(lecturer, /export function startsAtForOpenMinutes\(nowMs: number, minutes: number\)/);
   assert.match(lecturer, /closesIn - 15/);
   assert.match(lecturer, /Math\.max\(5, Math\.round\(minutes\)\)/);
 
-  // One selected class row with the course title, venue and time, which opens
-  // the lecturer's own list rather than showing every class at once.
-  assert.match(lecturer, /title=\{selected\?\.course_code \?\? 'Choose a class'\}/);
-  assert.match(lecturer, /subtitle=\{selected \? courseSubtitle\(selected\) : 'No class selected'\}/);
+  // One selected class row, the design's words for it, opening the lecturer's
+  // own list rather than showing every class at once.
+  assert.match(pages, /<Group header="Class">/);
+  assert.match(pages, /title=\{courseCode \|\| 'Choose a class'\}/);
+  assert.match(pages, /sub=\{courseLine\}/);
+  assert.match(lecturer, /courseLine=\{selected \? courseSubtitle\(selected\) : 'No class selected'\}/);
   assert.match(lecturer, /function courseSubtitle\(row: CourseAssignment\): string/);
   assert.match(lecturer, /Not on today’s timetable/);
   assert.match(lecturer, /title="Choose the class"/);
 
   // "Open for" is one row with the current value, not five chips.
-  assert.match(lecturer, /title="Open for"/);
-  assert.match(lecturer, /value=\{`\$\{minutes\} min`\}/);
+  assert.match(pages, /title="Open for" right=\{`\$\{minutes\} min`\}/);
   assert.match(lecturer, /OPEN_FOR_CHOICES = \[5, 10, 15, 20, 30\]/);
   assert.doesNotMatch(lecturer, /\{OPEN_FOR_CHOICES\.map\(\(mins\)/);
 
-  // Verification keeps exactly two rows, and the radius appears as one small row
-  // under GPS check that opens the four distances.
-  assert.match(lecturer, /title="Rotating code"/);
-  assert.match(lecturer, /Changes every 20 seconds/);
-  assert.match(lecturer, /<Badge tone="brand">On<\/Badge>/);
-  assert.match(lecturer, /title="GPS check"/);
-  assert.match(lecturer, /title="Radius"/);
-  assert.match(lecturer, /value=\{`\$\{radius\} m`\}/);
-  assert.match(lecturer, /RADIUS_CHOICES = \[50, 100, 150, 250\]/);
-  assert.match(lecturer, /const \[radius, setRadius\] = useState\(150\)/);
+  // Verification is exactly the design's two rows: the rotating code with its
+  // On pill, and GPS check with the flag radius said in the subtitle.
+  assert.match(pages, /<Group header="Verification">/);
+  assert.match(pages, /title="Rotating code" sub="Changes every 20 seconds"/);
+  assert.match(pages, />On</);
+  assert.match(pages, /title="GPS check"/);
+  assert.match(pages, /Flag students outside \$\{radius\} m/);
+  assert.match(lecturer, /const CHECKIN_RADIUS_M = 150/);
+  assert.match(lecturer, /radiusM: gpsCheck \? CHECKIN_RADIUS_M : 150/);
 
-  // Start session is the last thing in the sheet and full width.
-  assert.match(lecturer, /className="mt-auto pt-3"/);
-  assert.match(lecturer, /className="w-full" loading=\{starting\} onClick=\{\(\) => void start\(\)\}/);
+  // Start session is the design's full-width footer button with the Play mark.
+  assert.match(pages, /<Foot>/);
+  assert.match(pages, /<Btn icon=\{Play\} loading=\{starting\} onClick=\{onStart\}>/);
+  assert.match(pages, /'Open live session' : 'Start session'/);
 });
 
-test('the live screen is the design top line, and the end confirm is a dialog', () => {
-  const lecturer = read('src/components/checkin/CheckinLecturer.tsx');
+test('391 is the live code page, 393 the roster, and 392 an alert over it', () => {
+  const pages = read('src/components/checkin/LecturerCheckinPages.tsx');
 
-  // No title bar: End on the left, the course in lowercase in the middle, and
-  // Project on the right now that 394 exists.
-  assert.match(lecturer, /title="Live check-in" bare/);
-  assert.match(lecturer, /\{session\.course_code\} · live/);
-  assert.doesNotMatch(lecturer, /CSC 301 · Live/);
+  // The design's nav: a back control labelled End on the left, the course and
+  // Live in the middle, Project on the right.
+  assert.match(pages, /left=\{<Back label="End" onClick=\{onEnd\} \/>\}/);
+  assert.match(pages, /title=\{`\$\{courseCode\} · Live`\}/);
+  assert.match(pages, /label="Project"/);
 
-  // The ring, the code and the count card stay; the flagged shortcut only draws
-  // when there is something to review.
-  assert.match(lecturer, /New code in \{secondsLeft\}s/);
-  assert.match(lecturer, /of \{session\.expected_count\} students checked in/);
-  assert.match(lecturer, /session\.flagged_count > 0 &&/);
+  // The 300px ring, the code at 58px, the countdown, and the count card.
+  assert.match(pages, /h-\[300px\] w-\[300px\]/);
+  assert.match(pages, /text-\[58px\] font-black leading-none tracking-\[0\.1em\]/);
+  assert.match(pages, /New code in \{secondsLeft\}s/);
+  assert.match(pages, /of \{expectedCount\} students checked in/);
 
-  // 392 is a centred alertdialog over the dimmed sheet with the real counts.
-  assert.match(lecturer, /role="alertdialog"/);
-  assert.match(lecturer, /End this session\?/);
-  assert.match(lecturer, /\{attendeeCount\} of \{expectedCount\} students have checked in/);
-  assert.match(lecturer, /Keep open/);
-  assert.match(lecturer, /End now/);
-  assert.match(lecturer, /grid-cols-1 gap-2 min-\[360px\]:grid-cols-2/);
+  // 392 is the design's 290px alert over the page, with the real counts.
+  assert.match(pages, /title="End this session\?"/);
+  assert.match(pages, /\$\{attendeeCount\} of \$\{expectedCount\} students have checked in/);
+  assert.match(pages, /label: 'Keep open'/);
+  assert.match(pages, /label: 'End now'/);
+  assert.match(read('src/components/checkin/CheckinKit.tsx'), /role="alertdialog"/);
 
-  // 393's top line is a back chevron with the count on the left and End on the right.
-  assert.match(lecturer, /<ChevronLeft className="h-5 w-5 text-brand"/);
-  assert.match(lecturer, /Roster · \{board\.session\.attendee_count\}/);
+  // 393 and 385 are the same roster page: the design's segmented counts, the
+  // present list with times, Accept/Refuse on the flagged cards, and the
+  // add-by-hand door on the lists that need it.
+  assert.match(pages, /title=\{`Roster · \$\{board\.session\.attendee_count\}`\}/);
+  assert.match(pages, /`Present \$\{counts\.present\}`/);
+  assert.match(pages, /`Flagged \$\{counts\.flagged\}`/);
+  assert.match(pages, /`Absent \$\{counts\.absent\}`/);
+  assert.match(pages, />\s*Accept\s*</);
+  assert.match(pages, />\s*Refuse\s*</);
+  assert.match(pages, /Add a student by hand/);
 });
 
 test('the projector shows the code and a QR that opens the class', () => {
@@ -574,37 +579,35 @@ test('the projector shows the code and a QR that opens the class', () => {
 
 test('the reports screen lists past sessions, exports a CSV and confirms the warning', async () => {
   const reports = read('src/components/checkin/AttendanceReports.tsx');
+  const pages = read('src/components/checkin/LecturerCheckinPages.tsx');
 
-  assert.match(reports, /title="Attendance reports"\s+size="tall"\s+bare/);
+  // 386: the design's page, its two labelled groups, its foot, and the row copy
+  // built from the server's own counts.
+  assert.match(pages, /title="Attendance reports"/);
+  assert.match(pages, /<Lbl>Past sessions<\/Lbl>/);
+  assert.match(pages, /<Lbl>One student<\/Lbl>/);
   assert.match(reports, /fetchMyCheckinReports/);
-  assert.match(reports, /\$\{row\.present\}\\u00a0present, \$\{row\.late\}\\u00a0late, \$\{row\.absent\}\\u00a0absent/);
-  // The design puts the download at the foot of the sheet, not in the card.
-  assert.match(reports, /Download class list/);
-  assert.match(reports, /footer=\{/);
-  assert.match(reports, /<BellRing className="h-\[15px\] w-\[15px\]" aria-hidden="true" \/>/);
-  assert.doesNotMatch(reports, /Oldest on the left/);
+  assert.match(reports, /sub: `\$\{row\.course_code\} · \$\{row\.present \+ row\.late\} \/ \$\{row\.expected\}`/);
+  assert.match(pages, /Download class list/);
+  assert.match(pages, /<Foot>/);
+  assert.match(pages, /Send a warning/);
+  assert.match(pages, /Send a shout-out/);
   assert.match(reports, /classListCsv/);
   assert.match(read('src/lib/attendanceCsv.ts'), /export function classListCsv/);
   assert.match(reports, /saveFileToDevice\(\{/);
   assert.match(reports, /text\/csv;charset=utf-8/);
 
-  // The warning is never sent without the tap: a dialog first, then the RPC.
-  assert.match(reports, /Send a warning/);
-  assert.match(reports, /Send this warning\?/);
+  // The message is never sent without the tap: a dialog first, then the RPC.
+  assert.match(reports, /Send this message\?/);
   assert.match(reports, /onClick=\{\(\) => void sendWarning\(\)\}/);
   assert.match(reports, /notifyCheckinAbsentees\(target\.session_id, message\.trim\(\)\)/);
   assert.match(reports, /message\.trim\(\)\.length < 3/);
 
-  // 395: the average, one bar per session, and only the students under 75.
-  assert.match(reports, /% avg/);
-  assert.match(reports, /report\.sessions\.map\(\(row, index\) => \(/);
-  // Oldest lightest, newest darkest, off the real session order.
-  assert.match(reports, /0\.4 \+ \(index \/ \(report\.sessions\.length - 1\)\) \* 0\.6/);
-  assert.match(reports, /Needs attention/);
-  assert.match(reports, /student\.attended\} of \$\{student\.total\} · \$\{student\.percentage\}%/);
-  assert.match(reports, /const WATCH_PERCENTAGE = 75/);
-  assert.match(reports, /Export/);
-  assert.match(read('src/lib/attendanceCsv.ts'), /export function reportCsv/);
+  // 395: the design's average, one bar per session, and only the students under
+  // 75 percent, tagged Low or Watch by their own percentage.
+  assert.match(pages, /% avg/);
+  assert.match(pages, /<Group header="Needs attention">/);
+  assert.match(reports, /report\.sessions\.map\(\(row\) => Math\.max\(6/);
 
   // The CSV is real: a header row, one line per student, the absent student
   // blank in the checked-in column, and a comma in a name quoted.
@@ -651,17 +654,19 @@ test('the admin screen assigns, lists and removes a course lecturer', () => {
 
 test('the lecturer board splits present, flagged and absent and logs every correction', () => {
   const lecturer = read('src/components/checkin/CheckinLecturer.tsx');
+  const pages = read('src/components/checkin/LecturerCheckinPages.tsx');
   const sql = read('supabase/migrations/20261336_class_checkin_lecturer.sql');
 
-  assert.match(lecturer, /Present \$\{counts\.present\}/);
-  assert.match(lecturer, /Flagged \$\{counts\.flagged\}/);
-  assert.match(lecturer, /Absent \$\{counts\.absent\}/);
+  // The three lists are the design's segmented control, in the design's order.
+  assert.match(pages, /Present \$\{counts\.present\}/);
+  assert.match(pages, /Flagged \$\{counts\.flagged\}/);
+  assert.match(pages, /Absent \$\{counts\.absent\}/);
   assert.match(lecturer, /acceptClassCheckinFlag\(recordId\)/);
-  assert.match(lecturer, /refuseClassCheckinRecord\(recordId, reason\)/);
+  assert.match(lecturer, /refuseClassCheckinRecord\(recordId, 'Refused at the roster'\)/);
   assert.match(lecturer, /addClassCheckinByHand\(\{ sessionId: session\.id, studentId \}\)/);
-  assert.match(lecturer, /End this session\?/);
-  assert.match(lecturer, /Keep open/);
-  assert.match(lecturer, /End now/);
+  assert.match(pages, /title="End this session\?"/);
+  assert.match(pages, /label: 'Keep open'/);
+  assert.match(pages, /label: 'End now'/);
   assert.match(lecturer, /window\.setInterval\(\(\) => void load\(\), 15_000\)/);
 
   for (const action of ['accepted', 'refused', 'added', 'assignment']) {
@@ -675,3 +680,4 @@ test('the lecturer board splits present, flagged and absent and logs every corre
   assert.match(sql, /phase1_private\.checkin_manages/);
   assert.match(sql, /phase1_private\.course_admin_scope/);
 });
+

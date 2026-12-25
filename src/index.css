@@ -554,14 +554,6 @@ html.dark {
   left: 60px;
 }
 
-/* A card you can press. */
-.glass-lift {
-  transition:
-    transform 180ms var(--spring),
-    box-shadow 180ms var(--spring),
-    border-color 180ms var(--spring);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .glass-lift:hover {
     transform: translateY(-1px);
@@ -733,23 +725,6 @@ textarea::placeholder {
   background: var(--color-brand-strong);
 }
 
-.lg.lg-sm {
-  box-shadow: var(--gx-shadow);
-}
-
-.lg.lg-seg {
-  display: flex;
-  border-radius: 999px;
-  padding: 3px;
-}
-
-.lg.lg-seg > button {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-}
-
-
 /* ---- Grouped lists ------------------------------------------------------ */
 
 .gx-row {
@@ -816,10 +791,6 @@ html[data-rail] .app-rail,
   transition: transform .35s var(--spring), color .2s;
 }
 .gx-post-action:active { transform: scale(.88); }
-.glass.live.gx-create-fab:active {
-  transition: transform var(--d-spring) var(--spring), opacity .2s, background .2s;
-}
-
 /* Invisible 44×44 touch-target expander for compact inline actions where visual
    box growth would disrupt row alignment. Never stack adjacent .hit-44 controls
    closer than their expanded 44×44 bounds. */
@@ -1542,33 +1513,6 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
  * anonymous room to solid night surfaces with AA-readable ink, without
  * touching the rest of Pulse. No blur is added.
  */
-.whisper-room {
-  --color-surface: #1d2327;
-  --color-canvas: #13171a;
-  --color-sunken: #262d32;
-  --color-surface2: #262d32;
-  --color-ink: #f3f6f5;
-  --color-ink-2: #d3dad7;
-  --color-ink-3: #a3ada9;
-  --color-ink-soft: #d3dad7;
-  --color-ink-body: #d3dad7;
-  --color-ink-muted: #a3ada9;
-  --color-line: rgba(255, 255, 255, 0.1);
-  --color-line-strong: rgba(255, 255, 255, 0.2);
-  --color-brand: #4be0a0;
-  --color-brand-ink: #4be0a0;
-  --color-brand-soft: #152b21;
-  --color-brand-subtle: #152b21;
-  --color-on-brand: #ffffff;
-  --color-gold-soft: #2b250f;
-  --color-gold-ink: #ffd45e;
-  --color-coral-soft: rgba(255, 122, 69, 0.16);
-  --color-coral-ink: #ff9d92;
-  --color-sky-soft: rgba(45, 140, 255, 0.18);
-  --color-sky-ink: #8dc0ff;
-  --gx-shadow: none;
-}
-
 /* ===== Phase 4: Final §7.2 chat bubbles & §7.4 Campus timeline ===== */
 .gx-bubble-me {
   background: linear-gradient(160deg, #0c8254, var(--brand-fill));

@@ -600,16 +600,6 @@
   line-height: 1.35;
 }
 
-.checkin-code-enter {
-  animation: checkin-code-shake 0.32s ease-in-out;
-}
-
-@keyframes checkin-code-shake {
-  25% { transform: translateX(-6px); }
-  50% { transform: translateX(5px); }
-  75% { transform: translateX(-3px); }
-}
-
 @media (max-width: 360px) {
   .campus-root .hero {
     padding: 17px;
@@ -623,10 +613,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-pulse,
-  .checkin-code-enter {
-    animation: none;
-  }
-
   .week-day,
   .door,
   .focus-door,

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   AlertCircle,
+  BarChart3,
   Calculator,
   CalendarDays,
   Check,
@@ -25,8 +26,10 @@ import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
 import { CheckinLecturerSheet } from './checkin/CheckinLecturer';
+import { StudentCheckinPage } from './checkin/StudentCheckinPages';
 import { haptic } from '../lib/haptics';
 import { fetchMyAttendanceOverview } from '../services/attendanceService';
+import type { AttendanceCourse } from '../lib/attendance';
 import { featureEnabled } from '../lib/featureFlags';
 import {
   classifyTodayEvents,
@@ -200,6 +203,8 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [selectedDate, setSelectedDate] = useState(() => localDateKey());
   const [checkinOpen, setCheckinOpen] = useState(false);
+  /** The design has no Reports link on the lecturer's start page; this door is it. */
+  const [checkinStep, setCheckinStep] = useState<'start' | 'reports'>('start');
   const [liveSessions, setLiveSessions] = useState<ActiveClassCheckinSession[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [checkinBackendUnavailable, setCheckinBackendUnavailable] = useState(false);
@@ -212,6 +217,10 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
   const [focusClassmates, setFocusClassmates] = useState(0);
   const [farExplained, setFarExplained] = useState(false);
   const [courseStreak, setCourseStreak] = useState(0);
+  /** A state the student navigated to inside the check-in page (why, attendance…). */
+  const [studentState, setStudentState] = useState<'why' | 'attendance' | 'states' | 'entry' | null>(null);
+  const [attendanceCourses, setAttendanceCourses] = useState<AttendanceCourse[]>([]);
+  const [askedLecturer, setAskedLecturer] = useState(false);
   const streaksPointsOn = featureEnabled('streaks_points');
 
   // A class rep is never a lecturer: only the course lecturer opens a session,
@@ -413,6 +422,27 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
     setLocationFix(fix);
   };
 
+  const loadAttendance = async () => {
+    try {
+      const overview = await fetchMyAttendanceOverview();
+      setAttendanceCourses(overview.courses);
+    } catch {
+      setAttendanceCourses([]);
+    }
+  };
+
+  /**
+   * 382: the student asks the lecturer to accept a flagged record.
+   *
+   * There is no student-side write for this yet, and the flagged record is
+   * already on the lecturer's list, so the tap only remembers that the ask was
+   * made and says so. Nothing is sent that the server cannot record.
+   */
+  const askLecturerToAccept = () => {
+    haptic('success');
+    setAskedLecturer(true);
+  };
+
   const declineLocation = () => {
     rememberLocationPrompt(currentUser.uid);
     setLocationAsked(true);
@@ -558,6 +588,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                   }
                   onClick={() => {
                     haptic('light');
+                    setCheckinStep('start');
                     setCheckinOpen(true);
                   }}
                 >
@@ -671,6 +702,19 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
           {onOpenAttendance && (
             <Door icon={Flame} tone="green" title="My attendance" subtitle="Per course and class" onClick={onOpenAttendance} />
           )}
+          {canManageCheckin && (
+            <Door
+              icon={BarChart3}
+              tone="blue"
+              title="Attendance reports"
+              subtitle="Sessions and students"
+              onClick={() => {
+                haptic('light');
+                setCheckinStep('reports');
+                setCheckinOpen(true);
+              }}
+            />
+          )}
         </div>
       </section>
 
@@ -712,204 +756,82 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
         </div>
       </section>
 
-      <GlassSheet
-        open={checkinOpen && !canManageCheckin}
-        onClose={() => setCheckinOpen(false)}
-        title="Class check-in"
-        subtitle={studentSession ? undefined : nextClass ? courseTitle(nextClass) : `${currentUser.department} attendance`}
-        size="tall"
-      >
-        <div className="space-y-4">
-          {checkinError && !studentSession && (
-            <p role="alert" className="rounded-[14px] bg-danger-bg px-3.5 py-2.5 text-[13px] font-medium text-danger">
-              {checkinError}
-            </p>
-          )}
+      {checkinOpen && !canManageCheckin && (
+        <StudentCheckinPage
+          state={
+            studentState ??
+            (myRecord
+              ? myRecord.flag === 'far_from_room'
+                ? 'far'
+                : 'success'
+              : checkinError
+                ? 'wrong'
+                : studentSession
+                  ? 'entry'
+                  : 'states')
+          }
+          session={studentSession}
+          record={myRecord}
+          code={checkinCodeDraft}
+          onChangeCode={handleCodeChange}
+          error={checkinError}
+          submitting={checkinSubmitting}
+          // The tiles count down to the next 20 second rotation, not to the end of
+          // the session: "Code changes in Ns" is about the code on the board.
+          secondsLeft={checkinSecondsLeft(Date.now())}
+          /* The design always shows the streak chip; the number is the student's
+             real run of attended classes, and a check-in just made counts as one. */
+          streak={Math.max(1, courseStreak)}
+          points={10}
+          attendance={attendanceCourses}
+          askedLecturer={askedLecturer}
+          onClose={() => {
+            setStudentState(null);
+            setCheckinOpen(false);
+          }}
+          onDone={() => {
+            setStudentState(null);
+            setCheckinOpen(false);
+          }}
+          onWhy={() => setStudentState('why')}
+          onAskLecturer={askLecturerToAccept}
+          onOpenAttendance={() => {
+            void loadAttendance();
+            setStudentState('attendance');
+          }}
+          onScan={() => undefined}
+          onRetry={() => {
+            setCheckinError(null);
+            setStudentState('entry');
+          }}
+          onShowStates={() => setStudentState('states')}
+        />
+      )}
 
-          {studentSession ? (
-            myRecord ? (
-              <div className="flex min-h-[62vh] flex-col justify-between">
-                <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
-                  {myRecord.flag === 'far_from_room' ? (
-                    <>
-                      <span className="flex h-[76px] w-[76px] items-center justify-center rounded-[26px] bg-[#D97706] text-white">
-                        <MapPin className="h-9 w-9" strokeWidth={2.4} aria-hidden="true" />
-                      </span>
-                      <h3 className="mt-4 text-[24px] font-bold tracking-[-0.02em] text-ink">
-                        You seem far from {studentSession.venue || 'the room'}
-                      </h3>
-                      <p className="mt-1.5 text-[15px] leading-[1.4] text-ink-2">
-                        Your check-in was recorded but flagged for the lecturer to review.
-                      </p>
-                      <p className="mt-2 text-[13px] text-ink-2">
-                        {studentSession.course_code} · {formatClock12Lower(new Date(myRecord.checked_in_at))} ·{' '}
-                        {myRecord.distance_m !== null ? `${Math.round(myRecord.distance_m)} m away` : 'location off'}
-                      </p>
-                      {!farExplained ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            haptic('light');
-                            setFarExplained(true);
-                          }}
-                          className="mt-3 inline-flex min-h-[44px] items-center px-2 text-[15px] font-semibold text-brand"
-                        >
-                          I’m in class. Why is this?
-                        </button>
-                      ) : (
-                        <p className="mt-3 rounded-[16px] bg-fill px-4 py-3 text-left text-[13px] leading-[1.45] text-ink-2">
-                          You checked in {myRecord.distance_m !== null ? `${Math.round(myRecord.distance_m)} m` : 'some distance'} from{' '}
-                          {studentSession.venue || 'the room'}, past the {studentSession.radius_m} m radius, so the record is
-                          marked flagged. It still counts as no attendance until your lecturer accepts it — and they can see the
-                          distance you were when you sent it.
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <span className="flex h-[76px] w-[76px] items-center justify-center rounded-[26px] bg-[#22C55E] text-white">
-                        <Check className="h-10 w-10" strokeWidth={3.2} aria-hidden="true" />
-                      </span>
-                      <h3 className="mt-4 text-[24px] font-bold tracking-[-0.02em] text-ink">You’re checked in!</h3>
-                      <p className="mt-1 text-[15px] text-ink-2">
-                        {studentSession.course_code} · {formatClock12Lower(new Date(myRecord.checked_in_at))}
-                      </p>
-                      {(courseStreak > 0 || streaksPointsOn) && (
-                        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                          {courseStreak > 0 && (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-3 py-1.5 text-[13px] font-semibold text-gold-ink">
-                              <Flame className="h-4 w-4" aria-hidden="true" />
-                              {courseStreak} {courseStreak === 1 ? 'class' : 'classes'} in a row
-                            </span>
-                          )}
-                          {streaksPointsOn && (
-                            <span className="inline-flex items-center rounded-full bg-brand-soft px-3 py-1.5 text-[13px] font-semibold text-brand">
-                              +10 pts
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      {checkinFlagNote(myRecord.flag) && (
-                        <p className="mt-3 rounded-[14px] bg-fill px-3.5 py-2.5 text-[13px] text-ink-2">
-                          {checkinFlagNote(myRecord.flag)}
-                        </p>
-                      )}
-                    </>
-                  )}
-                </div>
-                <Button className="w-full shrink-0" onClick={() => setCheckinOpen(false)}>
-                  {myRecord.flag === 'far_from_room' ? 'Okay' : 'Done'}
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 rounded-[22px] bg-brand-soft p-3.5">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-brand text-on-brand">
-                    <Timer aria-hidden="true" />
-                  </span>
-                  <span className="flex-1">
-                    <span className="block text-[13px] font-semibold text-brand">Live now</span>
-                    <span className="block text-[17px] font-semibold text-ink">
-                      {studentSession.course_code}
-                      {studentSession.course_title ? ` · ${studentSession.course_title}` : ''}
-                    </span>
-                  </span>
-                </div>
-
-                {!locationAsked && (
-                  <div className="rounded-[18px] bg-fill p-4">
-                    <p className="text-[14px] leading-[1.4] text-ink">{CHECKIN_LOCATION_PROMPT}</p>
-                    <div className="mt-3 flex gap-2">
-                      <Button className="flex-1" onClick={() => void takeLocationFix(currentUser.uid)}>
-                        Allow location
-                      </Button>
-                      <Button variant="gray" className="flex-1" onClick={declineLocation}>
-                        Not now
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                <div className="text-center">
-                  <h3 className="text-[24px] font-bold tracking-[-0.02em] text-ink">
-                    Enter the code on the board
-                  </h3>
-                  <p className="mt-1 text-[15px] text-ink-2">It changes every 20 seconds</p>
-                </div>
-
-                <form onSubmit={handleSubmitLiveCheckin} className="space-y-4">
-                  {/* Six boxes, one per character, with a transparent input laid over
-                      them: the design's 48×66 cells and a real keyboard, auto-submitting
-                      on the last character. A wrong code shakes and keeps the digits. */}
-                  <div
-                    className={`relative mx-auto flex w-full max-w-[336px] justify-center gap-2 ${
-                      checkinError && !checkinSubmitting ? 'checkin-code-enter' : ''
-                    }`}
-                    key={checkinError ? checkinError : 'idle'}
-                  >
-                    <label htmlFor="checkin-code-input" className="sr-only">
-                      Check-in code
-                    </label>
-                    <input
-                      id="checkin-code-input"
-                      type="text"
-                      inputMode="text"
-                      autoComplete="off"
-                      autoCapitalize="characters"
-                      spellCheck={false}
-                      maxLength={CHECKIN_CODE_LENGTH}
-                      value={checkinCodeDraft}
-                      onChange={(e) => handleCodeChange(e.target.value)}
-                      aria-invalid={checkinError ? true : undefined}
-                      style={{ color: 'transparent', caretColor: 'transparent', background: 'transparent', opacity: 0 }}
-                      className="absolute inset-0 h-full w-full"
-                    />
-                    {Array.from({ length: CHECKIN_CODE_LENGTH }).map((_, index) => {
-                      const char = checkinCodeDraft[index] ?? '';
-                      const active = index === Math.min(checkinCodeDraft.length, CHECKIN_CODE_LENGTH - 1);
-                      return (
-                        <span
-                          key={index}
-                          aria-hidden="true"
-                          className={`flex h-[66px] max-w-[48px] flex-1 items-center justify-center rounded-[16px] border bg-fill text-[30px] font-bold ${
-                            checkinError ? 'border-danger bg-danger-bg text-danger' : active ? 'border-2 border-brand text-ink' : 'text-ink'
-                          }`}
-                          style={checkinError || active ? undefined : { borderColor: 'transparent' }}
-                        >
-                          {char}
-                        </span>
-                      );
-                    })}
-                  </div>
-                  {checkinError && (
-                    <p role="alert" className="flex items-start justify-center gap-2 px-1 text-[15px] text-danger">
-                      <AlertCircle aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0" />
-                      {checkinError}
-                    </p>
-                  )}
-                </form>
-              </div>
-            )
-          ) : (
-            <StateBlock
-              icon={MapPin}
-              title="Check-in opens when your lecturer starts it"
-              body={
-                canManageCheckin
-                  ? 'Open a session for your class and the code will appear here and on the projector.'
-                  : `${nextClass ? `${courseTitle(nextClass)} has no live check-in yet.` : ''} Your lecturer starts check-in at the beginning of class.`
-              }
-              actionLabel={canManageCheckin ? undefined : 'Refresh'}
-              onAction={canManageCheckin ? undefined : () => void refreshLiveSessions()}
-            />
-          )}
+      {checkinOpen && !canManageCheckin && !locationAsked && studentSession && (
+        <div className="fixed inset-0 z-[65] flex items-end bg-black/40 p-4">
+          <div className="w-full rounded-[22px] bg-surface p-4 text-ink">
+            <p className="text-[14px] leading-[1.4]">{CHECKIN_LOCATION_PROMPT}</p>
+            <div className="mt-3 flex gap-2">
+              <Button className="flex-1" onClick={() => void takeLocationFix(currentUser.uid)}>
+                Allow location
+              </Button>
+              <Button variant="gray" className="flex-1" onClick={declineLocation}>
+                Not now
+              </Button>
+            </div>
+          </div>
         </div>
-      </GlassSheet>
+      )}
 
       <CheckinLecturerSheet
         open={checkinOpen && canManageCheckin}
-        onClose={() => setCheckinOpen(false)}
+        onClose={() => {
+          setCheckinOpen(false);
+          setCheckinStep('start');
+        }}
         currentUser={currentUser}
+        initialStep={checkinStep}
       />
     </div>
   );

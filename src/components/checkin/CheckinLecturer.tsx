@@ -20,6 +20,14 @@ import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { UserAvatar } from '../UserAvatar';
 import { haptic } from '../../lib/haptics';
+import { Btn } from './CheckinKit';
+import {
+  LecturerEndConfirm,
+  LecturerLivePage,
+  LecturerRosterPage,
+  LecturerStartPage,
+  type RosterTab,
+} from './LecturerCheckinPages';
 import { requestErrorText } from '../../lib/requestError';
 import { formatClock12Lower, type AppUser } from '../../types';
 import {
@@ -74,8 +82,9 @@ export function flagLabel(row: Pick<CheckinBoardRow, 'flag' | 'duplicate_device'
   return null;
 }
 
+/** The design fixes the flag radius at 150 m (the row says so). */
+const CHECKIN_RADIUS_M = 150;
 const OPEN_FOR_CHOICES = [5, 10, 15, 20, 30];
-const RADIUS_CHOICES = [50, 100, 150, 250];
 
 /** A one-question sheet: the class, how long, or how close. */
 function ChoiceSheet<T extends string>({
@@ -120,8 +129,8 @@ function courseSubtitle(row: CourseAssignment): string {
 }
 
 /** 391: the ring, the code and the count. */
-function LiveCodeRing({ secret, serverSkewMs }: { secret: string | null; serverSkewMs: number }) {
-  const reduceMotion = usePrefersReducedMotion();
+/** The rotating code, its countdown and its ring, from the lecturer's secret. */
+function useLiveCode(secret: string | null, serverSkewMs: number) {
   const [nowMs, setNowMs] = useState(() => Date.now() + serverSkewMs);
   const [code, setCode] = useState('');
 
@@ -144,38 +153,119 @@ function LiveCodeRing({ secret, serverSkewMs }: { secret: string | null; serverS
     };
   }, [secret, step]);
 
-  const secondsLeft = checkinSecondsLeft(nowMs);
-  const progress = Math.max(
+  const fraction = Math.max(
     0,
     Math.min(1, (checkinWindowEndsAtMs(step) - nowMs) / (CHECKIN_CODE_STEP_SECONDS * 1000)),
   );
-  const circumference = 2 * Math.PI * 140;
+  return { code, secondsLeft: checkinSecondsLeft(nowMs), fraction };
+}
 
+/** 391 · the live code with its ring, drawn at the design's 300px. */
+function LiveCodePage({
+  session,
+  skewMs,
+  attendeeCount,
+  expectedCount,
+  error,
+  onEnd,
+  onProject,
+  onRoster,
+}: {
+  session: CheckinBoard['session'];
+  skewMs: number;
+  attendeeCount: number;
+  expectedCount: number;
+  error: string | null;
+  onEnd: () => void;
+  onProject: () => void;
+  onRoster: () => void;
+}) {
+  const { code, secondsLeft, fraction } = useLiveCode(session.code_secret, skewMs);
   return (
-    <div className="flex flex-col items-center">
-      <div className="relative flex h-[268px] w-[268px] items-center justify-center">
-        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 300 300" aria-hidden="true">
-          <circle cx="150" cy="150" r="140" stroke="var(--fill-2)" strokeWidth="10" fill="none" />
-          <circle
-            cx="150"
-            cy="150"
-            r="140"
-            stroke="var(--brand-fill)"
-            strokeWidth="10"
-            fill="none"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference * (1 - progress)}
-            transform="rotate(-90 150 150)"
-            style={reduceMotion ? undefined : { transition: 'stroke-dashoffset 480ms linear' }}
+    <LecturerLivePage
+      courseCode={session.course_code}
+      code={code || null}
+      secondsLeft={secondsLeft}
+      fraction={fraction}
+      attendeeCount={attendeeCount}
+      expectedCount={expectedCount}
+      error={error}
+      onEnd={onEnd}
+      onProject={onProject}
+      onRoster={onRoster}
+    />
+  );
+}
+
+/** 394 · the projector keeps its own clock so it and the phone never drift. */
+function LiveProjector({
+  courseCode,
+  secret,
+  skewMs,
+  onClose,
+}: {
+  courseCode: string;
+  secret: string | null;
+  skewMs: number;
+  onClose: () => void;
+}) {
+  const { code } = useLiveCode(secret, skewMs);
+  return <CheckinProjector open onClose={onClose} courseCode={courseCode} code={code} secret={secret} serverSkewMs={skewMs} />;
+}
+
+/** The design has no manual-add page: a small search over the absent list. */
+function AddByHandSheet({
+  board,
+  busy,
+  onClose,
+  onAdd,
+}: {
+  board: CheckinBoard;
+  busy: boolean;
+  onClose: () => void;
+  onAdd: (studentId: string) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const rows = board.absent.filter((row) =>
+    `${row.full_name} ${row.id_number}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  return (
+    <OverlayPortal>
+      <div className="fixed inset-0 z-[70] flex items-end bg-black/40" onClick={onClose} role="presentation">
+        <div
+          className="ck w-full rounded-t-[26px] bg-[var(--ck-bg)] p-4 pb-[calc(24px+env(safe-area-inset-bottom))]"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="flex items-center justify-between">
+            <div className="text-[17px] font-semibold">Add a student by hand</div>
+            <button type="button" onClick={onClose} className="ck-acc min-h-[44px] px-2 text-[17px]">
+              Close
+            </button>
+          </div>
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Name or matric number"
+            aria-label="Search students"
+            className="ck-fill mt-2 h-[44px] w-full rounded-[14px] px-3.5 text-[15px] outline-none"
           />
-        </svg>
-        <div className="text-center">
-          <div className="text-[44px] font-black tracking-[0.08em] text-ink tabular-nums">{code || '······'}</div>
-          <div className="mt-1 text-[15px] text-ink-2">New code in {secondsLeft}s</div>
+          <div className="mt-2 max-h-[46vh] overflow-y-auto">
+            {rows.length === 0 && <div className="ck-l2 py-3 text-[14px]">No match in the absent list.</div>}
+            {rows.map((row) => (
+              <div key={row.student_id} className="ck-sep flex items-center gap-3 border-b py-2.5">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[16px] font-semibold">{row.full_name}</div>
+                  <div className="ck-l2 truncate text-[12px]">{row.id_number}</div>
+                </div>
+                <Btn size="sm" full={false} disabled={busy} onClick={() => onAdd(row.student_id)}>
+                  Add
+                </Btn>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+    </OverlayPortal>
   );
 }
 
@@ -183,12 +273,12 @@ function LiveCodeRing({ secret, serverSkewMs }: { secret: string | null; serverS
 function StartAttendance({
   currentUser,
   onStarted,
-  onOpenReports,
+  onClose,
   onOpenCourses,
 }: {
   currentUser: AppUser;
   onStarted: (sessionId: string) => void;
-  onOpenReports: () => void;
+  onClose: () => void;
   onOpenCourses: () => void;
 }) {
   const [assignments, setAssignments] = useState<CourseAssignment[] | null>(null);
@@ -197,8 +287,7 @@ function StartAttendance({
   const [courseId, setCourseId] = useState<string | null>(null);
   const [minutes, setMinutes] = useState(15);
   const [gpsCheck, setGpsCheck] = useState(true);
-  const [radius, setRadius] = useState(150);
-  const [picker, setPicker] = useState<'class' | 'open' | 'radius' | null>(null);
+  const [picker, setPicker] = useState<'class' | 'open' | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -237,7 +326,7 @@ function StartAttendance({
         venue: selected.venue,
         level: selected.level,
         startsAt: startsAtForOpenMinutes(Date.now(), minutes),
-        radiusM: gpsCheck ? radius : 150,
+        radiusM: gpsCheck ? CHECKIN_RADIUS_M : 150,
         department: selected.department,
       });
       haptic('success');
@@ -273,114 +362,32 @@ function StartAttendance({
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[17px] font-semibold text-ink">Start attendance</h2>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              haptic('light');
-              onOpenReports();
-            }}
-            className="inline-flex min-h-[44px] items-center px-2 text-[15px] font-semibold text-brand"
-          >
-            Reports
-          </button>
-          {canAssign && (
-            <button
-              type="button"
-              onClick={() => {
-                haptic('light');
-                onOpenCourses();
-              }}
-              aria-label="Courses and lecturers"
-              className="inline-flex min-h-[44px] items-center px-2 text-[15px] font-semibold text-brand"
-            >
-              Courses
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-2 space-y-3">
-        {error && (
-          <p role="alert" className="rounded-[14px] bg-danger-bg px-3.5 py-2.5 text-[13px] font-medium text-danger">
-            {error}
-          </p>
-        )}
-
-        <div>
-          <h3 className="mb-1.5 px-1 text-[13px] font-semibold text-ink-2">Class</h3>
-          <ListGroup>
-            <ListRow
-              icon={BookOpen}
-              tone="green"
-              title={selected?.course_code ?? 'Choose a class'}
-              subtitle={selected ? courseSubtitle(selected) : 'No class selected'}
-              chevron
-              onClick={() => {
-                haptic('light');
-                setPicker('class');
-              }}
-            />
-          </ListGroup>
-        </div>
-
-        <div>
-          <h3 className="mb-1.5 px-1 text-[13px] font-semibold text-ink-2">Open for</h3>
-          <ListGroup>
-            <ListRow
-              icon={Clock}
-              tone="gold"
-              title="Open for"
-              value={`${minutes} min`}
-              chevron
-              onClick={() => {
-                haptic('light');
-                setPicker('open');
-              }}
-            />
-          </ListGroup>
-        </div>
-
-        <div>
-          <h3 className="mb-1.5 px-1 text-[13px] font-semibold text-ink-2">Verification</h3>
-          <ListGroup>
-            <ListRow
-              icon={RefreshCw}
-              tone="green"
-              title="Rotating code"
-              subtitle="Changes every 20 seconds"
-              trailing={<Badge tone="brand">On</Badge>}
-            />
-            <ListRow
-              icon={MapPin}
-              tone="gold"
-              title="GPS check"
-              trailing={<Toggle checked={gpsCheck} onChange={setGpsCheck} label="GPS check" />}
-            />
-            {gpsCheck && (
-              <ListRow
-                title="Radius"
-                value={`${radius} m`}
-                chevron
-                onClick={() => {
-                  haptic('light');
-                  setPicker('radius');
-                }}
-              />
-            )}
-          </ListGroup>
-        </div>
-      </div>
-
-      <div className="mt-auto pt-3">
-        <Button className="w-full" loading={starting} onClick={() => void start()}>
-          <Play className="h-4 w-4" aria-hidden="true" />
-          {selected?.open_session_id ? 'Open live session' : 'Start session'}
-        </Button>
-      </div>
+    <>
+      <LecturerStartPage
+        courseCode={selected?.course_code ?? ''}
+        courseLine={selected ? courseSubtitle(selected) : 'No class selected'}
+        minutes={minutes}
+        gpsCheck={gpsCheck}
+        radius={CHECKIN_RADIUS_M}
+        error={error}
+        starting={starting}
+        loading={assignments === null}
+        hasCourses={(assignments ?? []).length > 0}
+        canAssign={canAssign}
+        openSessionId={selected?.open_session_id ?? null}
+        onClose={onClose}
+        onPickClass={() => {
+          haptic('light');
+          setPicker('class');
+        }}
+        onPickOpen={() => {
+          haptic('light');
+          setPicker('open');
+        }}
+        onToggleGps={setGpsCheck}
+        onStart={() => void start()}
+        onCourses={onOpenCourses}
+      />
 
       <ChoiceSheet
         open={picker === 'class'}
@@ -402,226 +409,7 @@ function StartAttendance({
         options={OPEN_FOR_CHOICES.map((value) => ({ value: String(value), label: `${value} min` }))}
         onSelect={(next) => setMinutes(Number(next))}
       />
-      <ChoiceSheet
-        open={picker === 'radius'}
-        onClose={() => setPicker(null)}
-        title="Flag students outside"
-        value={String(radius)}
-        options={RADIUS_CHOICES.map((value) => ({ value: String(value), label: `${value} m` }))}
-        onSelect={(next) => setRadius(Number(next))}
-      />
-    </div>
-  );
-}
-
-/** 393: the roster behind the live code. */
-function RosterView({
-  board,
-  busy,
-  onBack,
-  onEnd,
-  onAccept,
-  onRefuse,
-  onMark,
-  onAdd,
-}: {
-  board: CheckinBoard;
-  busy: boolean;
-  onBack: () => void;
-  onEnd: () => void;
-  onAccept: (recordId: string) => void;
-  onRefuse: (recordId: string, reason: string) => void;
-  onMark: (recordId: string, status: 'present' | 'late') => void;
-  onAdd: (studentId: string) => void;
-}) {
-  const [tab, setTab] = useState<'present' | 'flagged' | 'absent'>('present');
-  const [openRecord, setOpenRecord] = useState<string | null>(null);
-  const [reason, setReason] = useState('');
-
-  const counts = {
-    present: board.present.length,
-    flagged: board.flagged.length,
-    absent: board.absent.length,
-  };
-
-  const tabs = [
-    ['present', `Present ${counts.present}`],
-    ['flagged', `Flagged ${counts.flagged}`],
-    ['absent', `Absent ${counts.absent}`],
-  ] as const;
-
-  return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            haptic('light');
-            onBack();
-          }}
-          className="inline-flex min-h-[44px] items-center gap-1 pr-2 text-[17px] font-semibold text-ink"
-        >
-          <ChevronLeft className="h-5 w-5 text-brand" aria-hidden="true" />
-          Roster · {board.session.attendee_count}
-        </button>
-        <Button variant="gray" onClick={onEnd}>
-          End
-        </Button>
-      </div>
-
-      <div role="tablist" aria-label="Roster" className="mt-2 flex gap-2">
-        {tabs.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => {
-              haptic('selection');
-              setTab(key);
-            }}
-            className={`min-h-[44px] flex-1 rounded-full px-2 text-[13px] font-semibold ${
-              tab === key ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-2 min-h-0 flex-1 space-y-3 overflow-y-auto pb-2">
-        {tab === 'present' && (
-          <ListGroup plain>
-            {board.present.length === 0 && <p className="px-4 py-3 text-[13px] text-ink-2">Nobody yet.</p>}
-            {board.present.map((row) => (
-              <ListRow
-                key={row.record_id}
-                leading={<UserAvatar name={row.full_name} size="md" />}
-                title={row.full_name}
-                subtitle={[row.id_number, formatClock12Lower(new Date(row.checked_in_at))].filter(Boolean).join(' · ')}
-                value={row.status === 'late' ? 'Late' : ''}
-                onClick={() => {
-                  haptic('light');
-                  setOpenRecord(openRecord === row.record_id ? null : row.record_id);
-                  setReason('');
-                }}
-              />
-            ))}
-          </ListGroup>
-        )}
-
-        {tab === 'flagged' && (
-          <ListGroup plain>
-            {board.flagged.length === 0 && <p className="px-4 py-3 text-[13px] text-ink-2">No flags right now.</p>}
-            {board.flagged.map((row) => (
-              <div key={row.record_id} className="border-b border-line px-4 py-3 last:border-0">
-                <div className="flex items-center gap-3">
-                  <UserAvatar name={row.full_name} size="md" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[16px] font-semibold text-ink">{row.full_name}</div>
-                    <div className="text-[12px] text-ink-2">
-                      {[row.id_number, formatClock12Lower(new Date(row.checked_in_at))].filter(Boolean).join(' · ')}
-                    </div>
-                  </div>
-                  <Badge tone="warn">
-                    {flagLabel(row) ?? 'Flagged'}
-                    {row.distance_m !== null ? ` · ${Math.round(row.distance_m)} m` : ''}
-                  </Badge>
-                </div>
-                <div className="mt-2 flex gap-2">
-                  <Button variant="gray" className="flex-1" disabled={busy} onClick={() => onAccept(row.record_id)}>
-                    Accept
-                  </Button>
-                  <Button
-                    variant="danger"
-                    className="flex-1"
-                    disabled={busy}
-                    onClick={() => onRefuse(row.record_id, 'Refused at the roster')}
-                  >
-                    Refuse
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </ListGroup>
-        )}
-
-        {tab === 'absent' && (
-          <ListGroup plain>
-            {board.absent.length === 0 && <p className="px-4 py-3 text-[13px] text-ink-2">Everyone is in.</p>}
-            {board.absent.map((row) => (
-              <div key={row.student_id} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
-                <UserAvatar name={row.full_name} size="md" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[16px] font-semibold text-ink">{row.full_name}</div>
-                  <div className="text-[12px] text-ink-2">{row.id_number || row.level}</div>
-                </div>
-                <Button variant="gray" disabled={busy} onClick={() => onAdd(row.student_id)}>
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  Add
-                </Button>
-              </div>
-            ))}
-          </ListGroup>
-        )}
-
-        {openRecord && tab === 'present' && (
-          <div className="rounded-[18px] bg-fill p-4">
-            {(() => {
-              const row = board.present.find((item) => item.record_id === openRecord);
-              if (!row) return null;
-              return (
-                <div className="space-y-2">
-                  <p className="text-[13px] font-semibold text-ink">
-                    {row.full_name} · {row.status === 'late' ? 'late' : 'present'}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="gray" disabled={busy} onClick={() => onMark(row.record_id, 'present')}>
-                      Mark present
-                    </Button>
-                    <Button variant="gray" disabled={busy} onClick={() => onMark(row.record_id, 'late')}>
-                      Mark late
-                    </Button>
-                  </div>
-                  <input
-                    type="text"
-                    value={reason}
-                    onChange={(event) => setReason(event.target.value)}
-                    placeholder="Reason (optional)"
-                    aria-label="Reason for removing the record"
-                    className="h-[44px] w-full rounded-[14px] bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus"
-                  />
-                  <Button
-                    variant="dangerSolid"
-                    className="w-full"
-                    disabled={busy}
-                    onClick={() => {
-                      onRefuse(row.record_id, reason.trim() || 'Removed from the roster');
-                      setOpenRecord(null);
-                      setReason('');
-                    }}
-                  >
-                    Remove record
-                  </Button>
-                </div>
-              );
-            })()}
-          </div>
-        )}
-
-        <Button
-          variant="gray"
-          className="w-full"
-          onClick={() => {
-            haptic('light');
-            setTab('absent');
-          }}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add a student by hand
-        </Button>
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -631,6 +419,8 @@ function LiveSession({ sessionId, onClosed }: { sessionId: string; onClosed: () 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<'code' | 'roster'>('code');
+  const [rosterTab, setRosterTab] = useState<RosterTab>('present');
+  const [addByHand, setAddByHand] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [projector, setProjector] = useState(false);
   const [skewMs, setSkewMs] = useState(0);
@@ -687,23 +477,20 @@ function LiveSession({ sessionId, onClosed }: { sessionId: string; onClosed: () 
   if (view === 'roster') {
     return (
       <>
-        <RosterView
+        <LecturerRosterPage
           board={board}
+          tab={rosterTab}
           busy={busy}
+          error={error}
+          onTab={setRosterTab}
           onBack={() => setView('code')}
           onEnd={() => setConfirmEnd(true)}
           onAccept={(recordId) => void run(() => acceptClassCheckinFlag(recordId))}
-          onRefuse={(recordId, reason) => void run(() => refuseClassCheckinRecord(recordId, reason))}
-          onMark={(recordId, status) =>
-            void run(() => amendClassCheckinRecord({ recordId, status, reason: 'Marked at the roster' }))
-          }
-          onAdd={(studentId) => void run(() => addClassCheckinByHand({ sessionId: session.id, studentId }))}
+          onRefuse={(recordId) => void run(() => refuseClassCheckinRecord(recordId, 'Refused at the roster'))}
+          onAddByHand={() => setAddByHand(true)}
+          formatTime={(iso) => formatClock12Lower(new Date(iso))}
+          flagText={(row) => flagLabel(row)}
         />
-        {error && (
-          <p role="alert" className="mt-2 rounded-[14px] bg-danger-bg px-3.5 py-2.5 text-[13px] font-medium text-danger">
-            {error}
-          </p>
-        )}
         {confirmEnd && (
           <EndSessionDialog
             attendeeCount={session.attendee_count}
@@ -718,75 +505,42 @@ function LiveSession({ sessionId, onClosed }: { sessionId: string; onClosed: () 
             }
           />
         )}
+        {addByHand && (
+          <AddByHandSheet
+            board={board}
+            busy={busy}
+            onClose={() => setAddByHand(false)}
+            onAdd={(studentId: string) => void run(() => addClassCheckinByHand({ sessionId: session.id, studentId }))}
+          />
+        )}
       </>
     );
   }
 
-  const progress = session.expected_count > 0 ? Math.min(1, session.attendee_count / session.expected_count) : 0;
-
   return (
     <>
-      <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between gap-2">
-          <Button variant="gray" onClick={() => setConfirmEnd(true)}>
-            End
-          </Button>
-          <h2 className="min-w-0 flex-1 truncate text-center text-[16px] font-semibold text-ink">
-            {session.course_code} · live
-          </h2>
-          <Button variant="gray" aria-label="Project" onClick={() => setProjector(true)}>
-            <QrCode className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden min-[360px]:inline">Project</span>
-          </Button>
-        </div>
-
-        {error && (
-          <p role="alert" className="mt-2 rounded-[14px] bg-danger-bg px-3.5 py-2.5 text-[13px] font-medium text-danger">
-            {error}
-          </p>
-        )}
-
-        <div className="mt-3">
-          <LiveCodeRing secret={session.code_secret} serverSkewMs={skewMs} />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            haptic('light');
-            setView('roster');
-          }}
-          className="mt-3 flex min-h-[80px] w-full items-center gap-3 rounded-[22px] bg-fill p-4 text-left"
-        >
-          <span className="text-[34px] font-bold leading-none text-brand tabular-nums">{session.attendee_count}</span>
-          <span className="flex-1">
-            <span className="block text-[15px] text-ink">of {session.expected_count} students checked in</span>
-            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
-              <span className="block h-full rounded-full bg-brand-fill" style={{ width: `${progress * 100}%` }} />
-            </span>
-          </span>
-          <ChevronRight className="h-[18px] w-[18px] text-ink-3" aria-hidden="true" />
-        </button>
-
-        {session.venue_lat !== null && (
-          <p className="mt-2 px-1 text-[12px] text-ink-2">Flagging check-ins outside {session.radius_m} m</p>
-        )}
-
-        {session.flagged_count > 0 && (
-          <Button variant="gray" className="mt-2 w-full" onClick={() => setView('roster')}>
-            {session.flagged_count} flagged for review
-          </Button>
-        )}
-      </div>
-
-      <CheckinProjector
-        open={projector}
-        onClose={() => setProjector(false)}
-        courseCode={session.course_code}
-        code={session.code}
-        secret={session.code_secret}
-        serverSkewMs={skewMs}
+      <LiveCodePage
+        session={session}
+        skewMs={skewMs}
+        attendeeCount={session.attendee_count}
+        expectedCount={session.expected_count}
+        error={error}
+        onEnd={() => setConfirmEnd(true)}
+        onProject={() => setProjector(true)}
+        onRoster={() => {
+          haptic('light');
+          setView('roster');
+        }}
       />
+
+      {projector && (
+        <LiveProjector
+          courseCode={session.course_code}
+          secret={session.code_secret}
+          skewMs={skewMs}
+          onClose={() => setProjector(false)}
+        />
+      )}
 
       {confirmEnd && (
         <EndSessionDialog
@@ -806,7 +560,7 @@ function LiveSession({ sessionId, onClosed }: { sessionId: string; onClosed: () 
   );
 }
 
-/** 392: a question over the dimmed sheet, not another screen. */
+/** 392 · the design's alert over the live code: keep open, or end now. */
 function EndSessionDialog({
   attendeeCount,
   expectedCount,
@@ -821,35 +575,13 @@ function EndSessionDialog({
   onEnd: () => void;
 }) {
   return (
-    <OverlayPortal>
-      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-4">
-        <div
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="checkin-end-title"
-          aria-describedby="checkin-end-copy"
-          className="glass-strong w-full max-w-[360px] rounded-[28px] p-5 text-center text-ink"
-        >
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-[16px] bg-gold-soft text-gold-ink">
-            <Timer className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <h2 id="checkin-end-title" className="mt-3 text-[20px] font-semibold">
-            End this session?
-          </h2>
-          <p id="checkin-end-copy" className="mt-1.5 text-[14px] leading-snug text-ink-2">
-            {attendeeCount} of {expectedCount} students have checked in. Late students can ask you to accept them.
-          </p>
-          <div className="mt-4 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-            <Button variant="gray" onClick={onKeep}>
-              Keep open
-            </Button>
-            <Button variant="dangerSolid" loading={busy} onClick={onEnd}>
-              End now
-            </Button>
-          </div>
-        </div>
-      </div>
-    </OverlayPortal>
+    <LecturerEndConfirm
+      attendeeCount={attendeeCount}
+      expectedCount={expectedCount}
+      busy={busy}
+      onKeep={onKeep}
+      onEnd={onEnd}
+    />
   );
 }
 
@@ -1027,10 +759,13 @@ export function CheckinLecturerSheet({
   open,
   onClose,
   currentUser,
+  initialStep = 'start',
 }: {
   open: boolean;
   onClose: () => void;
   currentUser: AppUser;
+  /** The design has no Reports link on the start page: the Campus door opens it. */
+  initialStep?: 'start' | 'reports';
 }) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [step, setStep] = useState<'start' | 'reports' | 'courses'>('start');
@@ -1039,8 +774,10 @@ export function CheckinLecturerSheet({
     if (!open) {
       setSessionId(null);
       setStep('start');
+      return;
     }
-  }, [open]);
+    setStep(initialStep);
+  }, [open, initialStep]);
 
   const close = () => {
     setSessionId(null);
@@ -1050,18 +787,18 @@ export function CheckinLecturerSheet({
 
   return (
     <>
-      <GlassSheet open={open && !sessionId && step === 'start'} onClose={close} title="Start attendance" bare size="tall">
+      {/* Every one of these is a full page in the design, so none of them is a
+          sheet: the page brings its own nav bar, back control and footer. */}
+      {open && !sessionId && step === 'start' && (
         <StartAttendance
           currentUser={currentUser}
           onStarted={(id) => setSessionId(id)}
-          onOpenReports={() => setStep('reports')}
+          onClose={close}
           onOpenCourses={() => setStep('courses')}
         />
-      </GlassSheet>
+      )}
 
-      <GlassSheet open={open && Boolean(sessionId)} onClose={close} title="Live check-in" bare size="tall">
-        {sessionId && <LiveSession sessionId={sessionId} onClosed={close} />}
-      </GlassSheet>
+      {open && sessionId && <LiveSession sessionId={sessionId} onClosed={close} />}
 
       <AttendanceReportsFlow open={open && step === 'reports'} onClose={() => setStep('start')} />
 

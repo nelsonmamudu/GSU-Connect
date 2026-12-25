@@ -1,0 +1,76 @@
+/*
+ * The check-in chapter's palette and geometry, copied from the final design.
+ *
+ * These screens are held to the design pixel for pixel, so they do not use the
+ * app's semantic tokens: the design's own values are declared here, scoped to
+ * `.ck`, and swapped in `.dark` exactly as the design's own theme block does.
+ * Sizes, radii and type steps stay in the markup as the design's own numbers.
+ */
+
+.ck {
+  --ck-bg: #ffffff;
+  --ck-card: #ffffff;
+  --ck-label: #000000;
+  --ck-l2: rgba(60, 60, 67, 0.62);
+  --ck-l3: rgba(60, 60, 67, 0.3);
+  --ck-sep: rgba(60, 60, 67, 0.16);
+  --ck-fill: rgba(120, 120, 128, 0.12);
+  --ck-fill2: rgba(120, 120, 128, 0.2);
+  --ck-acc: #00875a;
+  --ck-accsoft: rgba(0, 135, 90, 0.12);
+  --ck-gold: #f5a300;
+  --ck-blue: #007aff;
+  --ck-orange: #ff9500;
+  --ck-red: #ff3b30;
+  --ck-green: #34c759;
+  font-family: -apple-system, 'SF Pro Text', 'SF Pro Display', system-ui, 'Segoe UI', sans-serif;
+  letter-spacing: -0.012em;
+  color: var(--ck-label);
+  -webkit-font-smoothing: antialiased;
+}
+
+.dark .ck {
+  --ck-bg: #000000;
+  --ck-card: #1c1c1e;
+  --ck-label: #ffffff;
+  --ck-l2: rgba(235, 235, 245, 0.62);
+  --ck-l3: rgba(235, 235, 245, 0.3);
+  --ck-sep: rgba(84, 84, 88, 0.55);
+  --ck-fill: rgba(120, 120, 128, 0.24);
+  --ck-fill2: rgba(120, 120, 128, 0.36);
+  --ck-acc: #2bd68c;
+  --ck-accsoft: rgba(43, 214, 140, 0.16);
+  --ck-gold: #ffc233;
+  --ck-blue: #0a84ff;
+  --ck-orange: #ff9f0a;
+  --ck-red: #ff453a;
+  --ck-green: #30d158;
+}
+
+.ck-bg { background: var(--ck-bg); }
+.ck-card { background: var(--ck-card); }
+.ck-fill { background: var(--ck-fill); }
+.ck-fill2 { background: var(--ck-fill2); }
+.ck-acc-bg { background: var(--ck-acc); }
+.ck-accsoft { background: var(--ck-accsoft); }
+.ck-label { color: var(--ck-label); }
+.ck-l2 { color: var(--ck-l2); }
+.ck-l3 { color: var(--ck-l3); }
+.ck-acc { color: var(--ck-acc); }
+.ck-red { color: var(--ck-red); }
+.ck-orange { color: var(--ck-orange); }
+.ck-gold { color: var(--ck-gold); }
+.ck-blue { color: var(--ck-blue); }
+.ck-sep { border-color: var(--ck-sep); }
+.ck-acc-fill { background: var(--ck-acc); color: #fff; }
+.dark .ck-acc-fill { color: #000; }
+.ck-red-soft { background: color-mix(in srgb, var(--ck-red) 10%, transparent); }
+/* The design rings sit outside the 48x66 tile, not inside it. */
+.ck-red-ring { box-shadow: 0 0 0 2px var(--ck-red); }
+.ck-acc-ring { box-shadow: 0 0 0 2px var(--ck-acc); }
+.ck-orange-soft { background: color-mix(in srgb, var(--ck-orange) 15%, transparent); }
+.ck-red-15 { background: color-mix(in srgb, var(--ck-red) 15%, transparent); }
+
+.ck-scroll { overflow-y: auto; overscroll-behavior: contain; }
+.ck-scroll::-webkit-scrollbar { display: none; }
+.ck-scroll { scrollbar-width: none; }

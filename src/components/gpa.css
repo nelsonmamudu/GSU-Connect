@@ -176,19 +176,6 @@
   margin-top: 4px;
 }
 .gp-step,
-.gp-target-stepper .gp-step {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  padding: 0;
-  color: var(--ink);
-  background: var(--fill);
-  cursor: pointer;
-}
 .gp-step svg { width: 15px; height: 15px; stroke-width: 2.3; }
 .gp-step:disabled { opacity: .4; cursor: default; }
 .gp-unit-count {
