@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BadgeCheck, CheckCircle2, Flame, Ghost, Heart, Lock, MessageCircle, Sparkles, WifiOff } from 'lucide-react';
+import { CheckCircle2, Flame, Ghost, Heart, Lock, MessageCircle, MoreHorizontal, Sparkles, WifiOff } from 'lucide-react';
 import { BrandCap } from '../ui/BrandCap';
 import { BRAND_GREEN } from '../ui/brandPaths';
 import { haptic } from '../../lib/haptics';
@@ -106,6 +106,17 @@ const Chip: React.FC<{ children: React.ReactNode; className?: string }> = ({ chi
   </div>
 );
 
+/** The design's Venetian mask, drawn for the card watermark. */
+const MaskGlyph: React.FC<{ size: number }> = ({ size }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1} aria-hidden="true">
+    <path
+      d="M2 12a5 5 0 0 0 5 5 7 7 0 0 0 5-2 7 7 0 0 0 5 2 5 5 0 0 0 5-5V7a2 2 0 0 0-2.2-2c-3.5.7-5.2 1-7.8 1s-4.3-.3-7.8-1A2 2 0 0 0 2 7z"
+      strokeLinejoin="round"
+    />
+    <path d="M6.5 11.5h.01M17.5 11.5h.01" strokeLinecap="round" strokeWidth={2.2} />
+  </svg>
+);
+
 const AnonCard: React.FC<{ text: string; dept: string; time: string; counts: [string, string, string, string] }> = ({
   text,
   dept,
@@ -124,6 +135,13 @@ const AnonCard: React.FC<{ text: string; dept: string; time: string; counts: [st
         backgroundSize: '14px 14px',
       }}
     />
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute -bottom-10 -right-10"
+      style={{ color: 'rgba(255,255,255,0.07)', transform: 'rotate(-14deg)' }}
+    >
+      <MaskGlyph size={190} />
+    </span>
     <div className="relative">
       <div className="flex items-center gap-2">
         <span
@@ -139,9 +157,10 @@ const AnonCard: React.FC<{ text: string; dept: string; time: string; counts: [st
         >
           <Ghost size={12} strokeWidth={2.6} /> Anonymous
         </span>
-        <span className="ml-auto" style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)' }}>
+        <span className="ml-auto" style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.65)' }}>
           {dept} · {time}
         </span>
+        <MoreHorizontal size={20} className="shrink-0" style={{ color: 'rgba(255,255,255,0.6)' }} />
       </div>
       <div className="relative mt-2">
         <span
@@ -233,10 +252,23 @@ const VisualAnonymous: React.FC = () => (
   </div>
 );
 
-/** The design's gold Verified badge: a filled badge-check with a surface-coloured rim. */
+/** The design's gold Verified seal: a filled scalloped seal with a surface tick. */
 const VerifiedGold: React.FC = () => (
   <span className="inline-flex text-[#f5a300] dark:text-[#ffc233]">
-    <BadgeCheck size={15} strokeWidth={2} stroke="var(--color-surface)" fill="currentColor" />
+    <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"
+        fill="currentColor"
+      />
+      <path
+        d="m9 12 2 2 4-4"
+        fill="none"
+        stroke="var(--color-surface)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   </span>
 );
 
@@ -276,15 +308,15 @@ const VisualCampus: React.FC = () => (
         <div className="text-[13px] text-ink-2">Exam timetable released · 2m ago</div>
       </div>
     </div>
-    <div className="flex items-center gap-3 rounded-[24px] bg-surface p-3.5 shadow-xl">
+    <div className="flex items-center gap-2.5 rounded-[24px] bg-surface p-3.5 shadow-xl">
       <span className="launch-checkin grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-white">
         <CheckCircle2 size={24} strokeWidth={2.2} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="text-[15px] font-semibold text-ink">Checked in to MTH 201</div>
-        <div className="text-[13px] text-ink-2">Attendance streak · 9 classes</div>
+        <div className="whitespace-nowrap text-[13px] text-ink-2">Attendance streak · 9 classes</div>
       </div>
-      <span className="rounded-full bg-brand-soft px-2 py-[2px] text-[11px] font-bold uppercase tracking-wide text-brand">+10 pts</span>
+      <span className="shrink-0 rounded-full bg-brand-soft px-1.5 py-[2px] text-[11px] font-bold uppercase tracking-wide text-brand">+10 pts</span>
     </div>
   </div>
 );
@@ -331,19 +363,41 @@ export const WelcomeIntro: React.FC<{
 }> = ({ index, onIndex, onSkip, onDone }) => {
   const startX = useRef<number | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [drag, setDrag] = useState(0);
-  // Short phones cannot hold the design's 480px visual; the collage keeps its
-  // composition and shrinks as one piece instead of colliding with the copy.
-  const [scale, setScale] = useState(1);
+  // Short phones cannot hold the design's 480px visual; each slide keeps its
+  // composition and shrinks as one piece — cards and pill together — instead of
+  // colliding with the copy. A slide taller than 480 at a given width grows the
+  // block first, so nothing hangs below the clip.
+  const [block, setBlock] = useState<{ heights: number[]; scales: number[] }>({
+    heights: SLIDES.map(() => VISUAL_HEIGHT),
+    scales: SLIDES.map(() => 1),
+  });
   const last = index === SLIDES.length - 1;
 
   useEffect(() => {
     const el = boxRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const fit = () => { const v = el.clientHeight; (window as any).__fit = v; setScale(Math.min(1, v / VISUAL_HEIGHT)); };
+    const fit = () => {
+      const available = el.clientHeight;
+      const heights = SLIDES.map((_, i) =>
+        Math.max(VISUAL_HEIGHT, slideRefs.current[i]?.scrollHeight ?? VISUAL_HEIGHT),
+      );
+      // A slide that overflows keeps 8px of air above the dots row.
+      const scales = heights.map((height) =>
+        height > available ? Math.max(0.2, (available - 8) / height) : 1,
+      );
+      setBlock((prev) =>
+        prev.heights.every((height, i) => Math.abs(height - heights[i]) < 0.5) &&
+        prev.scales.every((value, i) => Math.abs(value - scales[i]) < 0.001)
+          ? prev
+          : { heights, scales },
+      );
+    };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(el);
+    slideRefs.current.forEach((node) => node && observer.observe(node));
     return () => observer.disconnect();
   }, []);
 
@@ -415,10 +469,13 @@ export const WelcomeIntro: React.FC<{
           {SLIDES.map((item, i) => (
             <div key={item.title} className="relative h-full w-full shrink-0" aria-hidden={i !== index}>
               <div
+                ref={(node) => {
+                  slideRefs.current[i] = node;
+                }}
                 className="w-full"
                 style={{
-                  height: VISUAL_HEIGHT,
-                  transform: `scale(${scale})`,
+                  height: block.heights[i],
+                  transform: `scale(${block.scales[i]})`,
                   transformOrigin: 'top center',
                 }}
               >

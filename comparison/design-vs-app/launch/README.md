@@ -65,6 +65,32 @@ gaps the review named, and nothing else:
 
 The four items below are unchanged and still stand.
 
+## Round 8 — three fixes on screens 3 and 4
+
+- **The anonymous block scales with its pill.** Each intro slide now measures its
+  own copy: the block is the design's 480 px, or taller when the copy needs it,
+  and the whole thing — cards, dots line, "Identity sealed" pill — is scaled as
+  one piece with 8 px of air above the dots row. At 320 × 640 the pill used to
+  be cut off by the dots and the headline; now it is fully visible in both
+  themes. At 375 × 844 nothing is scaled.
+- **The cards carry the design's last two details**: the `...` menu dots to the
+  right of the department line, and the 190 px mask watermark at the bottom-right
+  corner in white/0.07, rotated −14°, under the reactions.
+- **The Registry tick is a seal, not a ribbon.** The app's icon set draws
+  `BadgeCheck` as a medal and ribbon; the design draws a filled scalloped seal
+  with a white tick, so the seal is drawn here (`VerifiedGold`) in the design's
+  gold (#f5a300 light, #ffc233 dark). The check-in row's gap is 2.5 and the +10
+  pill is 6 px padded, which keeps "Attendance streak · 9 classes" on one line at
+  375 as the design has it.
+
+The stylesheet was 101 bytes over its 42.0 KB budget with nothing visible to cut,
+so the legacy alias tokens nothing reads were removed from `styles/tokens.css`:
+the old `--r-*` radius aliases, the `--sh-hero`/`--sh-pop` shadows, and the
+`--deep`/`--blue`/`--purple`/`--orange`/`--card2`/`--incoming`/`--out-a`/`--out-b`/
+`--ga`/`--gb` copies. The built CSS is identical rule for rule — the removal only
+drops `:root` declarations no rule reads. `--sh-card` and `--shadow-card` stay,
+because the shout and connect cards use `shadow-card`.
+
 ## Deliberate differences from the design
 
 1. **The mark.** The design's splash tile, welcome hero and Get started hero hold

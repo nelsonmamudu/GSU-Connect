@@ -78,13 +78,8 @@
   /* Exact Final prototype token names, aliased onto the app's semantic roles. */
   --tint: #0a7a4f;
   --tint2: #12a56c;
-  --deep: #0b3d2e;
-  --orange: #ff9500;
-  --blue: #0a84ff;
-  --purple: #af52de;
   --indigo: #5856d6;
   --card: var(--surface);
-  --card2: var(--sunken);
   --sunk: #ebeeea;
   --label: var(--ink);
   --label2: #47504b;
@@ -94,16 +89,11 @@
   --tint-text: #0a7a4f;
   --wash-a: rgba(10, 122, 79, 0.15);
   --wash-b: rgba(246, 185, 26, 0.18);
-  --incoming: #ffffff;
-  --out-a: #12a56c;
-  --out-b: #0a7a4f;
   --glass-rgb: 255, 255, 255;
   --rim: 255, 255, 255;
   --edge: 0.07;
   --shadow-rgb: 8, 40, 28;
   --gi: var(--glass-level, 0.6);
-  --ga: calc(0.30 + var(--gi) * 0.42);
-  --gb: calc(10px + var(--gi) * 16px);
   --spring: linear(0, .103, .317, .543, .734, .873, .962, 1.011, 1.032, 1.037, 1.032, 1.024, 1.016, 1.009, 1.004, 1.001, .999, .999, .999, .999, .999, 1, 1 100%);
   --spring-soft: linear(0, .059, .189, .344, .494, .627, .736, .821, .884, .93, .961, .982, .995, 1.002, 1.005, 1.007, 1.007, 1.006, 1.005, 1.004, 1.003, 1.002, 1.002, 1.001, 1.001, 1, 1 100%);
   --out: cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -181,8 +171,6 @@
   --pink: #ff2d55;
   --pink-soft: #fdeaf0;
   --pink-ink: #b81d43;
-  --purple: #af52de;
-  --orange: #ff9f0a;
   --teal: #30b0c7;
 
   --night: #070a08;
@@ -209,18 +197,8 @@
 
   /* The design's canvas is flat white: no ambient tint behind the content. */
   --wash: none;
-
-  /* Radii (Final §3.3): cards/groups 22, inner 16–18, notice 24, hero 28, sheet 38. */
-  --r-card: 22px;
-  --r-notice: 24px;
-  --r-hero: 28px;
-  --r-inner: 16px;
-  --r-sheet: 40px;
-
-  /* Content cards rest flat on a 0.5px hairline; only heroes/popovers lift. */
   --sh-card: 0 0 0 0.5px var(--line);
-  --sh-hero: 0 18px 36px rgba(11, 61, 46, 0.3);
-  --sh-pop: 0 18px 48px -12px rgba(10, 40, 25, 0.28);
+
 }
 
 html.dark {
@@ -232,7 +210,6 @@ html.dark {
   --tint-text: #4be0a0;
   --wash-a: rgba(10, 122, 79, 0.28);
   --wash-b: rgba(246, 185, 26, 0.1);
-  --incoming: #232927;
   --glass-rgb: 34, 40, 37;
   --edge: 0.4;
   --shadow-rgb: 0, 0, 0;
@@ -288,8 +265,6 @@ html.dark {
   --pink: #ff2d55;
   --pink-soft: #2e141c;
   --pink-ink: #ff8fa8;
-  --purple: #bf5af2;
-  --orange: #ff9f0a;
   --teal: #40c8e0;
 
   --night: #040605;
@@ -316,9 +291,6 @@ html.dark {
   /* Flat black canvas, like the design's dark screens. */
   --wash: none;
 
-  --sh-card: 0 0 0 0.5px var(--line);
-  --sh-hero: 0 18px 36px rgba(0, 0, 0, 0.45);
-  --sh-pop: 0 18px 50px -12px rgba(0, 0, 0, 0.8);
 }
 
 /*
@@ -491,12 +463,14 @@ html.dark[data-increase-contrast="true"] {
   --color-scrollbar-thumb: var(--line-strong);
   --color-scrollbar-thumb-hover: var(--ink-3);
 
+  /* Content cards rest on the hairline; `shadow-card` is used by the shout and
+     connect cards. */
+  --shadow-card: var(--sh-card);
+
   /* Final radius scale (§3.3). */
   --radius-card: 22px;
   --radius-sheet: 38px;
   --radius-hero: 28px;
   --radius-block: 16px;
 
-  --shadow-card: var(--sh-card);
-  --shadow-pop: var(--sh-pop);
 }
