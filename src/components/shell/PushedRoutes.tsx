@@ -58,6 +58,10 @@ const LazyNotificationsScreen = lazyChunk(() =>
   import('../NotificationCentre').then((m) => ({ default: m.NotificationsScreen })),
   'inline'
 );
+const LazyAttendanceScreen = lazyChunk(() =>
+  import('../AttendanceScreen').then((m) => ({ default: m.AttendanceScreen })),
+  'inline'
+);
 
 function Fallback({ label }: { label: string }) {
   return (
@@ -151,6 +155,8 @@ export interface PushedRoutesProps {
   onRefreshWorkspace: () => void;
   onOpenLink: (link: string | null) => void;
   onOpenProfile: () => void;
+  /** Course the Today card's flame chip opened My attendance for. */
+  attendanceFocusCourse?: string | null;
 }
 
 /**
@@ -279,6 +285,17 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           initialSegment="study"
           variant="partners"
           onStartDm={p.onStartDm}
+        />
+      </React.Suspense>
+    );
+  }
+
+  if (activeTab === 'attendance') {
+    return (
+      <React.Suspense fallback={<Fallback label="Loading attendance…" />}>
+        <LazyAttendanceScreen
+          currentUser={currentUser}
+          focusCourse={p.attendanceFocusCourse ?? null}
         />
       </React.Suspense>
     );

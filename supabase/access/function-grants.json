@@ -14,7 +14,7 @@
   },
   "counts": {
     "anon": 7,
-    "authenticated": 154,
+    "authenticated": 155,
     "serviceRole": 137,
     "noClientGrant": 68,
     "internal": 46,
@@ -3055,6 +3055,28 @@
         "authenticated": false
       },
       "question": "no guard recognised in the body — needs a human"
+    },
+    {
+      "signature": "my_attendance_overview()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/attendanceService.ts:15"
+      ],
+      "guard": "reads auth.uid() inside the function and returns only that student's rows",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
     },
     {
       "signature": "my_chat_invites()",

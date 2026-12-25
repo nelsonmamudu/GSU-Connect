@@ -27,6 +27,7 @@ import { ConfessionsView } from '../ConfessionsView';
 import { haptic } from '../../lib/haptics';
 import { formatTime12, localDateKey, sortEventsChronologically } from '../../lib/campusSchedule';
 import { shouldReduceMotion } from '../../lib/motionPref';
+import { useAttendanceOverview } from '../../hooks/useAttendanceOverview';
 
 /**
  * Home's three tabs, as the design draws them: For You, Connections, Campus.
@@ -67,6 +68,8 @@ interface PulseViewProps {
   onOpenChat: (chatId: string) => void;
   onOpenNotice: (noticeId: string | null) => void;
   onOpenCalendar: () => void;
+  /** Today's flame chip: My attendance, opened on this card's course. */
+  onOpenAttendance?: (courseCode: string) => void;
   /** Home → Campus ends with “All notices”, which opens the board itself. */
   onOpenNoticeBoard?: () => void;
   onExplore: () => void;
@@ -101,6 +104,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
   onOpenChat,
   onOpenNotice,
   onOpenCalendar,
+  onOpenAttendance,
   onOpenNoticeBoard,
   onExplore: _onExplore,
   onOpenOwnProfile,
@@ -111,6 +115,27 @@ export const PulseView: React.FC<PulseViewProps> = ({
   onReplyCountsChange,
 }) => {
   const [segment, setSegment] = useState<PulseSegment>('for-you');
+  /**
+   * The Today card's flame chip is this student's attendance streak for the
+   * course on the card. Read once for For You (the only segment that shows the
+   * card) and only when someone is signed in, so the other segments and the
+   * signed-out shell never pay for it.
+   */
+  const attendance = useAttendanceOverview({
+    enabled: segment === 'for-you' && Boolean(currentUser?.uid),
+    userId: currentUser?.uid,
+  });
+  const streakForCourse = React.useCallback(
+    (courseCode: string) => {
+      const wanted = (courseCode || '').trim().toUpperCase();
+      if (!wanted) return 0;
+      const course = attendance.overview?.courses.find(
+        (entry) => entry.course_code.trim().toUpperCase() === wanted,
+      );
+      return course?.current_streak ?? 0;
+    },
+    [attendance.overview],
+  );
   const [showScrollTop, setShowScrollTop] = useState(false);
   /**
    * How many posts arrived while the student was reading further down.
@@ -335,7 +360,12 @@ export const PulseView: React.FC<PulseViewProps> = ({
       )}
 
       {segment === 'for-you' && (
-        <TodayCard events={calendarEvents} onOpen={() => { haptic('light'); onOpenCalendar(); }} />
+        <TodayCard
+          events={calendarEvents}
+          onOpen={() => { haptic('light'); onOpenCalendar(); }}
+          streakFor={streakForCourse}
+          onOpenAttendance={onOpenAttendance}
+        />
       )}
 
       {segment === 'campus' ? (

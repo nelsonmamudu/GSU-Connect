@@ -49,6 +49,7 @@ export type AppTab =
   | 'library'
   | 'gpa'
   | 'partners'
+  | 'attendance'
   | 'whispers'
   | 'admin'
   // Backwards-compatible aliases from older links and saved sessions.
@@ -96,6 +97,7 @@ export function owningPrimaryTab(tab: AppTab): PrimaryTab | null {
     case 'library':
     case 'gpa':
     case 'partners':
+    case 'attendance':
       return 'campus';
     case 'explore':
       return 'explore';
@@ -160,6 +162,8 @@ export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
       return { activeTab: 'settings' };
     case 'partners':
       return { activeTab: state.pushReturnTab === 'explore' ? 'explore' : 'campus' };
+    case 'attendance':
+      return { activeTab: 'campus' };
     case 'announcements':
       return { activeTab: state.noticeReturnTab ?? 'campus' };
     case 'academics':

@@ -366,6 +366,11 @@ function MainApp() {
   const [pushReturnTab, setPushReturnTab] = useState<'campus' | 'explore'>('campus');
   const [postReplyCounts, setPostReplyCounts] = useState<Record<string, number>>({});
   const [scheduleComposeNonce, setScheduleComposeNonce] = useState(0);
+  /**
+   * Screen 383 opens either from Campus (no course) or from the Today card's
+   * flame chip, which names the course to expand.
+   */
+  const [attendanceFocusCourse, setAttendanceFocusCourse] = useState<string | null>(null);
   const [gpaAddNonce, setGpaAddNonce] = useState(0);
   const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<PrimaryTab>>(() => new Set());
   const [mutedChatIds, setMutedChatIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -2376,6 +2381,15 @@ function MainApp() {
     setActiveTab(section);
   };
 
+  /** Screen 383 — My attendance. `courseCode` expands that course on open. */
+  const openAttendance = (courseCode?: string | null) => {
+    haptic('light');
+    setAdminPanelOpen(false);
+    setAttendanceFocusCourse(courseCode ? courseCode.trim().toUpperCase() : null);
+    setPushReturnTab('campus');
+    setActiveTab('attendance');
+  };
+
   const openFocusRoom = () => {
     setCreateOpen(false);
     setFocusRoomOpen(true);
@@ -2588,6 +2602,7 @@ function MainApp() {
     onRefreshWorkspace: retryWorkspace,
     onOpenLink: handleDeepLink,
     onOpenProfile: openProfile,
+    attendanceFocusCourse,
   };
 
 
@@ -2981,6 +2996,7 @@ function MainApp() {
                   onOpenNotice={(noticeId) => openNoticeBoard(noticeId)}
                   onOpenNoticeBoard={() => openNoticeBoard(null)}
                   onOpenCalendar={() => openCampusPush('calendar')}
+                  onOpenAttendance={(courseCode) => openAttendance(courseCode)}
                   onExplore={() => handleSelectPrimaryTab('explore')}
                   onOpenOwnProfile={openProfile}
                 />
@@ -3079,6 +3095,7 @@ function MainApp() {
                     openCampusPush(section === 'materials' ? 'materials' : (section ?? 'timetable'))
                   }
                   onOpenCalendar={() => openCampusPush('calendar')}
+                  onOpenAttendance={() => openAttendance()}
                   onToggleRsvp={handleToggleEventRsvp}
                   onBrowsePeople={() => handleSelectPrimaryTab('explore')}
                   onOpenChat={openChat}

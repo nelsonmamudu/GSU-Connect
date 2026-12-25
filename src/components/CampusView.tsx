@@ -75,6 +75,8 @@ interface CampusViewProps {
   onOpenNotices: () => void;
   onOpenAcademics: (section?: CampusToolSection) => void;
   onOpenCalendar?: () => void;
+  /** Screen 383 — the student's own attendance, per course and per class. */
+  onOpenAttendance?: () => void;
   onToggleRsvp?: (eventId: string) => Promise<boolean>;
   onBrowsePeople: () => void;
   onOpenChat?: (chatId: string) => void;
@@ -338,6 +340,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
   onOpenNotices,
   onOpenAcademics,
   onOpenCalendar,
+  onOpenAttendance,
   onOpenChat,
   onOpenFocusRoom,
   streakDays = 0,
@@ -794,6 +797,9 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
           <Door icon={Calculator} tone="orange" title="GPA calculator" subtitle="Plan your CGPA" onClick={() => onOpenAcademics('gpa')} />
           <Door icon={CalendarDays} tone="red" title="Calendar" subtitle="Exams & events" iconClassName="calendar-pink" onClick={openCalendar} />
           <Door icon={Users} tone="teal" title="Study partners" subtitle="Find a buddy" onClick={() => onOpenAcademics('partners')} />
+          {onOpenAttendance && (
+            <Door icon={Flame} tone="green" title="My attendance" subtitle="Per course and class" onClick={onOpenAttendance} />
+          )}
         </div>
       </section>
 

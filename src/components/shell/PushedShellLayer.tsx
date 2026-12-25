@@ -955,6 +955,19 @@ function PushedHeader({
       />
     );
   }
+  if (tab === 'attendance') {
+    return (
+      <ScreenHeader
+        shellBackAttr={!frozen}
+        title="My attendance"
+        user={currentUser}
+        onOpenProfile={onOpenProfile}
+        onOpenLink={onOpenLink}
+        onBack={onShellBack}
+        backLabel="Back to Campus"
+      />
+    );
+  }
   if (tab === 'profile') {
     return (
       <ScreenHeader
