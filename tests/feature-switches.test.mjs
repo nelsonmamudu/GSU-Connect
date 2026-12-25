@@ -47,7 +47,7 @@ test('marketplace switch off: no client route or nav entry and the server refuse
   assert.match(explore, /useFeatureFlag\('marketplace'\)/);
   assert.match(explore, /item\.key !== 'market' \|\| marketplaceEnabled/);
   assert.match(createSheet, /useFeatureFlag\('marketplace'\)/);
-  assert.match(createSheet, /marketplaceEnabled\s*\?\s*\[/);
+  assert.match(createSheet, /tile\.key === 'sell' \? marketplaceEnabled/);
   assert.match(app, /if \(!marketplaceEnabled\) break;/);
   assert.doesNotMatch(app, /MarketplaceView/);
   assert.doesNotMatch(explore, /Coming soon/i);
@@ -64,7 +64,7 @@ test('rides and errands switch off: no client route or nav entry and the server 
   assert.match(explore, /useFeatureFlag\('rides_errands'\)/);
   assert.match(explore, /item\.key !== 'rides' \|\| ridesErrandsEnabled/);
   assert.match(createSheet, /useFeatureFlag\('rides_errands'\)/);
-  assert.match(createSheet, /ridesErrandsEnabled\s*\?\s*\[/);
+  assert.match(createSheet, /tile\.key === 'ride' \? ridesErrandsEnabled/);
   assert.match(app, /if \(!ridesErrandsEnabled\) break;/);
   assert.doesNotMatch(app, /RidesErrandsView/);
   assert.doesNotMatch(explore, /Coming soon/i);

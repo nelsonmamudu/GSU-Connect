@@ -173,48 +173,39 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     onPick(action);
   };
 
-  const social: CreateTile[] = [
-    ...(confessionsEnabled
-      ? [
-          {
-            key: 'post' as const,
-            label: 'Post',
-            hint: 'Text or photo, under your name',
-            icon: PenLine,
-            tone: 'green' as const,
-          },
-        ]
-      : []),
-    ...(momentsEnabled
-      ? [
-          {
-            key: 'moment' as const,
-            label: 'Moment',
-            hint: 'A 60s clip, gone in 24h',
-            icon: Camera,
-            tone: 'red' as const,
-          },
-        ]
-      : []),
-    ...(confessionsEnabled
-      ? [
-          {
-            key: 'whisper' as const,
-            label: 'Whisper',
-            hint: 'Anonymous to other students',
-            icon: EyeOff,
-            tone: 'dark' as const,
-          },
-          {
-            key: 'poll' as const,
-            label: 'Poll',
-            hint: 'Let campus vote',
-            icon: BarChart3,
-            tone: 'blue' as const,
-          },
-        ]
-      : []),
+  const socialTiles: CreateTile[] = [
+    {
+      key: 'post',
+      label: 'Post',
+      hint: 'Text or photo, under your name',
+      icon: PenLine,
+      tone: 'green',
+    },
+    {
+      key: 'moment',
+      label: 'Moment',
+      hint: 'A 60s clip, gone in 24h',
+      icon: Camera,
+      tone: 'red',
+    },
+    {
+      key: 'whisper',
+      label: 'Whisper',
+      hint: 'Anonymous to other students',
+      icon: EyeOff,
+      tone: 'dark',
+    },
+    {
+      key: 'poll',
+      label: 'Poll',
+      hint: 'Let campus vote',
+      icon: BarChart3,
+      tone: 'blue',
+    },
   ];
+  const social = socialTiles.filter((tile) =>
+    tile.key === 'moment' ? momentsEnabled : confessionsEnabled
+  );
 
   const chat: CreateTile[] = [
     {
@@ -233,7 +224,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
   ];
 
-  const life: CreateTile[] = [
+  const lifeTiles: CreateTile[] = [
     {
       key: 'ask-class',
       label: 'Ask the class',
@@ -248,29 +239,24 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       icon: FileText,
       tone: 'blue',
     },
-    ...(marketplaceEnabled
-      ? [
-          {
-            key: 'sell' as const,
-            label: 'Sell an item',
-            hint: 'List in Market',
-            icon: ShoppingBag,
-            tone: 'orange' as const,
-          },
-        ]
-      : []),
-    ...(ridesErrandsEnabled
-      ? [
-          {
-            key: 'ride' as const,
-            label: 'Offer a ride',
-            hint: 'Share the fare',
-            icon: Car,
-            tone: 'teal' as const,
-          },
-        ]
-      : []),
+    {
+      key: 'sell',
+      label: 'Sell an item',
+      hint: 'List in Market',
+      icon: ShoppingBag,
+      tone: 'orange',
+    },
+    {
+      key: 'ride',
+      label: 'Offer a ride',
+      hint: 'Share the fare',
+      icon: Car,
+      tone: 'teal',
+    },
   ];
+  const life = lifeTiles.filter((tile) =>
+    tile.key === 'sell' ? marketplaceEnabled : tile.key === 'ride' ? ridesErrandsEnabled : true
+  );
 
   const more: CreateTile[] = [
     {
