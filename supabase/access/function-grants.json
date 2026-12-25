@@ -3,8 +3,8 @@
   "generatedBy": "scripts/emit-function-grants.mjs",
   "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
   "chain": {
-    "migrations": 123,
-    "functions": 221
+    "migrations": 124,
+    "functions": 222
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -14,7 +14,7 @@
   },
   "counts": {
     "anon": 7,
-    "authenticated": 155,
+    "authenticated": 156,
     "serviceRole": 137,
     "noClientGrant": 68,
     "internal": 46,
@@ -1701,7 +1701,7 @@
         "src/lib/featureFlags.ts:33",
         "src/lib/featureFlags.ts:42"
       ],
-      "guard": "returns switch booleans only \u2014 no account data and nothing about a feature's rows",
+      "guard": "returns switch booleans only — no account data and nothing about a feature's rows",
       "before": {
         "anon": true,
         "authenticated": true
@@ -3640,6 +3640,28 @@
         "src/services/postEngagementService.ts:216"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "post_reaction_times(uuid[],integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/postEngagementService.ts:238"
+      ],
+      "guard": "approved accounts only, and only posts the caller may read (can_read_confession); returns reaction timestamps with no user id and no emoji",
       "before": {
         "anon": false,
         "authenticated": true

@@ -83,7 +83,14 @@ import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { haptic } from '../lib/haptics';
 import { formatCompactCount, readPostReactions, readSavedPostIds } from '../lib/postEngagement';
-import { fetchPostReactionCounts, serverSetPostReaction, serverToggleSavedPost } from '../services/postEngagementService';
+import {
+  fetchPostReactionCounts,
+  fetchRecentReactionTimes,
+  serverSetPostReaction,
+  serverToggleSavedPost,
+} from '../services/postEngagementService';
+import { HOT_WINDOW_MINUTES, hotChipLabel } from '../lib/hotPosts';
+import { useHotPosts } from '../hooks/useHotPosts';
 import { pluralise } from '../utils/pluralise';
 import { featureEnabled } from '../lib/featureFlags';
 import { usePermissions } from '../config/permissions';
@@ -334,6 +341,8 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const [postReactions, setPostReactions] = useState<Record<string, string>>({});
   /** Reaction totals per post and emoji. Counts only, never who reacted. */
   const [reactionCounts, setReactionCounts] = useState<Record<string, Record<string, number>>>({});
+  /** Reaction moments inside the HOT window, per post. Drives the HOT chip. */
+  const [recentReactionTimes, setRecentReactionTimes] = useState<Record<string, number[]>>({});
   const postPressTimer = useRef<number | null>(null);
   const postPressStart = useRef<{ x: number; y: number } | null>(null);
   const postPressFired = useRef(false);
@@ -420,6 +429,24 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     return () => { alive = false; };
   }, [approvedIdsKey]);
 
+  // When those reactions happened, for the same posts. A lifetime total cannot
+  // tell a hot post from a merely popular one, so the chip reads velocity: the
+  // window and the threshold both come from lib/hotPosts.
+  useEffect(() => {
+    const ids = approvedIdsKey ? approvedIdsKey.split(',') : [];
+    if (!ids.length) {
+      setRecentReactionTimes({});
+      return;
+    }
+    let alive = true;
+    fetchRecentReactionTimes(ids, HOT_WINDOW_MINUTES)
+      .then((byPost) => { if (alive) setRecentReactionTimes(byPost); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [approvedIdsKey]);
+
+  const hotPosts = useHotPosts(recentReactionTimes);
+
   /**
    * React to a post from the feed itself (the anonymous card's emoji chips).
    * Same optimistic-then-confirm path as the long-press tray: the account owns
@@ -448,6 +475,23 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         try {
           const confirmed = await serverSetPostReaction(currentUser.uid, postId, tapped);
           if (live.current) setPostReactions(confirmed);
+          // A tap is velocity too: refresh this post's window so the chip can
+          // appear — or go — on the reaction that changed it. A failed window
+          // read must never undo a reaction that the server already saved, so
+          // it is caught here rather than falling through to the revert below.
+          try {
+            const window = await fetchRecentReactionTimes([postId], HOT_WINDOW_MINUTES);
+            if (!live.current) return;
+            setRecentReactionTimes((prev) => {
+              const next = { ...prev };
+              const times = window[postId];
+              if (times && times.length > 0) next[postId] = times;
+              else delete next[postId];
+              return next;
+            });
+          } catch {
+            // No chip update; the saved reaction stands.
+          }
         } catch {
           if (!live.current) return;
           setPostReactions((prev) => {
@@ -1319,6 +1363,16 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
               {post.status === 'approved' ? (
                 <div className="mt-5 flex items-center gap-2">
+                  {hotPosts.has(post.id) && (
+                    <span
+                      role="img"
+                      aria-label={hotChipLabel(hotPosts.get(post.id) ?? 0)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white ring-1 ring-white/45"
+                    >
+                      <Flame className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
+                      Hot
+                    </span>
+                  )}
                   {ANON_REACTIONS.map((emoji) => {
                     const count = counts[emoji] ?? 0;
                     const active = myReaction === emoji;
@@ -1395,6 +1449,16 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 {post.status !== 'approved' && (
                   <span className="shrink-0 text-[11px] font-semibold text-warn">
                     {post.status === 'hidden' ? 'under review' : post.status}
+                  </span>
+                )}
+                {hotPosts.has(post.id) && (
+                  <span
+                    role="img"
+                    aria-label={hotChipLabel(hotPosts.get(post.id) ?? 0)}
+                    className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-gold-soft px-2 py-[2px] text-[10px] font-bold uppercase tracking-[0.14em] text-gold-ink ring-1 ring-gold/30"
+                  >
+                    <Flame className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
+                    Hot
                   </span>
                 )}
               </div>

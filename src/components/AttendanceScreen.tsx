@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import type { AppUser } from '../types';
 import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
@@ -150,12 +149,9 @@ const CourseCard: React.FC<{
           className={`block w-full p-4 text-left ${focusRing}`}
         >
           <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate text-[17px] font-semibold text-ink">{course.course_code}</p>
-              {course.course_title && (
-                <p className="mt-0.5 truncate text-[13px] text-ink-2">{course.course_title}</p>
-              )}
-            </div>
+            <p className="min-w-0 truncate text-[17px] font-semibold text-ink">
+              {course.course_code}
+            </p>
             <span className={`shrink-0 text-[22px] font-bold tracking-[-0.02em] ${ATTENDANCE_TONE_TEXT[tone]}`}>
               {course.percentage}%
             </span>
@@ -166,18 +162,13 @@ const CourseCard: React.FC<{
               style={{ width: `${percentage}%` }}
             />
           </div>
-          <div className="mt-1.5 flex items-center justify-between gap-3 text-[13px] text-ink-2">
-            <span className="min-w-0 truncate">{attendanceCaption(course)}</span>
-            <ChevronDown
-              className={`h-4 w-4 shrink-0 text-ink-3 transition-transform ${open ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </div>
+          <p className="mt-1.5 truncate text-[13px] text-ink-2">{attendanceCaption(course)}</p>
         </button>
 
         {open && (
           <div className="border-t border-line px-4 pb-3 pt-1">
             <p className="pt-2 text-[12px] font-semibold text-ink-3">
+              {course.course_title ? `${course.course_title} · ` : ''}
               {course.total_sessions} {course.total_sessions === 1 ? 'class' : 'classes'} ·{' '}
               {course.attended} on time
               {course.late > 0 ? `, ${course.late} late` : ''}
