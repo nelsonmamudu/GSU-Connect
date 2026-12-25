@@ -48,6 +48,7 @@ import { acceptCurrentPolicy, SIGNUP_POLICY_FALLBACK_VERSION } from '../services
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
 import { useFeature } from '../lib/featureFlags';
 import { isNativeShell } from '../lib/platform';
+import { biometricCopy, biometricKind, biometricsAvailable, probeBiometrics, verifyBiometrics } from '../lib/biometrics';
 import { withTimeout } from '../utils/timeout';
 import {
   clearSignupDraft,
@@ -234,7 +235,7 @@ const HumanCheck = ({ onDone, onBack, onTrouble }: { onDone: () => void; onBack:
   const from = useRef<number | null>(null);
   const [p, setP] = useState(0);
   const [drag, setDrag] = useState(false);
-  const travel = () => Math.max(1, (track.current?.clientWidth ?? 300) - 96);
+  const travel = () => Math.max(1, (track.current?.clientWidth ?? 300) - 49);
   const move = (x: number) => {
     if (from.current === null) return;
     setP(Math.min(1, Math.max(0, (x - from.current) / travel())));
@@ -246,38 +247,38 @@ const HumanCheck = ({ onDone, onBack, onTrouble }: { onDone: () => void; onBack:
     if (p > 0.9) { setP(1); haptic('success'); onDone(); } else setP(0);
   };
   return (
-    <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-surface">
+    <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto" style={{ background: 'var(--bg)' }}>
       <div className="zip-hdr">
-        <button type="button" className="zip-back glass hit-44" aria-label="Back" onClick={onBack}>
+        <button type="button" className="zip-back hit-44" aria-label="Back" onClick={onBack}>
           <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
         </button>
       </div>
       <h1 className="px-6 pt-2 text-[32px] font-bold leading-[1.1] tracking-[-0.03em] text-ink">Quick check</h1>
       <p className="mt-2 px-6 text-[16px] leading-snug text-ink-2">Slide the piece into the gap to show you’re a person.</p>
-      <div className="relative mx-5 mt-6 overflow-hidden rounded-[24px]" style={{ height: 200, background: 'linear-gradient(135deg,#17c98a,#00613f)' }}>
-        <div className="absolute h-14 w-14 rounded-[14px]" style={{ left: '57%', top: '39%', background: 'rgba(0,0,0,.35)', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.4)' }} />
+      <div className="relative mx-5 mt-6 overflow-hidden rounded-[24px]" style={{ height: 172, background: 'linear-gradient(135deg,#17c98a,#00613f)' }}>
+        <div className="absolute h-[52px] w-[52px] rounded-[14px]" style={{ left: '57%', top: '40%', background: 'rgba(0,0,0,.35)', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.4)' }} />
         <div
-          className="absolute h-14 w-14 rounded-[14px] bg-white shadow-xl"
-          style={{ left: `${10 + p * 47}%`, top: '39%', transition: drag ? 'none' : 'left .35s var(--spring)' }}
+          className="absolute h-[52px] w-[52px] rounded-[14px] bg-white shadow-sm"
+          style={{ left: `${10 + p * 47}%`, top: '40%', transition: drag ? 'none' : 'left .35s var(--spring)' }}
         />
       </div>
       <div
         ref={track}
-        className="mx-5 mt-5 flex h-[56px] touch-none select-none items-center rounded-full bg-fill p-1.5"
+        className="mx-5 mt-7 flex h-[49px] touch-none select-none items-center rounded-full bg-fill p-[3px]"
         onPointerDown={(e) => { from.current = e.clientX; setDrag(true); e.currentTarget.setPointerCapture?.(e.pointerId); }}
         onPointerMove={(e) => move(e.clientX)}
         onPointerUp={end}
         onPointerCancel={end}
         aria-label="Slide to verify"
       >
-        <div className="flex h-full w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-full" style={{ background: 'var(--accent)', color: 'var(--on-accent)', transform: `translateX(${p * 100}%)` }}>
-          <ChevronRight size={22} strokeWidth={2.6} aria-hidden="true" />
-          <ChevronRight size={22} strokeWidth={2.6} className="-ml-2" aria-hidden="true" />
+        <div className="flex h-[43px] w-[43px] shrink-0 items-center justify-center overflow-hidden rounded-full" style={{ background: 'var(--accent)', color: 'var(--on-accent)', transform: `translateX(${p * 100}%)` }}>
+          <ChevronRight size={18} strokeWidth={2.6} aria-hidden="true" />
+          <ChevronRight size={18} strokeWidth={2.6} className="-ml-1.5" aria-hidden="true" />
         </div>
-        <div className="flex-1 text-center text-[14px] font-semibold text-ink-2">Slide to verify</div>
+        <div className="flex-1 text-center text-[16px] font-semibold text-ink-2">Slide to verify</div>
       </div>
       <div className="mt-auto px-5 pb-8 pt-12">
-        <button type="button" className="tinted b hit-44 w-full text-[17px]" onClick={onTrouble}>I’m having trouble</button>
+        <button type="button" className="b hit-44 w-full text-[17px] font-semibold" style={{ color: 'var(--accent)', display: 'block', textAlign: 'center' }} onClick={onTrouble}>I’m having trouble</button>
       </div>
     </div>
   );
@@ -293,7 +294,7 @@ const IdMark = ({ size, className }: { size?: number; className?: string }) => (
   </svg>
 );
 
-/* The Face ID mark: four corner brackets and a face, drawn here so the shared
+/* The biometric mark: four corner brackets and a face, drawn here so the shared
    icon set stays out of the first load. */
 const FaceMark = ({ size, className }: { size: number; className?: string }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" focusable="false">
@@ -304,13 +305,23 @@ const FaceMark = ({ size, className }: { size: number; className?: string }) => 
 
 /* Design 14: only the installed app can show this, and only when the phone
    offers a biometric prompt. The website never draws it. */
-const FaceIdCard = ({ onPassword }: { onPassword: () => void }) => (
+const FingerMark = ({ size, className }: { size: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" focusable="false">
+    <path d="M12 2.8a7.2 7.2 0 0 0-7.2 7.2v3.4a10 10 0 0 0 .8 4" />
+    <path d="M12 6.4A3.6 3.6 0 0 1 15.6 10v3.8a12 12 0 0 1-.9 4.7" />
+    <path d="M8.4 10a3.6 3.6 0 0 1 1-2.4" />
+    <path d="M12 10.4v3.4a8.6 8.6 0 0 1-1.5 4.9" />
+    <path d="M5.6 13.2a7 7 0 0 1 1.3 4.2" />
+  </svg>
+);
+
+const FaceIdCard = ({ title, kind, onPassword }: { title: string; kind: 'face' | 'touch' | 'fingerprint' | 'face-check'; onPassword: () => void }) => (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-8">
-    <div className="flex w-[270px] flex-col items-center rounded-[30px] px-6 py-7 text-center" style={{ background: 'var(--surface)', backdropFilter: 'blur(20px)' }}>
-      <FaceMark size={64} className="text-accent" />
-      <h2 className="mt-3 text-[17px] font-semibold text-ink">Face ID</h2>
-      <p className="mt-1 text-[14px] text-ink-2">Sign in to GSU Connect</p>
-      <button type="button" className="tinted hit-44 mt-5 text-[17px]" onClick={onPassword}>Enter Password</button>
+    <div className="flex w-[224px] flex-col items-center rounded-[26px] px-5 py-6 text-center" style={{ background: 'var(--surface)' }}>
+      {kind === 'fingerprint' ? <FingerMark size={52} className="text-accent" /> : <FaceMark size={52} className="text-accent" />}
+      <h2 className="mt-2 text-[21px] font-bold text-ink">{title}</h2>
+      <p className="mt-1 text-[16px] text-ink-2">Sign in to GSU Connect</p>
+      <button type="button" className="hit-44 mt-3 text-[17px] font-semibold" style={{ color: 'var(--accent)' }} onClick={onPassword}>Enter Password</button>
     </div>
   </div>
 );
@@ -383,12 +394,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [humanOpen, setHumanOpen] = useState(false);
   const [humanDone, setHumanDone] = useState(false);
   const [facePrompt, setFacePrompt] = useState(false);
+  const [bioTries, setBioTries] = useState(0);
+  const [, setBioVersion] = useState(0);
   const [kbInset, setKbInset] = useState(0);
   const [alertSeen, setAlertSeen] = useState(false);
   const captchaOn = useFeature('security_captcha_enabled');
-  /* The installed app can ask the phone; a browser tab never can, so the Face ID
+  /* The installed app can ask the phone; a browser tab never can, so the biometric
      door is not drawn there. `?faceid=1` previews the card for the contact sheet. */
-  const faceDoor = isNativeShell() || new URLSearchParams(location.search).has('faceid');
+  const faceDoor = biometricsAvailable() || isNativeShell() || new URLSearchParams(location.search).has('faceid');
+  const bio = biometricCopy();
   const [error, setError] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
   const [duplicateIdError, setDuplicateIdError] = useState('');
@@ -463,7 +477,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   );
 
   /* Screens 10 and 14: the keyboard inset keeps the primary action above the
-     keyboard, and the Face ID card asks the phone once, then hands over to the
+     keyboard, and the biometric card asks the phone once, then hands over to the
      password after three refusals. */
   useEffect(() => {
     const vv = window.visualViewport;
@@ -472,6 +486,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     vv.addEventListener('resize', fit);
     fit();
     return () => vv.removeEventListener('resize', fit);
+  }, []);
+
+  useEffect(() => {
+    if (faceDoor) void probeBiometrics().then(() => setBioVersion((n) => n + 1));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -1065,7 +1084,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   ) : null;
 
   return (
-    <div className="auth-zip">
+    <div className={`auth-zip${mode === 'welcome' ? '' : ' flat'}`}>
       <div className="scroll canvas" ref={scrollContainerRef}>
         <div className="auth-shell">
           {mode === 'welcome' && (
@@ -1170,7 +1189,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <h1
                   ref={loginHeadingRef}
                   tabIndex={-1}
-                  className="px-1 pt-1 text-[32px] font-bold leading-[1.1] tracking-[-0.03em] text-ink"
+                  className="px-1 pt-2 text-[32px] font-bold leading-[1.1] tracking-[-0.03em] text-ink"
                   style={{ outline: 'none' }}
                 >
                   Welcome back
@@ -1254,7 +1273,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                       aria-pressed={Boolean(showPassword)}
-                      className="hit-44 -mr-2 grid shrink-0 place-items-center text-ink-3"
+                      className="hit-44 -mr-3 grid shrink-0 place-items-center text-ink-3"
                     >
                       {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
                     </button>
@@ -1263,7 +1282,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <div className="flex justify-end">
                   <button
                     type="button"
-                    className="tinted b hit-44 text-[15px]"
+                    className="hit-44 text-[15px]" style={{ color: 'var(--accent)' }}
                     onClick={() => switchMode('forgot')}
                   >
                     Forgot password?
@@ -1272,7 +1291,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </div>
               <div className="w-full min-w-0 max-w-full px-5 empty:hidden">{challenge.widget}</div>
               {errorLine}
-              <div className="mt-auto space-y-3 px-5 pb-8 pt-6">
+              <div className="mt-auto flex flex-col px-5 pt-6" style={{ gap: 10, paddingBottom: 34 }}>
                 <button
                   type="submit"
                   className="btn hit-44 p"
@@ -1302,14 +1321,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 )}
                 {faceDoor && !loginWrongDetails && (
                   <button type="button" className="btn hit-44 g" onClick={() => setFacePrompt(true)}>
-                    <FaceMark size={20} />
-                    Sign in with Face ID
+                    {bio.title === 'Fingerprint' || bio.title === 'Face check' ? <FingerMark size={20} /> : <FaceMark size={20} />}
+                    {bio.button}
                   </button>
                 )}
                 {!loginWrongDetails && (
                   <p className="pt-2 text-center text-[15px] text-ink-2">
                     New here?{' '}
-                    <button type="button" className="tinted b hit-44" onClick={() => switchMode('signup')}>
+                    <button type="button" className="hit-44" style={{ color: 'var(--accent)' }} onClick={() => switchMode('signup')}>
                       Create account
                     </button>
                   </p>
@@ -1721,9 +1740,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           }}
         />
       )}
-      {/* 14: the installed app's Face ID door. A browser never draws it. */}
+      {/* 14: the installed app's biometric door. A browser never draws it. */}
       {facePrompt && (
         <FaceIdCard
+          title={bio.title}
+          kind={biometricKind()}
           onPassword={() => {
             setFacePrompt(false);
             document.getElementById('password')?.focus();
@@ -1739,9 +1760,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           aria-labelledby="sysout-title"
           aria-describedby="sysout-body"
         >
-          <div className="w-[270px] overflow-hidden rounded-[14px] bg-surface text-center">
-            <div className="px-4 pt-5">
-              <h2 id="sysout-title" className="text-[17px] font-semibold text-ink">Please sign in again</h2>
+          <div className="w-[252px] overflow-hidden rounded-[26px] bg-surface text-center">
+            <div className="px-3 pt-5">
+              <h2 id="sysout-title" className="text-[17px] font-bold text-ink">Please sign in again</h2>
               <p id="sysout-body" className="mt-2 text-[13px] leading-snug text-ink">
                 For your safety we signed you out of this device. Your drafts are still here.
               </p>
@@ -1750,8 +1771,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               type="button"
               autoFocus
               onClick={() => setAlertSeen(true)}
-              className="tinted b mt-4 min-h-[44px] w-full text-[17px]"
-              style={{ borderTop: '0.5px solid var(--sep)' }}
+              className="b mt-4 min-h-[46px] w-full text-[17px] font-semibold"
+              style={{ borderTop: '0.5px solid var(--sep)', color: 'var(--accent)' }}
             >
               Sign in
             </button>

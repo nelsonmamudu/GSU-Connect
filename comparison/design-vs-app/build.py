@@ -184,12 +184,12 @@ CURATED = [
     ('guest-home', None, 'New', 'There is no read-only guest view today. Everything behind it needs a signed-out read policy.'),
     ('guest-gate', None, 'New', 'The gate that turns a guest into a member. New.'),
     ('login-lookup', None, 'New', 'A shared link opened signed out goes to sign-in today, with no record of where it was going.'),
-    ('signin', 'A-007', 'Rebuild', 'Sign-in exists. The design asks for matric or staff ID in one field, with the labels and the helper text changed.'),
+    ('signin', 'A-007', 'Rebuild', 'Sign-in exists. The design asks for matric or staff ID in one field, with the labels and the helper text changed. The biometric door takes the phone\'s own name, not the design\'s Face ID.'),
     ('signin-typing', 'A-009', 'Extend', 'Same job; the design adds the live reassurance under the field.'),
     ('signin-error', 'A-012', 'Rebuild', 'Wrong details exist. The design says which of the two things is wrong and what to do next.'),
     ('human-check', None, 'New', 'No “are you a person” check today.'),
     ('signout-system', None, 'New', 'No screen for being signed out by the system.'),
-    ('faceid', None, 'New', 'No Face ID. It is drawn for the installed app only.'),
+    ('faceid', None, 'New', 'No biometrics at all. Built for the installed app only, named after the phone — Face ID, Touch ID, fingerprint or face check — and three misses hand back to the password.'),
     ('applock-offer', None, 'New', 'No app lock; the design offers it once, after the first sign-in.'),
     ('applock-why', None, 'New', 'The explanation for the lock. New.'),
     ('applock-locked', None, 'New', 'The locked state. New.'),
@@ -363,12 +363,12 @@ SHEET_CAPTION = {
     'guest-home': 'GSU Connect · 6 — design, then the real build at 375 and 320, light and dark. The feed is the database\'s own public posts; skeleton, empty and failed are captured separately as real states.',
     'guest-gate': 'GSU Connect · 7 — design, then the real build at 375 and 320, light and dark. The sheet opens over the real feed, not the design\'s placeholder skeleton, and the comment door is captured on its own sheet.',
     'login-lookup': 'GSU Connect · 8 — design, then the real build at 375 and 320, light and dark. The preview is the post the link pointed at; a removed or non-public post gets its own card.',
-    'signin': 'GSU Connect · 9 — design, then the real build at 375 and 320, light and dark. The Face ID button is the installed app\'s; this strip is the website.',
+    'signin': 'GSU Connect · 9 — design, then the real build at 375 and 320, light and dark. Captured with ?faceid=1 so the installed app\'s biometric door shows; on the website the door is not drawn.',
     'signin-typing': 'GSU Connect · 10 — design, then the real build at 375 and 320, light and dark, with the ID focused and typed. The keyboard itself belongs to the phone.',
     'signin-error': 'GSU Connect · 11 — design, then the real build at 375 and 320, light and dark, after three failed attempts: the same words as the design, and the ID still there.',
     'human-check': 'GSU Connect · 12 — design, then the real build at 375 and 320, light and dark, with `security_captcha_enabled` answered on. At launch the same switch is off and this screen is never reached.',
     'signout-system': 'GSU Connect · 13 — design, then the real build at 375 and 320, light and dark. The design dims a skeleton; the app dims the sign-in room the alert returns to.',
-    'faceid': 'GSU Connect · 14 — design, then the real build at 375 and 320, light and dark. Previewed with ?faceid=1: the card is drawn for the installed app only.',
+    'faceid': 'GSU Connect · 14 — design, then the real build at 375 and 320, light and dark. Previewed with ?faceid=1: the card is drawn for the installed app only, and its title and button take the phone\'s own name for the sensor.',
 }
 
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
@@ -612,6 +612,8 @@ w('''<h2 id="dev">Deviations, and what I changed</h2>
 <tr><td>Guest feed (6)</td><td>Cards show a face photo, and the lookup card a verified tick.</td><td>No photo is invented: confessions stores no author photo, so the card draws the app's initials avatar — the same one the signed-in feed draws.</td></tr>
 <tr><td>Guest gate (7)</td><td>Drawn over an empty skeleton feed.</td><td>The sheet opens over the real guest feed, because that is the screen the tap happened on.</td></tr>
 <tr><td>Share link (8)</td><td>“84 comments and 1.2k reactions are for GSU Connect members.”</td><td>The sentence keeps its shape and drops the figures: an anonymous reader has no grant on reactions or comments, so any number would be made up.</td></tr>
+<tr><td>Sign-in (9) · the biometric door</td><td>“Sign in with Face ID”, on the web screen too.</td><td>The label follows the phone, not the drawing: Face ID and Touch ID on iPhone, “Sign in with fingerprint” on Android, “face check” where the sensor only recognises faces. The door is drawn only inside the installed app; a browser tab cannot ask for a finger.</td></tr>
+<tr><td>Biometrics (14) · after three misses</td><td>One Face ID card, no way back except Enter Password.</td><td>The OS asks first and may offer the phone passcode; if the sensor is declined three times in the app, the password field takes over and is focused. Enter Password is always one tap away.</td></tr>
 <tr><td>The opening feed</td><td>The design opens on a named For You feed with anonymous posts one in six, and Anonymous moves to its own tab.</td><td>Following the design. The app opens on the anonymous feed today; that order is reversed.</td></tr>
 </tbody></table>
 <p class="note">Nothing on this page is a redesign. Each line is the smallest change that makes the design work.</p>''')
