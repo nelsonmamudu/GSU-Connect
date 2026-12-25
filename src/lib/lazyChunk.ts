@@ -31,6 +31,8 @@ export interface ChunkRecoveryEnv {
   reload: () => void;
   /** Value of the guard flag when this page started. */
   guardAtStartup: string | null;
+  /** When false, never reload: an offline reload lands on a blank browser page. */
+  isOnline?: () => boolean;
 }
 
 export type ChunkFailureAction = 'wait' | 'reload' | 'throw';
@@ -71,6 +73,10 @@ export function createChunkRecoverer(
 ): (error: unknown) => Promise<never> {
   let reloadSpent = false;
   return (error: unknown) => {
+    // Reloading while offline replaces the app shell with the browser's
+    // connection error page (a blank screen in the installed app). Surface the
+    // error instead so the app can keep its state and offer a retry.
+    if (env.isOnline?.() === false) return Promise.reject(error);
     const action = chunkFailureAction({
       guardNow: readGuard(env.storage),
       guardAtStartup: env.guardAtStartup,
@@ -139,6 +145,7 @@ const recoverChunk = createChunkRecoverer({
   storage: browserStorage(),
   reload: () => window.location.reload(),
   guardAtStartup: guardAtStartup(),
+  isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine),
 });
 
 /**

@@ -4,6 +4,7 @@ import { DeleteConversationDialog } from './chats/DeleteConversationDialog';
 import { ChatSafetySheet, type ChatSafetyAction } from './chats/ChatSafetySheet';
 import { ListGroup } from './ui/ListGroup';
 import { useChatDraft } from '../lib/chatDraft';
+import { OFFLINE_SEND_MESSAGE, friendlySendError } from '../lib/offlineMessages';
 import { useHiddenMessages } from '../lib/hiddenMessages';
 import { isOfficialChat, storedChatLevel } from '../lib/chatPresentation';
 import { MessageInfoSheet } from './chats/MessageInfoSheet';
@@ -1456,13 +1457,18 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       } catch (err) {
         if (saveToken !== editSaveTokenRef.current || currentChatIdRef.current !== editChatId || currentEditIdRef.current !== editMessageId) return;
         setSendError(
-          err instanceof Error
-            ? err.message
-            : 'Message could not be edited (15-minute window may have expired).'
+          friendlySendError(err, 'Message could not be edited (15-minute window may have expired).')
         );
       } finally {
         if (saveToken === editSaveTokenRef.current) setSavingEdit(false);
       }
+      return;
+    }
+
+    // Fail fast when the device already knows it is offline. Keep the draft
+    // and reply context untouched so nothing the student typed is lost.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setSendError(OFFLINE_SEND_MESSAGE);
       return;
     }
 
@@ -1480,7 +1486,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setMessageDraft((prev) => (prev ? prev : textToSend));
       if (currentChatIdRef.current === targetChatId) {
         setReplyingTo((previous) => previous || replyMessage);
-        setSendError(err instanceof Error ? err.message : 'Message could not be sent.');
+        setSendError(friendlySendError(err));
       }
     });
   };
@@ -2210,7 +2216,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setViewOncePhoto(false);
     } catch (err) {
       if (!request.isCurrent()) return;
-      setAttachmentError(err instanceof Error ? err.message : 'Photo could not be sent.');
+      setAttachmentError(friendlySendError(err, 'Photo could not be sent.'));
     } finally {
       if (request.isCurrent()) setSendingMedia(false);
       request.finish();
@@ -2241,7 +2247,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setMediaCaption('');
     } catch (err) {
       if (!request.isCurrent()) return;
-      setAttachmentError(err instanceof Error ? err.message : 'Document could not be sent.');
+      setAttachmentError(friendlySendError(err, 'Document could not be sent.'));
     } finally {
       if (request.isCurrent()) setSendingMedia(false);
       request.finish();

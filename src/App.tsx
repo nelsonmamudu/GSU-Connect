@@ -631,6 +631,16 @@ function MainApp() {
     activeChatIdRef.current = activeChatId;
   }, [activeChatId]);
 
+  // Warm the Campus chunk while the shell is online. Opening Campus for the
+  // first time while offline otherwise depends on a network fetch for its JS.
+  useEffect(() => {
+    if (!currentUser || currentUser.status !== 'approved') return;
+    const timer = window.setTimeout(() => {
+      void import('./components/CampusView').catch(() => undefined);
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [currentUser]);
+
   const handleSignupSessionState = (state: 'submitting' | 'complete' | 'idle') => {
     if (state === 'submitting') {
       deferredSignupUserRef.current = null;
@@ -3103,6 +3113,7 @@ function MainApp() {
                   calendarEvents={mergedCalendarEvents}
                   loading={!approvedUsersHydrated && !workspaceError}
                   error={workspaceError}
+                  isOnline={isOnline}
                   onRetry={retryWorkspace}
                   announcements={myAnnouncements}
                   unreadNotices={

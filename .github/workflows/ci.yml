@@ -76,6 +76,7 @@ jobs:
           npm run test:lite
           npm run test:focus-room
           npm run test:offline-library
+          npm run test:offline-cases
           npm run test:data-saver
           npm run test:collapsed-cards
           npm run test:palette
