@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Flame, Ghost, Heart, Lock, ShieldCheck, Sparkles, WifiOff } from 'lucide-react';
+import { BadgeCheck, CheckCircle2, Flame, Ghost, Heart, Lock, MessageCircle, Sparkles, WifiOff } from 'lucide-react';
 import { BrandCap } from '../ui/BrandCap';
 import { BRAND_GREEN } from '../ui/brandPaths';
 import { haptic } from '../../lib/haptics';
@@ -66,7 +66,8 @@ const LaunchBtn: React.FC<{
 
 export const SplashScreen: React.FC = () => (
   <div
-    className="launch-glow fixed inset-0 z-[80] flex flex-col items-center justify-center text-white"
+    className="fixed inset-0 z-[80] flex flex-col items-center justify-center text-white"
+      style={{ background: LAUNCH_GLOW }}
     role="status"
     aria-label="Loading GSU Connect"
   >
@@ -105,68 +106,100 @@ const Chip: React.FC<{ children: React.ReactNode; className?: string }> = ({ chi
   </div>
 );
 
-const AnonCard: React.FC<{ text: string; dept: string; time: string; counts: [string, string, string] }> = ({
+const AnonCard: React.FC<{ text: string; dept: string; time: string; counts: [string, string, string, string] }> = ({
   text,
   dept,
   time,
   counts,
 }) => (
-  <div className="rounded-[24px] bg-gradient-to-br from-[#2f2478] to-[#3d2a9e] p-3.5 text-white shadow-xl">
-    <div className="flex items-center gap-2">
-      <span className="flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-[2px] text-[11px] font-bold uppercase tracking-[0.08em]">
-        <Ghost size={12} strokeWidth={2.6} /> Anonymous
-      </span>
-      <span className="ml-auto text-[11px] text-white/75">
-        {dept} · {time}
-      </span>
-    </div>
-    <div className="mt-2 text-[17px] font-semibold leading-[1.3]">{text}</div>
-    {/* The design's own reaction emoji live on its anonymous cards: user content. */}
-    <div className="mt-3 flex items-center gap-2">
-      {counts.map((count, i) => (
+  <div
+    className="relative overflow-hidden rounded-[28px] p-3.5 text-white shadow-[0_18px_34px_-18px_rgba(60,40,160,0.75)]"
+    style={{ background: 'linear-gradient(150deg,#14112f 0%,#271e6b 55%,#4b2fb8 100%)' }}
+  >
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 opacity-70"
+      style={{
+        backgroundImage: 'radial-gradient(rgba(255,255,255,0.10) 1px, transparent 1.2px)',
+        backgroundSize: '14px 14px',
+      }}
+    />
+    <div className="relative">
+      <div className="flex items-center gap-2">
         <span
-          key={i}
-          className="flex h-[26px] items-center gap-1.5 rounded-full bg-white/12 px-2.5 text-[12px] font-semibold"
+          className="flex items-center gap-1.5 rounded-full font-bold uppercase"
+          style={{
+            padding: '2px 10px 2px 8px',
+            fontSize: 10.5,
+            letterSpacing: '0.16em',
+            background: 'rgba(255,255,255,0.14)',
+            color: 'rgba(255,255,255,0.9)',
+            boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.15)',
+          }}
         >
-          {/* emoji-allow: user-content */}
-          <span aria-hidden="true">{['🔥', '😂', '💀'][i]}</span> {count}
+          <Ghost size={12} strokeWidth={2.6} /> Anonymous
         </span>
-      ))}
-      <span className="ml-auto flex items-center gap-1.5 text-[13px] font-semibold text-white/80">
-        <MessageCircleIcon /> 36
-      </span>
-    </div>
-    <div className="mt-2 flex items-center gap-1.5 border-t border-white/12 pt-1 text-[11px] text-white/60">
-      <Lock size={12} strokeWidth={2.2} /> Hidden from students · disappears in 7 days
+        <span className="ml-auto" style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)' }}>
+          {dept} · {time}
+        </span>
+      </div>
+      <div className="relative mt-2">
+        <span
+          aria-hidden="true"
+          className="absolute -left-1 -top-4 select-none font-black leading-none text-white/15"
+          style={{ fontSize: 44 }}
+        >
+          “
+        </span>
+        <div className="relative text-[17px] font-semibold leading-[1.3] tracking-[-0.02em]">{text}</div>
+      </div>
+      <div className="mt-2.5 flex items-center gap-2">
+        {counts.slice(0, 3).map((count, i) => (
+          <span
+            key={i}
+            className="flex h-[26px] items-center gap-1.5 rounded-full bg-white/12 px-2.5 text-[12px] font-semibold ring-1 ring-white/10"
+          >
+            {/* emoji-allow: user-content */}
+            <span aria-hidden="true">{['🔥', '😂', '💀'][i]}</span> {count}
+          </span>
+        ))}
+        <span className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-white/80">
+          <MessageCircle size={15} strokeWidth={2.2} /> {counts[3] ?? '36'}
+        </span>
+      </div>
+      <div className="mt-2 flex items-center gap-1.5 border-t border-white/10 pt-1.5 text-[11px] text-white/55">
+        <Lock size={12} strokeWidth={2.2} /> Hidden from students · disappears in 7 days
+      </div>
     </div>
   </div>
 );
 
-const MessageCircleIcon: React.FC = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 21l1.9-3.9A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.4Z" />
-  </svg>
-);
-
 const VisualPeople: React.FC = () => (
   <div className="launch-float relative h-[480px]">
+    {/* The design's own three photos, in the design's own boxes. */}
     <Photo
-      src="/landing/students.webp"
+      src="/launch/people-1.jpg"
       className="absolute left-6 top-6 h-[250px] w-[180px] rounded-[28px] shadow-xl"
       style={{ transform: 'rotate(-6deg)' }}
     />
     <Photo
-      src="/landing/campus.webp"
+      src="/launch/people-2.jpg"
       className="absolute right-6 top-2 h-[210px] w-[160px] rounded-[28px] shadow-xl"
       style={{ transform: 'translateY(30px) rotate(5deg)' }}
     />
     <Photo
-      src="/landing/community.webp"
+      src="/launch/people-3.jpg"
       className="absolute bottom-6 left-20 h-[190px] w-[200px] rounded-[28px] shadow-xl"
       style={{ transform: 'rotate(-2deg)' }}
     />
     <Chip className="right-8 top-[250px]">
-      <Heart size={16} className="text-[#ff2d55]" fill="currentColor" strokeWidth={0} /> Amina reacted
+      <Heart
+        size={16}
+        style={{ color: '#ff2d55', transform: 'scale(1.4)' }}
+        fill="currentColor"
+        strokeWidth={0}
+      />{' '}
+      Amina reacted
     </Chip>
     <Chip className="left-8 top-[300px]">
       <Flame size={16} className="text-[#ff9500]" fill="currentColor" strokeWidth={0} /> 14-day streak
@@ -176,25 +209,35 @@ const VisualPeople: React.FC = () => (
 
 const VisualAnonymous: React.FC = () => (
   <div className="space-y-3 px-5 pt-8">
-    <AnonCard
-      // emoji-allow: user-content
-      text="Who else is lowkey scared of the CSC 301 exam? 😭"
-      dept="Computer Science"
-      time="now"
-      counts={['214', '98', '41']}
-    />
-    <div className="ml-6">
+    {/* The design insets each card by 12 px inside its own 20 px page margin. */}
+    <div className="px-3">
+      <AnonCard
+        // emoji-allow: user-content
+        text="Who else is lowkey scared of the CSC 301 exam? 😭"
+        dept="Computer Science"
+        time="now"
+        counts={['214', '98', '41', '36']}
+      />
+    </div>
+    <div className="ml-6 px-3">
       <AnonCard
         text="Cafeteria jollof on Thursdays is undefeated. Fight me."
         dept="Law"
         time="5m"
-        counts={['402', '106', '31']}
+        counts={['402', '98', '41', '36']}
       />
     </div>
-    <div className="mx-auto flex w-fit items-center gap-2 rounded-full bg-[#4b3fd6] px-4 py-2 text-[14px] font-semibold text-white">
+    <div className="mx-auto flex w-fit items-center gap-2 launch-seal rounded-full px-4 py-2 text-[14px] font-semibold">
       <Lock size={15} strokeWidth={2.4} /> Identity sealed · nobody can browse it
     </div>
   </div>
+);
+
+/** The design's gold Verified badge: a filled badge-check with a surface-coloured rim. */
+const VerifiedGold: React.FC = () => (
+  <span className="inline-flex text-[#f5a300] dark:text-[#ffc233]">
+    <BadgeCheck size={15} strokeWidth={2} stroke="var(--color-surface)" fill="currentColor" />
+  </span>
 );
 
 /** The Registry glyph: a columned institution, as the design draws it. */
@@ -205,33 +248,43 @@ const LandmarkGlyph: React.FC = () => (
   </svg>
 );
 
+const LAUNCH_GLOW =
+  'radial-gradient(120% 80% at 50% 0%, #17c98a 0%, #00875a 45%, #02402c 100%)';
+
 const VisualCampus: React.FC = () => (
   <div className="space-y-3 px-5 pt-8">
-    <div className="launch-glow rounded-[24px] p-4 text-white shadow-xl">
+    <div className="rounded-[24px] p-4 text-white shadow-xl" style={{ background: LAUNCH_GLOW }}>
       <div className="text-[12px] font-bold uppercase tracking-wider text-white/75">Next class · 40 min</div>
       <div className="mt-1 text-[24px] font-bold tracking-[-0.02em]">CSC 301 · Operating Systems</div>
       <div className="text-[14px] text-white/80">LT2 · Dr. Abdullahi</div>
     </div>
     <div className="flex items-center gap-3 rounded-[24px] bg-surface p-3.5 shadow-xl">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#0b6b4a] to-[#02402c] text-white shadow-[0_0_0_2px_#f5b301]">
-        <LandmarkGlyph />
+      <span
+        className="grid shrink-0 place-items-center rounded-full p-[2.5px]"
+        style={{ background: 'linear-gradient(135deg,#ffd45c 0%,#f5a300 55%,#ff8a00 100%)' }}
+      >
+        <span className="rounded-full bg-surface" style={{ padding: 2 }}>
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#0b6b4a] to-[#02402c] text-white">
+            <LandmarkGlyph />
+          </span>
+        </span>
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1 text-[15px] font-semibold text-ink">
-          Registry <ShieldCheck size={14} className="text-[#f5b301]" strokeWidth={2.6} />
+          Registry <VerifiedGold />
         </div>
         <div className="text-[13px] text-ink-2">Exam timetable released · 2m ago</div>
       </div>
     </div>
     <div className="flex items-center gap-3 rounded-[24px] bg-surface p-3.5 shadow-xl">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-brand-fill text-on-brand">
+      <span className="launch-checkin grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-white">
         <CheckCircle2 size={24} strokeWidth={2.2} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="text-[15px] font-semibold text-ink">Checked in to MTH 201</div>
         <div className="text-[13px] text-ink-2">Attendance streak · 9 classes</div>
       </div>
-      <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.04em] text-brand">+10 pts</span>
+      <span className="rounded-full bg-brand-soft px-2 py-[2px] text-[11px] font-bold uppercase tracking-wide text-brand">+10 pts</span>
     </div>
   </div>
 );

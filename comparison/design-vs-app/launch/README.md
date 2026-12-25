@@ -39,6 +39,32 @@ was not touched.
   two sample posts in the capture script. Migration `20261338` is **written and
   not applied**; until Buffy applies it, a guest sees row 6's empty state.
 
+## Round 7 — the three visual corrections
+
+Design page 4 is the truth for screens 2, 3 and 4. This round closed the three
+gaps the review named, and nothing else:
+
+- **Screen 2 now uses the design's own photographs.** `p11.jpg`, `p8.jpg` and
+  `p7.jpg` are lifted straight out of the design's asset folder
+  (`finalize-social-media-uiux.zip` → `src/assets/img/`) and ship as
+  `public/launch/people-1.jpg`, `people-2.jpg`, `people-3.jpg`. The boxes, tilts
+  and the 30 px drop on the right card are the design's, and the two pills sit at
+  the design's `right-8 / top-250` and `left-8 / top-300`. Nothing in row 2 is
+  unavailable, so the row lists no missing asset.
+- **Screen 3 carries the design's card furniture.** Each card has the 44 px
+  quote mark in white/15, the design's counts (214 / 98 / 41 / 36 and
+  402 / 98 / 41 / 36), the design's own reaction glyphs and the round comment
+  mark, and the design's insets — a 20 px page margin with 12 px on each card and
+  the second card 24 px further in. The cards stay 20 px shorter (see 2. below).
+- **Screen 4 is the design's green.** The check-in tile is `#34c759` in light and
+  `#30d158` in dark, with a white tick, as the design draws it — not the dark
+  brand green the first build used. The Registry row sits in the design's gold
+  gradient ring (`#ffd45c → #f5a300 → #ff8a00`) with a surface gap around the
+  dark landmark tile, carries the gold filled Verified tick, and the +10 pts pill
+  is the design's accent badge (`bg-brand-soft`, `text-brand`, 11/700 uppercase).
+
+The four items below are unchanged and still stand.
+
 ## Deliberate differences from the design
 
 1. **The mark.** The design's splash tile, welcome hero and Get started hero hold

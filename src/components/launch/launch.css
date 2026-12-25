@@ -1,10 +1,5 @@
 /* Chapter 01 · Launch & Welcome. Sizes and motion are the design's own. */
 
-/* The splash's full-bleed brand wash. */
-.launch-glow {
-  background: radial-gradient(120% 80% at 50% 0%, #17c98a 0%, #00875a 45%, #02402c 100%);
-}
-
 /* Splash mark: 0.9 → 1 in 280 ms, a soft spring, never a bounce. */
 @keyframes launch-rise {
   from {
@@ -50,4 +45,20 @@
   .launch-track {
     transition: none;
   }
+}
+
+/* The design's own colours that the token set does not carry. */
+.launch-seal {
+  background: #5856d6;
+  color: #fff;
+}
+.dark .launch-seal {
+  background: #7d7aff;
+  color: #fff;
+}
+.launch-checkin {
+  background: #34c759;
+}
+.dark .launch-checkin {
+  background: #30d158;
 }
