@@ -15,7 +15,7 @@ import {
   ShoppingBag,
   Users,
 } from 'lucide-react';
-import { LAUNCH_SCOPE } from '../config/launchScope';
+import { useFeatureFlag } from '../config/featureFlags';
 import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { GlassSheet } from './ui/Glass';
 import { OverlayPortal } from './ui/OverlayPortal';
@@ -61,7 +61,6 @@ interface CreateTile {
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   tone: IconTileTone;
   locked?: boolean;
-  soon?: boolean;
 }
 
 function TileGrid({
@@ -112,7 +111,7 @@ function TileGrid({
             <span className="w-full break-words text-[16px] font-semibold leading-tight text-ink">
               {item.label}
             </span>
-            <span id={`create-hint-${item.key}`} className="text-[12px] leading-[1.2] text-ink-2">{item.soon ? 'Coming soon preview. ' : ''}{item.hint}</span>
+            <span id={`create-hint-${item.key}`} className="text-[12px] leading-[1.2] text-ink-2">{item.hint}</span>
             {item.locked ? (
               <span className="text-[10px] font-medium leading-none text-ink-3">Staff only</span>
             ) : null}
@@ -126,8 +125,8 @@ function TileGrid({
 /**
  * Final §7.16 Create sheet: Social (4) · Chat (2) · Campus life (4) · Staff &
  * class reps (2). Locked staff tiles stay tappable and explain why.
- * Event is retained separately under More campus tools. Market and
- * Rides route to Explore's Coming-soon previews while launch scope keeps them off.
+ * Event is retained separately under More campus tools. Tiles for a feature
+ * whose switch is off are absent, not greyed out.
  */
 export const CreateSheet: React.FC<CreateSheetProps> = ({
   open,
@@ -136,6 +135,10 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
   canBroadcastRadar = false,
   onPick,
 }) => {
+  const momentsEnabled = useFeatureFlag('moments');
+  const confessionsEnabled = useFeatureFlag('confessions');
+  const marketplaceEnabled = useFeatureFlag('marketplace');
+  const ridesErrandsEnabled = useFeatureFlag('rides_errands');
   const [staffAlertOpen, setStaffAlertOpen] = useState(false);
   const okRef = useRef<HTMLButtonElement | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
@@ -170,7 +173,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     onPick(action);
   };
 
-  const social: CreateTile[] = [
+  const socialTiles: CreateTile[] = [
     {
       key: 'post',
       label: 'Post',
@@ -200,6 +203,9 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       tone: 'blue',
     },
   ];
+  const social = socialTiles.filter((tile) =>
+    tile.key === 'moment' ? momentsEnabled : confessionsEnabled
+  );
 
   const chat: CreateTile[] = [
     {
@@ -218,7 +224,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
   ];
 
-  const life: CreateTile[] = [
+  const lifeTiles: CreateTile[] = [
     {
       key: 'ask-class',
       label: 'Ask the class',
@@ -235,7 +241,6 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
     {
       key: 'sell',
-      soon: !LAUNCH_SCOPE.marketplace,
       label: 'Sell an item',
       hint: 'List in Market',
       icon: ShoppingBag,
@@ -243,13 +248,15 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
     {
       key: 'ride',
-      soon: !LAUNCH_SCOPE.ridesErrands,
       label: 'Offer a ride',
       hint: 'Share the fare',
       icon: Car,
       tone: 'teal',
     },
   ];
+  const life = lifeTiles.filter((tile) =>
+    tile.key === 'sell' ? marketplaceEnabled : tile.key === 'ride' ? ridesErrandsEnabled : true
+  );
 
   const more: CreateTile[] = [
     {

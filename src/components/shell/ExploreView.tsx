@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { Search, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
 import type { AppUser, ChatThread } from '../../types';
 import { PeopleView } from '../PeopleView';
 import { haptic } from '../../lib/haptics';
-import { LAUNCH_SCOPE } from '../../config/launchScope';
+import { useFeatureFlag } from '../../config/featureFlags';
 
 export type ExploreSegment = 'people' | 'market' | 'rides';
 
@@ -45,8 +45,22 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   onSegmentChange,
   ...peopleProps
 }) => {
+  const marketplaceEnabled = useFeatureFlag('marketplace');
+  const ridesErrandsEnabled = useFeatureFlag('rides_errands');
+  const segments = useMemo(
+    () =>
+      SEGMENTS.filter(
+        (item) =>
+          (item.key !== 'market' || marketplaceEnabled) &&
+          (item.key !== 'rides' || ridesErrandsEnabled),
+      ),
+    [marketplaceEnabled, ridesErrandsEnabled],
+  );
   const [localSegment, setLocalSegment] = useState<ExploreSegment>('people');
-  const segment = controlledSegment ?? localSegment;
+  const requestedSegment = controlledSegment ?? localSegment;
+  const segment = segments.some((item) => item.key === requestedSegment)
+    ? requestedSegment
+    : 'people';
   const setSegment = (next: ExploreSegment) => {
     setLocalSegment(next);
     onSegmentChange?.(next);
@@ -57,11 +71,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       onActiveFiltersChange?.(false);
     }
   }, [segment, filtersOpen, onFiltersOpenChange, onActiveFiltersChange]);
+  useEffect(() => {
+    if (requestedSegment !== segment) {
+      setLocalSegment('people');
+      onSegmentChange?.('people');
+    }
+  }, [requestedSegment, segment, onSegmentChange]);
 
   const isMarket = segment === 'market';
-  const comingSoon =
-    (isMarket && !LAUNCH_SCOPE.marketplace) ||
-    (segment === 'rides' && !LAUNCH_SCOPE.ridesErrands);
 
   return (
     <div className="-mx-4 space-y-0">
@@ -89,10 +106,13 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         >
           <span
             aria-hidden="true"
-            className="absolute bottom-[3px] left-[3px] top-[3px] w-[calc((100%-6px)/3)] rounded-[11px] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.05)] transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.45,.5,1)] dark:bg-[#3a413e]"
-            style={{ transform: `translateX(${SEGMENTS.findIndex((item) => item.key === segment) * 100}%)` }}
+            className="absolute bottom-[3px] left-[3px] top-[3px] rounded-[11px] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.05)] transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.45,.5,1)] dark:bg-[#3a413e]"
+            style={{
+              width: `calc((100% - 6px) / ${segments.length})`,
+              transform: `translateX(${Math.max(0, segments.findIndex((item) => item.key === segment)) * 100}%)`,
+            }}
           />
-          {SEGMENTS.map((item, index) => {
+          {segments.map((item, index) => {
             const active = segment === item.key;
             return (
               <button
@@ -102,11 +122,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 aria-selected={active}
                 tabIndex={active ? 0 : -1}
                 onKeyDown={(event) => {
-                  const next = event.key === 'Home' ? 0 : event.key === 'End' ? SEGMENTS.length - 1 : event.key === 'ArrowRight' ? (index + 1) % SEGMENTS.length : event.key === 'ArrowLeft' ? (index + SEGMENTS.length - 1) % SEGMENTS.length : -1;
+                  const next = event.key === 'Home' ? 0 : event.key === 'End' ? segments.length - 1 : event.key === 'ArrowRight' ? (index + 1) % segments.length : event.key === 'ArrowLeft' ? (index + segments.length - 1) % segments.length : -1;
                   if (next < 0) return;
                   event.preventDefault();
                   haptic('selection');
-                  setSegment(SEGMENTS[next].key);
+                  setSegment(segments[next].key);
                   event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
                 }}
                 onClick={() => {
@@ -151,17 +171,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               </>
             )}
           </div>
-          <span className="inline-flex h-[26px] items-center gap-1.5 rounded-full bg-tint-bg px-2.5 text-[12px] font-semibold text-tint-text">
-            <Sparkles className="h-[13px] w-[13px]" aria-hidden="true" />
-            {comingSoon ? 'Coming soon' : isMarket ? 'No listings yet' : 'No rides yet'}
-          </span>
           <h2 className="font-display text-[20px] font-semibold leading-[1.25] tracking-[-0.014em] text-ink">
             {isMarket ? 'Campus market' : 'Rides & errands'}
           </h2>
           <p className="mx-auto mb-3.5 mt-1 max-w-[270px] text-[15px] leading-[1.32] text-ink-2">
-            {isMarket
-              ? 'We’re launching with notices, chats and study tools first. Buy and sell books, calculators and hostel gear with verified students.'
-              : 'We’re launching with notices, chats and study tools first. Share a ride to town or ask a classmate to pick something up.'}
+            {isMarket ? 'No listings yet.' : 'No rides yet.'}
           </p>
           <button
             type="button"

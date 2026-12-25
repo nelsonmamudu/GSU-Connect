@@ -41,22 +41,24 @@ test('repository metadata and entry copy do not claim an official GSU relationsh
   assert.doesNotMatch(profile, /marketplace, and confessions/i);
 });
 
-test('launch scope flags keep deferred tables out of normal loading', () => {
-  const config = readFileSync(new URL('../src/config/launchScope.ts', import.meta.url), 'utf8');
-  // Deferred in this release.
-  for (const feature of ['marketplace', 'ridesErrands', 'anonymousComments', 'voiceCalls']) {
-    assert.match(config, new RegExp(`${feature}: false`), `${feature} must stay off`);
+test('feature registry defaults keep deferred tables out of normal loading', () => {
+  const registry = readFileSync(new URL('../src/config/featureRegistry.ts', import.meta.url), 'utf8');
+  for (const feature of ['marketplace', 'rides_errands', 'anonymous_comments', 'voice_calls']) {
+    assert.match(registry, new RegExp(`\\b${feature}: false`), `${feature} must stay off by default`);
   }
-  // Shipped in the first release: anonymous posts are in, anonymous comments
-  // are not. Asserted explicitly in both directions so flipping either one is a
-  // deliberate, visible change rather than a silent one.
-  assert.match(config, /anonymousFeed: true/);
-  assert.doesNotMatch(config, /anonymousComments: true/);
+  // Shipped in the first release: confessions, moments and class check-in are
+  // on; anonymous comments and voice calls are off.
+  assert.match(registry, /\bmoments: true/);
+  assert.match(registry, /\bconfessions: true/);
+  assert.match(registry, /\bclass_checkin: true/);
+  const flags = readFileSync(new URL('../src/config/featureFlags.ts', import.meta.url), 'utf8');
+  assert.match(flags, /supabase\.rpc\('app_feature_flags'\)/);
+  assert.match(flags, /FEATURE_FLAG_DEFAULTS/);
   const service = readFileSync(new URL('../src/services/supabaseService.ts', import.meta.url), 'utf8');
-  assert.match(service, /if \(LAUNCH_SCOPE\.marketplace\) void refreshMarketplace\(\)/);
-  assert.match(service, /if \(LAUNCH_SCOPE\.ridesErrands\) void refreshRideErrands\(\)/);
-  assert.match(service, /if \(LAUNCH_SCOPE\.anonymousFeed\) void refreshConfessions\(\)/);
-  assert.match(service, /if \(LAUNCH_SCOPE\.voiceCalls\) \{\s*void refreshIncomingCalls\(\)/);
+  assert.match(service, /if \(isFeatureEnabled\('marketplace'\)\) void refreshMarketplace\(\)/);
+  assert.match(service, /if \(isFeatureEnabled\('rides_errands'\)\) void refreshRideErrands\(\)/);
+  assert.match(service, /if \(isFeatureEnabled\('confessions'\)\) void refreshConfessions\(\)/);
+  assert.match(service, /if \(isFeatureEnabled\('voice_calls'\)\) \{\s*void refreshIncomingCalls\(\)/);
 });
 
 test('terms, privacy, community guidelines and support are reachable before signup', () => {
@@ -139,10 +141,10 @@ test('Explore uses its zip layout, preserves directory actions, and gates deferr
   assert.match(explore, /key: 'market', label: 'Market'/);
   assert.match(explore, /key: 'rides', label: 'Rides'/);
   assert.match(explore, /Search people, notices, files/);
-  assert.match(explore, /Coming soon/);
+  assert.doesNotMatch(explore, /Coming soon/i);
   assert.match(explore, /variant="zipExplore"/);
-  assert.match(explore, /!LAUNCH_SCOPE\.marketplace/);
-  assert.match(explore, /!LAUNCH_SCOPE\.ridesErrands/);
+  assert.match(explore, /useFeatureFlag\('marketplace'\)/);
+  assert.match(explore, /useFeatureFlag\('rides_errands'\)/);
   assert.doesNotMatch(explore, /MarketplaceView|RidesErrandsView/);
   assert.match(people, /openOrCreateDmChat\(currentUser, target\)/);
   assert.match(people, /setProfileModalUid\(person.uid\)/);

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DsArrowUp as ArrowUp,
   DsCheck as Check,
@@ -22,6 +22,8 @@ import { UserAvatar } from '../UserAvatar';
 import { countArrivedSince } from '../../lib/feedFreshness';
 import { MomentsStrip } from '../MomentsStrip';
 import { ConfessionsView } from '../ConfessionsView';
+import { FeatureGate } from '../system/FeatureGate';
+import { useFeatureFlag } from '../../config/featureFlags';
 import { haptic } from '../../lib/haptics';
 import { formatTime12, localDateKey, sortEventsChronologically } from '../../lib/campusSchedule';
 import { shouldReduceMotion } from '../../lib/motionPref';
@@ -93,8 +95,14 @@ export const PulseView: React.FC<PulseViewProps> = ({
   replyCounts,
   onReplyCountsChange,
 }) => {
+  const momentsEnabled = useFeatureFlag('moments');
+  const confessionsEnabled = useFeatureFlag('confessions');
   const [segment, setSegment] = useState<PulseSegment>('for-you');
   const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    if (!confessionsEnabled && segment === 'whispers') setSegment('for-you');
+  }, [confessionsEnabled, segment]);
   /**
    * How many posts arrived while the student was reading further down.
    *
@@ -271,14 +279,16 @@ export const PulseView: React.FC<PulseViewProps> = ({
         </button>
       )}
 
-      {segment !== 'whispers' && (
-        <MomentsStrip
-          currentUserId={currentUser.uid}
-          currentUser={currentUser}
-          addNonce={momentAddNonce}
-          hideHeader
-        />
-      )}
+      <FeatureGate feature="moments">
+        {segment !== 'whispers' && (
+          <MomentsStrip
+            currentUserId={currentUser.uid}
+            currentUser={currentUser}
+            addNonce={momentAddNonce}
+            hideHeader
+          />
+        )}
+      </FeatureGate>
 
       <div className="no-scrollbar -mx-4 mb-2.5 mt-0.5 overflow-x-auto px-4">
         <GlassSegmented
@@ -287,7 +297,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           items={[
             { key: 'for-you', label: 'For you' },
             { key: 'my-dept', label: 'My dept' },
-            { key: 'whispers', label: 'Whispers' },
+            ...(confessionsEnabled ? [{ key: 'whispers' as const, label: 'Whispers' }] : []),
           ]}
           value={segment}
           onChange={(next) => {
@@ -297,7 +307,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
         />
       </div>
 
-      {segment === 'whispers' ? (
+      {!confessionsEnabled ? null : segment === 'whispers' ? (
         <ConfessionsView
           currentUser={currentUser}
           confessions={confessions}

@@ -83,7 +83,7 @@ import { haptic } from '../lib/haptics';
 import { formatCompactCount, readPostReactions, readSavedPostIds } from '../lib/postEngagement';
 import { fetchPostReactionCounts, serverSetPostReaction, serverToggleSavedPost } from '../services/postEngagementService';
 import { pluralise } from '../utils/pluralise';
-import { LAUNCH_SCOPE } from '../config/launchScope';
+import { useFeatureFlag } from '../config/featureFlags';
 import { usePermissions } from '../config/permissions';
 import { useToast } from './system/Toast';
 import {
@@ -239,6 +239,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   replyCounts,
   onReplyCountsChange,
 }) => {
+  const anonymousCommentsEnabled = useFeatureFlag('anonymous_comments');
   const approvedRolesByNameAndDept = useMemo(() => {
     const directory = new Map<string, AppUser[]>();
     for (const user of approvedUsers) {
@@ -414,7 +415,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   }, [approvedIdsKey]);
 
   useEffect(() => {
-    if (!LAUNCH_SCOPE.anonymousComments) return;
+    if (!anonymousCommentsEnabled) return;
     const ids = approvedList.map((c) => c.id);
     if (!ids.length) {
       setCommentCounts({});
@@ -438,7 +439,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     [approvedList, room],
   );
 
-  // Signed replies on named posts load regardless of LAUNCH_SCOPE.anonymousComments
+  // Signed replies on named posts load regardless of anonymousCommentsEnabled
   // (which only gates anonymous whisper comments).
   useEffect(() => {
     if (!namedPostIdsKey) return;
@@ -1173,7 +1174,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
     const commentsBlock = (
       <>
-        {LAUNCH_SCOPE.anonymousComments && !options.detail && post.status === 'approved' && comments > 0 && (
+        {anonymousCommentsEnabled && !options.detail && post.status === 'approved' && comments > 0 && (
           <button
             type="button"
             onClick={() => setDetailPostId(post.id)}
@@ -1188,7 +1189,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             View {comments} {comments === 1 ? 'comment' : 'comments'}
           </button>
         )}
-        {LAUNCH_SCOPE.anonymousComments && options.detail && post.status === 'approved' && (
+        {anonymousCommentsEnabled && options.detail && post.status === 'approved' && (
           <div className="px-4 pb-4">
             <AnonymousComments postId={post.id} />
           </div>
@@ -1257,7 +1258,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 onOpenReplies={() => openPostDetail(post.id)}
                 onShare={() => void handleShare(post)}
                 onToast={showToastNote}
-                showReplies={LAUNCH_SCOPE.anonymousComments}
+                showReplies={anonymousCommentsEnabled}
                 zeroReplyLabel="Reply"
                 dark
                 likeAriaLabel={hasUpvoted ? 'Remove heat' : 'Add heat'}
@@ -1471,7 +1472,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   <Heart className={`h-4 w-4 ${hasUpvoted ? 'fill-current' : ''}`} aria-hidden="true" />
                   {upvoteCount > 0 ? upvoteCount : 'Cheer'}
                 </button>
-                {LAUNCH_SCOPE.anonymousComments && (
+                {anonymousCommentsEnabled && (
                   <button
                     type="button"
                     onClick={() => setDetailPostId(post.id)}
@@ -1640,7 +1641,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             </span>
           )}
 
-          {LAUNCH_SCOPE.anonymousComments && post.status === 'approved' && (
+          {anonymousCommentsEnabled && post.status === 'approved' && (
             <button
               type="button"
               onClick={() => setDetailPostId(post.id)}
@@ -1771,7 +1772,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       onPointerCancel={endFeedPostPress}
       onContextMenu={onFeedContextMenu}
     >
-      {LAUNCH_SCOPE.anonymousComments && commentReviewOpen && canUnmaskAuthor && <AnonymousCommentReview />}
+      {anonymousCommentsEnabled && commentReviewOpen && canUnmaskAuthor && <AnonymousCommentReview />}
 
       {/* Zip Pulse composer row: avatar, campus prompt, and media shortcut in a full-width surface row. */}
       {viewMode === 'feed' && room !== 'anonymous' && (
@@ -1923,7 +1924,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 {sortBy === 'top' ? 'Top' : 'Newest'}
               </button>
             )}
-            {LAUNCH_SCOPE.anonymousComments && isAdmin && hasFounderAccess && (
+            {anonymousCommentsEnabled && isAdmin && hasFounderAccess && (
               <button
                 type="button"
                 onClick={() => setCommentReviewOpen((open) => !open)}
@@ -2468,7 +2469,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
                 >
                   <span className="min-w-0 flex-1 break-words">
-                    {LAUNCH_SCOPE.anonymousComments || anchoredPost.postAs === 'named'
+                    {anonymousCommentsEnabled || anchoredPost.postAs === 'named'
                       ? 'Open post & comments'
                       : 'Open full post'}
                   </span>
@@ -2646,7 +2647,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   <Eye className="h-4 w-4" />
                 </span>
                 <span className="text-sm font-semibold text-ink">
-                  {LAUNCH_SCOPE.anonymousComments || menuPost.postAs === 'named' ? 'Open post & comments' : 'Open full post'}
+                  {anonymousCommentsEnabled || menuPost.postAs === 'named' ? 'Open post & comments' : 'Open full post'}
                 </span>
               </button>
             )}
