@@ -960,6 +960,8 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="My attendance"
+        /* Design 383: compact bar only — no Large Title under it. */
+        variant="compact"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}

@@ -2283,9 +2283,10 @@ function MainApp() {
   const inChatThread = activeTab === 'chats' && activeChatId !== null;
 
   /* Any pushed screen, open thread, or admin workspace hides the mobile tab bar
-     so the bottom rows are never covered. */
+     so the bottom rows are never covered. My attendance (383) is the one pushed
+     screen the design keeps the bar on: the course list scrolls under it. */
   const hideMobileTabBar =
-    inChatThread || adminOpen || !rootTabPane;
+    inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
 
   /*
    * Where the recovery prompt is allowed to appear.

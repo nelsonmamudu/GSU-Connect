@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Flame } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { AppUser } from '../types';
 import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
@@ -8,13 +8,11 @@ import { focusRing } from './ui/styles';
 import {
   ATTENDANCE_STATUS_LABEL,
   ATTENDANCE_STATUS_TONE,
-  ATTENDANCE_TARGET,
   ATTENDANCE_TONE_FILL,
   ATTENDANCE_TONE_TEXT,
   attendanceCaption,
   attendanceTone,
   formatClassDate,
-  streakCaption,
   type AttendanceCourse,
 } from '../lib/attendance';
 
@@ -59,8 +57,6 @@ export const AttendanceScreen: React.FC<{
   }, [wanted, overview]);
 
   const courses = overview?.courses ?? [];
-  const overall = overview?.overall;
-  const grace = overview?.late_grace_minutes ?? 10;
 
   const confused = useMemo(() => {
     if (!wanted || courses.length === 0) return false;
@@ -69,8 +65,6 @@ export const AttendanceScreen: React.FC<{
 
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 pb-32 pt-2 xl:max-w-3xl">
-      <h2 className="sr-only">My attendance</h2>
-
       {loading && !overview && <SkeletonRows label="Loading your attendance…" rows={3} variant="cards" />}
 
       {!loading && backendUnavailable && (
@@ -99,59 +93,15 @@ export const AttendanceScreen: React.FC<{
         />
       )}
 
-      {overview && courses.length > 0 && overall && (
+      {overview && courses.length > 0 && (
         <>
-          <section
-            aria-label="Attendance summary"
-            className="rounded-[24px] bg-surface p-4 shadow-[0_0_0_1px_var(--line)]"
-          >
-            <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink-3">
-              This semester
-            </p>
-            <div className="mt-1 flex items-end justify-between gap-3">
-              <p
-                className={`text-[32px] font-bold leading-none tracking-[-0.02em] ${
-                  ATTENDANCE_TONE_TEXT[attendanceTone(overall.percentage)]
-                }`}
-              >
-                {overall.percentage}%
-              </p>
-              <p className="pb-1 text-right text-[13px] leading-snug text-ink-2">
-                {overall.present} of {overall.total_sessions}{' '}
-                {overall.total_sessions === 1 ? 'class' : 'classes'}
-                {overall.current_streak > 0 && (
-                  <span className="mt-0.5 flex items-center justify-end gap-1 font-semibold text-brand-ink">
-                    <Flame className="h-[14px] w-[14px]" strokeWidth={2.4} aria-hidden="true" />
-                    {streakCaption(overall.current_streak)}
-                  </span>
-                )}
-              </p>
-            </div>
-            <div
-              className="mt-3 h-1.5 overflow-hidden rounded-full bg-fill"
-              role="img"
-              aria-label={`${overall.percentage} per cent, target ${ATTENDANCE_TARGET} per cent`}
-            >
-              <div
-                className={`h-full rounded-full ${ATTENDANCE_TONE_FILL[attendanceTone(overall.percentage)]}`}
-                style={{ width: `${Math.max(0, Math.min(100, overall.percentage))}%` }}
-              />
-            </div>
-            {overall.late > 0 && (
-              <p className="mt-2 text-[12px] text-ink-3">
-                {overall.late} {overall.late === 1 ? 'class was' : 'classes were'} late (more than{' '}
-                {grace} min after the session opened).
-              </p>
-            )}
-          </section>
-
           {confused && (
-            <p className="mt-3 rounded-[16px] bg-fill px-3.5 py-2.5 text-[13px] text-ink-2" role="status">
+            <p className="rounded-[16px] bg-fill px-3.5 py-2.5 text-[13px] text-ink-2" role="status">
               No attendance for {focusCourse} yet — it is not one of your counted classes.
             </p>
           )}
 
-          <ul className="mt-3 space-y-2.5">
+          <ul className={`space-y-2.5 ${confused ? 'mt-3' : ''}`}>
             {courses.map((course) => (
               <CourseCard
                 key={course.course_code}
@@ -173,13 +123,6 @@ export const AttendanceScreen: React.FC<{
               />
             ))}
           </ul>
-
-          <p className="mt-4 px-1 text-[12px] leading-relaxed text-ink-3">
-            A session counts once it has ended, or as soon as you check in to it. Late means you
-            checked in more than {grace} minutes after the session opened. Below {ATTENDANCE_TARGET}%
-            a course shows amber, and red once it is at risk. Something wrong? Ask the lecturer who
-            opened the session.
-          </p>
         </>
       )}
     </div>
@@ -204,9 +147,9 @@ const CourseCard: React.FC<{
           aria-label={`${course.course_code}, ${course.percentage} per cent. ${attendanceCaption(course)}. ${
             open ? 'Hide' : 'Show'
           } classes`}
-          className={`block w-full px-4 py-3.5 text-left ${focusRing}`}
+          className={`block w-full p-4 text-left ${focusRing}`}
         >
-          <div className="flex items-baseline justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-[17px] font-semibold text-ink">{course.course_code}</p>
               {course.course_title && (
@@ -225,18 +168,10 @@ const CourseCard: React.FC<{
           </div>
           <div className="mt-1.5 flex items-center justify-between gap-3 text-[13px] text-ink-2">
             <span className="min-w-0 truncate">{attendanceCaption(course)}</span>
-            <span className="flex shrink-0 items-center gap-2">
-              {course.current_streak > 0 && (
-                <span className="inline-flex items-center gap-1 font-semibold text-brand-ink">
-                  <Flame className="h-[14px] w-[14px]" strokeWidth={2.4} aria-hidden="true" />
-                  {course.current_streak}
-                </span>
-              )}
-              <ChevronDown
-                className={`h-4 w-4 text-ink-3 transition-transform ${open ? 'rotate-180' : ''}`}
-                aria-hidden="true"
-              />
-            </span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-ink-3 transition-transform ${open ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
           </div>
         </button>
 
