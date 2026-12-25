@@ -92,6 +92,11 @@ interface ScreenHeaderProps {
   variant?: 'large' | 'compact' | 'brand';
   /** Wide content column (Chats split view / Admin) instead of 720pt. */
   wide?: boolean;
+  /**
+   * Pushed bar with the bare green chevron the design draws on 383 — no glass
+   * circle behind it. Only My attendance asks for this.
+   */
+  plainBack?: boolean;
 }
 
 /**
@@ -119,6 +124,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   shellBackAttr = true,
   variant = 'large',
   wide = false,
+  plainBack = false,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const isBrand = variant === 'brand';
@@ -212,10 +218,15 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                 data-shell-back={shellBackAttr ? 'true' : undefined}
                 className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing}`}
               >
-                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
-                  {/* Zip parity: chrome back chevron at 2.4 stroke. */}
-                  <ChevronLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
-                </span>
+                {plainBack ? (
+                  /* 383: the design's bare chevron, 28px at 2.6, no circle. */
+                  <ChevronLeft className="-ml-2 h-7 w-7 text-brand" strokeWidth={2.6} aria-hidden="true" />
+                ) : (
+                  <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
+                    {/* Zip parity: chrome back chevron at 2.4 stroke. */}
+                    <ChevronLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
+                  </span>
+                )}
               </button>
             ) : null}
             {/* Root tabs left-align the collapsed title into the empty leading

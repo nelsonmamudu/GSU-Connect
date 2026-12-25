@@ -311,6 +311,10 @@ function StartAttendance({
     void load();
   }, [load]);
 
+  /* 384 draws the page as a chooser, 390 as the class in full. The page stays a
+     chooser until the lecturer has picked a class in the sheet. */
+  const [classPicked, setClassPicked] = useState(false);
+
   const canAssign = ['dept_admin', 'faculty_admin', 'founder'].includes(currentUser.role);
   const selected = assignments?.find((row) => row.course_id === courseId) ?? null;
 
@@ -380,6 +384,10 @@ function StartAttendance({
         canAssign={canAssign}
         openSessionId={selected?.open_session_id ?? null}
         onClose={onClose}
+        compact={!classPicked}
+        classRight={
+          selected ? [selected.course_code, selected.venue].filter(Boolean).join(' · ') : 'Choose a class'
+        }
         onPickClass={() => {
           haptic('light');
           setPicker('class');
@@ -403,7 +411,10 @@ function StartAttendance({
           label: row.course_code,
           hint: courseSubtitle(row),
         }))}
-        onSelect={(next) => setCourseId(next)}
+        onSelect={(next) => {
+          setCourseId(next);
+          setClassPicked(true);
+        }}
       />
       <ChoiceSheet
         open={picker === 'open'}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import './checkin.css';
 import { OverlayPortal } from '../ui/OverlayPortal';
@@ -260,12 +260,21 @@ export const Hero: React.FC<{
   );
 };
 
+/** The design's alert dims the whole screen: no tab bar shows behind it. */
+const AlertScrim: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  useEffect(() => {
+    document.body.classList.add('ck-alert-open');
+    return () => document.body.classList.remove('ck-alert-open');
+  }, []);
+  return <OverlayPortal>{children}</OverlayPortal>;
+};
+
 export const AlertBox: React.FC<{
   title: string;
   message?: string;
   actions: { label: string; onClick: () => void; danger?: boolean; bold?: boolean }[];
 }> = ({ title, message, actions }) => (
-  <OverlayPortal>
+  <AlertScrim>
     <div className="ck fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
       <div
         role="alertdialog"
@@ -293,5 +302,5 @@ export const AlertBox: React.FC<{
         </div>
       </div>
     </div>
-  </OverlayPortal>
+  </AlertScrim>
 );

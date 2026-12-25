@@ -76,3 +76,9 @@
 .ck-scroll { overflow-y: auto; overscroll-behavior: contain; }
 .ck-scroll::-webkit-scrollbar { display: none; }
 .ck-scroll { scrollbar-width: none; }
+
+/* 392: the design's alert dims the whole screen, so the app's tab dock is not
+   drawn behind it — neither the bar nor the create tab. */
+body.ck-alert-open [data-ds='tabbar'] {
+  visibility: hidden;
+}

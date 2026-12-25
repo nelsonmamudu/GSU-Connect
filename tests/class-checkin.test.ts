@@ -511,7 +511,10 @@ test('390 is the design start page: class group, verification group, Start sessi
 
   // Start session is the design's full-width footer button with the Play mark.
   assert.match(pages, /<Foot>/);
-  assert.match(pages, /<Btn icon=\{Play\} loading=\{starting\} onClick=\{onStart\}>/);
+  assert.match(pages, /<Btn icon=\{compact \? undefined : Play\} loading=\{starting\} onClick=\{onStart\}>/);
+  // 384 is the same page with the design's single Class line and no tab bar.
+  assert.match(pages, /<Screen tab=\{!compact\}>/);
+  assert.match(pages, /title="Class"/);
   assert.match(pages, /'Open live session' : 'Start session'/);
 });
 
@@ -540,7 +543,10 @@ test('391 is the live code page, 393 the roster, and 392 an alert over it', () =
   // 393 and 385 are the same roster page: the design's segmented counts, the
   // present list with times, Accept/Refuse on the flagged cards, and the
   // add-by-hand door on the lists that need it.
-  assert.match(pages, /title=\{`Roster · \$\{board\.session\.attendee_count\}`\}/);
+  // p.128 (385) titles the page after the class and drops End; p.129 (393)
+  // keeps 'Roster · 62' and End. Each screen follows its own page.
+  assert.match(pages, /const flaggedView = tab !== 'present';/);
+  assert.match(pages, /\? `\$\{board\.session\.course_code\} · live` : `Roster · \$\{board\.session\.attendee_count\}`/);
   assert.match(pages, /`Present \$\{counts\.present\}`/);
   assert.match(pages, /`Flagged \$\{counts\.flagged\}`/);
   assert.match(pages, /`Absent \$\{counts\.absent\}`/);

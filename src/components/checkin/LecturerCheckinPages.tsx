@@ -21,7 +21,7 @@ import {
   Share,
   UserPlus,
 } from 'lucide-react';
-import { AlertBox, Back, Btn, Foot, Group, Lbl, NavBar, Progress, Row, Rows, Screen, Seg, Tap, Toggle } from './CheckinKit';
+import { AlertBox, Back, Btn, Card, Foot, Group, Lbl, NavBar, Progress, Row, Rows, Screen, Seg, Tap, Toggle } from './CheckinKit';
 import type { CheckinBoard, CheckinBoardRow } from '../../services/classCheckinService';
 
 /** The design's initials disc: a flat coloured circle, no photo dependency. */
@@ -63,6 +63,11 @@ export const LecturerStartPage: React.FC<{
   onClose: () => void;
   onPickClass: () => void;
   onPickOpen: () => void;
+  /** The design draws this page twice: as a chooser (384) and as a class in
+   *  full (390). Chooser until the lecturer has actually picked a class. */
+  compact?: boolean;
+  /** Right-hand value of the chooser's Class row, e.g. "CSC 301 · LT2". */
+  classRight?: string;
   onToggleGps: (next: boolean) => void;
   onStart: () => void;
   onCourses: () => void;
@@ -84,8 +89,10 @@ export const LecturerStartPage: React.FC<{
   onToggleGps,
   onStart,
   onCourses,
+  compact = false,
+  classRight = '',
 }) => (
-  <Screen tab>
+  <Screen tab={!compact}>
     <NavBar left={<Back onClick={onClose} />} title="Start attendance" />
     {loading ? (
       <div className="ck-l2 mt-10 text-center text-[15px]">Loading your classes…</div>
@@ -111,35 +118,70 @@ export const LecturerStartPage: React.FC<{
             {error}
           </div>
         )}
-        <Group header="Class">
-          <Row
-            icon={BookOpen}
-            color="var(--ck-blue)"
-            title={courseCode || 'Choose a class'}
-            sub={courseLine}
-            chev
-            onClick={onPickClass}
-          />
-          <Row icon={Clock} color="var(--ck-orange)" title="Open for" right={`${minutes} min`} chev onClick={onPickOpen} />
-        </Group>
-        <Group header="Verification">
-          <Row
-            icon={RefreshCw}
-            color="var(--ck-green)"
-            title="Rotating code"
-            sub="Changes every 20 seconds"
-            trailing={<Toggle on label="Rotating code, always on" />}
-          />
-          <Row
-            icon={MapPin}
-            color="var(--ck-red)"
-            title="GPS check"
-            sub={`Flag students outside ${radius} m`}
-            trailing={<Toggle on={gpsCheck} onChange={onToggleGps} label="GPS check" />}
-          />
-        </Group>
-        <Foot tab>
-          <Btn icon={Play} loading={starting} onClick={onStart}>
+        {compact ? (
+          <>
+            {/* Design p.125 (384): no group headings, the class on one line. */}
+            <Card className="mt-2">
+              <Row
+                icon={BookOpen}
+                color="var(--ck-blue)"
+                title="Class"
+                right={courseCode ? classRight || courseCode : 'Choose a class'}
+                chev
+                onClick={onPickClass}
+              />
+              <Row icon={Clock} color="var(--ck-orange)" title="Open for" right={`${minutes} min`} chev onClick={onPickOpen} />
+            </Card>
+            <Card className="mt-3">
+              <Row
+                icon={RefreshCw}
+                color="var(--ck-green)"
+                title="Rotating code"
+                sub="Changes every 20 s"
+                trailing={<Toggle on label="Rotating code, always on" />}
+              />
+              <Row
+                icon={MapPin}
+                color="var(--ck-red)"
+                title="GPS check"
+                sub={`Flag students ${radius} m away`}
+                trailing={<Toggle on={gpsCheck} onChange={onToggleGps} label="GPS check" />}
+              />
+            </Card>
+          </>
+        ) : (
+          <>
+            <Group header="Class">
+              <Row
+                icon={BookOpen}
+                color="var(--ck-blue)"
+                title={courseCode || 'Choose a class'}
+                sub={courseLine}
+                chev
+                onClick={onPickClass}
+              />
+              <Row icon={Clock} color="var(--ck-orange)" title="Open for" right={`${minutes} min`} chev onClick={onPickOpen} />
+            </Group>
+            <Group header="Verification">
+              <Row
+                icon={RefreshCw}
+                color="var(--ck-green)"
+                title="Rotating code"
+                sub="Changes every 20 seconds"
+                trailing={<Toggle on label="Rotating code, always on" />}
+              />
+              <Row
+                icon={MapPin}
+                color="var(--ck-red)"
+                title="GPS check"
+                sub={`Flag students outside ${radius} m`}
+                trailing={<Toggle on={gpsCheck} onChange={onToggleGps} label="GPS check" />}
+              />
+            </Group>
+          </>
+        )}
+        <Foot tab={!compact}>
+          <Btn icon={compact ? undefined : Play} loading={starting} onClick={onStart}>
             {openSessionId ? 'Open live session' : 'Start session'}
           </Btn>
         </Foot>
@@ -236,12 +278,23 @@ export const LecturerRosterPage: React.FC<{
 }> = ({ board, tab, busy, error, onTab, onBack, onEnd, onAccept, onRefuse, onAddByHand, formatTime, flagText }) => {
   const counts = { present: board.present.length, flagged: board.flagged.length, absent: board.absent.length };
   const index = tab === 'present' ? 0 : tab === 'flagged' ? 1 : 2;
+  /* The design draws this page twice: p.129 (393) is the present list, titled
+     "Roster · 62" with End; p.128 (385) is the flagged list, titled
+     "CSC 301 · live" with no End. */
+  const flaggedView = tab !== 'present';
   return (
-    <Screen tab>
+    /* p.128 (385) is a page without the tab bar; p.129 (393) keeps it. */
+    <Screen tab={!flaggedView}>
       <NavBar
         left={<Back onClick={onBack} />}
-        title={`Roster · ${board.session.attendee_count}`}
-        right={<Tap onClick={onEnd} label="End"><span className="ck-acc text-[16px] font-semibold">End</span></Tap>}
+        title={flaggedView ? `${board.session.course_code} · live` : `Roster · ${board.session.attendee_count}`}
+        right={
+          flaggedView ? undefined : (
+            <Tap onClick={onEnd} label="End">
+              <span className="ck-acc text-[16px] font-semibold">End</span>
+            </Tap>
+          )
+        }
       />
       <div className="px-4">
         <Seg
@@ -278,11 +331,11 @@ export const LecturerRosterPage: React.FC<{
         <>
           {board.flagged.length === 0 && <div className="ck-l2 mt-3 px-4 text-[14px]">No flags right now.</div>}
           {board.flagged.map((row) => (
-            <div key={row.record_id} className="ck-sep flex items-center gap-3 border-b px-4 py-2.5">
-              <CkAvatar name={row.full_name} size={34} />
+            <div key={row.record_id} className="ck-card mx-4 mt-2.5 flex items-center gap-3 rounded-[20px] p-3">
+              <CkAvatar name={row.full_name} size={42} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[16px] font-semibold">{row.full_name}</div>
-                <div className="ck-gold truncate text-[13px]">{flagText(row) ?? "Flagged"}</div>
+                <div className="ck-orange truncate text-[13px]">{flagText(row) ?? 'Flagged'}</div>
               </div>
               <Btn size="sm" full={false} disabled={busy} onClick={() => onAccept(row.record_id)}>
                 Accept

@@ -960,8 +960,10 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="My attendance"
-        /* Design 383: compact bar only — no Large Title under it. */
+        /* Design 383: compact bar only — no Large Title under it, and the bare
+           green chevron rather than the shell's glass circle. */
         variant="compact"
+        plainBack
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
