@@ -54,3 +54,36 @@ export async function listGuestPosts(): Promise<GuestPost[]> {
       mediaUrl: row.media_type === 'image' ? row.media_url : null,
     }));
 }
+
+/**
+ * One shared post, for the signed-out lookup screen (design 8).
+ *
+ * A share link is `?post=<id>`; someone who is not signed in gets a preview of
+ * that single post and a door into the app. The same policy that opens the
+ * guest feed answers this: approved, named rows only, and only the columns the
+ * migration grants. A whisper, a removed post or a class post resolves to
+ * `null` and the screen says the post is not public rather than guessing.
+ */
+export async function getGuestPost(id: string): Promise<GuestPost | null> {
+  if (!id) return null;
+  const { data, error } = await supabase
+    .from('confessions')
+    .select('id, content, author_name, author_department, created_at, media_url, media_type')
+    .eq('id', id)
+    .eq('status', 'approved')
+    .eq('post_as', 'named')
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  const row = (data ?? null) as GuestRow | null;
+  if (!row || !(row.content ?? '').trim()) return null;
+
+  return {
+    id: row.id,
+    text: row.content ?? '',
+    authorName: row.author_name,
+    department: row.author_department,
+    createdAt: row.created_at,
+    mediaUrl: row.media_type === 'image' ? row.media_url : null,
+  };
+}

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Flame, Ghost, Heart, Lock, MessageCircle, MoreHorizontal, Sparkles, WifiOff } from 'lucide-react';
+import { CheckCircle2, Flame, Ghost, Heart, Lock, MessageCircle, MoreHorizontal } from 'lucide-react';
 import { BrandCap } from '../ui/BrandCap';
 import { BRAND_GREEN } from '../ui/brandPaths';
 import { haptic } from '../../lib/haptics';
-import { OverlayPortal } from '../ui/OverlayPortal';
-import { listGuestPosts, type GuestPost } from '../../services/guestFeed';
+import { GuestGateSheet, GuestHome, type GateAction } from '../auth/GuestScreens';
+
+
 import './launch.css';
 
 /**
@@ -546,197 +547,6 @@ export const GetStartedScreen: React.FC<{
 );
 
 /* ------------------------------------------------------------------ */
-/* Guest entry (screens 6–8 are built out in Chapter 02)               */
-/* ------------------------------------------------------------------ */
-
-const GATE_ACTIONS: Record<string, { title: string; sub: string; icon: 'heart' | 'lock' | 'chat' }> = {
-  like: {
-    title: 'Join to like this',
-    sub: 'Create a free account with your matric number to like, comment, chat and post.',
-    icon: 'heart',
-  },
-  comment: {
-    title: 'Join to comment',
-    sub: 'Create a free account with your matric number to like, comment, chat and post.',
-    icon: 'chat',
-  },
-  post: {
-    title: 'Join to post',
-    sub: 'Create a free account with your matric number to like, comment, chat and post.',
-    icon: 'lock',
-  },
-};
-
-export const GuestGateSheet: React.FC<{
-  action: keyof typeof GATE_ACTIONS;
-  onCreate: () => void;
-  onSignIn: () => void;
-  onClose: () => void;
-}> = ({ action, onCreate, onSignIn, onClose }) => {
-  const copy = GATE_ACTIONS[action] ?? GATE_ACTIONS.like;
-  return (
-    <OverlayPortal>
-      <div className="fixed inset-0 z-[85] flex items-end">
-        <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/40" />
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={copy.title}
-          className="relative w-full rounded-t-[30px] bg-surface pb-[max(24px,env(safe-area-inset-bottom,0px))] pt-3 text-ink shadow-2xl"
-        >
-          <div className="mx-auto h-[5px] w-[38px] rounded-full bg-line-strong" aria-hidden="true" />
-          <div className="px-6 pt-4 text-center">
-            <div className="mx-auto flex h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-brand-soft text-brand">
-              {copy.icon === 'heart' ? (
-                <Heart size={28} strokeWidth={2.2} />
-              ) : copy.icon === 'chat' ? (
-                <Sparkles size={28} strokeWidth={2.2} />
-              ) : (
-                <Lock size={28} strokeWidth={2.2} />
-              )}
-            </div>
-            <div className="mt-3 text-[22px] font-bold tracking-[-0.02em]">{copy.title}</div>
-            <div className="mt-1 text-[15px] leading-snug text-ink-2">{copy.sub}</div>
-            <div className="mt-5 space-y-2.5">
-              <LaunchBtn onClick={onCreate}>Create account</LaunchBtn>
-              <LaunchBtn tone="gray" onClick={onSignIn}>
-                Sign in
-              </LaunchBtn>
-              <button
-                type="button"
-                onClick={onClose}
-                className="block w-full py-2 text-center text-[15px] text-brand"
-              >
-                Not now
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </OverlayPortal>
-  );
-};
-
-const timeAgo = (iso: string | null): string => {
-  if (!iso) return 'now';
-  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (minutes < 1) return 'now';
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.round(hours / 24)}d`;
-};
-
-export const GuestHome: React.FC<{
-  onJoin: () => void;
-  onGate: (action: keyof typeof GATE_ACTIONS) => void;
-}> = ({ onJoin, onGate }) => {
-  const [posts, setPosts] = useState<GuestPost[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    listGuestPosts()
-      .then((rows) => {
-        if (live) setPosts(rows);
-      })
-      .catch(() => {
-        if (live) {
-          setFailed(true);
-          setPosts([]);
-        }
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-canvas text-ink">
-      <div className="mx-auto w-full max-w-[720px] pb-10">
-        <div className="mx-4 mt-4 flex items-center gap-3 rounded-[18px] bg-brand-soft p-3">
-          <Sparkles size={20} className="shrink-0 text-brand" />
-          <div className="flex-1 text-[14px] font-semibold text-ink">
-            You’re looking around. Join to like, chat and post.
-          </div>
-          <button
-            type="button"
-            onClick={onJoin}
-            className="hit-44 h-[32px] shrink-0 rounded-full bg-brand-fill px-4 text-[14px] font-semibold text-on-brand"
-          >
-            Join
-          </button>
-        </div>
-
-        <div className="mt-3 px-3">
-          {posts === null && (
-            <div className="rounded-[24px] bg-surface p-4 text-[14px] text-ink-2 shadow-[0_0_0_1px_var(--color-line)]">
-              Reading public posts…
-            </div>
-          )}
-          {posts?.map((post) => (
-            <button
-              key={post.id}
-              type="button"
-              onClick={() => onGate('like')}
-              className="mb-2 block w-full rounded-[24px] bg-surface p-4 text-left shadow-[0_0_0_1px_var(--color-line)]"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-[15px] font-bold text-brand">
-                  {(post.authorName || 'G').slice(0, 1)}
-                </span>
-                <div className="min-w-0">
-                  <div className="truncate text-[15px] font-semibold">{post.authorName || 'Student'}</div>
-                  <div className="text-[12px] text-ink-2">
-                    {[post.department, timeAgo(post.createdAt)].filter(Boolean).join(' · ')}
-                  </div>
-                </div>
-              </div>
-              <div className="mt-2.5 text-[16px] leading-snug">{post.text}</div>
-              {post.mediaUrl && (
-                <div
-                  aria-hidden="true"
-                  className="mt-2.5 h-[180px] rounded-[18px] bg-cover bg-center"
-                  style={{ backgroundImage: `url(${post.mediaUrl})` }}
-                />
-              )}
-              <div className="mt-3 flex gap-6 text-ink-2">
-                <Heart size={21} />
-                <span className="text-[15px]">Comment</span>
-                <span className="text-[15px]">Share</span>
-              </div>
-            </button>
-          ))}
-          {posts?.length === 0 && (
-            <div className="rounded-[24px] bg-surface p-4 shadow-[0_0_0_1px_var(--color-line)]">
-              <div className="flex items-center gap-2 text-[15px] font-semibold">
-                {failed ? <WifiOff size={18} /> : <Sparkles size={18} />}
-                {failed ? 'Public posts could not load' : 'Nothing public yet'}
-              </div>
-              <div className="mt-1 text-[14px] leading-snug text-ink-2">
-                {failed
-                  ? 'Check your connection, or create an account to see the campus feed.'
-                  : 'Public posts appear here as students write them. Join to see the whole campus.'}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="mt-2 text-center">
-          <button
-            type="button"
-            onClick={onJoin}
-            className="min-h-[44px] px-4 text-[15px] text-brand"
-          >
-            Create an account
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* ------------------------------------------------------------------ */
 /* The flow                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -749,7 +559,7 @@ export const LaunchFlow: React.FC<{
   const [stage, setStage] = useState<LaunchStage>('splash');
   const [slide, setSlide] = useState(0);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
-  const [gate, setGate] = useState<keyof typeof GATE_ACTIONS | null>(null);
+  const [gate, setGate] = useState<GateAction | null>(null);
 
   // The splash holds while the offline shell loads; never longer than the
   // design's 1 second.
@@ -781,7 +591,11 @@ export const LaunchFlow: React.FC<{
   if (stage === 'guest') {
     return (
       <>
-        <GuestHome onJoin={() => setStage('getstarted')} onGate={(action) => setGate(action)} />
+        <GuestHome
+          onJoin={() => setStage('getstarted')}
+          onSignIn={() => openAuth('signin')}
+          onGate={(action) => setGate(action)}
+        />
         {gate && (
           <GuestGateSheet
             action={gate}

@@ -1,6 +1,11 @@
 import { useConversationListState, clearConversationReminder, isConversationHidden } from './lib/conversationListState';
 import { BootScreen } from './components/ui/BootScreen';
 import { LaunchFlow } from './components/launch/LaunchFlow';
+// The share-link preview is only downloaded by a visitor who followed a
+// `?post=` link without an account.
+const LazyLoginLookup = lazyChunk(() =>
+  import('./components/auth/LoginLookup').then((m) => ({ default: m.LoginLookup })),
+);
 import type { CreateAction } from './components/CreateSheet';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
 import { lazyChunk } from './lib/lazyChunk';
@@ -2127,6 +2132,21 @@ function MainApp() {
     );
   }
 
+
+  /* One signed-out sign-in/sign-up screen, drawn for whichever door opened it:
+     a link, a share preview, or the launch flow. */
+  const authScreen = (mode?: 'signin' | 'signup') => (
+    <React.Suspense fallback={<BootScreen />}>
+      <LazyAuthScreen
+        departments={effectiveDepartments}
+        notice={authNotice || undefined}
+        startInForgot={offerForgot}
+        onSignupSessionState={handleSignupSessionState}
+        startIn={mode}
+      />
+    </React.Suspense>
+  );
+
   if (!authUser) {
     /* A link that has to land somewhere specific — an invite, an expired-link
        notice, a password-changed note — goes straight to the screen it names
@@ -2136,15 +2156,15 @@ function MainApp() {
       Boolean(offerForgot) ||
       new URLSearchParams(location.search).has('invite') ||
       new URLSearchParams(location.search).has('auth');
-    if (launchBypass) {
+    if (launchBypass) return authScreen();
+    /* A share link (`?post=<id>`) opened by someone without an account gets
+       the public preview of that one post and the sign-in door; once they are
+       in, the deep-link path above opens the post they came for. */
+    const sharedPost = parseDeepLink(location.search, location.hash, location.pathname);
+    if (sharedPost?.kind === 'post') {
       return (
         <React.Suspense fallback={<BootScreen />}>
-          <LazyAuthScreen
-            departments={effectiveDepartments}
-            notice={authNotice || undefined}
-            startInForgot={offerForgot}
-            onSignupSessionState={handleSignupSessionState}
-          />
+          <LazyLoginLookup postId={sharedPost.postId} renderAuth={authScreen} />
         </React.Suspense>
       );
     }
@@ -2152,37 +2172,12 @@ function MainApp() {
        screens stay the app's own; the launch screens only choose the door. */
     return (
       <React.Suspense fallback={<BootScreen />}>
-        <LaunchFlow
-          renderAuth={(mode) => (
-            <LazyAuthScreen
-              departments={effectiveDepartments}
-              notice={authNotice || undefined}
-              startInForgot={offerForgot}
-              onSignupSessionState={handleSignupSessionState}
-              startIn={mode}
-            />
-          )}
-        />
+        <LaunchFlow renderAuth={authScreen} />
       </React.Suspense>
     );
   }
 
-  if (!currentUser) {
-    return (
-      <React.Suspense
-        fallback={
-          <BootScreen />
-        }
-      >
-        <LazyAuthScreen
-          departments={effectiveDepartments}
-          notice={authNotice || undefined}
-          startInForgot={offerForgot}
-          onSignupSessionState={handleSignupSessionState}
-        />
-      </React.Suspense>
-    );
-  }
+  if (!currentUser) return authScreen();
 
   if (currentUser.status !== 'approved') {
     return (

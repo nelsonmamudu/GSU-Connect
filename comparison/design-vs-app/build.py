@@ -330,14 +330,27 @@ CURATED += [
      "The sheet is built: 60 px tile, 'Join to like this', the explanation, Create account, Sign in, Not now. It is opened by tapping a guest post; the capture uses the harness's two sample posts because 20261338 is not applied. Chapter 02 completes screens 6–8."),
 ]
 
+A2 = '/comparison/design-vs-app/auth/app/'
+
+# Chapter 02 replaces the chapter-01 placeholders for 6 and 7 and adds 8.
+CURATED += [
+    ('guest-home', A2 + '6-guest-home-sheet.png', 'Rebuild',
+     "Rebuilt to design p.6: the brand-soft banner with the eye and Join, 24 px cards on a hairline ring, a 40 px avatar, 15/600 name, 12 px 'dept · time', 16 px body and the three 21 px glyphs at the design's 24 px gaps, over the app's own glass dock. It reads the real public feed — approved, named posts only, never a whisper or class content (migration 20261338, applied). States: skeleton while reading, the honest empty card, and a failed read with Try again. Open: initials, not faces — confessions stores no author photo."),
+    ('guest-gate', A2 + '7-guest-gate-sheet.png', 'Rebuild',
+     "Rebuilt to design p.7: the 380 px sheet with the 60 px tint tile at 20 px radius, 'Join to like this', the 15 px explanation, Create account, Sign in and Not now. It names what was tapped — like, comment, chat or post — and all three doors work: sign-up, sign-in, and back to the feed."),
+    ('login-lookup', A2 + '8-login-lookup-sheet.png', 'New',
+     "Built to design p.8: our cap mark in a 36 px gradient tile, 'GSU Connect', the shared post (42 px avatar, verified seal, 16 px body, 180 px image), the members' note, then Sign in to see more and Create account. A ?post= link opened signed out lands here, and after signing in the app opens that post. Open: the note carries no counts — a guest cannot read reactions, so the design's 84 / 1.2k would be invented."),
+]
+
 SHEET_CAPTION = {
     'splash': 'GSU Connect · 1 — design, then the real build at 375 and 320, light and dark. The splash is one wash in both themes.',
     'onb-1': 'GSU Connect · 2 — design, then the real build at 375 and 320, light and dark. The three photographs are the design\'s own files. Under 700 px tall the collage scales as one piece so the copy and the button never collide.',
     'onb-2': 'GSU Connect · 3 — design, then the real build at 375 and 320, light and dark. The quote mark, the reaction counts, the reaction glyphs, the menu dots and the mask watermark are the design\'s; the cards are the 20 px shorter ones described above, and at 320 the whole block scales as one piece.',
     'onb-3': 'GSU Connect · 4 — design, then the real build at 375 and 320, light and dark. The check-in tile is the design\'s bright green in both themes, the Registry row sits in the design\'s gold ring with the design\'s gold seal, and the streak line holds one line at 375.',
     'auth-welcome': 'GSU Connect · 5 — design, then the real build at 375 and 320, light and dark.',
-    'guest-home': 'GSU Connect · 6 — design, then the real build at 375 and 320, light and dark. The empty state is what a guest sees until 20261338 is applied.',
-    'guest-gate': 'GSU Connect · 7 — design, then the real build at 375 and 320, light and dark.',
+    'guest-home': 'GSU Connect · 6 — design, then the real build at 375 and 320, light and dark. The feed is the database\'s own public posts; skeleton, empty and failed are captured separately as real states.',
+    'guest-gate': 'GSU Connect · 7 — design, then the real build at 375 and 320, light and dark. The sheet opens over the real feed, not the design\'s placeholder skeleton, and the comment door is captured on its own sheet.',
+    'login-lookup': 'GSU Connect · 8 — design, then the real build at 375 and 320, light and dark. The preview is the post the link pointed at; a removed or non-public post gets its own card.',
 }
 
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
@@ -578,6 +591,9 @@ w('''<h2 id="dev">Deviations, and what I changed</h2>
 <tr><td>Post detail (113)</td><td>Menu drawn on other screens, not here.</td><td>Added the ⋯ the rest of the feed uses.</td></tr>
 <tr><td>Twelve screens with no entry</td><td>Archived chats, past-question answers, class page menu, class chat extras, saved collections, audit detail, points, streak milestones, contest entry, friends’ Drop, Wrapped not ready, reps and lecturers.</td><td>Each gets an entry point from the screen that logically owns it; listed as each chapter is built.</td></tr>
 <tr><td>Campus, twice</td><td>Two different places share the name: the Campus tab (the toolbox) and the Campus tab inside Home (official posts). Easy to read as one.</td><td>Built as two. The tab bar keeps its Campus, the Home stream is new, and nothing is shared between them.</td></tr>
+<tr><td>Guest feed (6)</td><td>Cards show a face photo, and the lookup card a verified tick.</td><td>No photo is invented: confessions stores no author photo, so the card draws the app's initials avatar — the same one the signed-in feed draws.</td></tr>
+<tr><td>Guest gate (7)</td><td>Drawn over an empty skeleton feed.</td><td>The sheet opens over the real guest feed, because that is the screen the tap happened on.</td></tr>
+<tr><td>Share link (8)</td><td>“84 comments and 1.2k reactions are for GSU Connect members.”</td><td>The sentence keeps its shape and drops the figures: an anonymous reader has no grant on reactions or comments, so any number would be made up.</td></tr>
 <tr><td>The opening feed</td><td>The design opens on a named For You feed with anonymous posts one in six, and Anonymous moves to its own tab.</td><td>Following the design. The app opens on the anonymous feed today; that order is reversed.</td></tr>
 </tbody></table>
 <p class="note">Nothing on this page is a redesign. Each line is the smallest change that makes the design work.</p>''')
