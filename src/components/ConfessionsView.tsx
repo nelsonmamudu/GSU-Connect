@@ -1289,44 +1289,38 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           key={post.id}
           data-pulse-post={post.id}
           data-post-card={post.id}
-          className="border-b-[0.5px] border-line bg-surface px-4 pb-1.5 pt-3.5"
+          className="border-b border-line px-4 pb-3 pt-3"
         >
           <div className="flex items-start gap-3">
             <UserAvatar
               name={post.authorName || 'GSU Student'}
-              size="lg"
+              size="md"
               roundedClass="rounded-full"
-              className="!h-[42px] !w-[42px]"
               fallbackClassName={avatarGradientClass(post.authorName || post.id)}
             />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-nowrap items-center gap-1.5">
-                {/* Full author name: no fixed cap — the name fills the row and
-                    only ellipsises at extreme widths where the badges need room. */}
-                <p className="min-w-0 flex-1 truncate text-[17px] font-semibold leading-tight text-ink">
+              {/* Design PostCard: 15px name, then a 13px `dept · time` line. */}
+              <div className="flex min-w-0 items-center gap-1">
+                <p className="min-w-0 truncate text-[15px] font-semibold leading-tight text-ink">
                   {post.authorName || 'GSU Student'}
                 </p>
                 {authorRole ? (
                   <RoleBadge role={authorRole} showStudent compact />
-                ) : post.category !== 'Campus Gist' ? (
-                  <span className="rounded-[7px] bg-tint-bg px-1.5 py-0.5 text-[11px] font-semibold leading-none text-brand">
-                    {post.category}
-                  </span>
                 ) : null}
-                <span className="ml-auto shrink-0 pl-1 text-[15px] text-ink-3">
-                  · {formatShortTime(post.createdAt)}
-                </span>
                 {post.status !== 'approved' && (
                   <span className="shrink-0 text-[11px] font-semibold text-warn">
-                    · {post.status === 'hidden' ? 'under review' : post.status}
+                    {post.status === 'hidden' ? 'under review' : post.status}
                   </span>
                 )}
               </div>
+              <p className="mt-0.5 truncate text-[13px] text-ink-2">
+                <span className="text-ink/80">{deptLabel}</span> · {formatShortTime(post.createdAt)}
+              </p>
             </div>
             {menuButton}
           </div>
 
-          <div className="ml-[54px] mt-2">
+          <div className="mt-2.5">
             {serverPoll ? (
               renderPollBody(post, serverPoll, post.text)
             ) : legacyPoll ? (
@@ -1364,7 +1358,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 type="button"
                 onClick={() => openPostDetail(post.id)}
                 aria-label={`Open post by ${post.authorName || 'GSU Student'}`}
-                className="gx-post-body block min-h-[44px] w-full whitespace-pre-wrap break-words text-left text-[15px] leading-[1.36] text-ink"
+                className="gx-post-body hit-44 block w-full whitespace-pre-wrap break-words text-left text-[16px] leading-[1.38] text-ink"
               >
                 {post.text}
               </button>
@@ -1378,7 +1372,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               caption and the comment count still open the post. */}
           {postMedia[post.id] && (
             <div
-              className="relative ml-[54px] mt-2.5 overflow-hidden rounded-[18px]"
+              className="relative mt-2.5 overflow-hidden rounded-[22px]"
               ref={doubleTap.surfaceRef}
               onPointerOver={doubleTap.onSurfacePointerDown}
               onPointerDown={doubleTap.onSurfacePointerDown}
@@ -1395,7 +1389,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 src={postMedia[post.id]}
                 displayWidth={640}
                 alt="Photo attached to this post"
-                className="aspect-[4/3] w-full object-cover"
+                className="aspect-[4/5] w-full object-cover"
               />
               <DoubleTapHeart
                 visible={doubleTap.heartVisible}
@@ -1420,7 +1414,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               zipPulse
             />
           ) : (
-            <p className="ml-[54px] flex min-h-[44px] items-center gap-1.5 text-[12px] text-ink-3">
+            <p className="mt-2 flex min-h-[44px] items-center gap-1.5 text-[12px] text-ink-3">
               <ShieldCheck className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
               {post.status === 'hidden'
                 ? 'Hidden after reports until a moderator reviews it'
@@ -1766,7 +1760,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
   return (
     <div
-      className="space-y-3"
+      className={fullBleedFeed ? 'space-y-0' : 'space-y-3'}
       onPointerDown={onFeedPointerDown}
       onPointerMove={onFeedPointerMove}
       onPointerUp={endFeedPostPress}
@@ -1774,23 +1768,6 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       onContextMenu={onFeedContextMenu}
     >
       {featureEnabled('anonymous_comments') && commentReviewOpen && canUnmaskAuthor && <AnonymousCommentReview />}
-
-      {/* Zip Pulse composer row: avatar, campus prompt, and media shortcut in a full-width surface row. */}
-      {viewMode === 'feed' && room !== 'anonymous' && (
-        <div className="flex min-h-[60px] w-full items-center gap-3 border-y-[0.5px] border-line bg-surface px-4 py-2.5">
-          <button type="button" aria-label={onOpenOwnProfile ? "Open your profile" : "Open composer"} onClick={onOpenOwnProfile ?? openComposer} className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full">
-            <UserAvatar name={currentUser.fullName} photoURL={currentUser.photoURL} avatarId={currentUser.avatarId} size="sm" roundedClass="rounded-full" fallbackClassName="bg-brand-fill text-on-brand" className="!h-[38px] !w-[38px]" />
-          </button>
-          <button type="button" onClick={openComposer} className="gx-press flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left">
-            <span className="min-w-0 flex-1 truncate text-[15px] text-ink-2">
-              What's happening on campus?
-            </span>
-            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brand" aria-hidden="true">
-              <ImagePlus className="h-5 w-5" />
-            </span>
-          </button>
-        </div>
-      )}
 
       {room === 'anonymous' && viewMode === 'feed' && hideScopeSwitcher && (
         <div className="flex items-center gap-3 rounded-[22px] bg-surface px-4 py-3 ring-[0.5px] ring-line">

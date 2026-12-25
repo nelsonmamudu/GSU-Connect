@@ -18,6 +18,7 @@ import {
   type CampusConfession,
 } from '../../types';
 import HomeCampusStream from './HomeCampusStream';
+import { TodayCard } from './TodayCard';
 import { UserAvatar } from '../UserAvatar';
 import { focusRing } from '../ui/styles';
 import { countArrivedSince } from '../../lib/feedFreshness';
@@ -287,15 +288,6 @@ export const PulseView: React.FC<PulseViewProps> = ({
         </button>
       )}
 
-      {segment !== 'whispers' && (
-        <MomentsStrip
-          currentUserId={currentUser.uid}
-          currentUser={currentUser}
-          addNonce={momentAddNonce}
-          hideHeader
-        />
-      )}
-
       <div
         role="tablist"
         aria-label="Home sections"
@@ -331,6 +323,19 @@ export const PulseView: React.FC<PulseViewProps> = ({
           </span>
         )}
       </div>
+
+      {segment !== 'whispers' && (
+        <MomentsStrip
+          currentUserId={currentUser.uid}
+          currentUser={currentUser}
+          addNonce={momentAddNonce}
+          hideHeader
+        />
+      )}
+
+      {segment === 'for-you' && (
+        <TodayCard events={calendarEvents} onOpen={() => { haptic('light'); onOpenCalendar(); }} />
+      )}
 
       {segment === 'campus' ? (
         <HomeCampusStream

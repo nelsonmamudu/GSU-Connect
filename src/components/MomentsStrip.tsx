@@ -18,6 +18,8 @@ import { AppUser, formatShortTime, MOMENT_MAX_SECONDS, Moment } from '../types';
 import { UserAvatar } from './UserAvatar';
 import { usePrefersReducedMotion } from './ui/Glass';
 import { OverlayPortal } from './ui/OverlayPortal';
+import { shortName } from '../lib/personName';
+import { requestErrorText } from '../lib/requestError';
 
 const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
 const SEEN_KEY = 'gsu_moments_seen';
@@ -315,7 +317,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
       setError(null);
       setMoments(rows);
     } catch (err) {
-      if (live.current) setError(err instanceof Error ? err.message : 'Could not load moments.');
+      if (live.current) setError(requestErrorText(err, 'Could not load moments.'));
     } finally {
       if (live.current) setLoading(false);
     }
@@ -521,13 +523,13 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
       haptic('success');
       setReply('');
       setReplyState('sent');
-      showViewerNotice(`Sent to ${active.authorName.split(' ')[0]}`);
+      showViewerNotice(`Sent to ${shortName(active.authorName)}`);
       window.setTimeout(() => setReplyState('idle'), 1600);
     } catch (err) {
       if (!live.current || activeIdRef.current !== activeId) return;
       haptic('warning');
       setReplyState('idle');
-      showViewerNotice(err instanceof Error ? err.message : 'Reply could not be sent.');
+      showViewerNotice(requestErrorText(err, 'Reply could not be sent.'));
     } finally { replyLock.current = false; }
   };
 
@@ -785,7 +787,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
       await load();
       haptic('medium');
     } catch (err) {
-      if (live.current) setError(err instanceof Error ? err.message : 'Could not add your moment.');
+      if (live.current) setError(requestErrorText(err, 'Could not add your moment.'));
     } finally {
       uploadLock.current = false;
       if (live.current) setUploading(null);
@@ -861,7 +863,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
               inputRef.current?.click();
             }}
             aria-label="Add a moment"
-            className="gx-press group flex min-h-[88px] w-[72px] shrink-0 flex-col items-center text-center disabled:opacity-60"
+            className="gx-press group flex min-h-[88px] w-[68px] shrink-0 flex-col items-center text-center disabled:opacity-60"
             style={{ scrollSnapAlign: 'start' }}
             onClickCapture={(event) => {
               // Prototype Camera → Moment: open the viewfinder. The plain click
@@ -873,7 +875,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
               void openCamera();
             }}
           >
-            <span className="relative mx-auto block h-[64px] w-[64px]">
+            <span className="relative mx-auto block h-[58px] w-[58px]">
               {currentUser ? (
                 <UserAvatar
                   name={currentUser.fullName}
@@ -884,15 +886,15 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                   fallbackClassName="bg-brand-fill text-on-brand"
                 />
               ) : (
-                <span className="grid h-[64px] w-[64px] place-items-center rounded-full border-2 border-dashed border-line-strong bg-brand-soft text-brand-ink">
+                <span className="grid h-[58px] w-[58px] place-items-center rounded-full border-2 border-dashed border-line-strong bg-brand-soft text-brand-ink">
                   <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
                 </span>
               )}
-              <span className="absolute -bottom-0.5 -right-0.5 grid h-6 w-6 place-items-center rounded-full bg-brand text-on-brand ring-[3px] ring-bg">
-                <Plus className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+              <span className="absolute bottom-0 right-0 grid h-[22px] w-[22px] place-items-center rounded-full bg-brand-fill text-on-brand ring-2 ring-bg">
+                <Plus className="h-3 w-3" strokeWidth={3.5} aria-hidden="true" />
               </span>
             </span>
-            <span className="mt-1.5 block w-full text-center text-[12px] font-medium leading-tight text-ink">
+            <span className="mt-1 block w-full truncate text-center text-[12px] font-medium leading-tight text-ink">
               Your moment
             </span>
           </button>
@@ -921,7 +923,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                     isSeen ? 'text-ink-2' : 'text-ink'
                   }`}
                 >
-                  {moment.authorId === currentUserId ? 'You' : moment.authorName.split(' ')[0]}
+                  {moment.authorId === currentUserId ? 'You' : shortName(moment.authorName)}
                 </span>
               </button>
             );
@@ -1153,7 +1155,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                       onChange={(event) => setReply(event.target.value)}
                       onFocus={() => setReplyFocused(true)}
                       onBlur={() => setReplyFocused(false)}
-                      placeholder={`Reply to ${active.authorName.split(' ')[0]}…`}
+                      placeholder={`Reply to ${shortName(active.authorName)}…`}
                       aria-label={`Reply to ${active.authorName}`}
                       disabled={replyState === 'sending'}
                       maxLength={500}

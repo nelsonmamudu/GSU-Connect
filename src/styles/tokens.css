@@ -137,6 +137,7 @@
      and icon role is one step deeper (#007A51, 5.38:1 on white) so links, tab
      labels and icons still clear AA on the tinted canvas and the soft green. */
   --brand: #007a51;
+  --brand-glow: radial-gradient(120% 80% at 50% 0%, #17c98a 0%, #00875a 45%, #02402c 100%);
   --brand-fill: #00875a;
   --brand-fill-hover: #00704a;
   --tint-2: #12a56c;
@@ -386,6 +387,8 @@ html.dark[data-increase-contrast="true"] {
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-bar: var(--bar);
+  /* The design's Today card surface (`bg-brand-glow`). */
+  --color-brand-glow: var(--brand-glow);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-fill: var(--fill);
