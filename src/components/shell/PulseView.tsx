@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   DsArrowUp as ArrowUp,
   DsCheck as Check,
@@ -28,6 +29,14 @@ import { haptic } from '../../lib/haptics';
 import { formatTime12, localDateKey, sortEventsChronologically } from '../../lib/campusSchedule';
 import { shouldReduceMotion } from '../../lib/motionPref';
 import { useAttendanceOverview } from '../../hooks/useAttendanceOverview';
+import { lazyChunk } from '../../lib/lazyChunk';
+import { feedSetupEntry, markFeedSetupDone, needsFeedSetup } from '../../lib/feedSetup';
+
+// Chapter 03 · “Fill my feed” opens in front of Home the first time. Lazy, so
+// the seven setup screens and their permission alerts never enter Home's chunk.
+const LazyFillMyFeed = lazyChunk(() =>
+  import('../setup/FillMyFeed').then((m) => ({ default: m.FillMyFeed })),
+);
 
 /**
  * Home's three tabs, as the design draws them: For You, Connections, Campus.
@@ -136,6 +145,13 @@ export const PulseView: React.FC<PulseViewProps> = ({
     },
     [attendance.overview],
   );
+  /*
+   * Chapter 03 · Fill my feed. Asked once per phone, before the first Home.
+   * Skipping counts as done, so it can never become a wall.
+   */
+  const [setupOpen, setSetupOpen] = useState(() => needsFeedSetup());
+  /** Bumped when the flow finishes so Connections re-reads its local graph. */
+  const [, bumpConnections] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
   /**
    * How many posts arrived while the student was reading further down.
@@ -274,6 +290,32 @@ export const PulseView: React.FC<PulseViewProps> = ({
     },
     [inlineNotice, inlineEvent, openNotice, onOpenCalendar, onToggleRsvp],
   );
+
+  /*
+   * Chapter 03 · the one-time setup flow. It is drawn over Home rather than
+   * replacing it: the feed underneath keeps loading, so finishing the flow lands
+   * on a warm feed. `Skip` anywhere ends it for good, and `?setup=1` reopens it.
+   */
+  if (setupOpen) {
+    // Portalled to <body>: PulseView sits inside the tab pane's stacking
+    // context, and the flow must cover the tab bar, not sit under it.
+    return createPortal(
+      <React.Suspense fallback={<div aria-hidden="true" />}>
+        <LazyFillMyFeed
+          currentUser={currentUser}
+          people={approvedUsers}
+          startAt={feedSetupEntry()}
+          onEditProfile={onOpenOwnProfile}
+          onDone={() => {
+            markFeedSetupDone();
+            setSetupOpen(false);
+            bumpConnections((version) => version + 1);
+          }}
+        />
+      </React.Suspense>,
+      document.body
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-[720px]">

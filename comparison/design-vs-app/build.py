@@ -354,6 +354,36 @@ CURATED += [
      "Built to design p.9: the 270 px card at 30 px radius, our own face mark at 64, 'Face ID', 'Sign in to GSU Connect', Enter Password. Drawn only inside the installed app and only when the phone offers a biometric check; captured with ?faceid=1. A refusal closes the card and puts the caret in the password field. The sensor call itself lands with App Lock (screens 15–17)."),
 ]
 
+S3 = '/comparison/design-vs-app/setup/app/'
+
+# Chapter 03 replaces the chapter-01 guesses for 57–68 with the real build.
+CURATED += [
+    ('setup-courses', S3 + '57-setup-courses-sheet.png', 'New',
+     "Built to design p.57: the four-step bar, the read-only 'Computer Science · 200L' row with Lock and Wrong? (opens the real profile editor), six pre-ticked CSC/MTH/STA/GST/PHY rows from our own register and an Add-a-course-code row, then the four Hostel chips and a pinned Continue. Codes are saved through updateOwnStudyProfile into profiles.study_courses — the Study Library's own field, max 8, upper-cased. Open: we hold a register for Computer Science only; another department starts empty and says so instead of guessing."),
+    ('setup-interests', S3 + '58-setup-interests-sheet.png', 'New',
+     "Built to design p.58: twelve bubbles in the design's order in a 3-column grid, three needed to continue, the count in the foot. Deviation: line icons in a 22 px tile, not emoji — the design system bans interface emoji. Saved on this phone only: there is no interests column, and nothing ranks For You by them yet."),
+    ('setup-follow', S3 + '59-setup-follow-sheet.png', 'New',
+     "Built to design p.59: the approved directory, the student's own department first, Connect toggling instantly to Connected, and '3 of 5 · Social Butterfly badge' in the foot. Deferred: there is no follow graph in the schema, so a connection is stored on this phone (gsu:feed-setup) and the other student is not written to. A connections table with two-sided RLS is the work, and it is not in this chapter."),
+    ('setup-notifs', S3 + '60-setup-notifs-sheet.png', 'New',
+     "Built to design p.60: the orange hero, the value line (chats instant, 3 a day at most), three preview notifications at 7:30 / 1:00 / 8:00, Turn on notifications and Not now. Turn on opens 62 only after this screen, which is the design's whole point. No switch."),
+    ('setup-done', S3 + '61-setup-done-sheet.png', 'New',
+     "Built to design p.61: the gold hero, Social Butterfly with a NEW pill, and Open my feed landing on For You. Open: the subtitle carries the flow's real counts (6 courses · 4 interests · 3 connections); the design's '240 posts, 18 moments and 3 notices' cannot be true for a new account and is not printed."),
+    ('perm-push', S3 + '62-perm-push-sheet.png', 'Rebuild',
+     "Built to design p.62: the 288 px alert, the design's title and body, Don't Allow and a bold Allow over a dimmed hero. Allow is real: pushEnable() asks the browser, registers the device and mints the token; a refusal goes to 67 and never blocks the flow. The app's old 'Stay in the loop' sheet still exists for the rest of the app."),
+    ('perm-camera', S3 + '63-perm-camera-sheet.png', 'New',
+     "Built to design p.63: the blue hero and the camera alert. Allow calls getUserMedia and stops the track straight away; a refusal goes to 68 with the way to carry on."),
+    ('perm-photos', S3 + '64-perm-photos-sheet.png', 'New',
+     "Built to design p.64 with the indigo hero. Stated plainly in the alert's behaviour: the web has no photo-library permission, so Allow goes on to the feed and the file picker asks for itself when a photo is chosen."),
+    ('perm-location', S3 + '65-perm-location-sheet.png', 'New',
+     "Built to design p.65: the red hero, 'Allow While Using' calling geolocation.getCurrentPosition — the same read class check-in uses — and 'Never shared with other students' as the design words it."),
+    ('add-to-home', S3 + '66-add-to-home-sheet.png', 'New',
+     "Built to design p.66: our cap mark in the green tile, three numbered steps, the iPhone · Safari / Android · Chrome segment pre-selected from the user agent, Done and Don't show again. Open: the app's existing install gate (PwaInstallGate) still owns the automatic prompt; this screen is the Settings door and the flow's last step."),
+    ('perm-push-off', S3 + '67-perm-push-off-sheet.png', 'Extend',
+     "Built to design p.67: the gold banner, 'Notifications are off', what is missed, Open Settings (the real nativeSettingsOpener) and Maybe later, with the exact path 'Settings › GSU Connect › Notifications › Allow Notifications' written underneath. Deviation, stated: the design draws this as a small banner on Home; ours is a screen until the Home rebuild (69) in Chapter 04 puts the banner there."),
+    ('perm-denied-set', S3 + '68-perm-denied-set-sheet.png', 'New',
+     "Built to design p.68: three cards — microphone red, photos blue, location orange — each saying what stops working, with Open Settings and the way to carry on without it (Type a message instead, Use the camera, Type a code). Nothing is lost by refusing, and the foot says so."),
+]
+
 SHEET_CAPTION = {
     'splash': 'GSU Connect · 1 — design, then the real build at 375 and 320, light and dark. The splash is one wash in both themes.',
     'onb-1': 'GSU Connect · 2 — design, then the real build at 375 and 320, light and dark. The three photographs are the design\'s own files. Under 700 px tall the collage scales as one piece so the copy and the button never collide.',
@@ -369,6 +399,18 @@ SHEET_CAPTION = {
     'human-check': 'GSU Connect · 12 — design, then the real build at 375 and 320, light and dark, with `security_captcha_enabled` answered on. At launch the same switch is off and this screen is never reached.',
     'signout-system': 'GSU Connect · 13 — design, then the real build at 375 and 320, light and dark. The design dims a skeleton; the app dims the sign-in room the alert returns to.',
     'faceid': 'GSU Connect · 14 — design, then the real build at 375 and 320, light and dark. Previewed with ?faceid=1: the card is drawn for the installed app only, and its title and button take the phone\'s own name for the sensor.',
+    'setup-courses': 'GSU Connect · 57 — design, then the real build at 375 and 320, light and dark, opened with ?setup=courses. The register is ours; a department we hold no register for opens empty.',
+    'setup-interests': 'GSU Connect · 58 — design, then the real build at 375 and 320, light and dark, after four bubbles are tapped. Line icons replace the design\'s emoji, which the design system bans.',
+    'setup-follow': 'GSU Connect · 59 — design, then the real build at 375 and 320, light and dark, after three connects. The people are the approved directory, not the design\'s sample names.',
+    'setup-notifs': 'GSU Connect · 60 — design, then the real build at 375 and 320, light and dark.',
+    'setup-done': 'GSU Connect · 61 — design, then the real build at 375 and 320, light and dark, showing the flow\'s own counts.',
+    'perm-push': 'GSU Connect · 62 — design, then the real build at 375 and 320, light and dark. Allow really asks the browser; nothing is granted in the capture.',
+    'perm-camera': 'GSU Connect · 63 — design, then the real build at 375 and 320, light and dark.',
+    'perm-photos': 'GSU Connect · 64 — design, then the real build at 375 and 320, light and dark. The web has no photo-library permission, and the screen does not pretend it does.',
+    'perm-location': 'GSU Connect · 65 — design, then the real build at 375 and 320, light and dark.',
+    'add-to-home': 'GSU Connect · 66 — design, then the real build at 375 and 320, light and dark. The browser segment follows the phone that opened it.',
+    'perm-push-off': 'GSU Connect · 67 — design, then the real build at 375 and 320, light and dark. The design puts this banner on Home; ours is a screen until Chapter 04 rebuilds Home.',
+    'perm-denied-set': 'GSU Connect · 68 — design, then the real build at 375 and 320, light and dark, with the three refusals and the way past each.',
 }
 
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
