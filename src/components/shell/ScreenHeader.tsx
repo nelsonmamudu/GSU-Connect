@@ -216,7 +216,11 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                 }}
                 aria-label={backLabel}
                 data-shell-back={shellBackAttr ? 'true' : undefined}
-                className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing}`}
+                className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing} ${
+                  /* 383: the design sets the bare chevron at the page's 16px
+                     padding; this shell pads the page, so pull the control back. */
+                  plainBack ? '-ml-[25px]' : ''
+                }`}
               >
                 {plainBack ? (
                   /* 383: the design's bare chevron, 28px at 2.6, no circle. */

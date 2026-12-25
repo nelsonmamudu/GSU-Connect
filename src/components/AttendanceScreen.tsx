@@ -64,7 +64,7 @@ export const AttendanceScreen: React.FC<{
   }, [courses, wanted]);
 
   return (
-    <div className="mx-auto w-full max-w-[720px] pb-32 pt-2 xl:max-w-3xl">
+    <div className="mx-auto w-full max-w-[720px] pb-32 xl:max-w-3xl">
       {loading && !overview && <SkeletonRows label="Loading your attendance…" rows={3} variant="cards" />}
 
       {!loading && backendUnavailable && (
