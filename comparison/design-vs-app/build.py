@@ -15,6 +15,13 @@ Pairing rule: a design screen is paired with the app screen of the same name in 
 section that does that job, when the names match strongly (0.68 on shared words).
 A pair is a proposal to confirm while building a chapter, never a claim of parity.
 Anything weaker is work: the row says "new" and names the nearest area in the app.
+
+A finished chapter replaces that row's guess with a curated one: the verdict and the
+note come from CURATED, and the app screenshot may be a file in this repo
+(comparison/design-vs-app/<chapter>/...), so the row shows the screen as it ships.
+After a screen is finished and pushed, rebuild this PDF and replace the content of the
+Drive copy ("Design against the app.pdf", id 1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS) with
+it — same file id, no new document.
 """
 import json, os, re, sys, html, collections
 
@@ -274,7 +281,8 @@ CURATED = [
     ('attendance-mine', None, 'New', 'No per-course attendance history today.'),
     ('lect-class-pick', None, 'New', 'The lecturer picks a class from a list today, with no time and no window.'),
     ('roster-flagged', None, 'New', 'No flagged or absent lists for a lecturer.'),
-    ('attendance-export', None, 'New', 'No export.'),
+    ('attendance-export', '/comparison/design-vs-app/checkin/lecturer/19-reports-light.png', 'Extend',
+     'Built to the design in Chapter 13: past sessions with present, late and absent, the CSV pinned at the foot of the sheet, and the warning as a confirm-first pill. The per-student record row and Send a shout-out are post-launch.'),
     ('checkin-success', 'F-011', 'Rebuild', 'Checked in exists. The design shows the streak and where the record went.'),
     ('checkin-wrong', 'F-010', 'Extend', 'Wrong code exists. The design adds “expired” as a separate reason.'),
     ('checkin-gps', None, 'New', 'No class-area check.'),
@@ -283,7 +291,8 @@ CURATED = [
     ('checkin-end-confirm', 'F-038', 'Extend', 'Ending a session exists. The design confirms first and says what is kept.'),
     ('checkin-roster', 'F-037', 'Rebuild', 'The roster exists on the same screen as the code; the design splits them for the lecturer.'),
     ('checkin-projector', None, 'New', 'No projector mode.'),
-    ('checkin-summary', None, 'New', 'No attendance summary.'),
+    ('checkin-summary', '/comparison/design-vs-app/checkin/lecturer/22-report-light.png', 'Keep',
+     'Built to the design in Chapter 13: the session count, the average, one bar per class shaded oldest to newest, and only the students under 75%. Export is the round glass button in the header.'),
 ]
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
 
@@ -462,7 +471,9 @@ for fid in FLOW_ORDER:
     for scr, aid, verdict, note in rows:
         dcap = f'{scr["no"]} · {scr["title"]}'
         left = fig(f'{DSHOT}/{scr["id"]}.jpg', dcap, 'd')
-        if aid:
+        if aid and aid.startswith('/'):
+            middle = fig(f'{ROOT}{aid}', f'GSU Connect · {scr["no"]}', 'a')
+        elif aid:
             middle = fig(f'{ASHOT}/{aid}.jpg', f'{aid} · {APPBY[aid]["title"]}', 'a')
         else:
             key = SWITCH_OF.get(scr['id'])
