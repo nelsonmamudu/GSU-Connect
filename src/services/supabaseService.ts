@@ -113,6 +113,12 @@ import {
   VoiceCallStatus,
 } from '../types';
 import { downloadDataUrl } from '../utils/fileHelpers';
+import { friendlyWorkspaceError } from '../lib/offlineMessages';
+import {
+  readCampusCache,
+  writeCachedAnnouncements,
+  writeCachedCalendarEvents,
+} from '../lib/campusCache';
 
 export * from './authService';
 
@@ -5507,7 +5513,7 @@ export function subscribeToWorkspaceData(
 
   const reportError = (msg: string | null, scope?: WorkspaceErrorScope) => {
     if (!active) return;
-    handlers.onError?.(msg, scope);
+    handlers.onError?.(friendlyWorkspaceError(msg), scope);
   };
 
   const absorbProfiles = (users: AppUser[]) => {
@@ -5934,9 +5940,9 @@ export function subscribeToWorkspaceData(
 
   const emitAnnouncements = () => {
     if (!active) return;
-    handlers.onAnnouncements(
-      currentAnnouncements.map((r) => mapAnnouncementRow(r, latestUsersMap))
-    );
+    const mapped = currentAnnouncements.map((r) => mapAnnouncementRow(r, latestUsersMap));
+    writeCachedAnnouncements(uid, mapped);
+    handlers.onAnnouncements(mapped);
   };
 
   const refreshAnnouncements = async () => {
@@ -5967,6 +5973,7 @@ export function subscribeToWorkspaceData(
       mapEventRowToCalendarEvent(r, latestUsersMap)
     );
     calendar.sort((a, b) => a.date.localeCompare(b.date));
+    writeCachedCalendarEvents(uid, calendar);
     handlers.onCalendarEvents(calendar);
   };
 
@@ -6473,6 +6480,15 @@ export function subscribeToWorkspaceData(
   };
 
   hydrateCachedChats();
+  // Keep the last-loaded Campus schedule and notices visible when the next
+  // refresh fails (for example, opening Campus while offline).
+  try {
+    const cachedCampus = readCampusCache(uid);
+    if (cachedCampus.calendarEvents.length > 0) handlers.onCalendarEvents(cachedCampus.calendarEvents);
+    if (cachedCampus.announcements.length > 0) handlers.onAnnouncements(cachedCampus.announcements);
+  } catch {
+    // A broken cache must never block the workspace from loading.
+  }
   runAllInitial();
 
   const workspaceChannel = supabase
