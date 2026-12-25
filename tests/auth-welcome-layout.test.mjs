@@ -9,19 +9,23 @@ import { readFileSync } from 'node:fs';
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 
-test('brand cap uses shared gold tassel geometry in React and asset generator', () => {
-  const paths = read('src/components/ui/brandPaths.ts');
-  const cap = read('src/components/ui/BrandCap.tsx');
+test('the supplied tile is the only brand mark, swapped for dark mode', () => {
+  const tokens = read('src/styles/tokens.css');
   const auth = read('src/components/AuthScreen.tsx');
-  const gen = read('scripts/generate-brand-assets.mjs');
+  const launch = read('src/components/launch/LaunchFlow.tsx');
+  const maker = read('scripts/make-brand-assets.py');
 
-  assert.match(paths, /BRAND_GOLD = '#f6b91a'/);
-  assert.match(paths, /export const BRAND_TASSEL_PATH/);
-  assert.match(cap, /BRAND_TASSEL_PATH/);
-  assert.match(cap, /var\(--gold, #f6b91a\)/);
+  // Light grounds get the light tile, `html.dark` gets the mint-on-black art.
+  assert.match(tokens, /--brand-tile: url\(\/icon-tile\.png\)/);
+  assert.match(tokens, /--brand-tile: url\(\/icon-tile-dark\.png\)/);
+  assert.match(auth, /backgroundImage: 'var\(--brand-tile\)'/);
   assert.doesNotMatch(auth, /<BrandCap |GraduationCap/);
-  assert.match(auth, /src="\/icon\.png"/);
-  assert.match(gen, /BRAND_TASSEL_PATH/);
+  // The launch wash and the get-started hero sit on green in both themes.
+  assert.match(launch, /icon-tile-white\.png/);
+  assert.match(launch, /var\(--brand-tile\)/);
+  // Nothing is redrawn: every mark is cropped from the designer's sheet.
+  assert.match(maker, /WHITE = \(660, 60, 960, 360\)/);
+  assert.doesNotMatch(maker, /<path|svg/i);
 });
 
 test('Welcome matches the final zip: floating glass cards, hero and copy', () => {

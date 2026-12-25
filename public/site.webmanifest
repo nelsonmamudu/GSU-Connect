@@ -8,10 +8,17 @@
   "start_url": "/?app=pwa",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui", "browser"],
-  "background_color": "#F2F4F1",
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
+  "background_color": "#FFFFFF",
   "theme_color": "#0A7A4F",
-  "categories": ["education", "social"],
+  "categories": [
+    "education",
+    "social"
+  ],
   "prefer_related_applications": false,
   "icons": [
     {
@@ -19,6 +26,12 @@
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

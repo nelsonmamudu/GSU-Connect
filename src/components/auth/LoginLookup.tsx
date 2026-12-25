@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Lock, WifiOff } from 'lucide-react';
-import { BrandCap } from '../ui/BrandCap';
 import { haptic } from '../../lib/haptics';
 import { UserAvatar } from '../UserAvatar';
 import { avatarGradientClass } from '../../lib/avatarGradient';
@@ -84,11 +83,9 @@ export const LoginLookup: React.FC<{
         <div className="mx-auto w-full max-w-[560px]">
           <div className="flex items-center gap-2.5 px-5" style={{ paddingTop: 48 }}>
             <div
-              className="grid h-9 w-9 place-items-center rounded-[11px]"
-              style={{ background: 'linear-gradient(135deg, #17c98a 0%, #00613f 100%)' }}
-            >
-              <BrandCap className="h-6 w-6" cap="#ffffff" />
-            </div>
+              className="h-9 w-9 rounded-[11px]"
+              style={{ backgroundImage: 'var(--brand-tile)', backgroundSize: 'cover' }}
+            />
             <div className="text-lg font-bold tracking-[-0.02em] text-ink">GSU Connect</div>
           </div>
 

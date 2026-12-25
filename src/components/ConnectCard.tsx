@@ -60,7 +60,7 @@ export function ConnectCardFront({
       <div className="relative z-[1] flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
           <img
-            src="/icon.png"
+            src="/icon-tile.png"
             alt=""
             className="h-[22px] w-[22px] shrink-0 rounded-[6px] ring-1 ring-white/30"
           />

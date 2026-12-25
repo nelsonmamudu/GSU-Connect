@@ -315,7 +315,7 @@ L = '/comparison/design-vs-app/launch/app/'
 
 CURATED += [
     ('splash', L + '1-splash-sheet.png', 'Rebuild',
-     "Built to design p.4: the brand wash from #17c98a to #02402c, the 112 px white tile at 30 px radius, 'GSU Connect' at 36/700 and 'Your campus. Your people.' at 17. The tile holds our own cap mark, not the design's rings. The mark rises 0.9 → 1 in 280 ms and the screen is gone in 700 ms. No switch."),
+     "Built to design p.4: the brand wash from #17c98a to #02402c, the 112 px white tile at 30 px radius, 'GSU Connect' at 36/700 and 'Your campus. Your people.' at 17. The white tile holds the supplied GSU Connect mark (bubble, cap, gold tassel) cropped from the designer's sheet, not the design's rings. The mark rises 0.9 → 1 in 280 ms and the screen is gone in 700 ms. No switch."),
     ('onb-1', L + '2-welcome-people-sheet.png', 'Rebuild',
      "Built to design p.4: the design's own three photographs, lifted out of its asset folder (p11 on the steps, p8 at the Meru arch, p7 on the grass), in the design's boxes — 180×250, 160×210, 200×190 at 28 px radius and -6°, +5°, -2°, the bottom card at left-80 / bottom-24, the right one dropped 30 px — with 'Amina reacted' and '14-day streak' at the design's pill positions. Skip at 62, the 7 px dots, 32/700 headline, 52 px Continue. Swipe, dots and Skip move the same carousel. No switch."),
     ('onb-2', L + '3-welcome-anonymous-sheet.png', 'Rebuild',
@@ -323,7 +323,7 @@ CURATED += [
     ('onb-3', L + '4-welcome-campus-sheet.png', 'Rebuild',
      "Built to design p.4: the brand-glow 'Next class · 40 min' card, the Registry row inside the design's gold ring (#ffd45c → #f5a300 → #ff8a00, surface gap, dark landmark tile) with the design's gold seal — a filled scalloped badge with a surface tick, not the app's medal glyph — then the check-in row on the design's bright green (#34c759 light, #30d158 dark) with the white tick and the +10 pts pill in the design's accent tone. 'Attendance streak · 9 classes' holds one line at 375, as the design draws it. The Registry glyph is drawn to the design's columns. No switch."),
     ('auth-welcome', L + '5-get-started-sheet.png', 'Rebuild',
-     "Built to design p.5: the brand-soft band from the status bar to 474, our cap mark in the 104 px green squircle, 'GSU Connect' at 34/700, then Create account, I already have an account and 'Just looking around' over the legal line. All three doors work: sign-up, sign-in, and the guest view. No switch."),
+     "Built to design p.5: the brand-soft band from the status bar to 474, the supplied tile in the 104 px squircle (the light art on light, the mint-on-black art in dark mode), 'GSU Connect' at 34/700, then Create account, I already have an account and 'Just looking around' over the legal line. All three doors work: sign-up, sign-in, and the guest view. No switch."),
     ('guest-home', L + '6-guest-home-sheet.png', 'Rebuild',
      "The entry is built (Chapter 01's 'Just looking around' has to lead somewhere): the guest banner with Join and the read-only feed. The full guest shell — header, tabs, the real public feed — is Chapter 02. Public posts need migration 20261338, which is written and NOT applied, so the capture shows the honest empty state a guest sees today."),
     ('guest-gate', L + '7-guest-gate-sheet.png', 'Rebuild',
@@ -339,7 +339,7 @@ CURATED += [
     ('guest-gate', A2 + '7-guest-gate-sheet.png', 'Rebuild',
      "Rebuilt to design p.7: the 380 px sheet with the 60 px tint tile at 20 px radius, 'Join to like this', the 15 px explanation, Create account, Sign in and Not now. It names what was tapped — like, comment, chat or post — and all three doors work: sign-up, sign-in, and back to the feed."),
     ('login-lookup', A2 + '8-login-lookup-sheet.png', 'New',
-     "Built to design p.8: our cap mark in a 36 px gradient tile, 'GSU Connect', the shared post (42 px avatar, verified seal, 16 px body, 180 px image), the members' note, then Sign in to see more and Create account. A ?post= link opened signed out lands here, and after signing in the app opens that post. Open: the note carries no counts — a guest cannot read reactions, so the design's 84 / 1.2k would be invented."),
+     "Built to design p.8: the supplied tile in a 36 px tile (light art on light, mint-on-black in dark), 'GSU Connect', the shared post (42 px avatar, verified seal, 16 px body, 180 px image), the members' note, then Sign in to see more and Create account. A ?post= link opened signed out lands here, and after signing in the app opens that post. Open: the note carries no counts — a guest cannot read reactions, so the design's 84 / 1.2k would be invented."),
     ('signin', A2 + '9-signin-sheet.png', 'Rebuild',
      "Rebuilt to design p.9: 32/700 'Welcome back', the design's subtitle, 13 px labels over 54 px wells at 16 px radius, our own ID-card and lock marks, the eye, a 15 px Forgot password?, then Sign in and 'New here? Create account'. Email still signs in. The Face ID button is drawn for the installed app only: a browser tab cannot ask the phone."),
     ('signin-typing', A2 + '10-signin-typing-sheet.png', 'Extend',

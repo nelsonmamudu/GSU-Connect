@@ -1127,7 +1127,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     <span className="l2 t-cap">Lecture Hall B · 19 min</span>
                   </span>
                 </div>
-                <img src="/icon.png" alt="" width={96} height={96} className="welcome-icon" />
+                <span
+                  aria-hidden="true"
+                  className="welcome-icon"
+                  style={{ backgroundImage: 'var(--brand-tile)', backgroundSize: 'cover' }}
+                />
               </div>
 
               <div style={{ marginTop: 'auto' }}>

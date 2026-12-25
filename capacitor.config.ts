@@ -4,17 +4,20 @@ const config: CapacitorConfig = {
   appId: 'com.gsuconnect.app',
   appName: 'GSU Connect',
   webDir: 'dist',
-  backgroundColor: '#047857',
+  // The splash is the brand tile on the app's own canvas — white in the light,
+  // black in the dark (drawable-night) — so the first paint never flashes a
+  // green field. The tile itself is assets/splash.png / splash-dark.png.
+  backgroundColor: '#ffffff',
   // No `server.url`: the app must launch the screens bundled in `dist`.
   // Pointing this at https://gsuconnect.com turned every build into a WebView
   // wrapper around the live site.
   plugins: {
     SplashScreen: {
-      backgroundColor: '#047857',
+      backgroundColor: '#ffffff',
       showSpinner: false,
     },
     StatusBar: {
-      backgroundColor: '#047857',
+      backgroundColor: '#ffffff',
       style: 'DARK',
     },
   },

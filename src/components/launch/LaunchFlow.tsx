@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Flame, Ghost, Heart, Lock, MessageCircle, MoreHorizontal } from 'lucide-react';
-import { BrandCap } from '../ui/BrandCap';
-import { BRAND_GREEN } from '../ui/brandPaths';
 import { haptic } from '../../lib/haptics';
 import { GuestGateSheet, GuestHome, type GateAction } from '../auth/GuestScreens';
 
@@ -72,9 +70,13 @@ export const SplashScreen: React.FC = () => (
     role="status"
     aria-label="Loading GSU Connect"
   >
-    <div className="launch-rise flex h-[112px] w-[112px] items-center justify-center rounded-[30px] bg-white shadow-2xl">
-      <BrandCap className="h-[72px] w-[72px]" cap={BRAND_GREEN} />
-    </div>
+    <img
+      src="/icon-tile-white.png"
+      alt=""
+      width={112}
+      height={112}
+      className="launch-rise h-[112px] w-[112px] rounded-[30px] shadow-2xl"
+    />
     <div className="mt-6 text-[36px] font-bold tracking-[-0.04em]">GSU Connect</div>
     <div className="mt-1 text-[17px] text-white/80">Your campus. Your people.</div>
     <div className="absolute inset-x-0 bottom-[44px] px-6 text-center text-[12px] leading-snug text-white/60">
@@ -515,9 +517,11 @@ export const GetStartedScreen: React.FC<{
       style={{ height: 474 }}
     />
     <div className="relative flex h-[474px] flex-col items-center justify-center pt-[54px]">
-      <span className="grid h-[104px] w-[104px] place-items-center rounded-[28px] bg-brand-fill shadow-[0_20px_40px_-14px_rgba(0,135,90,0.7)]">
-        <BrandCap className="h-[64px] w-[64px]" cap="#ffffff" />
-      </span>
+      <span
+        aria-hidden="true"
+        className="h-[104px] w-[104px] rounded-[28px] shadow-[0_20px_40px_-14px_rgba(0,135,90,0.7)]"
+        style={{ backgroundImage: 'var(--brand-tile)', backgroundSize: 'cover', backgroundPosition: 'center' }}
+      />
       <div className="mt-5 text-[34px] font-bold tracking-[-0.04em]">GSU Connect</div>
       <div className="mt-1 px-6 text-center text-[16px] text-ink-2">
         The social network of Gombe State University

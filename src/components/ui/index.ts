@@ -2,7 +2,6 @@ export { Alert } from './Alert';
 export type { AlertProps, AlertVariant } from './Alert';
 export { Badge } from './Badge';
 export type { BadgeProps, BadgeTone } from './Badge';
-export { BrandCap } from './BrandCap';
 export { Button } from './Button';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Button';
 export { Card } from './Card';

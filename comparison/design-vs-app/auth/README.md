@@ -57,6 +57,15 @@ follow in this chapter, in the design's order.
   reaction or comment counts as an anonymous reader, so its sentence names the
   members' area instead of quoting the design's `84` and `1.2k`.
 
+## Recaptured for the logo change (round 30)
+
+Screens 8, 9, 12 and 14 were captured again at 375 × 844 and 320 × 640, light
+and dark. Screen 8 is the one that changes: its header chip is now the supplied
+GSU Connect tile (bubble, cap, gold tassel) instead of the old drawn cap, and it
+takes the light art on light grounds and the mint-on-black art in dark mode
+through the `--brand-tile` token. Screens 9, 12 and 14 carry no mark; they were
+shot in the same pass so the strips and the PDF rows stay one run.
+
 ## Deviations written into the PDF
 
 - **6 · initials, not faces.** The design's cards carry a photo. `confessions`

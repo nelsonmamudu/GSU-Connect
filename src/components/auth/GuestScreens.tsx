@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Eye, Heart, Lock, MessageCircle, Repeat2, WifiOff } from 'lucide-react';
-import { BrandCap } from '../ui/BrandCap';
 
 import { haptic } from '../../lib/haptics';
 import { OverlayPortal } from '../ui/OverlayPortal';
