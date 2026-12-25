@@ -122,6 +122,12 @@ import { setGraduationClassYear } from './utils/graduationClass';
 import { fetchEntryConfig } from './services/entryConfig';
 import { fetchMyGrantRoles } from './services/grants';
 import { usePermissions } from './config/permissions';
+import {
+  loadFeatureFlags,
+  resetFeatureFlags,
+  useFeatureFlag,
+  useFeatureFlagsVersion,
+} from './config/featureFlags';
 
 // Lazy shell destinations and the merged Create sheet: only loaded when shown.
 const LazyPulseView = lazyChunk(() =>
@@ -284,6 +290,12 @@ function MainApp() {
   const [isFounder, setIsFounder] = useState(false);
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
+  const momentsEnabled = useFeatureFlag('moments');
+  const confessionsEnabled = useFeatureFlag('confessions');
+  const classCheckinEnabled = useFeatureFlag('class_checkin');
+  const marketplaceEnabled = useFeatureFlag('marketplace');
+  const ridesErrandsEnabled = useFeatureFlag('rides_errands');
+  const featureFlagsVersion = useFeatureFlagsVersion();
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
   const [chatInfoPageOpen, setChatInfoPageOpen] = useState(false);
@@ -480,6 +492,41 @@ function MainApp() {
 
   const lastSeenWriteRef = useRef<number>(0);
   const workspaceHandleRef = useRef<WorkspaceDataHandle | null>(null);
+  const lastFlagsVersionRef = useRef(featureFlagsVersion);
+
+  // Feature switches live on the server. Read them after sign-in and again when
+  // the tab returns to the foreground or the device reconnects. On failure the
+  // store keeps the registry defaults.
+  useEffect(() => {
+    if (!authUser) {
+      resetFeatureFlags();
+      return;
+    }
+    const sync = () => {
+      void loadFeatureFlags();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') sync();
+    };
+    void loadFeatureFlags();
+    window.addEventListener('online', sync);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('online', sync);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [authUser]);
+
+  // A switch change can reveal data that was skipped at first load.
+  useEffect(() => {
+    if (lastFlagsVersionRef.current === featureFlagsVersion) return;
+    lastFlagsVersionRef.current = featureFlagsVersion;
+    workspaceHandleRef.current?.retryAll();
+  }, [featureFlagsVersion]);
+
+  useEffect(() => {
+    if (!confessionsEnabled && activeTab === 'post') setActiveTab('pulse');
+  }, [confessionsEnabled, activeTab]);
 
   const sessionStartMsRef = useRef<number>(Date.now());
   const seenRadarMapRef = useRef<Map<string, string>>(new Map());
@@ -845,6 +892,7 @@ function MainApp() {
   const handleDeepLink = useCallback((link: string | null) => {
     const target = parseNotificationLink(link);
     if (!target) return;
+    if (target.kind === 'post' && !confessionsEnabled) return;
     if (target.kind === 'notifications') {
       openNotifications();
       return;
@@ -889,7 +937,7 @@ function MainApp() {
         setActiveTab('person');
       }
     }
-  }, [openNotifications, approvedUsers]);
+  }, [openNotifications, approvedUsers, confessionsEnabled]);
 
   /** Drop consumed ?post= / ?notice= / ?chat= params when Back leaves a deep link. */
   const clearDeepLinkQuery = useCallback(() => {
@@ -898,12 +946,13 @@ function MainApp() {
   }, []);
 
   const openPost = useCallback((postId: string, from: 'pulse' | 'search' | 'profile' | 'settings/saved' | 'person' = 'pulse') => {
+    if (!confessionsEnabled) return;
     haptic('light');
     setAdminPanelOpen(false);
     setActivePostId(postId);
     setPostReturnTab(from);
     setActiveTab('post');
-  }, []);
+  }, [confessionsEnabled]);
 
   const openPerson = useCallback((personUid: string) => {
     const candidate = approvedUsers.find((user) => user.uid === personUid);
@@ -2377,15 +2426,19 @@ function MainApp() {
   const handleCreatePick = (action: CreateAction) => {
     switch (action) {
       case 'post':
+        if (!confessionsEnabled) break;
         openGistComposer('named', false);
         break;
       case 'whisper':
+        if (!confessionsEnabled) break;
         openGistComposer('anonymous', false);
         break;
       case 'poll':
+        if (!confessionsEnabled) break;
         openGistComposer('named', true);
         break;
       case 'moment':
+        if (!momentsEnabled) break;
         setMomentAddNonce(nextNonce());
         setActiveTab('pulse');
         break;
@@ -2422,10 +2475,12 @@ function MainApp() {
         openCampusPush('timetable', { compose: true });
         break;
       case 'sell':
+        if (!marketplaceEnabled) break;
         setExploreSegment('market');
         setActiveTab('explore');
         break;
       case 'ride':
+        if (!ridesErrandsEnabled) break;
         setExploreSegment('rides');
         setActiveTab('explore');
         break;
@@ -3202,6 +3257,7 @@ function MainApp() {
           if (action === 'search') {
             openSearch();
           } else if (action === 'checkin') {
+            if (!classCheckinEnabled) return;
             setActiveTab('campus');
             window.dispatchEvent(new Event('gsu:open-checkin'));
           } else if (action === 'timetable') {

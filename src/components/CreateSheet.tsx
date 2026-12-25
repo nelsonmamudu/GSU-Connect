@@ -15,7 +15,7 @@ import {
   ShoppingBag,
   Users,
 } from 'lucide-react';
-import { LAUNCH_SCOPE } from '../config/launchScope';
+import { useFeatureFlag } from '../config/featureFlags';
 import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { GlassSheet } from './ui/Glass';
 import { OverlayPortal } from './ui/OverlayPortal';
@@ -61,7 +61,6 @@ interface CreateTile {
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   tone: IconTileTone;
   locked?: boolean;
-  soon?: boolean;
 }
 
 function TileGrid({
@@ -112,7 +111,7 @@ function TileGrid({
             <span className="w-full break-words text-[16px] font-semibold leading-tight text-ink">
               {item.label}
             </span>
-            <span id={`create-hint-${item.key}`} className="text-[12px] leading-[1.2] text-ink-2">{item.soon ? 'Coming soon preview. ' : ''}{item.hint}</span>
+            <span id={`create-hint-${item.key}`} className="text-[12px] leading-[1.2] text-ink-2">{item.hint}</span>
             {item.locked ? (
               <span className="text-[10px] font-medium leading-none text-ink-3">Staff only</span>
             ) : null}
@@ -126,8 +125,8 @@ function TileGrid({
 /**
  * Final §7.16 Create sheet: Social (4) · Chat (2) · Campus life (4) · Staff &
  * class reps (2). Locked staff tiles stay tappable and explain why.
- * Event is retained separately under More campus tools. Market and
- * Rides route to Explore's Coming-soon previews while launch scope keeps them off.
+ * Event is retained separately under More campus tools. Tiles for a feature
+ * whose switch is off are absent, not greyed out.
  */
 export const CreateSheet: React.FC<CreateSheetProps> = ({
   open,
@@ -136,6 +135,10 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
   canBroadcastRadar = false,
   onPick,
 }) => {
+  const momentsEnabled = useFeatureFlag('moments');
+  const confessionsEnabled = useFeatureFlag('confessions');
+  const marketplaceEnabled = useFeatureFlag('marketplace');
+  const ridesErrandsEnabled = useFeatureFlag('rides_errands');
   const [staffAlertOpen, setStaffAlertOpen] = useState(false);
   const okRef = useRef<HTMLButtonElement | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
@@ -171,34 +174,46 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
   };
 
   const social: CreateTile[] = [
-    {
-      key: 'post',
-      label: 'Post',
-      hint: 'Text or photo, under your name',
-      icon: PenLine,
-      tone: 'green',
-    },
-    {
-      key: 'moment',
-      label: 'Moment',
-      hint: 'A 60s clip, gone in 24h',
-      icon: Camera,
-      tone: 'red',
-    },
-    {
-      key: 'whisper',
-      label: 'Whisper',
-      hint: 'Anonymous to other students',
-      icon: EyeOff,
-      tone: 'dark',
-    },
-    {
-      key: 'poll',
-      label: 'Poll',
-      hint: 'Let campus vote',
-      icon: BarChart3,
-      tone: 'blue',
-    },
+    ...(confessionsEnabled
+      ? [
+          {
+            key: 'post' as const,
+            label: 'Post',
+            hint: 'Text or photo, under your name',
+            icon: PenLine,
+            tone: 'green' as const,
+          },
+        ]
+      : []),
+    ...(momentsEnabled
+      ? [
+          {
+            key: 'moment' as const,
+            label: 'Moment',
+            hint: 'A 60s clip, gone in 24h',
+            icon: Camera,
+            tone: 'red' as const,
+          },
+        ]
+      : []),
+    ...(confessionsEnabled
+      ? [
+          {
+            key: 'whisper' as const,
+            label: 'Whisper',
+            hint: 'Anonymous to other students',
+            icon: EyeOff,
+            tone: 'dark' as const,
+          },
+          {
+            key: 'poll' as const,
+            label: 'Poll',
+            hint: 'Let campus vote',
+            icon: BarChart3,
+            tone: 'blue' as const,
+          },
+        ]
+      : []),
   ];
 
   const chat: CreateTile[] = [
@@ -233,22 +248,28 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       icon: FileText,
       tone: 'blue',
     },
-    {
-      key: 'sell',
-      soon: !LAUNCH_SCOPE.marketplace,
-      label: 'Sell an item',
-      hint: 'List in Market',
-      icon: ShoppingBag,
-      tone: 'orange',
-    },
-    {
-      key: 'ride',
-      soon: !LAUNCH_SCOPE.ridesErrands,
-      label: 'Offer a ride',
-      hint: 'Share the fare',
-      icon: Car,
-      tone: 'teal',
-    },
+    ...(marketplaceEnabled
+      ? [
+          {
+            key: 'sell' as const,
+            label: 'Sell an item',
+            hint: 'List in Market',
+            icon: ShoppingBag,
+            tone: 'orange' as const,
+          },
+        ]
+      : []),
+    ...(ridesErrandsEnabled
+      ? [
+          {
+            key: 'ride' as const,
+            label: 'Offer a ride',
+            hint: 'Share the fare',
+            icon: Car,
+            tone: 'teal' as const,
+          },
+        ]
+      : []),
   ];
 
   const more: CreateTile[] = [

@@ -9,7 +9,7 @@ import { isMediaBucket } from '../lib/uploadMedia';
 import { uploadPublicMedia } from '../lib/mediaStorage';
 import { teardownPushForSignOut } from '../lib/pushState';
 import { PRIVATE_CAMPUS_MEDIA } from '../config/storageFlags';
-import { LAUNCH_SCOPE } from '../config/launchScope';
+import { isFeatureEnabled } from '../config/featureFlags';
 import {
   POLL_DURATION_MS,
   buildPollTallies,
@@ -6354,7 +6354,7 @@ export function subscribeToWorkspaceData(
       return;
     }
 
-    if (key === 'hasMoreMarketplace' && LAUNCH_SCOPE.marketplace) {
+    if (key === 'hasMoreMarketplace' && isFeatureEnabled('marketplace')) {
       const from = currentMarketplaceRows.length;
       const { data, error } = await supabase
         .from('marketplace_listings')
@@ -6390,7 +6390,7 @@ export function subscribeToWorkspaceData(
       return;
     }
 
-    if (key === 'hasMoreRideErrands' && LAUNCH_SCOPE.ridesErrands) {
+    if (key === 'hasMoreRideErrands' && isFeatureEnabled('rides_errands')) {
       const from = currentRideErrandRows.length;
       const { data, error } = await supabase
         .from('rides_errands')
@@ -6408,7 +6408,7 @@ export function subscribeToWorkspaceData(
       return;
     }
 
-    if (key === 'hasMoreConfessions' && LAUNCH_SCOPE.anonymousFeed) {
+    if (key === 'hasMoreConfessions' && isFeatureEnabled('confessions')) {
       const from = currentConfessionRows.length;
       const { data, error } = await supabase
         .from('confessions')
@@ -6456,7 +6456,7 @@ export function subscribeToWorkspaceData(
             if (!active) return;
             void refreshStarred().catch(() => undefined);
             void refreshReports().catch(() => undefined);
-            if (LAUNCH_SCOPE.voiceCalls) {
+            if (isFeatureEnabled('voice_calls')) {
               void refreshIncomingCalls().catch(() => undefined);
             }
           })
@@ -6464,10 +6464,10 @@ export function subscribeToWorkspaceData(
         void refreshAnnouncements().catch(() => undefined);
         void refreshCalendarEvents().catch(() => undefined);
         void refreshResources().catch(() => undefined);
-        if (LAUNCH_SCOPE.marketplace) void refreshMarketplace().catch(() => undefined);
+        if (isFeatureEnabled('marketplace')) void refreshMarketplace().catch(() => undefined);
         void refreshStatuses().catch(() => undefined);
-        if (LAUNCH_SCOPE.ridesErrands) void refreshRideErrands().catch(() => undefined);
-        if (LAUNCH_SCOPE.anonymousFeed) void refreshConfessions().catch(() => undefined);
+        if (isFeatureEnabled('rides_errands')) void refreshRideErrands().catch(() => undefined);
+        if (isFeatureEnabled('confessions')) void refreshConfessions().catch(() => undefined);
       })
       .catch(() => undefined);
   };
@@ -6498,22 +6498,22 @@ export function subscribeToWorkspaceData(
       refreshResources()
     )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'marketplace_listings' }, () => {
-      if (LAUNCH_SCOPE.marketplace) refreshMarketplace();
+      if (isFeatureEnabled('marketplace')) refreshMarketplace();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'statuses' }, () =>
       refreshStatuses()
     )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'rides_errands' }, () => {
-      if (LAUNCH_SCOPE.ridesErrands) refreshRideErrands();
+      if (isFeatureEnabled('rides_errands')) refreshRideErrands();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'confessions' }, () => {
-      if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
+      if (isFeatureEnabled('confessions')) refreshConfessions();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'confession_upvotes' }, () => {
-      if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
+      if (isFeatureEnabled('confessions')) refreshConfessions();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_votes' }, () => {
-      if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
+      if (isFeatureEnabled('confessions')) refreshConfessions();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reports' }, () =>
       refreshReports()
@@ -6522,7 +6522,7 @@ export function subscribeToWorkspaceData(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'calls', filter: `receiver_id=eq.${uid}` },
       () => {
-        if (LAUNCH_SCOPE.voiceCalls) refreshIncomingCalls();
+        if (isFeatureEnabled('voice_calls')) refreshIncomingCalls();
       }
     )
     .subscribe();
@@ -6568,17 +6568,17 @@ export function subscribeToWorkspaceData(
           refreshResources();
           break;
         case 'marketplace_listings':
-          if (LAUNCH_SCOPE.marketplace) refreshMarketplace();
+          if (isFeatureEnabled('marketplace')) refreshMarketplace();
           break;
         case 'statuses':
           refreshStatuses();
           break;
         case 'rides_errands':
-          if (LAUNCH_SCOPE.ridesErrands) refreshRideErrands();
+          if (isFeatureEnabled('rides_errands')) refreshRideErrands();
           break;
         case 'confessions':
         case 'poll_votes':
-          if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
+          if (isFeatureEnabled('confessions')) refreshConfessions();
           break;
         case 'starred':
           refreshStarred();
@@ -6587,7 +6587,7 @@ export function subscribeToWorkspaceData(
           refreshReports();
           break;
         case 'calls':
-          if (LAUNCH_SCOPE.voiceCalls) refreshIncomingCalls();
+          if (isFeatureEnabled('voice_calls')) refreshIncomingCalls();
           break;
         case 'messages':
           break;

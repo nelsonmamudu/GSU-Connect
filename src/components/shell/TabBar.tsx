@@ -18,6 +18,7 @@ import type { PrimaryTab } from '../../lib/tabNavigation';
 import { focusRing } from '../ui/styles';
 import { GlassBend } from '../system/GlassBend';
 import { SPRING_DEFAULT } from '../../lib/motion';
+import { useFeatureFlag } from '../../config/featureFlags';
 
 export const PRIMARY_TAB_ITEMS: ReadonlyArray<{
   id: PrimaryTab;
@@ -106,6 +107,9 @@ export const TabBar: React.FC<TabBarProps> = ({
   hidden = false,
   minimisable = false,
 }) => {
+  const momentsEnabled = useFeatureFlag('moments');
+  const confessionsEnabled = useFeatureFlag('confessions');
+  const classCheckinEnabled = useFeatureFlag('class_checkin');
   const [minimised, setMinimised] = useState(false);
   const [quickMenu, setQuickMenu] = useState<PrimaryTab | 'fab' | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
@@ -264,7 +268,12 @@ export const TabBar: React.FC<TabBarProps> = ({
     }
   };
 
-  const quickItems = quickMenu === 'fab' ? FAB_QUICK_MENU : quickMenu ? TAB_QUICK_MENUS[quickMenu] : null;
+  const quickItems = (quickMenu === 'fab' ? FAB_QUICK_MENU : quickMenu ? TAB_QUICK_MENUS[quickMenu] : null)?.filter((item) => {
+    if (item.action === 'moment') return momentsEnabled;
+    if (item.action === 'post' || item.action === 'whisper') return confessionsEnabled;
+    if (item.action === 'checkin') return classCheckinEnabled;
+    return true;
+  }) ?? null;
 
   return (
     <>
