@@ -117,12 +117,10 @@ import {
   MyAccountStatus,
   RADAR_STATUS_LABELS,
   type ResourceCategory,
-  roleLabel,
   RideErrandPost,
   slugify,
   StarredMessage,
 } from './types';
-import { UserAvatar } from './components/UserAvatar';
 import { OfflinePill, SkeletonRows } from './components/ui/DataState';
 import { bindFunnelFlush } from './services/funnel';
 import { setGraduationClassYear } from './utils/graduationClass';
@@ -304,7 +302,6 @@ function MainApp() {
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
-  const [chatInfoPageOpen, setChatInfoPageOpen] = useState(false);
   // A notice a notification pointed at: the board scrolls to it and rings it once.
   const [focusedNoticeId, setFocusedNoticeId] = useState<string | null>(null);
   const [externalChatIds, setExternalChatIds] = useState<string[]>([]);
@@ -632,8 +629,9 @@ function MainApp() {
   // 1. Auth state listener (Supabase Auth)
   useEffect(() => {
     let previousUid: string | undefined;
-    const unsub = subscribeToAuthState((event, session) => {
+    const unsub = subscribeToAuthState((event, session, onPurpose) => {
       const user = session?.user ?? null;
+      if (event === 'SIGNED_OUT' && !onPurpose && previousUid) setAuthNotice('Please sign in again');
       if (user) rememberReturningUser();
       if (user && holdSignupSessionRef.current) {
         deferredSignupUserRef.current = user;
@@ -1692,16 +1690,6 @@ function MainApp() {
       permissions.canPostDeptNotice ||
       currentUser?.role === 'class_rep'
   );
-
-  const openReportsCount = useMemo(
-    () => reports.filter((r) => r.status === 'open').length,
-    [reports]
-  );
-
-  const adminBadgeCount =
-    isAdminUser(currentUser) || isFounder
-      ? pendingUsers.length + openReportsCount
-      : pendingUsers.length;
 
   useEffect(() => {
     if (!hasAdminTab && adminPanelOpen) setAdminPanelOpen(false);
@@ -3100,7 +3088,6 @@ function MainApp() {
                   onOpenPerson={openPerson}
                   onExplore={() => handleSelectPrimaryTab('explore')}
                   hideListHeader={!inChatThread}
-                  onInfoPageChange={setChatInfoPageOpen}
                   onOpenCreateGroup={() => { setActiveChatId(null); setActiveTab('new-group'); }}
                   contactsLoading={!approvedUsersHydrated && !workspaceError}
                   isActive={activeTab === 'chats'}

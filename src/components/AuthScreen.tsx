@@ -14,8 +14,10 @@ import {isReturningUser} from '../lib/returningUser';
 import {useDisplayPrefs} from '../lib/displayPrefs';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Check,
   ChevronLeft,
+  ChevronRight,
   Clock,
   Eye,
   EyeOff,
@@ -44,6 +46,8 @@ import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
 import { acceptCurrentPolicy, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
+import { useFeature } from '../lib/featureFlags';
+import { isNativeShell } from '../lib/platform';
 import { withTimeout } from '../utils/timeout';
 import {
   clearSignupDraft,
@@ -192,6 +196,125 @@ function passwordStrengthSteps(value: string): number {
   return score;
 }
 
+/* ---- design 9–14: the pieces the sign-in room needed ---------------------- */
+
+/* The design's field: a 13px label over a 54px well. The two state rings are
+   inline on purpose — they read the live `--accent` token, and a stylesheet
+   rule would have cost more than the batch's CSS headroom allows. */
+const WELL_ON = { background: 'var(--card)', boxShadow: '0 0 0 2px var(--accent)' };
+const WELL_BAD = { background: 'rgba(255,59,48,.1)', boxShadow: '0 0 0 2px var(--red)' };
+type IconCmp = React.ComponentType<{ size?: number; className?: string; strokeWidth?: number; 'aria-hidden'?: 'true' }>;
+
+const AuthField = ({
+  id, label, icon: Icon, error, hint, focus, trailing, ...input
+}: {
+  id: string; label: string; icon: IconCmp; error?: string; hint?: string; focus?: boolean; trailing?: React.ReactNode;
+} & React.InputHTMLAttributes<HTMLInputElement>) => (
+  <div>
+    <label htmlFor={id} className="mb-1.5 block px-1 text-[13px] font-semibold text-ink-2">{label}</label>
+    <div className="flex h-[54px] items-center gap-3 rounded-[16px] bg-fill px-4 text-[17px]" style={error ? WELL_BAD : focus ? WELL_ON : undefined}>
+      <Icon size={20} className="shrink-0 text-ink-3" aria-hidden="true" />
+      <input id={id} className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[17px] text-ink outline-none placeholder:text-ink-3" {...input} />
+      {trailing}
+    </div>
+    {(error || hint) && (
+      <p role={error ? 'alert' : undefined} className={`mt-1.5 flex items-center gap-1 px-1 text-[13px] ${error ? 'text-danger' : 'text-ink-3'}`}>
+        {error && <AlertCircle size={14} className="shrink-0" aria-hidden="true" />}
+        {error || hint}
+      </p>
+    )}
+  </div>
+);
+
+/* Design 12, behind `security_captcha_enabled` (off at launch). One gesture, no
+   letters to read: drag the piece into the gap. Nothing is scored on a server
+   yet, which is exactly why the switch stays off. */
+const HumanCheck = ({ onDone, onBack, onTrouble }: { onDone: () => void; onBack: () => void; onTrouble: () => void }) => {
+  const track = useRef<HTMLDivElement | null>(null);
+  const from = useRef<number | null>(null);
+  const [p, setP] = useState(0);
+  const [drag, setDrag] = useState(false);
+  const travel = () => Math.max(1, (track.current?.clientWidth ?? 300) - 96);
+  const move = (x: number) => {
+    if (from.current === null) return;
+    setP(Math.min(1, Math.max(0, (x - from.current) / travel())));
+  };
+  const end = () => {
+    if (from.current === null) return;
+    from.current = null;
+    setDrag(false);
+    if (p > 0.9) { setP(1); haptic('success'); onDone(); } else setP(0);
+  };
+  return (
+    <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-surface">
+      <div className="zip-hdr">
+        <button type="button" className="zip-back glass hit-44" aria-label="Back" onClick={onBack}>
+          <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
+        </button>
+      </div>
+      <h1 className="px-6 pt-2 text-[32px] font-bold leading-[1.1] tracking-[-0.03em] text-ink">Quick check</h1>
+      <p className="mt-2 px-6 text-[16px] leading-snug text-ink-2">Slide the piece into the gap to show you’re a person.</p>
+      <div className="relative mx-5 mt-6 overflow-hidden rounded-[24px]" style={{ height: 200, background: 'linear-gradient(135deg,#17c98a,#00613f)' }}>
+        <div className="absolute h-14 w-14 rounded-[14px]" style={{ left: '57%', top: '39%', background: 'rgba(0,0,0,.35)', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.4)' }} />
+        <div
+          className="absolute h-14 w-14 rounded-[14px] bg-white shadow-xl"
+          style={{ left: `${10 + p * 47}%`, top: '39%', transition: drag ? 'none' : 'left .35s var(--spring)' }}
+        />
+      </div>
+      <div
+        ref={track}
+        className="mx-5 mt-5 flex h-[56px] touch-none select-none items-center rounded-full bg-fill p-1.5"
+        onPointerDown={(e) => { from.current = e.clientX; setDrag(true); e.currentTarget.setPointerCapture?.(e.pointerId); }}
+        onPointerMove={(e) => move(e.clientX)}
+        onPointerUp={end}
+        onPointerCancel={end}
+        aria-label="Slide to verify"
+      >
+        <div className="flex h-full w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-full" style={{ background: 'var(--accent)', color: 'var(--on-accent)', transform: `translateX(${p * 100}%)` }}>
+          <ChevronRight size={22} strokeWidth={2.6} aria-hidden="true" />
+          <ChevronRight size={22} strokeWidth={2.6} className="-ml-2" aria-hidden="true" />
+        </div>
+        <div className="flex-1 text-center text-[14px] font-semibold text-ink-2">Slide to verify</div>
+      </div>
+      <div className="mt-auto px-5 pb-8 pt-12">
+        <button type="button" className="tinted b hit-44 w-full text-[17px]" onClick={onTrouble}>I’m having trouble</button>
+      </div>
+    </div>
+  );
+};
+
+/* The ID-card mark, drawn here rather than in the shared icon set: the sign-in
+   chunk is lazy, so this shape costs the first load nothing. */
+const IdMark = ({ size, className }: { size?: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" focusable="false">
+    <rect x="3" y="5" width="18" height="14" rx="3.2" />
+    <circle cx="9" cy="10.5" r="2" />
+    <path d="M5.5 16.2a3.6 3.6 0 0 1 7 0M14.5 10.5h4M14.5 14h4" />
+  </svg>
+);
+
+/* The Face ID mark: four corner brackets and a face, drawn here so the shared
+   icon set stays out of the first load. */
+const FaceMark = ({ size, className }: { size: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" focusable="false">
+    <path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2" />
+    <path d="M9 10v1M15 10v1M9.5 14.5a3.5 3.5 0 0 0 5 0" />
+  </svg>
+);
+
+/* Design 14: only the installed app can show this, and only when the phone
+   offers a biometric prompt. The website never draws it. */
+const FaceIdCard = ({ onPassword }: { onPassword: () => void }) => (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-8">
+    <div className="flex w-[270px] flex-col items-center rounded-[30px] px-6 py-7 text-center" style={{ background: 'var(--surface)', backdropFilter: 'blur(20px)' }}>
+      <FaceMark size={64} className="text-accent" />
+      <h2 className="mt-3 text-[17px] font-semibold text-ink">Face ID</h2>
+      <p className="mt-1 text-[14px] text-ink-2">Sign in to GSU Connect</p>
+      <button type="button" className="tinted hit-44 mt-5 text-[17px]" onClick={onPassword}>Enter Password</button>
+    </div>
+  </div>
+);
+
 interface AuthScreenProps {
   departments: DepartmentItem[];
   /** Copy shown on the sign-in screen, e.g. after a password change. */
@@ -211,6 +334,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   startIn,
   onSignupSessionState,
 }) => {
+  /* Design 13's marker: App sets this as the notice when a session ended on its
+     own, so the room knows to show the card instead of a quiet line. */
+  const systemSignedOut =
+    notice === 'Please sign in again' || new URLSearchParams(location.search).has('signedout');
   useDisplayPrefs();
   const [mode, setMode] = useState<AuthMode>(() => {
     const fromUrl = readAuthMode();
@@ -251,6 +378,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [loginCooldown, setLoginCooldown] = useState(0);
   const [loginLocked, setLoginLocked] = useState(false);
   const [loginWrongDetails, setLoginWrongDetails] = useState(false);
+  const [loginTries, setLoginTries] = useState(0);
+  const [loginFocus, setLoginFocus] = useState<'idNumber' | 'password' | null>(null);
+  const [humanOpen, setHumanOpen] = useState(false);
+  const [humanDone, setHumanDone] = useState(false);
+  const [facePrompt, setFacePrompt] = useState(false);
+  const [kbInset, setKbInset] = useState(0);
+  const [alertSeen, setAlertSeen] = useState(false);
+  const captchaOn = useFeature('security_captcha_enabled');
+  /* The installed app can ask the phone; a browser tab never can, so the Face ID
+     door is not drawn there. `?faceid=1` previews the card for the contact sheet. */
+  const faceDoor = isNativeShell() || new URLSearchParams(location.search).has('faceid');
   const [error, setError] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
   const [duplicateIdError, setDuplicateIdError] = useState('');
@@ -324,7 +462,34 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     [],
   );
 
+  /* Screens 10 and 14: the keyboard inset keeps the primary action above the
+     keyboard, and the Face ID card asks the phone once, then hands over to the
+     password after three refusals. */
   useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const fit = () => setKbInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    vv.addEventListener('resize', fit);
+    fit();
+    return () => vv.removeEventListener('resize', fit);
+  }, []);
+
+  useEffect(() => {
+    if (!facePrompt) return;
+    const bio = (globalThis as { Capacitor?: { Plugins?: Record<string, { verifyIdentity?: (o: { reason: string }) => Promise<unknown> }> } })
+      .Capacitor?.Plugins?.NativeBiometric;
+    if (!bio?.verifyIdentity) return;
+    bio.verifyIdentity({ reason: 'Sign in to GSU Connect' })
+      .then(() => { haptic('success'); setFacePrompt(false); })
+      .catch(() => setFacePrompt(false));
+  }, [facePrompt]);
+
+  useEffect(() => {
+    if (systemSignedOut) {
+      setMode('login');
+      setIdNumber(prefillResetIdentifier());
+      return;
+    }
     if (startInForgot) {
       setMode('forgot');
       setForgotIdentifier(prefillResetIdentifier());
@@ -645,6 +810,59 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }
   };
 
+  /* The same working sign-in path as before: client cooldown, captcha token,
+     `signInUser`, the signup session hold release. What changed is the words it
+     answers with — the field that is wrong, said plainly. */
+  const submitLogin = async () => {
+    if (loginCooldown > 0 || loginLocked) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setSubmitStage('checking');
+    setError(null);
+    try {
+      const captchaToken = await challenge.consume();
+      setSubmitStage('signing');
+      await signInUser(idNumber, password, captchaToken);
+      // Release any leftover signup session-hold so THIS sign-in is applied
+      // immediately — a stuck hold used to swallow the session silently and
+      // leave the person on the sign-in screen with no message.
+      onSignupSessionState?.('idle');
+      setLoginCooldown(0);
+      setLoginLocked(false);
+      setLoginTries(0);
+      setLoginWrongDetails(false);
+      rememberResetIdentifier(idNumber);
+    } catch (err) {
+      setShake(true);
+      haptic('light');
+      setHumanDone(false);
+      const message = formatAuthError(err);
+      trackFunnel('auth_error', { mode: 'login', message });
+      const kind = (err as { loginKind?: 'id' | 'password' }).loginKind;
+      if (kind) {
+        const tries = loginTries + 1;
+        setLoginTries(tries);
+        const left = Math.max(1, 5 - tries);
+        setLoginWrongDetails(true);
+        setFieldErrors(
+          kind === 'id'
+            ? { idNumber: 'We couldn’t find an account with that ID. Check it, or create one.' }
+            : { password: `That password doesn’t match. ${left} ${left === 1 ? 'try' : 'tries'} left.` },
+        );
+      } else {
+        setLoginWrongDetails(false);
+        setError(message);
+      }
+      if (err instanceof ClientCooldownError) setLoginCooldown(err.seconds);
+      if (message === 'Too many attempts. Try again in a few minutes.') setLoginLocked(true);
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+      setSubmitStage(null);
+      try { challenge.reset(); } catch { /* widget not mounted */ }
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submittingRef.current) return;
@@ -668,53 +886,19 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       if (!idNumber.trim()) bad = 'idNumber';
       else if (!password) bad = 'password';
       if (bad) {
-        const message = bad === 'idNumber' ? 'Enter your matric number or email.' : 'Enter your password.';
+        const message = bad === 'idNumber' ? 'Enter your matric number or staff ID.' : 'Enter your password.';
         setFieldErrors({ [bad]: message });
-        setError(message);
         setShake(true);
         haptic('light');
         document.getElementById(FIELD_ELEMENT_ID[bad])?.focus();
         return;
       }
       if (loginCooldown > 0 || loginLocked) return;
-      submittingRef.current = true;
-      setSubmitting(true);
-      setSubmitStage('checking');
-      try {
-        const captchaToken = await challenge.consume();
-        setSubmitStage('signing');
-        await signInUser(idNumber, password, captchaToken);
-        // Release any leftover signup session-hold so THIS sign-in is applied
-        // immediately — a stuck hold used to swallow the session silently and
-        // leave the person on the sign-in screen with no message.
-        onSignupSessionState?.('idle');
-        setLoginCooldown(0);
-        setLoginLocked(false);
-      } catch (err) {
-        setShake(true);
-        const message = formatAuthError(err);
-        trackFunnel('auth_error', { mode: 'login', message });
-        const wrongDetails =
-          message === 'Incorrect Matric Number, Staff ID, or password.' ||
-          message === 'Password is incorrect.';
-        setLoginWrongDetails(wrongDetails);
-        if (wrongDetails) {
-          setFieldErrors({
-            idNumber: 'Check your ID.',
-            password: 'Check your password.',
-          });
-          setError("That didn't work. Check your details and try again. If you've just signed up, confirm your email first.");
-        } else {
-          setError(message);
-        }
-        if (err instanceof ClientCooldownError) setLoginCooldown(err.seconds);
-        if (message === 'Too many attempts. Try again in a few minutes.') setLoginLocked(true);
-      } finally {
-        submittingRef.current = false;
-        setSubmitting(false);
-        setSubmitStage(null);
-        try { challenge.reset(); } catch { /* widget not mounted */ }
+      if (captchaOn && !humanDone) {
+        setHumanOpen(true);
+        return;
       }
+      await submitLogin();
       return;
     }
     if (mode === 'forgot') {
@@ -817,14 +1001,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     : undefined;
 
   const errorLine = error ? (
-    loginWrongDetails ? (
-      <div className="mt-3 flex items-start gap-2.5 rounded-[18px] bg-danger-bg px-3.5 py-3 text-[14px] leading-snug text-ink ring-[0.5px] ring-danger-line" role="alert">
-        <Info className="mt-0.5 shrink-0 text-danger" size={20} strokeWidth={2.2} aria-hidden="true" />
-        <span>{error}</span>
-      </div>
-    ) : (
-      <div className="err-t" role="alert">{error}</div>
-    )
+    <div className="err-t" role="alert">{error}</div>
   ) : null;
 
   const renderField = (
@@ -982,87 +1159,123 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           {mode !== 'welcome' && !(mode === 'forgot' && forgotSent) && headerBack}
 
           {mode === 'login' && (
-            <form onSubmit={handleSubmit} noValidate className="auth-form">
-              <div className="pad">
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              className="auth-form"
+              style={kbInset ? { minHeight: `calc(100dvh - ${kbInset}px)` } : undefined}
+            >
+              <div className="px-5">
                 {offlinePill}
-                {/* Zip parity: 34px large title below the back bar. */}
                 <h1
                   ref={loginHeadingRef}
                   tabIndex={-1}
-                  className="t-title"
-                  style={{ outline: 'none', margin: '2px 4px 6px' }}
+                  className="px-1 pt-1 text-[32px] font-bold leading-[1.1] tracking-[-0.03em] text-ink"
+                  style={{ outline: 'none' }}
                 >
-                  Sign in
+                  Welcome back
                 </h1>
-                <p className="t-body l2" style={{ margin: '-4px 2px 18px' }}>
-                  Welcome back. Use your matric number or email.
-                </p>
-                {signupNotice && <p role="status" className="t-sub tinted" style={{ marginBottom: 12 }}>{signupNotice}</p>}
-                <div
-                  className={`inset ${shake ? 'shake' : ''} ${loginWrongDetails ? 'inset-error' : ''}`}
-                  id="siform"
-                  onAnimationEnd={() => setShake(false)}
-                >
-                  {renderField('idNumber', 'Matric number or email', {
-                    ph: 'GSU/20/ENV/0142',
-                    val: idNumber,
-                    ac: 'username',
-                    err: Boolean(fieldErrors.idNumber),
-                    onChange: (e) => {
-                      setLoginWrongDetails(false);
-                      setFieldErrors({});
-                      setIdNumber(entryIdentifier(e.target.value, false));
-                    },
-                    onBlur: (e) => setIdNumber(entryIdentifier(e.target.value, false, true)),
-                    inputProps: {
-                      minLength: 3,
-                      maxLength: 120,
-                      autoCapitalize: 'none',
-                      autoCorrect: 'off',
-                      spellCheck: false,
-                      inputMode: 'text',
-                      enterKeyHint: 'next',
-                    },
-                  })}
-                  {renderField('password', 'Password', {
-                    type: showPassword ? 'text' : 'password',
-                    ph: 'Your password',
-                    val: password,
-                    ac: 'current-password',
-                    eye: true,
-                    shown: showPassword,
-                    err: Boolean(fieldErrors.password),
-                    onEye: () => setShowPassword((prev) => !prev),
-                    onChange: (e) => {
-                      setLoginWrongDetails(false);
-                      setFieldErrors({});
-                      setPassword(e.target.value);
-                    },
-                    inputProps: {
-                      required: true,
-                      autoCapitalize: 'none',
-                      autoCorrect: 'off',
-                      spellCheck: false,
-                      enterKeyHint: 'go',
-                    },
-                  })}
-                </div>
-                {errorLine}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '4px 0 10px' }}>
+                <p className="mt-2 px-1 text-[16px] leading-snug text-ink-2">Sign in with your matric number or staff ID.</p>
+                {signupNotice && (
+                  <p role="status" className="t-sub tinted mt-3 px-1">
+                    {signupNotice}
+                  </p>
+                )}
+              </div>
+              <div
+                className={`mt-6 space-y-4 px-5 ${shake ? 'shake' : ''}`}
+                onAnimationEnd={() => setShake(false)}
+              >
+                <AuthField
+                  id="idNumber"
+                  label="Matric / Staff ID"
+                  icon={IdMark}
+                  focus={loginFocus === 'idNumber'}
+                  error={fieldErrors.idNumber}
+                  hint={
+                    loginFocus === 'idNumber' && idNumber && !/^GSU\//i.test(idNumber) && !idNumber.includes('@')
+                      ? 'Matric numbers look like GSU/21/CSC/1042.'
+                      : undefined
+                  }
+                  value={idNumber}
+                  placeholder="e.g. GSU/21/CSC/1042"
+                  autoComplete="username"
+                  minLength={3}
+                  maxLength={120}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                  onFocus={() => setLoginFocus('idNumber')}
+                  onBlur={(e) => {
+                    setLoginFocus(null);
+                    setIdNumber(entryIdentifier(e.target.value, false, true));
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      document.getElementById('password')?.focus();
+                    }
+                  }}
+                  onChange={(e) => {
+                    setLoginWrongDetails(false);
+                    setLoginTries(0);
+                    setFieldErrors({});
+                    setError(null);
+                    setIdNumber(entryIdentifier(e.target.value, false));
+                  }}
+                />
+                <AuthField
+                  id="password"
+                  label="Password"
+                  icon={Lock}
+                  type={showPassword ? 'text' : 'password'}
+                  focus={loginFocus === 'password'}
+                  error={fieldErrors.password}
+                  value={password}
+                  placeholder="Password"
+                  autoComplete="current-password"
+                  required
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="go"
+                  onFocus={() => setLoginFocus('password')}
+                  onBlur={() => setLoginFocus(null)}
+                  onChange={(e) => {
+                    setLoginWrongDetails(false);
+                    setFieldErrors({});
+                    setError(null);
+                    setPassword(e.target.value);
+                  }}
+                  trailing={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={Boolean(showPassword)}
+                      className="hit-44 -mr-2 grid shrink-0 place-items-center text-ink-3"
+                    >
+                      {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+                    </button>
+                  }
+                />
+                <div className="flex justify-end">
                   <button
                     type="button"
-                    className="tinted b t-sub hit-44"
-                    style={{ height: 44, padding: '0 4px' }}
+                    className="tinted b hit-44 text-[15px]"
                     onClick={() => switchMode('forgot')}
                   >
                     Forgot password?
                   </button>
                 </div>
-                <div className="w-full min-w-0 max-w-full empty:hidden">{challenge.widget}</div>
+              </div>
+              <div className="w-full min-w-0 max-w-full px-5 empty:hidden">{challenge.widget}</div>
+              {errorLine}
+              <div className="mt-auto space-y-3 px-5 pb-8 pt-6">
                 <button
                   type="submit"
                   className="btn hit-44 p"
-                  style={{ height: 54 }}
                   disabled={loginCooldown > 0 || loginLocked || submitting}
                 >
                   {submitting ? (
@@ -1076,10 +1289,31 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     'Try again later'
                   ) : loginCooldown > 0 ? (
                     `Try again in 0:${String(loginCooldown).padStart(2, '0')}`
+                  ) : loginWrongDetails ? (
+                    'Try again'
                   ) : (
                     'Sign in'
                   )}
                 </button>
+                {loginWrongDetails && (
+                  <button type="button" className="btn hit-44 t" onClick={() => switchMode('forgot')}>
+                    Reset password by email
+                  </button>
+                )}
+                {faceDoor && !loginWrongDetails && (
+                  <button type="button" className="btn hit-44 g" onClick={() => setFacePrompt(true)}>
+                    <FaceMark size={20} />
+                    Sign in with Face ID
+                  </button>
+                )}
+                {!loginWrongDetails && (
+                  <p className="pt-2 text-center text-[15px] text-ink-2">
+                    New here?{' '}
+                    <button type="button" className="tinted b hit-44" onClick={() => switchMode('signup')}>
+                      Create account
+                    </button>
+                  </p>
+                )}
               </div>
             </form>
           )}
@@ -1471,6 +1705,59 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           )}
         </div>
       </div>
+
+      {/* 12: the human check, only reachable while its switch is on. */}
+      {humanOpen && (
+        <HumanCheck
+          onBack={() => setHumanOpen(false)}
+          onTrouble={() => {
+            setHumanOpen(false);
+            window.location.href = 'mailto:support@gsuconnect.com?subject=Sign-in%20help';
+          }}
+          onDone={() => {
+            setHumanDone(true);
+            setHumanOpen(false);
+            void submitLogin();
+          }}
+        />
+      )}
+      {/* 14: the installed app's Face ID door. A browser never draws it. */}
+      {facePrompt && (
+        <FaceIdCard
+          onPassword={() => {
+            setFacePrompt(false);
+            document.getElementById('password')?.focus();
+          }}
+        />
+      )}
+      {/* 13: the session ended on its own. One line, one action, ID kept. */}
+      {systemSignedOut && !alertSeen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-8"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="sysout-title"
+          aria-describedby="sysout-body"
+        >
+          <div className="w-[270px] overflow-hidden rounded-[14px] bg-surface text-center">
+            <div className="px-4 pt-5">
+              <h2 id="sysout-title" className="text-[17px] font-semibold text-ink">Please sign in again</h2>
+              <p id="sysout-body" className="mt-2 text-[13px] leading-snug text-ink">
+                For your safety we signed you out of this device. Your drafts are still here.
+              </p>
+            </div>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setAlertSeen(true)}
+              className="tinted b mt-4 min-h-[44px] w-full text-[17px]"
+              style={{ borderTop: '0.5px solid var(--sep)' }}
+            >
+              Sign in
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

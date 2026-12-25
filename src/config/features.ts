@@ -43,7 +43,8 @@ export type FeatureKey =
   | 'streaks_points'
   | 'stickers'
   | 'spotlight'
-  | 'creator_tips';
+  | 'creator_tips'
+  | 'security_captcha_enabled';
 
 export type Enforcement = 'trigger' | 'rpc' | 'not-built';
 
@@ -258,6 +259,14 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
     enforcement: 'not-built',
     screens: ['tip-sheet', 'tip-sent', 'tip-failed'],
     beforeTurningOn: 'Payments, age checks, and a refund path for a failed tip.',
+  },
+  security_captcha_enabled: {
+    label: 'Quick check on sign-in',
+    description: 'The slide puzzle before signing in. Off at launch.',
+    defaultEnabled: false,
+    atLaunch: false,
+    enforcement: 'not-built',
+    screens: ['human-check'],
   },
 }
 

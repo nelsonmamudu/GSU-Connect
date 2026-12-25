@@ -50,9 +50,9 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
   await page.getByRole('button', {name:'Sign in'}).click();
   await batch4Shot(page,'signin');
 
-  const identifier = page.getByLabel('Matric number or email', {exact:true});
+  const identifier = page.getByLabel('Matric / Staff ID', {exact:true});
   const pw = page.locator('#password');
-  assert.equal(await identifier.getAttribute('placeholder'),'GSU/20/ENV/0142');
+  assert.equal(await identifier.getAttribute('placeholder'),'e.g. GSU/21/CSC/1042');
   assert.equal(await pw.getAttribute('minlength'),null);
   assert.equal(await pw.evaluate(el=>el.required),true);
 
@@ -76,7 +76,7 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
       page.waitForResponse(response => response.url().includes('/auth/v1/token?grant_type=password')),
       page.locator('form button[type=submit]').click(),
     ]);
-    await page.getByRole('alert').filter({hasText:"That didn't work. Check your details and try again. If you've just signed up, confirm your email first."}).waitFor();
+    await page.getByRole('alert').filter({hasText:/That password doesn’t match|We couldn’t find an account with that ID/}).waitFor();
     assert.equal(received.at(-1).email,authEmail,entered);
     assert.equal(received.at(-1).password,'123456',entered);
 
@@ -88,7 +88,7 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
       const cooldownButton = page.getByRole('button', {name:/Try again in 0:01/});
       await cooldownButton.waitFor();
       assert.equal(await cooldownButton.isDisabled(),true);
-      await page.getByRole('button', {name:'Sign in'}).waitFor({state:'visible',timeout:2500});
+      await page.getByRole('button', {name:/^(Sign in|Try again)$/}).waitFor({state:'visible',timeout:2500});
       assert.equal(await page.locator('form button[type=submit]').isEnabled(),true);
     }
   }
@@ -142,7 +142,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
   await page.getByRole('button', {name:'Send reset link'}).waitFor();
   await batch4Shot(page,'forgot');
   assert.equal(await send.isEnabled(),true,'Forgot submit must not be disabled while Turnstile is pending');
-  await page.getByLabel('Matric number or email', {exact:true}).fill('UG25/QAT/9101');
+  await page.getByLabel('Matric / Staff ID', {exact:true}).fill('UG25/QAT/9101');
   await send.click();
   await page.getByRole('button', {name:'Checking…'}).waitFor();
   assert.equal(await send.getAttribute('aria-busy'),'true');
@@ -509,7 +509,7 @@ test('Signing in with the right password lands on the workspace: tabs render, th
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByRole('button', {name:'Sign in'}).click();
-  await page.getByLabel('Matric number or email', {exact:true}).fill('UG25/QAT/9101');
+  await page.getByLabel('Matric / Staff ID', {exact:true}).fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
 

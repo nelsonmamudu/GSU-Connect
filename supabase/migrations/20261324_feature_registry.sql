@@ -34,7 +34,8 @@ insert into public.feature_flags (key, label, description, enabled) values
   ('streaks_points', 'Streaks, points and badges', 'Streaks with shields, points, badges and the pictures you share outside the app. Later.', false),
   ('stickers', 'Sticker packs', 'Sticker packs in chats and comments. Later.', false),
   ('spotlight', 'Student of the week', 'The Spotlight nomination and the winner card. Later.', false),
-  ('creator_tips', 'Tips for creators', 'Sending money to a student who made a Clip. Later.', false)
+  ('creator_tips', 'Tips for creators', 'Sending money to a student who made a Clip. Later.', false),
+  ('security_captcha_enabled', 'Quick check on sign-in', 'The slide puzzle shown before signing in when an account looks automated. Off at launch.', false)
 on conflict (key) do update
   set label = excluded.label,
       description = excluded.description

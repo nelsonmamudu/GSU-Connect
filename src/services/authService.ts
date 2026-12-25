@@ -245,6 +245,12 @@ function isRateLimitedError(
  * Resolves a Matric Number, Staff ID or email via the
  * `resolve_login` RPC (returns only the minimal internal auth email).
  */
+/* Whether the last lookup found an account. Sign-in needs that second half to
+   say which of the two things is wrong — the ID or the password — in plain
+   words, instead of the server's one combined "invalid credentials" line. It is
+   read immediately after the await below, so nothing else can observe it. */
+let loginIdKnown = false;
+
 export async function resolveLoginEmail(rawIdentifier: string): Promise<string> {
   const trimmed = rawIdentifier.trim();
   const isEmailInput = trimmed.includes('@');
@@ -287,6 +293,7 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
     throw new Error(RATE_LIMIT_MESSAGE);
   }
   if (resolved && resolved.includes('@')) {
+    loginIdKnown = true;
     return resolved.trim().toLowerCase();
   }
 
@@ -294,6 +301,7 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
   // directly to Auth: only resolve_login may map a verified recovery address.
   // A fixed unreachable address makes unknown and unverified email fail through
   // the same Auth error path as a wrong password without probing that address.
+  loginIdKnown = false;
   return isEmailInput ? 'unresolved-login@gsuconnect.invalid' : idToInternalEmail(trimmed);
 }
 
@@ -521,6 +529,7 @@ export async function verifyOwnPassword(
 
 export async function signInUser(identifier: string, password: string, captchaToken?: string): Promise<void> {
   const authEmail = await resolveLoginEmail(identifier);
+  const known = loginIdKnown;
   const { error } = await withTimeout(
     supabase.auth.signInWithPassword({
       email: authEmail,
@@ -529,7 +538,11 @@ export async function signInUser(identifier: string, password: string, captchaTo
   );
 
   if (error) {
-    throw new Error(error.message);
+    // `loginKind` lets the sign-in screen say which half was wrong without
+    // printing anything the server wrote.
+    const failure = new Error(error.message) as Error & { loginKind?: 'id' | 'password' };
+    if (/invalid login credentials|invalid email or password/i.test(error.message)) failure.loginKind = known ? 'password' : 'id';
+    throw failure;
   }
   clearClientThrottle('login');
 }
@@ -737,7 +750,19 @@ export async function completePasswordChange(): Promise<{ othersRevoked: boolean
   return { othersRevoked };
 }
 
+/* Whether the last sign-out came from this app's own Sign out button. Only the
+   difference matters: a session that ends any other way gets the "please sign in
+   again" card instead of a silent drop to Welcome. */
+let signOutWasAsked = false;
+
+export function takeSignOutWasAsked(): boolean {
+  const asked = signOutWasAsked;
+  signOutWasAsked = false;
+  return asked;
+}
+
 export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise<void> {
+  signOutWasAsked = true;
   // Capture the owner before sign-out removes the session. Do not let a failed
   // identity read prevent remote revocation or local auth cleanup.
   let ownerId: string | undefined;
@@ -795,7 +820,7 @@ function readInitialSession(): Promise<Session | null> {
 }
 
 export function subscribeToAuthState(
-  callback: (event: AuthChangeEvent | 'INITIAL', session: Session | null) => void
+  callback: (event: AuthChangeEvent | 'INITIAL', session: Session | null, onPurpose?: boolean) => void
 ): () => void {
   let active = true;
   void readInitialSession().then((session) => {
@@ -803,13 +828,14 @@ export function subscribeToAuthState(
   });
 
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    const onPurpose = event === 'SIGNED_OUT' ? takeSignOutWasAsked() : true;
     if (event === 'SIGNED_OUT') {
       clearCachedWorkspaceStorage();
       // The session may have ended elsewhere (revoked, expired, another tab):
       // delete the FCM token locally; no session is needed for that.
       startLocalPushTeardown();
     }
-    if (active) callback(event, session);
+    if (active) callback(event, session, onPurpose);
   });
 
   return () => {

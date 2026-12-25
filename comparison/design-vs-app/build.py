@@ -340,6 +340,18 @@ CURATED += [
      "Rebuilt to design p.7: the 380 px sheet with the 60 px tint tile at 20 px radius, 'Join to like this', the 15 px explanation, Create account, Sign in and Not now. It names what was tapped — like, comment, chat or post — and all three doors work: sign-up, sign-in, and back to the feed."),
     ('login-lookup', A2 + '8-login-lookup-sheet.png', 'New',
      "Built to design p.8: our cap mark in a 36 px gradient tile, 'GSU Connect', the shared post (42 px avatar, verified seal, 16 px body, 180 px image), the members' note, then Sign in to see more and Create account. A ?post= link opened signed out lands here, and after signing in the app opens that post. Open: the note carries no counts — a guest cannot read reactions, so the design's 84 / 1.2k would be invented."),
+    ('signin', A2 + '9-signin-sheet.png', 'Rebuild',
+     "Rebuilt to design p.9: 32/700 'Welcome back', the design's subtitle, 13 px labels over 54 px wells at 16 px radius, our own ID-card and lock marks, the eye, a 15 px Forgot password?, then Sign in and 'New here? Create account'. Email still signs in. The Face ID button is drawn for the installed app only: a browser tab cannot ask the phone."),
+    ('signin-typing', A2 + '10-signin-typing-sheet.png', 'Extend',
+     "Built to design p.9's keyboard state: the focused well turns to the card colour with a 2 px accent ring, a 13 px reassurance line sits under the ID while it does not yet look like one, Return moves to the password, and the form shrinks by the keyboard's own height so the foot and Sign in stay above it. Captured focused at 375 and 320; a desktop browser draws no OS keyboard."),
+    ('signin-error', A2 + '11-signin-error-sheet.png', 'Rebuild',
+     "Rebuilt to design p.9: the typed ID is kept, the password well turns red under 'That password doesn’t match. 2 tries left.', then Try again and Reset password by email. The app now knows which half failed, so an unknown ID says 'We couldn’t find an account with that ID.' No server string reaches the screen. Shake, light haptic, and the countdown lock at the server's limit."),
+    ('human-check', A2 + '12-human-check-sheet.png', 'New',
+     "Built to design p.24: 'Quick check', the gradient card with the piece and the gap, the slide knob and 'I’m having trouble' at the foot. Behind `security_captcha_enabled`, which is OFF at launch — seed row, migration 20261339, written and not applied. Captured by answering the switch on, which is the same read an admin flip makes. Nothing scores the answer yet, which is why it stays off."),
+    ('signout-system', A2 + '13-signout-system-sheet.png', 'New',
+     "Built to design p.24: the 270 px alert, 'Please sign in again', the one-line reason and a bold Sign in. Shown when a session ends on its own — revoked, expired, password changed elsewhere — and never when the person pressed Sign out; the ID is pre-filled from this phone and drafts stay. Captured with ?signedout=1, the same state the event sets."),
+    ('faceid', A2 + '14-faceid-sheet.png', 'New',
+     "Built to design p.9: the 270 px card at 30 px radius, our own face mark at 64, 'Face ID', 'Sign in to GSU Connect', Enter Password. Drawn only inside the installed app and only when the phone offers a biometric check; captured with ?faceid=1. A refusal closes the card and puts the caret in the password field. The sensor call itself lands with App Lock (screens 15–17)."),
 ]
 
 SHEET_CAPTION = {
@@ -351,6 +363,12 @@ SHEET_CAPTION = {
     'guest-home': 'GSU Connect · 6 — design, then the real build at 375 and 320, light and dark. The feed is the database\'s own public posts; skeleton, empty and failed are captured separately as real states.',
     'guest-gate': 'GSU Connect · 7 — design, then the real build at 375 and 320, light and dark. The sheet opens over the real feed, not the design\'s placeholder skeleton, and the comment door is captured on its own sheet.',
     'login-lookup': 'GSU Connect · 8 — design, then the real build at 375 and 320, light and dark. The preview is the post the link pointed at; a removed or non-public post gets its own card.',
+    'signin': 'GSU Connect · 9 — design, then the real build at 375 and 320, light and dark. The Face ID button is the installed app\'s; this strip is the website.',
+    'signin-typing': 'GSU Connect · 10 — design, then the real build at 375 and 320, light and dark, with the ID focused and typed. The keyboard itself belongs to the phone.',
+    'signin-error': 'GSU Connect · 11 — design, then the real build at 375 and 320, light and dark, after three failed attempts: the same words as the design, and the ID still there.',
+    'human-check': 'GSU Connect · 12 — design, then the real build at 375 and 320, light and dark, with `security_captcha_enabled` answered on. At launch the same switch is off and this screen is never reached.',
+    'signout-system': 'GSU Connect · 13 — design, then the real build at 375 and 320, light and dark. The design dims a skeleton; the app dims the sign-in room the alert returns to.',
+    'faceid': 'GSU Connect · 14 — design, then the real build at 375 and 320, light and dark. Previewed with ?faceid=1: the card is drawn for the installed app only.',
 }
 
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}

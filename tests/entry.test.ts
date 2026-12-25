@@ -113,9 +113,11 @@ test('authentication entry copy and identifier paths exclude phone and include v
   // guidance now lives in the login/forgot subtitles and placeholders, and the
   // recovery screen promises a link only conditionally.
   for (const copy of [
-    'Welcome back. Use your matric number or email.',
-    'Matric number or email',
+    'Sign in with your matric number or staff ID.',
+    'Matric / Staff ID',
+    'placeholder="e.g. GSU/21/CSC/1042"',
     "ph: 'GSU/20/ENV/0142'",
+    'Enter your matric number or staff ID.',
     'Enter your matric number or email.',
     'Enter your matric number or email. We’ll send a reset link to the verified recovery email on your account.',
     'If an account matches, we’ve sent a reset link to',

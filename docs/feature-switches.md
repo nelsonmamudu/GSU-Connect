@@ -32,6 +32,7 @@ turning it on is a QA pass and not a project.
 | `stickers` | Sticker packs | off | not built yet | 2 screens |
 | `spotlight` | Student of the week | off | not built yet | 2 screens |
 | `creator_tips` | Tips for creators | off | not built yet | 3 screens |
+| `security_captcha_enabled` | Quick check on sign-in | **off** | not built yet (the screen asks, nothing scores it yet) | 1 screen (`human-check`) |
 
 The exact list of screen names per key lives in `src/config/features.ts`
 (`screens`), so the comparison PDF can mark a screen "behind `marketplace`"

@@ -105,7 +105,6 @@ test('inset placeholders and policy buttons match the zip', () => {
 
   for (const ph of [
     "ph: 'GSU/20/ENV/0142'",
-    "ph: 'Your password'",
     "ph: 'As on your ID card'",
     "ph: 'you@gmail.com'",
     "ph: 'At least 8 characters'",
@@ -115,7 +114,6 @@ test('inset placeholders and policy buttons match the zip', () => {
   for (const old of [
     'Sign in with your Matric Number, Staff ID or email.',
     'Welcome back. Sign in to continue to GSU Connect.',
-    'New here? Create account',
     'Rate-limited and encrypted connection',
     'Use your legal name as on your record.',
     'Account type',

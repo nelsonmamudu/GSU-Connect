@@ -134,7 +134,7 @@ test('A blocked lazy chunk shows the retry screen instead of a stuck loading fra
 
   await page.goto(base);
   await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByLabel('Matric number or email').fill('UG25/QAT/9101');
+  await page.getByLabel('Matric / Staff ID').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
 
@@ -158,7 +158,7 @@ test('With no connection a new screen says so, keeps the app open, and loads its
   const {page, base} = await launchApp(t, handler);
   await page.goto(base);
   await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByLabel('Matric number or email').fill('UG25/QAT/9101');
+  await page.getByLabel('Matric / Staff ID').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
   const nav = page.getByRole('navigation', {name: 'Primary navigation'});
