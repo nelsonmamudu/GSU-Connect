@@ -1,5 +1,6 @@
 import { useConversationListState, clearConversationReminder, isConversationHidden } from './lib/conversationListState';
 import { BootScreen } from './components/ui/BootScreen';
+import { LaunchFlow } from './components/launch/LaunchFlow';
 import type { CreateAction } from './components/CreateSheet';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
 import { lazyChunk } from './lib/lazyChunk';
@@ -2126,7 +2127,47 @@ function MainApp() {
     );
   }
 
-  if (!authUser || !currentUser) {
+  if (!authUser) {
+    /* A link that has to land somewhere specific — an invite, an expired-link
+       notice, a password-changed note — goes straight to the screen it names
+       instead of through the welcome. */
+    const launchBypass =
+      Boolean(authNotice) ||
+      Boolean(offerForgot) ||
+      new URLSearchParams(location.search).has('invite') ||
+      new URLSearchParams(location.search).has('auth');
+    if (launchBypass) {
+      return (
+        <React.Suspense fallback={<BootScreen />}>
+          <LazyAuthScreen
+            departments={effectiveDepartments}
+            notice={authNotice || undefined}
+            startInForgot={offerForgot}
+            onSignupSessionState={handleSignupSessionState}
+          />
+        </React.Suspense>
+      );
+    }
+    /* Chapter 01: splash → three intros → Get started. The sign-in and sign-up
+       screens stay the app's own; the launch screens only choose the door. */
+    return (
+      <React.Suspense fallback={<BootScreen />}>
+        <LaunchFlow
+          renderAuth={(mode) => (
+            <LazyAuthScreen
+              departments={effectiveDepartments}
+              notice={authNotice || undefined}
+              startInForgot={offerForgot}
+              onSignupSessionState={handleSignupSessionState}
+              startIn={mode}
+            />
+          )}
+        />
+      </React.Suspense>
+    );
+  }
+
+  if (!currentUser) {
     return (
       <React.Suspense
         fallback={

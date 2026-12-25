@@ -1,0 +1,53 @@
+/* Chapter 01 · Launch & Welcome. Sizes and motion are the design's own. */
+
+/* The splash's full-bleed brand wash. */
+.launch-glow {
+  background: radial-gradient(120% 80% at 50% 0%, #17c98a 0%, #00875a 45%, #02402c 100%);
+}
+
+/* Splash mark: 0.9 → 1 in 280 ms, a soft spring, never a bounce. */
+@keyframes launch-rise {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.launch-rise {
+  animation: launch-rise 280ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
+}
+
+/* The intro's collage breathes; reduced motion keeps it still. */
+@keyframes launch-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.launch-float {
+  animation: launch-float 7s ease-in-out infinite;
+}
+
+/* Swipe track between the three intros. */
+.launch-track {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.launch-track[data-dragging='true'] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-rise,
+  .launch-float {
+    animation: none;
+  }
+  .launch-track {
+    transition: none;
+  }
+}

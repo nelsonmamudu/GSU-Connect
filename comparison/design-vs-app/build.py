@@ -311,6 +311,35 @@ CURATED = [
      "Built to design p.129: 'Attendance report' with the share button, the session count and 86 % average card with one bar per class, and only the students under 75 % with LOW and WATCH pills. Open: avatars are initials until a photo is on file."),
 ]
 
+L = '/comparison/design-vs-app/launch/app/'
+
+CURATED += [
+    ('splash', L + '1-splash-sheet.png', 'Rebuild',
+     "Built to design p.4: the brand wash from #17c98a to #02402c, the 112 px white tile at 30 px radius, 'GSU Connect' at 36/700 and 'Your campus. Your people.' at 17. The tile holds our own cap mark, not the design's rings. The mark rises 0.9 → 1 in 280 ms and the screen is gone in 700 ms. No switch."),
+    ('onb-1', L + '2-welcome-people-sheet.png', 'Rebuild',
+     "Built to design p.4: three tilted campus photos (180×250, 160×210, 200×190 at 28 px radius, -6°, +5°, -2°), the 'Amina reacted' and '14-day streak' pills, Skip at 62, the 7 px dots, 32/700 headline and the 52 px Continue. Real bundled photos; swipe, dots and Skip all move the same carousel. No switch."),
+    ('onb-2', L + '3-welcome-anonymous-sheet.png', 'Rebuild',
+     "Built to design p.4: two indigo anonymous cards with the frosted reaction pills and the 'hidden from students' line, then 'Identity sealed · nobody can browse it'. Deviation, below: at 390×844 the design's own cards run past its 480 px block and collide with its headline; the app draws the same cards 20 px shorter so nothing overlaps. No switch."),
+    ('onb-3', L + '4-welcome-campus-sheet.png', 'Rebuild',
+     "Built to design p.4: the brand-glow 'Next class · 40 min' card, the Registry row with the gold ring and gold tick, the check-in row with the +10 pts pill. The Registry glyph is drawn to the design's columns. No switch."),
+    ('auth-welcome', L + '5-get-started-sheet.png', 'Rebuild',
+     "Built to design p.5: the brand-soft band from the status bar to 474, our cap mark in the 104 px green squircle, 'GSU Connect' at 34/700, then Create account, I already have an account and 'Just looking around' over the legal line. All three doors work: sign-up, sign-in, and the guest view. No switch."),
+    ('guest-home', L + '6-guest-home-sheet.png', 'Rebuild',
+     "The entry is built (Chapter 01's 'Just looking around' has to lead somewhere): the guest banner with Join and the read-only feed. The full guest shell — header, tabs, the real public feed — is Chapter 02. Public posts need migration 20261338, which is written and NOT applied, so the capture shows the honest empty state a guest sees today."),
+    ('guest-gate', L + '7-guest-gate-sheet.png', 'Rebuild',
+     "The sheet is built: 60 px tile, 'Join to like this', the explanation, Create account, Sign in, Not now. It is opened by tapping a guest post; the capture uses the harness's two sample posts because 20261338 is not applied. Chapter 02 completes screens 6–8."),
+]
+
+SHEET_CAPTION = {
+    'splash': 'GSU Connect · 1 — design, then the real build at 375 and 320, light and dark. The splash is one wash in both themes.',
+    'onb-1': 'GSU Connect · 2 — design, then the real build at 375 and 320, light and dark. Under 700 px tall the collage scales as one piece so the copy and the button never collide.',
+    'onb-2': 'GSU Connect · 3 — design, then the real build at 375 and 320, light and dark.',
+    'onb-3': 'GSU Connect · 4 — design, then the real build at 375 and 320, light and dark.',
+    'auth-welcome': 'GSU Connect · 5 — design, then the real build at 375 and 320, light and dark.',
+    'guest-home': 'GSU Connect · 6 — design, then the real build at 375 and 320, light and dark. The empty state is what a guest sees until 20261338 is applied.',
+    'guest-gate': 'GSU Connect · 7 — design, then the real build at 375 and 320, light and dark.',
+}
+
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
 
 VERDICT_ORDER = ['Keep', 'Extend', 'Rebuild', 'Move', 'New', 'Flag', 'Fix']
@@ -373,6 +402,14 @@ def fig(path, caption, cls):
         return (f'<figure class="{cls}"><img src="{path}">'
                 f'<figcaption>{html.escape(caption, quote=False)}</figcaption></figure>')
     return ''
+
+
+def sheet_caption(scr):
+    """The line under a full-width sheet, per row."""
+    if scr['id'] in SHEET_CAPTION:
+        return SHEET_CAPTION[scr['id']]
+    return (f'GSU Connect · {scr["no"]} — the same four states, captured one at a time, '
+            'shown side by side as the design\'s sheet. No screen in the app stacks them.')
 
 
 def esc(s):
@@ -493,7 +530,10 @@ for fid in FLOW_ORDER:
             # A state sheet is one row of real screens shown together in the
             # proof only; the row keeps one real screen and prints the sheet
             # full width underneath.
-            middle = fig(f'{ROOT}{aid.replace("-sheet", "-no-class")}', f'GSU Connect · {scr["no"]}', 'a')
+            base_img = aid.replace('-sheet.png', '.png')
+            if not os.path.exists(f'{ROOT}{base_img}'):
+                base_img = aid.replace('-sheet.png', '-no-class.png')
+            middle = fig(f'{ROOT}{base_img}', f'GSU Connect · {scr["no"]}', 'a')
         elif aid and aid.startswith('/'):
             middle = fig(f'{ROOT}{aid}', f'GSU Connect · {scr["no"]}', 'a')
         elif aid:
@@ -520,7 +560,7 @@ for fid in FLOW_ORDER:
             w(f'<section class="sheetpair"><div class="sp-top">{left}'
               f'<div class="sp-txt txt">{txt}</div></div>'
               f'<figure class="sheet"><img src="{ROOT}{aid}">'
-              f'<figcaption>GSU Connect · {scr["no"]} — the same four states, captured one at a time, shown side by side as the design\'s sheet. No screen in the app stacks them.</figcaption></figure></section>')
+              f'<figcaption>{esc(sheet_caption(scr))}</figcaption></figure></section>')
             w('<table class="grid"><colgroup><col style="width:34mm"><col style="width:38mm"><col></colgroup><tbody>')
             continue
         w(f'<tr><td class="c1">{left}</td><td class="c2">{middle}</td>'

@@ -198,6 +198,8 @@ interface AuthScreenProps {
   notice?: string;
   /** Open straight on Forgot password (used by the expired-link screen). */
   startInForgot?: boolean;
+  /** Chapter 01: the door the person chose on Get started. */
+  startIn?: 'signin' | 'signup';
   /** Hold an immediate Supabase session until the completion card is acknowledged. */
   onSignupSessionState?: (state: 'submitting' | 'complete' | 'idle') => void;
 }
@@ -206,6 +208,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   departments,
   notice,
   startInForgot,
+  startIn,
   onSignupSessionState,
 }) => {
   useDisplayPrefs();
@@ -213,6 +216,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     const fromUrl = readAuthMode();
     if (fromUrl) return fromUrl;
     if (new URLSearchParams(location.search).has('invite')) return 'signup';
+    if (startIn === 'signup') return 'signup';
+    if (startIn === 'signin') return 'login';
     return isReturningUser() ? 'login' : 'welcome';
   });
   const [step, setStep] = useState<SignupStep>(1);
