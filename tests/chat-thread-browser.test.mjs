@@ -28,9 +28,10 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
     await page.getByRole('button',{name:`Open info for ${name}`,exact:true}).waitFor();
     await message(page).waitFor();
   }
-  async function pageFor(t,{width=393,height=852,dark=false,xl=false}={}){
+  async function pageFor(t,{width=393,height=852,dark=false,xl=false,long=false}={}){
     state.messageError=null;state.messageDelayMs=0;state.editDelayMs=0;
-    state.messages=[...seedMessages(),{id:'m-edit',chat_id:C3,sender_id:'u-me',content:'A recent editable message',created_at:ago(1)}];
+    const longMessages=long?Array.from({length:30},(_,i)=>({id:`m-long-${i}`,chat_id:C3,sender_id:i%2?'u-me':'u-ibrahim',content:`Long history message ${i} so this thread overflows the viewport.`,created_at:ago(11-i*0.2)})):[];
+    state.messages=[...seedMessages(),...longMessages,{id:'m-edit',chat_id:C3,sender_id:'u-me',content:'A recent editable message',created_at:ago(1)}];
     const page=await browser.newPage({viewport:{width,height},colorScheme:dark?'dark':'light',reducedMotion:'reduce',serviceWorkers:'block'});
     page.setDefaultTimeout(10000);t.after(()=>page.close());
     const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
@@ -50,18 +51,22 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
   }
   async function shot(page,name){if(process.env.CAPTURE_THREAD_DIR){await mkdir(process.env.CAPTURE_THREAD_DIR,{recursive:true});await page.screenshot({path:`${process.env.CAPTURE_THREAD_DIR}/${name}.png`,animations:'disabled'});}}
   async function waitForState(page,fn){for(let i=0;i<100;i++){if(fn())return;await page.waitForTimeout(50);}assert.ok(fn(),'fixture state updated');}
-  async function actions(page,id){await bubble(page,id).click({button:'right'});await page.getByRole('group',{name:'Message actions',exact:true}).waitFor();return page.getByRole('dialog').last();}
+  async function waitForSettled(locator){await locator.evaluate(async el=>{const animations=el.getAnimations({subtree:true});if(animations.length)await Promise.all(animations.map(a=>a.finished.catch(()=>{})));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});}
+  async function actions(page,id){await bubble(page,id).click({button:'right'});await page.getByRole('group',{name:'Message actions',exact:true}).waitFor();return page.getByRole('dialog',{name:'Message actions',exact:true});}
 
-  for(const settings of [{width:393},{width:320,height:640,dark:true,xl:true},{width:1280}]){
+  for(const settings of [{width:375},{width:375,dark:true},{width:320},{width:320,dark:true},{width:320,height:640,dark:true,xl:true},{width:1280}]){
     await t.test(`thread and composer geometry ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);
+      assert.equal(await page.getByTestId('pull-to-refresh').evaluate(el=>getComputedStyle(el).position),'absolute','pull-to-refresh stays out of flow');
       const style=await bubble(page,'m-edit').evaluate(e=>({radius:getComputedStyle(e).borderRadius,tail:getComputedStyle(e,'::before').content}));
-      assert.equal(style.radius,'20px');assert.ok(['none','normal','""'].includes(style.tail));
+      assert.match(style.radius,/^22px/);assert.ok(['none','normal','""'].includes(style.tail));
       assert.equal(await page.locator('.gx-chat-wallpaper').evaluate(e=>getComputedStyle(e).backgroundImage.includes('url(')),false);
       const form=page.getByRole('form',{name:'Message composer'});
-      for(const label of ['Take a photo','Record voice note']){
+      for(const label of ['Attach','Hold or tap to record voice note']){
         const box=await form.getByRole('button',{name:label,exact:true}).boundingBox();assert.ok(box.width>=44&&box.height>=44);
       }
+      const camera=form.getByRole('button',{name:'Take a photo',exact:true});
+      if(await camera.isVisible().catch(()=>false)){const box=await camera.boundingBox();assert.ok(box.width>=44&&box.height>=44);}
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
       await shot(page,`thread-${settings.width}${settings.dark?'-dark-xl':''}-idle`);
       const field=message(page),before=await field.boundingBox();
@@ -72,22 +77,113 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
       const after=await field.boundingBox();assert.ok(after.height>before.height&&after.height<=145,'composer grows but stays capped');
       await shot(page,`thread-${settings.width}${settings.dark?'-dark-xl':''}`);
       await field.fill('');
-      await attach(page).click();const tray=page.getByRole('dialog',{name:'Attach',exact:true});await tray.waitFor();
+      await attach(page).click();const tray=page.getByRole('dialog',{name:'Attach',exact:true});await tray.waitFor();await waitForSettled(tray);
       const items=tray.getByRole('group',{name:'Attach to message'}).getByRole('button');
       assert.deepEqual(await items.allTextContents(),['Photo','Camera','File','Poll','Location','Contact'],'source grid; unsupported capabilities explain restrictions rather than fake a send');
       const boxes=await items.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}}));
-      assert.ok(boxes.every(r=>r.w>=44&&r.h>=44));assert.ok(Math.abs(boxes[0].y-boxes[2].y)<1&&boxes[3].y>boxes[0].y,'three-column grid');
+      assert.ok(boxes.every(r=>r.w>=44&&r.h>=44));
+      if(settings.xl)assert.ok(Math.abs(boxes[0].y-boxes[1].y)<1&&boxes[2].y>boxes[0].y,'two-column grid at large text');
+      else assert.ok(Math.abs(boxes[0].y-boxes[2].y)<1&&boxes[3].y>boxes[0].y,'three-column grid');
       await shot(page,`attach-${settings.width}${settings.dark?'-dark-xl':''}`);
       await page.keyboard.press('Escape');await tray.waitFor({state:'detached'});
       await page.waitForFunction(e=>document.activeElement===e,await attach(page).elementHandle());
       const menu=await actions(page,'m-edit');
-      const reactions=menu.getByRole('group',{name:'React to message'}).getByRole('button');assert.equal(await reactions.count(),6);
-      const last=reactions.last();await last.focus();
-      assert.equal(await last.evaluate(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.right<=p.right+1&&r.left>=p.left-1}),true,'off-screen reactions scroll into view without shrinking');
+      await waitForSettled(menu);
+      const strip=menu.getByRole('group',{name:'React to message'});
+      const reactions=strip.getByRole('button');assert.equal(await reactions.count(),7,'six reactions plus More reactions');
+      const stripBox=await strip.boundingBox();
+      const reactionBoxes=await reactions.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,left:r.left}}));
+      assert.ok(reactionBoxes.every(r=>r.w>=44&&r.h>=44&&r.left>=stripBox.x-1&&r.right<=stripBox.x+stripBox.width+1),'reaction strip keeps every target inside the panel');
+      assert.ok(stripBox.x+stripBox.width<=settings.width,'reaction strip does not overflow the screen');
+      const menuBox=await menu.boundingBox();
+      const viewportHeight=settings.height??852;
+      assert.ok(menuBox.y>=0&&menuBox.y+menuBox.height<=viewportHeight,'menu stays inside the viewport');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
       await shot(page,`message-actions-${settings.width}${settings.dark?'-dark-xl':''}`);
     });
   }
+
+  await t.test('opening and sending land on the newest message with the composer visible and no extra scroll space',async t=>{
+    const page=await pageFor(t,{long:true});
+    const feed=page.locator('.gx-chat-wallpaper');
+    const readGeometry=()=>feed.evaluate(el=>{
+      const bubbles=el.querySelectorAll('[data-chat-bubble]');
+      const last=bubbles[bubbles.length-1].getBoundingClientRect();
+      const frame=el.getBoundingClientRect();
+      const composer=document.querySelector('[aria-label="Message composer"]').getBoundingClientRect();
+      const maxScroll=el.scrollHeight-el.clientHeight;
+      return{top:el.scrollTop,maxScroll,lastBottom:last.bottom,feedBottom:frame.bottom,composerTop:composer.top,composerBottom:composer.bottom};
+    });
+    const opened=await readGeometry();
+    assert.ok(opened.maxScroll>100,'thread is long enough to scroll');
+    assert.ok(Math.abs(opened.top-opened.maxScroll)<=2,'opening lands on the newest message');
+    assert.ok(opened.top<=opened.maxScroll+1,'no overscroll past the last message');
+    assert.ok(opened.lastBottom<=opened.composerTop+1&&opened.composerBottom<=852,'last message sits fully above the composer');
+    assert.equal(await page.getByRole('button',{name:'Scroll to latest messages'}).count(),0,'Latest stays hidden at the bottom');
+
+    await feed.evaluate(el=>{el.scrollTop=0;el.dispatchEvent(new Event('scroll'));});
+    const latest=page.getByRole('button',{name:'Scroll to latest messages'});
+    await latest.waitFor();
+    const latestBox=await latest.boundingBox();
+    const feedBox=await feed.boundingBox();
+    assert.ok(latestBox.width<200&&latestBox.width<feedBox.width-80,'Latest keeps its compact designed width');
+    assert.ok(latestBox.height>=44&&latestBox.y+latestBox.height<=opened.composerTop+1,'Latest sits above the composer');
+    await latest.click();
+    await page.waitForFunction(()=>{const el=document.querySelector('.gx-chat-wallpaper');return Math.abs(el.scrollTop-(el.scrollHeight-el.clientHeight))<=2;});
+    assert.equal(await latest.count(),0,'Latest hides again at the bottom');
+
+    await message(page).fill('Newest message after scroll');
+    await page.getByRole('button',{name:'Send message',exact:true}).click();
+    await waitForState(page,()=>state.messages.some(m=>m.chat_id===C3&&m.content==='Newest message after scroll'));
+    await page.waitForFunction(()=>{const el=document.querySelector('.gx-chat-wallpaper');return Math.abs(el.scrollTop-(el.scrollHeight-el.clientHeight))<=2;});
+    const sent=await readGeometry();
+    assert.ok(Math.abs(sent.top-sent.maxScroll)<=2,'sending lands on the newest message');
+    assert.ok(sent.lastBottom<=sent.composerTop+1,'newest message is fully above the composer');
+    assert.equal(await latest.count(),0);
+  });
+
+  await t.test('short-phone message menu opens upward, stays on screen and scrolls inside',async t=>{
+    const page=await pageFor(t,{width:320,height:360,dark:true,xl:true});
+    const target=bubble(page,'m-edit');
+    const targetBox=await target.boundingBox();
+    const menu=await actions(page,'m-edit');
+    await waitForSettled(menu);
+    const box=await menu.boundingBox();
+    assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=320&&box.y+box.height<=360,'whole menu is on screen');
+    assert.ok(box.y+box.height<=targetBox.y+1,'menu opens upward when there is no room below');
+    const boxMetrics=await menu.evaluate(el=>({overflowY:getComputedStyle(el).overflowY,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight}));
+    assert.ok(['auto','scroll'].includes(boxMetrics.overflowY),'menu can scroll internally');
+    assert.ok(boxMetrics.scrollHeight>boxMetrics.clientHeight,'tall menu is capped instead of overflowing');
+  });
+
+  await t.test('More reactions picker sits above the menu; Escape and outside tap close picker first',async t=>{
+    const page=await pageFor(t,{width:320,height:640,dark:true,xl:true});
+    await bubble(page,'m-edit').click({button:'right'});
+    const menu=page.getByRole('dialog',{name:'Message actions',exact:true});
+    await menu.waitFor();
+    const openPicker=async()=>{await menu.getByRole('button',{name:'More reactions',exact:true}).click();const picker=page.getByRole('dialog',{name:'Choose a reaction',exact:true});await picker.waitFor();return picker;};
+    let picker=await openPicker();
+    const layer=el=>el.evaluate(node=>{let max=0;for(let p=node;p;p=p.parentElement){const z=Number.parseInt(getComputedStyle(p).zIndex,10);if(Number.isFinite(z))max=Math.max(max,z);}return max;});
+    assert.ok((await layer(picker))>(await layer(menu)),'picker paints above the long-press menu');
+    const hit=await picker.evaluate(el=>{const r=el.getBoundingClientRect();const top=document.elementFromPoint(r.left+r.width/2,r.top+24);return Boolean(top&&el.contains(top));});
+    assert.equal(hit,true,'picker receives taps');
+    await page.keyboard.press('Escape');
+    await picker.waitFor({state:'detached'});
+    assert.equal(await page.getByRole('dialog',{name:'Message actions',exact:true}).count(),1,'first Escape leaves the menu open');
+    picker=await openPicker();
+    await page.waitForTimeout(500);
+    await page.mouse.click(4,4);
+    await picker.waitFor({state:'detached'});
+    assert.equal(await page.getByRole('dialog',{name:'Message actions',exact:true}).count(),1,'outside tap closes only the picker');
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog',{name:'Message actions',exact:true}).waitFor({state:'detached'});
+    await bubble(page,'m-edit').click({button:'right'});
+    await menu.waitFor();
+    picker=await openPicker();
+    await picker.getByRole('group',{name:'Available reactions'}).getByRole('button').first().click();
+    await picker.waitFor({state:'detached'});
+    assert.equal(await page.getByRole('dialog',{name:'Message actions',exact:true}).count(),0,'choosing a reaction closes the picker and menu');
+  });
 
   await t.test('multiline Shift+Enter, IME-safe Enter, real send and cleared draft',async t=>{
     const page=await pageFor(t),field=message(page),count=state.messages.length;

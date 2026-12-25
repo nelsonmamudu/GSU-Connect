@@ -248,7 +248,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                 <div
                   role="group"
                   aria-label="React to message"
-                  className="gx-emoji-pop glass-pop flex w-full flex-wrap items-center justify-between rounded-[26px] p-1.5 text-ink"
+                  className="gx-emoji-pop glass-pop flex w-full flex-nowrap items-center justify-between gap-0 rounded-[26px] p-0.5 text-ink"
                 >
                   {MESSAGE_REACTIONS.map(({ emoji, label }) => {
                     const selected = myReaction === emoji;
@@ -261,7 +261,6 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                           onToggleReaction(msg.id, emoji);
                           onClose();
                         }}
-                        onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })}
                         title={selected ? `Remove ${label}` : label}
                         aria-label={
                           selected

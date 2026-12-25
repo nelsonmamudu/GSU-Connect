@@ -27,6 +27,7 @@ const EmojiPickerSheet: React.FC<EmojiPickerSheetProps> = ({ open, onClose, onSe
       title="Choose a reaction"
       subtitle="Pick an icon to react to this message."
       size="tall"
+      topLayer
     >
       <div className="mb-3 flex h-11 items-center gap-2 rounded-full bg-sunken px-3 ring-1 ring-line">
         <Search className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />

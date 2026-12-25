@@ -45,6 +45,14 @@ async function signIn(page, base) {
 const rowButton = (page, name) =>
   page.locator('button[class*="min-h-[76px]"]', {hasText: name}).first();
 
+async function waitForSettled(locator) {
+  await locator.evaluate(async el => {
+    const animations = el.getAnimations({subtree: true});
+    if (animations.length) await Promise.all(animations.map(a => a.finished.catch(() => {})));
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  });
+}
+
 async function settledLongPress(page, name) {
   const row = rowButton(page, name);
   await row.evaluate((el) => el.scrollIntoView({block: 'center'}));
@@ -342,6 +350,7 @@ test('Context menu matches source order, stays in viewport, traps focus and dism
   const {page, base} = await launchApp(t, handler);
   await signIn(page, base);
   const menu = await openOptions(page, 'Ibrahim Sani');
+  await waitForSettled(menu);
   assert.deepEqual(await menu.getByRole('button').allTextContents(), ['Pin', 'Mark as read', 'Mute', 'Archive', 'Delete']);
   const box = await menu.boundingBox();
   assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 360 && box.y + box.height <= 640);
@@ -484,8 +493,12 @@ test('Dark large-text narrow landscape menu scrolls inside viewport and confirma
   await page.addInitScript(() => {localStorage.setItem('gsu_theme','dark');localStorage.setItem('gsu_text_scale_v1','1.25');});
   await signIn(page, base);
   const menu = await openOptions(page, 'Ibrahim Sani');
+  await waitForSettled(menu);
   const box = await menu.boundingBox();
   assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 568 && box.y + box.height <= 320);
+  const menuMetrics = await menu.evaluate(el => ({overflowY: getComputedStyle(el).overflowY, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight}));
+  assert.ok(['auto', 'scroll'].includes(menuMetrics.overflowY), 'row menu can scroll inside');
+  assert.ok(box.height <= 320 - 24, 'row menu height is capped to the viewport');
   await menu.getByRole('button', {name: 'Delete', exact:true}).click();
   await page.getByRole('dialog', {name:'Delete this chat?',exact:true}).waitFor();
   await page.keyboard.press('Escape');
