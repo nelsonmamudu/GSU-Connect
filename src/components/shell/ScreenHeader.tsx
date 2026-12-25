@@ -162,8 +162,13 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
               ? 'pt-[env(safe-area-inset-top,0px)]'
               : 'pt-[max(10px,env(safe-area-inset-top))]'
           } transition-[background-color,box-shadow] duration-200 ${
-            isBrand ? 'bg-bar backdrop-blur-xl' : barSolid ? 'glass-bar' : 'bg-transparent'
+            isBrand ? 'bg-bar' : barSolid ? 'glass-bar' : 'bg-transparent'
           }`}
+          style={
+            isBrand
+              ? ({ backdropFilter: 'blur(20px) saturate(180%)', WebkitBackdropFilter: 'blur(20px) saturate(180%)' } as React.CSSProperties)
+              : undefined
+          }
         >
           {barSolid && !isBrand ? <GlassBend /> : null}
           {isBrand ? (

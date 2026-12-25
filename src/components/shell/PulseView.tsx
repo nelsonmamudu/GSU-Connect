@@ -291,7 +291,8 @@ export const PulseView: React.FC<PulseViewProps> = ({
       <div
         role="tablist"
         aria-label="Home sections"
-        className="sticky top-[calc(48px+env(safe-area-inset-top,0px))] z-20 -mx-4 flex border-b border-line bg-bar px-4 backdrop-blur-xl"
+        className="sticky top-[calc(48px+env(safe-area-inset-top,0px))] z-20 -mx-4 flex border-b border-line bg-bar px-4"
+        style={{ backdropFilter: 'blur(20px) saturate(180%)', WebkitBackdropFilter: 'blur(20px) saturate(180%)' }}
       >
         {HOME_TABS.map((tab) => {
           const active = segment === tab.key;

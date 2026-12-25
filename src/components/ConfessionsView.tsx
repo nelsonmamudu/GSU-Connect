@@ -20,6 +20,7 @@ import {
   Heart,
   ImagePlus,
   Link2,
+  LockKeyhole,
   MessageCircle,
   MoreHorizontal,
   Plus,
@@ -74,6 +75,7 @@ import { WEB_APP_ORIGIN } from '../lib/platform';
 import { ListGroup } from './ui/ListGroup';
 import { IconTile } from './ui/IconTile';
 import { PostActionsBar } from './feed/PostActionsBar';
+import { enforceAnonSpacing } from '../lib/feedSpacing';
 import { PostShareSheet } from './feed/PostShareSheet';
 import { listPostReplyCounts } from '../services/campusPhase4';
 import { RoleBadge } from './RoleBadge';
@@ -163,6 +165,9 @@ const LEGACY_VOTE_KEY = 'gsu_feed_poll_votes';
 /** Zip action-menu emoji tray (per-device reactions — see postEngagement). */
 // emoji-allow: user-content — presets users tap to react, not interface chrome.
 const POST_REACTION_EMOJIS = ['👍', '❤️', '😂', '🔥', '😮', '🙏'];
+/** The design's three anonymous reactions (`AnonCard`): flame, laugh, skull. */
+// emoji-allow: user-content — the reaction chips students tap, not chrome.
+const ANON_REACTIONS = ['🔥', '😂', '💀'] as const;
 
 function readLegacyVotes(): Record<string, number> {
   try {
@@ -415,6 +420,59 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     return () => { alive = false; };
   }, [approvedIdsKey]);
 
+  /**
+   * React to a post from the feed itself (the anonymous card's emoji chips).
+   * Same optimistic-then-confirm path as the long-press tray: the account owns
+   * one reaction per post, and the card only ever shows totals.
+   */
+  const reactToPost = useCallback(
+    (postId: string, tapped: string) => {
+      haptic('light');
+      const prevMine = postReactions[postId] ?? null;
+      const nextEmoji = prevMine === tapped ? null : tapped;
+      setPostReactions((prev) => {
+        const next = { ...prev };
+        if (nextEmoji === null) delete next[postId];
+        else next[postId] = nextEmoji;
+        return next;
+      });
+      setReactionCounts((prev) => {
+        const perPost = { ...(prev[postId] ?? {}) };
+        if (prevMine && prevMine !== nextEmoji) {
+          perPost[prevMine] = Math.max(0, (perPost[prevMine] ?? 0) - 1);
+        }
+        if (nextEmoji) perPost[nextEmoji] = (perPost[nextEmoji] ?? 0) + 1;
+        return { ...prev, [postId]: perPost };
+      });
+      void (async () => {
+        try {
+          const confirmed = await serverSetPostReaction(currentUser.uid, postId, tapped);
+          if (live.current) setPostReactions(confirmed);
+        } catch {
+          if (!live.current) return;
+          setPostReactions((prev) => {
+            const next = { ...prev };
+            if (prevMine === null) delete next[postId];
+            else next[postId] = prevMine;
+            return next;
+          });
+          setReactionCounts((prev) => {
+            const perPost = { ...(prev[postId] ?? {}) };
+            if (prevMine && prevMine !== nextEmoji) {
+              perPost[prevMine] = (perPost[prevMine] ?? 0) + 1;
+            }
+            if (nextEmoji) {
+              perPost[nextEmoji] = Math.max(0, (perPost[nextEmoji] ?? 0) - 1);
+            }
+            return { ...prev, [postId]: perPost };
+          });
+          showToastNote('Could not save your reaction. Please try again.');
+        }
+      })();
+    },
+    [postReactions, currentUser.uid]
+  );
+
   useEffect(() => {
     if (!featureEnabled('anonymous_comments')) return;
     const ids = approvedList.map((c) => c.id);
@@ -559,11 +617,18 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
     if (sortBy === 'top' && viewMode === 'feed') {
       const score = (c: CampusConfession) => (c.upvoteCount || 0) + 2 * (commentCounts[c.id] || 0);
-      return [...filtered].sort(
+      filtered = [...filtered].sort(
         (a, b) =>
           score(b) - score(a) ||
           (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0)
       );
+    }
+    // Design rule, applied last so it holds over the real rendered order:
+    // For You carries at most one anonymous post in any six consecutive items
+    // (and never in Connections). Re-applied on every render, so refreshes,
+    // "top" sorting and new posts at the top all obey it.
+    if (viewMode === 'feed' && room === 'all') {
+      return enforceAnonSpacing(filtered, (c) => c.postAs !== 'named');
     }
     return filtered;
   }, [
@@ -1199,87 +1264,107 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     );
 
     if (isWhisperCard) {
+      /* The design's AnonCard (`cards.tsx`): always deep indigo, no face and no
+         name row, a mask watermark, three emoji reactions and a seven-day
+         promise at the bottom. Reaction totals are the only numbers on it —
+         strangers can see how many people reacted, never who. */
+      const myReaction = postReactions[post.id] ?? null;
+      const counts = reactionCounts[post.id] ?? {};
+      const days = daysLeft;
       return (
-        <article
-          key={post.id}
-          data-pulse-whisper={post.id}
-          data-post-card={post.id}
-          className={`${fullBleedFeed ? 'mx-4 my-3 ' : ''}relative overflow-hidden rounded-[26px] bg-[radial-gradient(120%_90%_at_20%_0%,#3a2a66,#14101f_70%)] px-5 pb-[14px] pt-[22px] text-[#f3eeff] shadow-[0_12px_30px_rgba(40,20,90,0.3)]`}
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-[30px] -top-[30px] h-[120px] w-[120px] rounded-full bg-[radial-gradient(circle,rgba(175,82,222,0.5),transparent_70%)]"
-          />
-          <div className="relative z-[1] flex items-center gap-2">
-            <EyeOff className="h-[18px] w-[18px] shrink-0 text-white/85" aria-hidden="true" />
-            <span className="shrink-0 text-[15px] font-bold">Whisper{isMine ? ' · you' : ''}</span>
-            <span className="min-w-0 truncate text-[12px] text-white/60">
-              · anonymous · {formatShortTime(post.createdAt)}
-            </span>
-            <span className="ml-auto">{menuButton}</span>
-          </div>
-
-          {/* type-allow: whisper-quote */}
-          <p className="gx-post-body relative z-[1] mb-1 mt-3 whitespace-pre-wrap break-words font-serif text-[21px] leading-[1.28] text-white">
-            “{post.text}”
-          </p>
-
-          {postMedia[post.id] && (
-            <button
-              type="button"
-              onClick={(e) => {
-                setZoomMedia({
-                  src: postMedia[post.id],
-                  alt: 'Attached to whisper',
-                  originRect: e.currentTarget.getBoundingClientRect(),
-                });
+        <div key={post.id} data-post-card={post.id} className="px-3 py-2.5">
+          <article
+            data-pulse-whisper={post.id}
+            className="relative overflow-hidden rounded-[28px] text-white shadow-[0_18px_34px_-18px_rgba(60,40,160,0.75)]"
+            style={{ background: 'linear-gradient(150deg,#14112f 0%,#271e6b 55%,#4b2fb8 100%)' }}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-70"
+              style={{
+                backgroundImage: 'radial-gradient(rgba(255,255,255,0.10) 1px, transparent 1.2px)',
+                backgroundSize: '14px 14px',
               }}
-              aria-label="View attached whisper photo"
-              className="relative z-[1] mt-2 block w-full overflow-hidden rounded-[16px]"
-            >
-              <DataSaverImg
-                src={postMedia[post.id]}
-                displayWidth={480}
-                alt="Attached to whisper"
-                className="max-h-80 w-full object-cover"
-              />
-            </button>
-          )}
+            />
+            <Ghost
+              className="pointer-events-none absolute -bottom-12 -right-12 h-[190px] w-[190px] rotate-[-14deg] text-white/[0.07]"
+              strokeWidth={1}
+              aria-hidden="true"
+            />
+            <div className="relative p-[18px]">
+              <div className="flex items-center gap-2">
+                <span className="flex items-center gap-1.5 rounded-full bg-white/[0.14] py-[5px] pl-2 pr-3 text-[10.5px] font-bold uppercase tracking-[0.16em] text-white/90 ring-1 ring-white/15">
+                  <Ghost className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                  Anonymous
+                </span>
+                <span className="ml-auto text-[12.5px] text-white/65">
+                  {post.authorDepartment || post.category} · {formatShortTime(post.createdAt)}
+                </span>
+                {menuButton}
+              </div>
 
-          <div className="relative z-[1]">
-            {post.status === 'approved' ? (
-              <PostActionsBar
-                uid={currentUser.uid}
-                postId={post.id}
-                replyCount={comments}
-                likeCount={upvoteCount}
-                liked={hasUpvoted}
-                likeBusy={upvotingId === post.id}
-                onToggleLike={() => void handleUpvote(post)}
-                onOpenReplies={() => openPostDetail(post.id)}
-                onShare={() => void handleShare(post)}
-                onToast={showToastNote}
-                showReplies={featureEnabled('anonymous_comments')}
-                zeroReplyLabel="Reply"
-                dark
-                likeAriaLabel={hasUpvoted ? 'Remove heat' : 'Add heat'}
-              />
-            ) : (
-              <p className="mt-2 text-[12px] text-white/70">
-                {post.status === 'hidden' ? 'Under moderator review' : 'Removed by a moderator'}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              {reportBadge}
-              <span className="text-[12px] text-white/55">
-                {post.category}
-                {daysLeft !== null && ` · ${daysLeft === 0 ? 'leaves today' : `${daysLeft}d left`}`}
-              </span>
+              <button
+                type="button"
+                onClick={() => openPostDetail(post.id)}
+                aria-label="Open this anonymous post"
+                className="relative mt-4 block w-full text-left"
+              >
+                <span aria-hidden="true" className="absolute -left-1 -top-5 select-none text-[56px] font-black leading-none text-white/15">
+                  “
+                </span>
+                <span className="relative block whitespace-pre-wrap break-words text-[18px] font-semibold leading-[1.28] tracking-[-0.02em]">
+                  {post.text}
+                </span>
+              </button>
+
+              {post.status === 'approved' ? (
+                <div className="mt-5 flex items-center gap-2">
+                  {ANON_REACTIONS.map((emoji) => {
+                    const count = counts[emoji] ?? 0;
+                    const active = myReaction === emoji;
+                    return (
+                      <button
+                        key={emoji}
+                        type="button"
+                        aria-pressed={active}
+                        aria-label={count > 0 ? `React with ${emoji}, ${count} reactions` : `React with ${emoji}`}
+                        onClick={() => reactToPost(post.id, emoji)}
+                        className={`gx-press hit-44 flex h-8 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold ring-1 transition-transform active:scale-95 ${
+                          active ? 'bg-white/25 ring-white/40' : 'bg-white/[0.12] ring-white/10'
+                        }`}
+                      >
+                        {emoji}
+                        {count > 0 ? <span className="tabular-nums">{formatCompactCount(count)}</span> : null}
+                      </button>
+                    );
+                  })}
+                  {featureEnabled('anonymous_comments') && (
+                    <button
+                      type="button"
+                      onClick={() => openPostDetail(post.id)}
+                      aria-label={comments > 0 ? `${comments} comments` : 'Comment on this post'}
+                      className="gx-press hit-44 ml-auto flex min-h-[44px] items-center gap-1 text-[14px] font-semibold text-white/80"
+                    >
+                      <MessageCircle className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+                      {comments > 0 ? formatCompactCount(comments) : null}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-4 text-[12px] text-white/70">
+                  {post.status === 'hidden' ? 'Under moderator review' : 'Removed by a moderator'}
+                </p>
+              )}
+
+              <div className="mt-3.5 flex items-center gap-1.5 border-t border-white/10 pt-3 text-[11.5px] text-white/55">
+                <LockKeyhole className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                Hidden from students · disappears {days === null ? 'in 7 days' : days === 0 ? 'today' : `in ${days} ${days === 1 ? 'day' : 'days'}`}
+              </div>
             </div>
-          </div>
+          </article>
           {commentsBlock}
           {moderationFooter}
-        </article>
+        </div>
       );
     }
 
