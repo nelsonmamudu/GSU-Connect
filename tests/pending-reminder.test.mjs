@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { replayChain } from '../supabase/tests/chain/run-chain.mjs';
 
 test('pending reminder RPCs enforce session, scope, pending-only, cooldown, recovery inbox and honest recording', async () => {
@@ -55,10 +56,11 @@ test('pending reminder RPCs enforce session, scope, pending-only, cooldown, reco
     // HMAC-lookup trigger on verified_recovery is paused while synthetic
     // inbox rows are inserted; the reminder functions only read email here.
     await db.exec(`alter table phase1_private.verified_recovery disable trigger user`);
-    for (const n of [602, 603, 605, 607, 608, 609]) {
-      // The replay can_review() requires a proof link for a class rep to review.
+    for (const n of [602, 603, 605, 607, 608]) {
       await db.exec(`insert into storage.objects(bucket_id,name) values ('id-cards','${id(n)}/proof.jpg'); update public.profiles set id_card_path='${id(n)}/proof.jpg' where id='${id(n)}'`);
     }
+    // 609 stays without proof: 20261340 keeps a no-proof pending applicant in
+    // the reviewer queue so Send reminder can reach them.
     for (const n of [602, 603, 607, 608, 609]) {
       const hmac = String(n).padStart(64, '0');
       await db.exec(`insert into phase1_private.verified_recovery(user_id,email,email_key,email_hmac) values ('${id(n)}','synthetic-${n}@example.invalid','synthetic-${n}@example.invalid','${hmac}')`);
@@ -87,6 +89,21 @@ test('pending reminder RPCs enforce session, scope, pending-only, cooldown, reco
     );
 
     // Reviewer scope: a class rep cannot remind another level.
+    await asUser(601);
+    assert.equal(
+      (await db.query(`select public.staff_review_method('${id(609)}') result`)).rows[0].result,
+      null
+    );
+    const noProofRow = (await db.query(
+      `select proof_method from public.entry_review_queue where id='${id(609)}'`
+    )).rows;
+    assert.equal(noProofRow.length, 1);
+    assert.equal(noProofRow[0].proof_method, null);
+    await asUser(606);
+    assert.equal(
+      (await db.query(`select count(*)::int as n from public.entry_review_queue where id='${id(609)}'`)).rows[0].n,
+      0
+    );
     await asUser(601);
     await assert.rejects(
       db.query(`select * from public.prepare_pending_reminder('${id(603)}')`),
@@ -160,6 +177,16 @@ test('pending reminder RPCs enforce session, scope, pending-only, cooldown, reco
       /20 hours/i
     );
 
+    // A no-proof pending applicant can also be prepared for a reminder.
+    await asUser(601);
+    const noProofPrepared = (await db.query(
+      `select * from public.prepare_pending_reminder('${id(609)}')`
+    )).rows[0];
+    assert.match(noProofPrepared.recovery_email, /^synthetic-609@example\.invalid$/);
+    assert.match(noProofPrepared.event_key, /^[0-9a-f-]{36}$/);
+    await asUser(601);
+    await db.query(`select public.complete_pending_reminder('${id(609)}','${noProofPrepared.event_key}','failed')`);
+
     // The legacy RPC no longer stamps last_reminder_at without an email.
     await asUser(601);
     await assert.rejects(
@@ -170,4 +197,13 @@ test('pending reminder RPCs enforce session, scope, pending-only, cooldown, reco
   } finally {
     await db.close();
   }
+});
+
+test('AdminView shows Send reminder for no-proof applicants and proof preview for uploaded proof', () => {
+  const source = readFileSync(new URL('../src/components/AdminView.tsx', import.meta.url), 'utf8');
+  assert.match(source, /\{!user\.proofMethod && \([\s\S]*?Send reminder/);
+  assert.match(
+    source,
+    /\{!!user\.proofMethod && \['Uploaded document','Staff ID photo'\]\.includes\(user\.proofMethod\) && \([\s\S]*?View verification proof/
+  );
 });
