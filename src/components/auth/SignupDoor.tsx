@@ -22,6 +22,7 @@ export const SignupDoor: React.FC<{
       departments={departments}
       faculties={faculties}
       state={current}
+      keyboard={new URLSearchParams(window.location.search).has('kb')}
       onState={(next) => {
         setCurrent(next);
         try {

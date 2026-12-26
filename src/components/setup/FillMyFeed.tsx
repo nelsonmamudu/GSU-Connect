@@ -43,6 +43,7 @@ import {
 } from '../../lib/feedSetup';
 import { currentPushState, pushEnable, type PushState } from '../../lib/push';
 import { NotoEmoji } from '../ui/NotoEmoji';
+import { TabBar } from '../shell/TabBar';
 import { updateOwnStudyProfile } from '../../services/supabaseService';
 
 /**
@@ -175,11 +176,13 @@ const Btn: React.FC<{
   onClick?: () => void;
   tone?: 'fill' | 'gray' | 'plain' | 'white';
   size?: 'lg' | 'sm';
+  /** Row 68 prints two of these side by side, so they sit a half step tighter. */
+  tight?: boolean;
   disabled?: boolean;
   full?: boolean;
   icon?: React.ReactNode;
-}> = ({ children, onClick, tone = 'fill', size = 'lg', disabled, full = true, icon }) => {
-  const base = size === 'sm' ? 'h-8 whitespace-nowrap px-3.5 text-[13px]' : 't-head h-[52px] px-6';
+}> = ({ children, onClick, tone = 'fill', size = 'lg', tight = false, disabled, full = true, icon }) => {
+  const base = size === 'sm' ? `h-8 whitespace-nowrap ${tight ? 'px-3 text-[12.5px]' : 'px-3.5 text-[13px]'}` : 't-head h-[52px] px-6';
   const look: Record<string, React.CSSProperties> = {
     fill: { background: 'var(--brand-fill)', color: 'var(--on-brand)' },
     gray: { background: FILL, color: 'var(--ink)' },
@@ -607,6 +610,9 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         >
           Settings › GSU Connect › Notifications › Allow Notifications
         </div>
+        {/* Design 67 draws this over Home, so the tab bar stays under it —
+            Home selected, and the three unread chats the frame shows. */}
+        <TabBar activeTab="pulse" onSelect={() => undefined} onCreate={() => undefined} unreadChats={3} />
       </Page>
     );
   }
@@ -639,32 +645,36 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
       },
     ];
     /* Design 68 draws the three refusals together: the phone remembers all of
-       them (mic, photos, location), and this page is the place it says so. */
-    void deniedKind;
+       them (mic, photos, location), and this page is the place it says so. Its
+       chevron returns to the question that was answered last. */
+    const deniedBack: Step =
+      deniedKind === 'mic' ? 'perm-camera' : deniedKind === 'photos' ? 'perm-photos' : 'perm-location';
     return (
       <Page>
-        <div className="mx-5 mt-1 space-y-2.5">
+        <NavBar onBack={() => setStep(deniedBack)} />
+        <div className="mx-5 mt-6 space-y-3">
           {rows.map((row) => (
             <div
               key={row.title}
-              className="rounded-[18px] p-3.5"
+              className="rounded-[18px] px-4 py-3.5"
               style={{ background: 'var(--surface)', boxShadow: '0 0 0 0.5px var(--line)' }}
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <span
-                  className="flex h-8 w-8 items-center justify-center rounded-[10px] text-white"
+                  className="flex h-10 w-10 items-center justify-center rounded-[11px] text-white"
                   style={{ background: row.colour }}
                 >
                   {row.icon}
                 </span>
-                <span className="text-[15.5px] font-semibold">{row.title}</span>
+                <span className="text-[16.5px] font-semibold">{row.title}</span>
               </div>
-              <p className="mt-1.5 text-[12.5px] leading-snug" style={{ color: L2 }}>
+              <p className="mt-2 text-[13.5px] leading-[18px]" style={{ color: L2 }}>
                 {row.body}
               </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <Btn
                   size="sm"
+                  tight
                   full={false}
                   onClick={() => {
                     haptic('light');
@@ -675,7 +685,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
                 >
                   Open Settings
                 </Btn>
-                <Btn size="sm" tone="gray" full={false} onClick={onDone}>
+                <Btn size="sm" tight tone="gray" full={false} onClick={onDone}>
                   {row.action}
                 </Btn>
               </div>

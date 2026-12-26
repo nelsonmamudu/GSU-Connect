@@ -86,6 +86,20 @@ const NEUTRAL_CSS =
   '.su-err{background:rgba(220,38,38,0.07)}html.dark .su-err{background:#1a0706}' +
   '.su-scrim{background:rgba(0,0,0,0.4)}' +
   'html.dark .su-g{background:#1c1c1e;border-radius:20px;overflow:hidden;margin-top:10px}' +
+  /* 40 and 44: the design prints hairlines over the page in light and one
+     filled group in dark; the class carries both, so no style branches. */
+  '.su-list{margin-inline:-20px}' +
+  '.su-list>*+*{box-shadow:inset 0 1px 0 var(--line)}' +
+  'html.dark .su-list{margin-inline:-2px;background:#1c1c1e;border-radius:20px;overflow:hidden}' +
+  /* 50: the timeline and the two rows sit on a filled card in dark only. */
+  'html.dark .su-card{background:#1c1c1e;border-radius:18px;padding:10px 14px;margin-inline:-10px}' +
+  /* 45: the keyboard the design draws, in both themes. */
+  '.su-kb{background:#d1d4db}' +
+  'html.dark .su-kb{background:#1c1c1e}' +
+  '.su-kb .su-key{background:#fff;color:#000;box-shadow:0 1px 0 rgba(0,0,0,0.30)}' +
+  '.su-kb .su-key-mod{background:#adb3bd;color:#000}' +
+  'html.dark .su-kb .su-key{background:#6b6b70;color:#fff;box-shadow:none}' +
+  'html.dark .su-kb .su-key-mod{background:#4b4b50;color:#fff}' +
   '.su-chip{background:#0b0f0d;color:#fff}' +
   'html.dark .su-chip{background:#fff;color:#000}';
 
@@ -388,18 +402,18 @@ const Sheet: React.FC<{ children: React.ReactNode; title: string; pad?: number }
 );
 
 /** One row inside a chooser: a tile, a label, an optional note and a chevron. */
-const Choice: React.FC<{ tile?: React.ReactNode; tileBg?: string; children: React.ReactNode; sub?: string; red?: boolean; chevron?: boolean; onClick?: () => void; selected?: boolean }> = ({ tile, tileBg, children, sub, red, chevron = true, onClick, selected }) => (
+const Choice: React.FC<{ tile?: React.ReactNode; tileBg?: string; children: React.ReactNode; sub?: string; red?: boolean; chevron?: boolean; onClick?: () => void; selected?: boolean; compact?: boolean }> = ({ tile, tileBg, children, sub, red, chevron = true, onClick, selected, compact = false }) => (
   <button
     type="button"
     onClick={onClick}
     className="hit-44"
-    style={{ ...ROW, gap: 14, width: '100%', minHeight: 52, paddingInline: 20, paddingBlock: 6, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
+    style={{ ...ROW, gap: compact ? 12 : 14, width: '100%', minHeight: compact ? 44 : 52, paddingInline: 20, paddingBlock: compact ? 4 : 6, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
   >
     {tile ? (
-      <span style={{ display: 'grid', placeItems: 'center', height: 44, width: 44, flexShrink: 0, borderRadius: 12, background: tileBg, color: '#fff' }}>{tile}</span>
+      <span style={{ display: 'grid', placeItems: 'center', height: compact ? 38 : 44, width: compact ? 38 : 44, flexShrink: 0, borderRadius: 12, background: tileBg, color: '#fff' }}>{tile}</span>
     ) : null}
     <span style={{ minWidth: 0, flex: 1 }}>
-      <span style={{ display: 'block', fontFamily: FONT, fontSize: 19, lineHeight: '24px', color: red ? RED : INK }}>{children}</span>
+      <span style={{ display: 'block', fontFamily: FONT, fontSize: compact ? 18 : 19, lineHeight: '24px', color: red ? RED : INK }}>{children}</span>
       {sub ? <span style={{ display: 'block', marginTop: 1, fontFamily: FONT, fontSize: 16, lineHeight: '21px', color: INK2 }}>{sub}</span> : null}
     </span>
     {selected ? <DsCheck size={22} color={BRAND_TEXT} /> : chevron ? <DsChevronRight size={20} color="var(--line-strong)" /> : null}
@@ -565,11 +579,14 @@ const Note = ({ children, icon, mt = 22, tone = 'grey' }: { children: React.Reac
 );
 
 /** The 6-well code input on 35–37 and 45: grey wells, and one white ringed active well. */
-const KeyRow = ({ value, caret, error, muted, mt = 22, size = 50 }: { value: string; caret?: boolean; error?: boolean; muted?: boolean; mt?: number; size?: number }) => (
+const KeyRow = ({ value, caret, error, muted, mt = 22, size = 50, focusIndex }: { value: string; caret?: boolean; error?: boolean; muted?: boolean; mt?: number; size?: number; focusIndex?: number }) => (
   <div style={{ display: 'flex', gap: 9, marginTop: mt }}>
     {Array.from({ length: 6 }, (_, i) => {
       const filled = i < value.length;
       const active = !!caret && i === value.length;
+      /* 45 fills all six boxes and still draws the keyboard, so the last box
+         keeps the focus ring while its digit stays on screen. */
+      const focused = focusIndex === i || active;
       return (
         <span
           key={i}
@@ -580,8 +597,8 @@ const KeyRow = ({ value, caret, error, muted, mt = 22, size = 50 }: { value: str
             height: size,
             flex: 1,
             borderRadius: 12,
-            border: active ? `1.7px solid ${BRAND}` : error ? `1.7px solid ${RED}` : '1.7px solid transparent',
-            background: active ? 'var(--surface)' : error ? 'rgba(220,38,38,0.06)' : undefined,
+            border: focused ? `1.7px solid ${BRAND}` : error ? `1.7px solid ${RED}` : '1.7px solid transparent',
+            background: focused ? 'var(--surface)' : error ? 'rgba(220,38,38,0.06)' : undefined,
             fontFamily: FONT,
             fontSize: 21,
             fontWeight: 500,
@@ -613,6 +630,44 @@ const Keypad = ({ onKey }: { onKey: (key: string) => void }) => (
         {key}
       </button>
     ))}
+  </div>
+);
+
+/** 51 · the confetti the design throws: 48 pieces, 7–12 px, deterministic. */
+const CONFETTI: Array<[number, number, string, number]> = Array.from({ length: 48 }, (_, i) => {
+  const colours = ['#ffd52e', '#ff8a3d', '#4fc3f7', '#ffffff', '#ff6b8a'];
+  const top = (i * 137 + 13) % 800;
+  const left = (i * 97 + 21) % 350;
+  const size = 7 + ((i * 5) % 6);
+  return [top, left, colours[i % colours.length], size] as [number, number, string, number];
+});
+
+/** 45 · the system keyboard the design draws, laid out as iOS lays it out. */
+const KB_ROWS: string[][] = [
+  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+  ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+  ['⇧', 'z', 'x', 'c', 'v', 'b', 'n', 'm', '⌫'],
+];
+const Keyboard = () => (
+  <div className="su-kb" aria-hidden="true" style={{ paddingTop: 7, paddingBottom: 'max(26px, env(safe-area-inset-bottom, 0px))', userSelect: 'none' }}>
+    {KB_ROWS.map((row, r) => (
+      <div key={r} style={{ display: 'flex', gap: 6, paddingInline: 3, marginTop: r === 0 ? 0 : 8 }}>
+        {row.map((key) => (
+          <span
+            key={key}
+            className={`su-key${key.length > 1 ? ' su-key-mod' : ''}`}
+            style={{ flex: 1, height: 44, borderRadius: 5, display: 'grid', placeItems: 'center', fontFamily: FONT, fontSize: key.length > 1 ? 17 : 22 }}
+          >
+            {key}
+          </span>
+        ))}
+      </div>
+    ))}
+    <div style={{ display: 'flex', gap: 6, paddingInline: 3, marginTop: 8 }}>
+      <span className="su-key su-key-mod" style={{ flex: 1.3, height: 44, borderRadius: 5, display: 'grid', placeItems: 'center', fontFamily: FONT, fontSize: 15 }}>123</span>
+      <span className="su-key" style={{ flex: 5, height: 44, borderRadius: 5, display: 'grid', placeItems: 'center', fontFamily: FONT, fontSize: 15 }}>space</span>
+      <span className="su-key su-key-mod" style={{ flex: 1.9, height: 44, borderRadius: 5, display: 'grid', placeItems: 'center', fontFamily: FONT, fontSize: 15 }}>return</span>
+    </div>
   </div>
 );
 
@@ -687,9 +742,15 @@ interface Props {
   state: SignupState;
   onState: (next: SignupState) => void;
   onSubmit?: (record: SignupRecord) => void;
+  /**
+   * Capture door (`?signup=invite&kb=1`): 45 is the one frame the design draws
+   * with the system keyboard up, and a web page cannot raise one on its own, so
+   * the frame asks for it the way row 14 asks for Face ID.
+   */
+  keyboard?: boolean;
 }
 
-export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onState, onSubmit }) => {
+export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onState, onSubmit, keyboard = false }) => {
   const [record, setRecord] = useState<SignupRecord>({
     role: 'student',
     matric: 'GSU/ST/0457',
@@ -1496,10 +1557,10 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
         >
           <h1 style={{ ...title(34), marginTop: 14 }}>Show you&rsquo;re one of us</h1>
           <p style={{ ...SUB, marginTop: 6, fontSize: 16 }}>Pick one. It&rsquo;s only seen by reviewers and deleted after approval.</p>
-          <div style={{ marginTop: 14, marginInline: -20 }}>
-            <Choice tile={<DsIdCard size={23} />} tileBg={BLUE} onClick={() => go('proof-camera')}>Student ID card photo</Choice>
-            <Choice tile={<DsDoc size={23} />} tileBg={ORANGE} onClick={() => go('proof-camera')}>Admission letter</Choice>
-            <Choice tile={<DsPersonTick size={23} />} tileBg={GREEN_TILE} onClick={() => go('vouch')}>A classmate vouches for me</Choice>
+          <div className="su-list" style={{ marginTop: 14 }}>
+            <Choice compact tile={<DsIdCard size={21} />} tileBg={BLUE} onClick={() => go('proof-camera')}>Student ID card photo</Choice>
+            <Choice compact tile={<DsDoc size={21} />} tileBg={ORANGE} onClick={() => go('proof-camera')}>Admission letter</Choice>
+            <Choice compact tile={<DsPersonTick size={21} />} tileBg={GREEN_TILE} onClick={() => go('vouch')}>A classmate vouches for me</Choice>
           </div>
         </Screen>
       );
@@ -1566,20 +1627,20 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
             </>
           }
         >
-          <div style={{ marginTop: 14, borderRadius: 20, background: '#14261f', padding: 14 }}>
-            <div style={{ borderRadius: 8, background: '#fff', padding: 12 }}>
-              <span style={{ display: 'block', fontFamily: FONT, fontSize: 8, fontWeight: 700, letterSpacing: '0.06em', color: '#5b6660' }}>GOMBE STATE UNIVERSITY</span>
-              <div style={{ display: 'flex', gap: 11, marginTop: 9 }}>
-                <span style={{ height: 44, width: 34, flexShrink: 0, borderRadius: 3, background: '#d9dedb' }} />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, justifyContent: 'center' }}>
-                  <span style={{ fontFamily: FONT, fontSize: 10.5, fontWeight: 700, color: '#111' }}>IBRAHIM MUSA</span>
-                  <span style={{ fontFamily: FONT, fontSize: 8, letterSpacing: '0.04em', color: '#6b7370' }}>{record.resetId}</span>
+          <div style={{ marginTop: 16, borderRadius: 22, background: '#14261f', padding: narrow ? '24px 26px' : '30px 38px' }}>
+            <div style={{ borderRadius: 10, background: '#fff', padding: 16 }}>
+              <span style={{ display: 'block', fontFamily: FONT, fontSize: 12.5, fontWeight: 700, letterSpacing: '0.055em', color: '#3c3c43' }}>GOMBE STATE UNIVERSITY</span>
+              <div style={{ display: 'flex', gap: 16, marginTop: 12 }}>
+                <span style={{ height: 70, width: 56, flexShrink: 0, borderRadius: 8, background: '#d3dad6' }} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7, justifyContent: 'center' }}>
+                  <span style={{ fontFamily: FONT, fontSize: 14.5, fontWeight: 600, color: '#111' }}>IBRAHIM MUSA</span>
+                  <span style={{ fontFamily: FONT, fontSize: 13.5, letterSpacing: '0.01em', color: '#6b7370' }}>{record.resetId}</span>
                 </div>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 10 }}>
-                <span style={{ height: 4, width: '94%', borderRadius: 2, background: '#e4e8e5' }} />
-                <span style={{ height: 4, width: '72%', borderRadius: 2, background: '#e4e8e5' }} />
-                <span style={{ height: 4, width: '84%', borderRadius: 2, background: '#e4e8e5' }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginTop: 14 }}>
+                <span style={{ height: 5, width: '94%', borderRadius: 3, background: '#e4e8e5' }} />
+                <span style={{ height: 5, width: '76%', borderRadius: 3, background: '#e4e8e5' }} />
+                <span style={{ height: 5, width: '82%', borderRadius: 3, background: '#e4e8e5' }} />
               </div>
             </div>
           </div>
@@ -1641,17 +1702,17 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
         <Screen onBack={() => go('invite')} foot={<Btn onClick={() => go('invite')}>Continue</Btn>}>
           <div style={{ paddingTop: 26 }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-              <Tile bg={BLUE} size={84}><DsShieldTick size={38} /></Tile>
-              <h1 style={{ ...title(25), marginTop: 34, textAlign: 'center' }}>Safer by default</h1>
-              <p style={{ ...SUB, marginTop: 7, fontSize: 15, lineHeight: '19px', textAlign: 'center' }}>Because you&rsquo;re under 18, we turned on extra protection.</p>
-              <div style={{ width: '100%', marginTop: 20, borderRadius: 12, border: '1px solid var(--line)', textAlign: 'left' }}>
+              <Tile bg={BLUE}><DsShieldTick size={46} /></Tile>
+              <h1 style={{ ...title(25), marginTop: 26, textAlign: 'center' }}>Safer by default</h1>
+              <p style={{ ...SUB, marginTop: 8, fontSize: 16, lineHeight: '21px', textAlign: 'center', maxWidth: 300 }}>Because you&rsquo;re under 18, we turned on extra protection.</p>
+              <div className="su-list" style={{ marginTop: 22, textAlign: 'left' }}>
                 {[
                   { icon: <DsLock size={19} />, text: 'Private account' },
                   { icon: <DsBell size={19} />, text: 'Anonymous posting is off' },
                   { icon: <DsChat size={19} />, text: 'Messages from your connections' },
                   { icon: <DsPinOff size={19} />, text: 'Location sharing off' },
-                ].map((row, i) => (
-                  <div key={row.text} style={{ display: 'flex', alignItems: 'center', gap: 12, paddingInline: 13, paddingBlock: 13, borderBottom: i === 3 ? 'none' : '1px solid var(--line)' }}>
+                ].map((row) => (
+                  <div key={row.text} style={{ display: 'flex', alignItems: 'center', gap: 12, paddingInline: 20, paddingBlock: 14 }}>
                     <span style={{ display: 'flex', flexShrink: 0, color: BLUE }}>{row.icon}</span>
                     <span style={{ flex: 1, fontFamily: FONT, fontSize: 15.5, color: INK }}>{row.text}</span>
                     <Check size={17} strokeWidth={3} color={BRAND_TEXT} aria-hidden="true" />
@@ -1673,20 +1734,30 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
               Skip
             </button>
           }
-          foot={<Btn onClick={() => go('pending')}>Apply code</Btn>}
+          footStyle={keyboard ? { paddingInline: 0, paddingBottom: 0 } : undefined}
+          foot={
+            keyboard ? (
+              <>
+                <div style={{ paddingInline: 20, paddingBottom: 10 }}>
+                  <Btn onClick={() => go('pending')}>Apply code</Btn>
+                </div>
+                <Keyboard />
+              </>
+            ) : (
+              <Btn onClick={() => go('pending')}>Apply code</Btn>
+            )
+          }
         >
           <h1 style={{ ...title(34), marginTop: 14 }}>Got an invite code?</h1>
           <p style={{ ...SUB, marginTop: 6, fontSize: 16 }}>Class reps and ambassadors can fast-track your approval.</p>
-          <KeyRow value="GSU7K2" />
+          <KeyRow value="GSU7K2" focusIndex={5} />
           <div className="su-n" style={{ display: 'flex', alignItems: 'center', gap: 11, marginTop: 18, borderRadius: 14, padding: '10px 12px' }}>
             <Avatar src="/launch/people-9.jpg" size={36} />
             <span style={{ minWidth: 0, flex: 1 }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontFamily: FONT, fontSize: 15.5, fontWeight: 600, lineHeight: '19px' }}>Amina Bello</span>
-                <Badge>Valid</Badge>
-              </span>
+              <span style={{ display: 'block', fontFamily: FONT, fontSize: 15.5, fontWeight: 600, lineHeight: '19px' }}>Amina Bello</span>
               <span style={{ display: 'block', marginTop: 1, fontFamily: FONT, fontSize: 13, lineHeight: '17px', color: INK2 }}>Class rep · Mass Communication</span>
             </span>
+            <Badge>Valid</Badge>
           </div>
         </Screen>
       );
@@ -1777,18 +1848,18 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
             </>
           }
         >
-          <Tile bg={RED} size={84} radius={20}><DsXCircle size={38} /></Tile>
-          <h1 style={{ ...title(27), marginTop: 30, textAlign: 'center' }}>We couldn&rsquo;t approve this yet</h1>
-          <p style={{ ...SUB, marginTop: 7, fontSize: 15, lineHeight: '19px', textAlign: 'center' }}>Your matric number didn&rsquo;t match the ID photo you sent.</p>
-          <div style={{ width: '100%', marginTop: 22, textAlign: 'left' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: INK2 }}>
-              <DsQuote size={14} />
-              <span style={{ fontFamily: FONT, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Reviewer&rsquo;s note</span>
+          <Tile bg={RED} radius={22}><DsXCircle size={44} /></Tile>
+          <h1 style={{ ...title(30), marginTop: 30, textAlign: 'center' }}>We couldn&rsquo;t approve this yet</h1>
+          <p style={{ ...SUB, marginTop: 9, fontSize: 15.5, lineHeight: '20px', textAlign: 'center' }}>Your matric number didn&rsquo;t match the ID photo you sent.</p>
+          <div className="su-card" style={{ width: '100%', marginTop: 26, textAlign: 'left', borderRadius: 20 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: INK2 }}>
+              <DsQuote size={16} />
+              <span style={{ fontFamily: FONT, fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Reviewer&rsquo;s note</span>
             </span>
-            <p style={{ ...CARD_BODY, marginTop: 7, fontSize: 14.5, lineHeight: '19px', color: INK }}>
+            <p style={{ ...CARD_BODY, marginTop: 9, fontSize: 15.5, lineHeight: '21px', color: INK }}>
               &ldquo;The number on the card ends in 1024, but you typed 1042. Please check and send a clearer photo.&rdquo;
             </p>
-            <p style={{ ...HELP, marginTop: 7, fontSize: 11.5 }}>Reviewed by GSU Connect approvals · today 10:14</p>
+            <p style={{ ...HELP, marginTop: 9, fontSize: 12 }}>Reviewed by GSU Connect approvals · today 10:14</p>
           </div>
         </StatusPage>
       );
@@ -1831,13 +1902,13 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
             </button>
           }
         >
-          <div style={{ marginTop: 8 }}>
+          <div className="su-card" style={{ marginTop: 10 }}>
             {[
               { state: 'done', head: 'Sent', body: 'Today 9:02' },
               { state: 'now', head: 'In review', body: 'Joy is looking at it' },
               { state: 'next', head: 'Decision', body: 'Usually within 24 hours' },
             ].map((step) => (
-              <div key={step.head} style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 7 }}>
+              <div key={step.head} style={{ display: 'flex', alignItems: 'center', gap: 13, paddingBlock: 15 }}>
                 <span
                   style={{
                     display: 'grid',
@@ -1854,8 +1925,8 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
                   {step.state !== 'next' ? <Check size={12} strokeWidth={3.6} aria-hidden="true" /> : null}
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontFamily: FONT, fontSize: 15, fontWeight: 600, lineHeight: '19px' }}>{step.head}</span>
-                  <span style={{ display: 'block', fontFamily: FONT, fontSize: 12, lineHeight: '16px', color: INK2 }}>{step.body}</span>
+                  <span style={{ display: 'block', fontFamily: FONT, fontSize: 15.5, fontWeight: 600, lineHeight: '20px' }}>{step.head}</span>
+                  <span style={{ display: 'block', marginTop: 2, fontFamily: FONT, fontSize: 13.5, lineHeight: '18px', color: INK2 }}>{step.body}</span>
                 </span>
                 {step.state === 'now' ? <Badge tone="amber">Now</Badge> : null}
               </div>
@@ -1866,19 +1937,19 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
             { label: 'Level', key: 'level50', value: '200L' },
             { label: 'Department', key: 'dept50', value: 'Computer Science' },
           ].map((field) => (
-            <div key={field.key} style={{ marginTop: 14 }}>
-              <span style={{ display: 'block', fontFamily: FONT, fontSize: 12, lineHeight: '16px', color: INK2 }}>{field.label}</span>
-              <span className="su-n" style={{ display: 'flex', alignItems: 'center', marginTop: 5, height: 44, borderRadius: 12, paddingInline: 13 }}>
+            <div key={field.key} style={{ marginTop: 18 }}>
+              <span style={{ display: 'block', fontFamily: FONT, fontSize: 13.5, lineHeight: '18px', color: INK2 }}>{field.label}</span>
+              <span className="su-n" style={{ display: 'flex', alignItems: 'center', marginTop: 7, height: 54, borderRadius: 12, paddingInline: 16 }}>
                 <input
                   value={val(field.key, field.value)}
                   onChange={(event) => set(field.key)(event.currentTarget.value)}
                   aria-label={field.label}
-                  style={{ ...VALUE, flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', color: INK, fontSize: 15 }}
+                  style={{ ...VALUE, flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', color: INK, fontSize: 17 }}
                 />
               </span>
             </div>
           ))}
-          <div style={{ marginTop: 18 }}>
+          <div className="su-card" style={{ marginTop: 22 }}>
             {[
               { icon: <DsIdCard size={17} />, bg: GREEN_TILE, text: 'Replace my proof' },
               { icon: <DsChat size={17} />, bg: BLUE, text: 'Contact support' },
@@ -1888,10 +1959,10 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
                 type="button"
                 onClick={() => go('proof')}
                 className="hit-44"
-                style={{ display: 'flex', alignItems: 'center', gap: 11, width: '100%', height: 48, padding: 0, border: 'none', borderTop: i ? '1px solid var(--line)' : 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', height: 52, padding: 0, border: 'none', borderTop: i ? '1px solid var(--line)' : 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
               >
-                <span style={{ display: 'grid', placeItems: 'center', height: 30, width: 30, flexShrink: 0, borderRadius: 8, background: row.bg, color: '#fff' }}>{row.icon}</span>
-                <span style={{ flex: 1, fontFamily: FONT, fontSize: 15, color: INK }}>{row.text}</span>
+                <span style={{ display: 'grid', placeItems: 'center', height: 32, width: 32, flexShrink: 0, borderRadius: 9, background: row.bg, color: '#fff' }}>{row.icon}</span>
+                <span style={{ flex: 1, fontFamily: FONT, fontSize: 15.5, color: INK }}>{row.text}</span>
                 <DsChevronRight size={16} color="var(--line-strong)" />
               </button>
             ))}
@@ -1904,14 +1975,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
       return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'linear-gradient(162deg,#16a06c 0%,#0a6b45 100%)', color: '#fff', fontFamily: FONT, overflow: 'hidden' }}>
           <style>{NEUTRAL_CSS}</style>
-          {[
-            [18, 24, '#ffd52e', 6], [30, 104, '#ff8a3d', 5], [12, 156, '#4fc3f7', 5], [40, 214, '#fff', 6], [24, 268, '#ffd52e', 5], [58, 322, '#ff6b8a', 5],
-            [96, 10, '#4fc3f7', 5], [118, 340, '#ffd52e', 5], [140, 44, '#ff6b8a', 6], [150, 300, '#fff', 5], [176, 16, '#ffd52e', 5], [190, 356, '#4fc3f7', 5],
-            [214, 74, '#fff', 5], [226, 250, '#ff8a3d', 6], [252, 20, '#ff6b8a', 5], [268, 336, '#ffd52e', 5], [296, 90, '#4fc3f7', 5], [310, 292, '#fff', 6],
-            [338, 12, '#ffd52e', 6], [352, 214, '#ff8a3d', 5], [378, 58, '#fff', 5], [392, 330, '#4fc3f7', 5], [414, 96, '#ffd52e', 5], [430, 262, '#ff6b8a', 6],
-            [456, 22, '#ff8a3d', 5], [470, 340, '#fff', 5], [492, 120, '#4fc3f7', 5], [508, 240, '#ffd52e', 5], [528, 44, '#fff', 5], [540, 300, '#ff8a3d', 5],
-            [560, 168, '#ff6b8a', 5],
-          ].map(([top, left, colour, size], i) => (
+          {CONFETTI.map(([top, left, colour, size], i) => (
             <span
               key={i}
               style={{
@@ -1920,7 +1984,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
                 left,
                 height: size as number,
                 width: size as number,
-                borderRadius: i % 2 ? 1 : '50%',
+                borderRadius: i % 3 === 0 ? '50%' : 1.5,
                 background: colour as string,
                 opacity: 0.95,
                 transform: `rotate(${i * 41}deg)`,
@@ -1928,12 +1992,12 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
             />
           ))}
           <div style={{ display: 'flex', flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', paddingInline: 26, textAlign: 'center', position: 'relative' }}>
-            <Avatar src="/launch/people-1.jpg" size={96} ring="#f0b429" />
-            <h1 style={{ fontFamily: FONT, fontSize: 32, fontWeight: 700, lineHeight: '37px', letterSpacing: '-0.025em', color: '#fff', marginTop: 8 }}>You&rsquo;re in, Ibrahim.</h1>
-            <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: '21px', letterSpacing: '-0.01em', color: 'rgba(255,255,255,0.86)', marginTop: 6 }}>Welcome to the campus. You earned your first badge.</p>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, marginTop: 14, height: 32, borderRadius: 16, paddingInline: 13, background: 'rgba(255,255,255,0.16)', color: '#fff' }}>
-              <DsSparkleSmall size={15} />
-              <span style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600 }}>First Year Explorer</span>
+            <Avatar src="/launch/people-1.jpg" size={106} ring="#f0b429" />
+            <h1 style={{ fontFamily: FONT, fontSize: narrow ? 31 : 35, fontWeight: 700, lineHeight: narrow ? '36px' : '40px', letterSpacing: '-0.03em', color: '#fff', marginTop: 12 }}>You&rsquo;re in, Ibrahim.</h1>
+            <p style={{ fontFamily: FONT, fontSize: 17, lineHeight: '22px', letterSpacing: '-0.01em', color: 'rgba(255,255,255,0.88)', marginTop: 8 }}>Welcome to the campus. You earned your first badge.</p>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 16, height: 34, borderRadius: 17, paddingInline: 14, background: 'rgba(255,255,255,0.16)', color: '#fff' }}>
+              <DsSparkleSmall size={16} />
+              <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600 }}>First Year Explorer</span>
             </span>
           </div>
           <div style={{ position: 'relative', paddingInline: 20, paddingBottom: 'max(24px, env(safe-area-inset-bottom, 0px))' }}>

@@ -452,7 +452,8 @@ export const PulseView: React.FC<PulseViewProps> = ({
         )}
       </div>
 
-      {segment !== 'whispers' && (
+      {/* Design 72 draws Campus as a notice board: no moment rail above it. */}
+      {segment !== 'whispers' && segment !== 'campus' && (
         <MomentsStrip
           currentUserId={currentUser.uid}
           currentUser={currentUser}

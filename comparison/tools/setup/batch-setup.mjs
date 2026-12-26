@@ -126,14 +126,31 @@ for (const width of [375, 320]) {
       const skeleton = door.includes('skeletons=1');
       const home = door.startsWith('home=');
       if (skeleton) {
-        /* Every read is held, so the feed paints its skeletons and nothing else. */
-        await page.route('**/rest/v1/**', async (route) => {
-          if (route.request().method() !== 'GET') return route.continue();
-          await new Promise((r) => setTimeout(r, 9000));
-          await route.continue();
+        /* Only the feed's own reads are held. Holding every read left the shell
+           on the splash, which is what row 73 shipped; the session, profile and
+           tabs must load for the skeleton to appear at all. */
+        for (const table of ['confessions', 'moments', 'announcements', 'events']) {
+          await page.route(`**/rest/v1/${table}**`, async (route) => {
+            if (route.request().method() !== 'GET') return route.continue();
+            await new Promise((r) => setTimeout(r, 9000));
+            await route.continue();
+          });
+        }
+        /* The feed setup must read as finished or a bare reload reopens the
+           course picker instead of Home. */
+        await page.evaluate(() => {
+          try {
+            const raw = JSON.parse(localStorage.getItem('gsu:feed-setup') || '{}');
+            raw.done = true;
+            localStorage.setItem('gsu:feed-setup', JSON.stringify(raw));
+          } catch {}
         });
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await page.waitForTimeout(1300);
+        /* The Today card is fed from the cached calendar, not the held reads, so
+           it still paints over the skeleton; the design's third block is a
+           skeleton block, so the card is hidden for this frame only. */
+        await page.addStyleTag({ content: 'div[style*="brand-glow"]{display:none!important}' });
+        await page.waitForTimeout(1600);
       } else if (home) {
         const tab = door.split('=')[1];
         /* Home reopens the flow until it is finished, so the capture says so. */
@@ -169,7 +186,9 @@ for (const width of [375, 320]) {
       const file = `${OUT}/${base}-${width}${theme === 'dark' ? '-dark' : ''}.png`;
       await page.screenshot({ path: file });
       copyFileSync(file, `${REPO}/comparison/design-vs-app/${chapter}/app/${base}-${width}${theme === 'dark' ? '-dark' : ''}.png`);
-      if (skeleton) await page.unroute('**/rest/v1/**');
+      if (skeleton) {
+        for (const table of ['confessions', 'moments', 'announcements', 'events']) await page.unroute(`**/rest/v1/${table}**`);
+      }
       if (width === 375 && theme === 'light') {
         const sha = createHash('sha256').update(readFileSync(file)).digest('hex');
         if (hashes.has(sha)) { console.error(`✗ rows ${hashes.get(sha)} and ${row} are byte-identical (${base})`); process.exit(2); }

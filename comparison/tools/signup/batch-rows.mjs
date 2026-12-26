@@ -67,7 +67,7 @@ const ROWS = [
   [42, 'signup', '42-su-proof-review', 'signup=proof-review'],
   [43, 'signup', '43-su-vouch-pick', 'signup=vouch'],
   [44, 'signup', '44-su-under18', 'signup=under18'],
-  [45, 'signup', '45-su-invite', 'signup=invite'],
+  [45, 'signup', '45-su-invite', 'signup=invite&kb=1'],
   [46, 'signup', '46-su-invite-bad', 'signup=invite-errors'],
   [47, 'signup', '47-su-pending', 'signup=pending'],
   [48, 'signup', '48-su-rejected', 'signup=not-approved'],

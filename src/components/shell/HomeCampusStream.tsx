@@ -56,104 +56,142 @@ const HomeCampusStream: React.FC<HomeCampusStreamProps> = ({
   }
 
   const updates = classUpdates.filter((chat) => chat.radarStatus);
+  /* The board carries one class row whether or not the radar is live: the
+     design's row is the class group's latest message. */
+  const classRow = updates[0] ?? classUpdates[0] ?? null;
+  const official = announcements.filter(isOfficial);
+  const top = official[0] ?? announcements[0] ?? null;
+  /* The board the design draws: one pinned notice, then what is due — the live
+     class update, and the notice that expires soonest. */
+  const soonest = announcements
+    .filter((notice) => notice.id !== top?.id && notice.expiresAt)
+    .sort((a, b) => new Date(String(a.expiresAt)).getTime() - new Date(String(b.expiresAt)).getTime())[0];
 
   if (!announcements.length && !updates.length) {
     return (
-      <div className="gx-float rounded-[22px] bg-surface p-6 text-center">
-        <p className="text-[15px] font-semibold text-ink">Nothing from your offices or classes yet</p>
-        <p className="mt-1 text-[13px] leading-relaxed text-ink-2">
-          Notices from the registry, your faculty, your department and your level land here, beside
-          what your lecturers and class reps post.
+      <div className="gx-float rounded-[22px] bg-surface p-5 text-center">
+        <p className="text-[15px] font-semibold text-ink">Nothing on the board yet</p>
+        <p className="mt-1 text-[13px] leading-snug text-ink-2">
+          Registry, faculty and class notices land here the moment they are approved.
         </p>
-        <button
-          type="button"
-          onClick={() => {
-            haptic('light');
-            onOpenNoticeBoard();
-          }}
-          className="gx-press mt-3 inline-flex min-h-[44px] items-center gap-1 rounded-full bg-brand-soft px-4 text-[14px] font-semibold text-brand-ink"
-        >
-          Open the notice board
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </button>
       </div>
     );
   }
 
-  return (
-    <div className="space-y-3">
-      {updates.slice(0, 2).map((chat) => (
-        <button
-          key={chat.id}
-          type="button"
-          onClick={() => {
-            haptic('light');
-            onOpenChat(chat.id);
-          }}
-          className="gx-press gx-float flex w-full items-center gap-3 rounded-[22px] bg-surface p-3.5 text-left"
-        >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink">
-            <Radio className="h-[18px] w-[18px]" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-fill" aria-hidden="true" />
-              Class update
-            </span>
-            <span className="mt-0.5 block truncate text-[15px] font-semibold text-ink">
-              {chat.radarCourseCode ? `${chat.radarCourseCode} · ` : ''}
-              {chat.name}
-            </span>
-            <span className="mt-0.5 block truncate text-[13px] text-ink-2">
-              {[chat.radarStatus, chat.radarVenue, chat.radarNote].filter(Boolean).join(' · ')}
-            </span>
-          </span>
-          <ChevronRight className="h-[18px] w-[18px] shrink-0 text-ink-3" aria-hidden="true" />
-        </button>
-      ))}
+  const daysLeft = soonest?.expiresAt
+    ? Math.max(0, Math.ceil((new Date(String(soonest.expiresAt)).getTime() - Date.now()) / 86400000))
+    : null;
 
-      {announcements.slice(0, 12).map((notice) => {
-        const official = isOfficial(notice);
-        const audience = notice.audienceKind
-          ? ANNOUNCEMENT_AUDIENCE_LABELS[notice.audienceKind]
-          : notice.scope || 'Campus';
-        return (
-          <article key={notice.id} className="gx-float rounded-[22px] bg-surface p-4">
-            <div className="flex items-center gap-2">
+  return (
+    <div className="space-y-2.5">
+      {top ? (
+        <article
+          aria-label="Pinned official notice"
+          className="rounded-[22px] p-4"
+          style={{ background: 'var(--gold-soft)', boxShadow: 'inset 0 0 0 0.5px color-mix(in srgb, var(--gold) 45%, transparent)' }}
+        >
+          <div className="flex items-center gap-2">
+            <span
+              className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-white"
+              style={{ background: 'var(--gold)' }}
+              aria-hidden="true"
+            >
+              <DsCheck className="h-3.5 w-3.5" />
+            </span>
+            <span className="min-w-0 flex-1 truncate text-[12.5px] font-bold text-ink">{top.authorName}</span>
+            {isOfficial(top) ? (
               <span
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
-                  official ? 'bg-[var(--gold-soft)] text-[var(--gold-ink)]' : 'bg-brand-soft text-brand-ink'
-                }`}
-                aria-hidden="true"
+                className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]"
+                style={{ background: 'var(--gold)', color: '#3a2600' }}
               >
-                {official ? <DsCheck className="h-3.5 w-3.5" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+                Important
               </span>
-              <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-ink">
-                {notice.authorName}
-              </span>
-              <span className="shrink-0 text-[12px] text-ink-3">
-                {notice.createdAt ? formatShortTime(notice.createdAt) : ''}
-              </span>
-            </div>
-            <p className="mt-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">
-              {official ? 'Official notice' : 'Notice'} · {audience}
-            </p>
+            ) : null}
+          </div>
+          <p className="mt-1 text-[12px] text-ink-2">
+            {isOfficial(top) ? 'Official notice' : 'Notice'} ·{' '}
+            {top.createdAt ? formatShortTime(top.createdAt) : 'Today'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              onOpenNotice(top.id);
+            }}
+            className="mt-1.5 block w-full text-left"
+          >
+            <p className="text-[18px] font-semibold leading-snug text-ink">{top.title}</p>
+            {top.body ? <p className="mt-1 line-clamp-2 text-[14px] leading-[19px] text-ink-2">{top.body}</p> : null}
+          </button>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className="truncate text-[12px] font-semibold" style={{ color: 'var(--gold-ink)' }}>
+              {top.audienceValue || top.scope || 'School-wide'}
+            </span>
             <button
               type="button"
               onClick={() => {
                 haptic('light');
-                onOpenNotice(notice.id);
+                onOpenNotice(top.id);
               }}
-              className={`gx-press mt-1 block w-full text-left ${focusRing}`}
+              className="hit-44 shrink-0 text-[14px] font-semibold text-brand"
             >
-              <p className="text-[16px] font-semibold leading-snug text-ink">{notice.title}</p>
-              {notice.body && (
-                <p className="mt-1 line-clamp-3 text-[14px] leading-relaxed text-ink-2">{notice.body}</p>
-              )}
+              Read notice
             </button>
-          </article>
-        );
-      })}
+          </div>
+        </article>
+      ) : null}
+
+      {classRow ? (
+        <button
+          key={classRow.id}
+          type="button"
+          onClick={() => {
+            haptic('light');
+            onOpenChat(classRow.id);
+          }}
+          className="gx-press flex w-full items-center gap-3 rounded-[18px] p-3.5 text-left"
+          style={{ background: 'var(--sunken)' }}
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface text-brand-ink">
+            <Radio className="h-[18px] w-[18px]" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold text-ink">
+              {classRow.radarCourseCode ? `${classRow.radarCourseCode} · Class group` : classRow.name}
+            </span>
+            <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+              {classRow.radarStatus
+                ? [classRow.radarUpdatedByName, classRow.radarStatus].filter(Boolean).join(': ') +
+                  (classRow.radarVenue ? ` · ${classRow.radarVenue}` : '')
+                : [classRow.lastMessageSender, classRow.lastMessageText].filter(Boolean).join(': ')}
+            </span>
+          </span>
+          <ChevronRight className="h-[18px] w-[18px] shrink-0 text-ink-3" aria-hidden="true" />
+        </button>
+      ) : null}
+
+      {soonest ? (
+        <button
+          type="button"
+          onClick={() => {
+            haptic('light');
+            onOpenNotice(soonest.id);
+          }}
+          className="gx-press flex w-full items-center gap-3 rounded-[18px] p-3.5 text-left"
+          style={{ background: 'var(--sunken)' }}
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface" style={{ color: 'var(--gold-ink)' }}>
+            <DsCheck className="h-[18px] w-[18px]" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold text-ink">Deadline · {soonest.title}</span>
+            <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+              {daysLeft === null ? 'Closes soon' : daysLeft === 0 ? 'Closes today' : `Closes in ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`}
+            </span>
+          </span>
+          <ChevronRight className="h-[18px] w-[18px] shrink-0 text-ink-3" aria-hidden="true" />
+        </button>
+      ) : null}
 
       <button
         type="button"
@@ -161,7 +199,7 @@ const HomeCampusStream: React.FC<HomeCampusStreamProps> = ({
           haptic('light');
           onOpenNoticeBoard();
         }}
-        className="gx-press flex min-h-[44px] w-full items-center justify-center gap-1 rounded-[18px] text-[14px] font-semibold text-brand"
+        className="gx-press flex min-h-[44px] w-full items-center justify-center gap-1 text-[14px] font-semibold text-brand"
       >
         All notices
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -169,7 +207,5 @@ const HomeCampusStream: React.FC<HomeCampusStreamProps> = ({
     </div>
   );
 };
-
-const focusRing = 'rounded-[16px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
 export default HomeCampusStream;
