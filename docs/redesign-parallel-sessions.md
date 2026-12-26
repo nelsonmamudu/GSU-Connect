@@ -47,6 +47,12 @@ new session:
 - **`comparison/design-vs-app/build.py` reads the repo's `dump.json`** instead of
   `/tmp/fin/dump.json` (same 667 screens, same ids; `/tmp` kept as fallback). The
   PDF now builds from a fresh clone with no `/tmp` state.
+- **The renderer's `vite.config.ts` and `package-lock.json` are tracked.** They
+  were ignored as "per-machine scratch", which quietly made every frame unstyled
+  outside the one machine that had them: no config means no tailwind plugin, and
+  `shot.html` then serves the atlas stylesheet raw (32 KB instead of 150 KB,
+  unlabelled coloured bars instead of a design). Verified from a clean clone with
+  `npm ci`: `su-proof` comes back byte-identical to the styled frame.
 
 ---
 
@@ -79,8 +85,9 @@ Ground rules, because they decide whether your work can merge:
 - Every capture comes from the running app at 375 and 320, light and dark, from
   the real components with real callbacks. Nothing is a drawing of a screen.
 - Design frames render from the repo: `cd comparison/tools/signup/renderer &&
-  npx vite --port 3111 --host 0.0.0.0`, then
-  `node comparison/tools/signup/design2.mjs <design-id>`. Never invent a frame.
+  npm ci && npx vite --port 3111 --host 0.0.0.0` in one shell, then
+  `node comparison/tools/signup/design2.mjs <design-id>` from the repo root.
+  Never invent a frame.
 - Do not touch files outside your card's source list, and do not raise either
   bundle ceiling. First load must stay under 200.0 KB: anything a chapter adds to
   the entry is a bug unless it is already loaded or lazy.

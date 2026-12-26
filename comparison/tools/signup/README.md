@@ -133,11 +133,13 @@ Closed this session:
   to build without them.
 - **`batch-signup1.sh`** calls the script beside it and takes `OUT`.
 - **The design renderer runs from the repo.** `renderer/src/` (atlas screens, kit,
-  CSS, images — 1.8 MB) is committed, so `cd renderer && npx vite --port 3111`
-  serves `shot.html?id=<design-id>` for all 667 screens and `design2.mjs` writes
-  the frame. Before this, every session discovered the same dead end: the imports
-  `shot.tsx` needs were not in the tree, so no chapter past Chapter 02 could get a
-  design frame.
+  CSS, images — 1.8 MB) plus `renderer/vite.config.ts` and
+  `renderer/package-lock.json` are committed, so `cd renderer && npm ci &&
+  npx vite --port 3111` serves `shot.html?id=<design-id>` for all 667 screens and
+  `design2.mjs` writes the frame. Before this, every session discovered the same
+  dead end: the imports `shot.tsx` needs were not in the tree. Without the vite
+  config a frame still renders — unstyled, no tailwind — which is the failure mode
+  to check first if a frame looks like plain HTML.
 - **`build.py` reads `comparison/tools/signup/dump.json`** (identical to the
   `/tmp/fin/dump.json` it used to need: 667 screens, 22 flows, same ids and
   titles), with `/tmp` kept only as a fallback.
