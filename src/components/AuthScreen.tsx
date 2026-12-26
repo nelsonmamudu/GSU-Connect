@@ -318,7 +318,7 @@ const FingerMark = ({ size, className }: { size: number; className?: string }) =
 const FaceIdCard = ({ title, kind, onPassword }: { title: string; kind: 'face' | 'touch' | 'fingerprint' | 'face-check'; onPassword: () => void }) => (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-8">
     <div className="flex w-[224px] flex-col items-center rounded-[26px] px-5 py-6 text-center" style={{ background: 'var(--surface)' }}>
-      {kind === 'fingerprint' ? <FingerMark size={52} className="text-accent" /> : <FaceMark size={52} className="text-accent" />}
+      {kind === 'fingerprint' ? <FingerMark size={52} className="text-brand" /> : <FaceMark size={52} className="text-brand" />}
       <h2 className="mt-2 text-[21px] font-bold text-ink">{title}</h2>
       <p className="mt-1 text-[16px] text-ink-2">Sign in to GSU Connect</p>
       <button type="button" className="hit-44 mt-3 text-[17px] font-semibold" style={{ color: 'var(--accent)' }} onClick={onPassword}>Enter Password</button>

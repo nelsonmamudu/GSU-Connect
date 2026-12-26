@@ -16,8 +16,11 @@
  *
  * Green has two explicit roles so dark mode matches the Final prototype AND AA:
  *   - `--brand` (text/icons/borders): #0A7A4F light, #4BE0A0 dark.
- *   - `--brand-fill` (+ `--brand-fill-hover`): rich #0A7A4F in BOTH themes with
- *     white `--on-brand` (5.37:1), never neon mint buttons in dark mode.
+ *   - `--brand-fill` (+ `--brand-fill-hover`): the design's #00875A in the light
+ *     with a white `--on-brand` (4.8:1), and the design's mint #2BD68C in the
+ *     dark with a BLACK `--on-brand` (11.1:1) — white on that mint is 1.89:1,
+ *     which is why the dark label is ink and not paper. `--on-accent` follows
+ *     `--on-brand` in both themes.
  *
  * Legacy semantic names (`--color-canvas`, `--color-brand-subtle`,
  * `--color-hi`, `--color-mute`, …) alias these tokens so screens migrate one

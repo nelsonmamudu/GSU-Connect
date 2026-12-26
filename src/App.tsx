@@ -146,6 +146,10 @@ const LazyCreateSheet = lazyChunk(() =>
 const LazySignupDoor = lazyChunk(() =>
   import('./components/auth/SignupDoor').then((m) => ({ default: m.SignupDoor }))
 );
+const LazyScreenDoor = lazyChunk(() =>
+  import('./components/auth/ScreenDoor').then((m) => ({ default: m.ScreenDoor })),
+);
+
 const LazyAuthScreen = lazyChunk(() =>
   import('./components/AuthScreen').then((m) => ({ default: m.AuthScreen })),
   'inline'
@@ -2145,6 +2149,21 @@ function MainApp() {
        opened and compared one state at a time. This comes before the welcome —
        /?signup=pending paints the pending screen on the first load, with no
        splash and no welcome carousel on top of it. */
+    /* Rows 1-14: the same door idea for the launch flow and the sign-in room,
+       which otherwise need a walk through the splash and three slides first. */
+    const screenDoor = new URLSearchParams(location.search).get('screen');
+    if (screenDoor) {
+      return (
+        <React.Suspense fallback={<BootScreen />}>
+          <LazyScreenDoor
+            name={screenDoor}
+            departments={effectiveDepartments}
+            renderAuth={authScreen}
+            postId={new URLSearchParams(location.search).get('post')}
+          />
+        </React.Suspense>
+      );
+    }
     const signupDoor = new URLSearchParams(location.search).get('signup');
     if (signupDoor) {
       return (

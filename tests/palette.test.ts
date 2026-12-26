@@ -129,7 +129,7 @@ test('the on-accent text clears AA on the deep-green hero', () => {
 
 test('the label on the accent fill follows the design: white in the light, ink in the dark', () => {
   assert.equal(token('on-accent', 'light'), '#ffffff', 'white on #00875A');
-  assert.equal(token('on-accent', 'dark'), '#04231a', 'black ink on #2BD68C, as the design draws it');
+  assert.equal(token('on-accent', 'dark'), '#000000', 'black ink on #2BD68C, as the design draws it');
   for (const theme of ['light', 'dark'] as const) {
     const fill = token('accent', theme);
     const ratio = contrast(token('on-accent', theme), fill);
@@ -199,7 +199,7 @@ test('Final palette anchors match the Final Interface Blueprint', () => {
   assert.equal(token('surface', 'light'), '#ffffff');
   assert.equal(token('canvas', 'dark'), '#000000');
   assert.equal(token('surface', 'dark'), '#1c1c1e');
-  assert.equal(token('sunken', 'dark'), '#232326');
+  assert.equal(token('sunken', 'dark'), '#1d1d1f');
   assert.equal(token('brand', 'light'), '#007a51', 'text/icons one step deeper than the fill, for AA on tinted grounds');
   assert.equal(token('brand', 'dark'), '#2bd68c', 'the design brightens green text/icons in the dark');
 });
@@ -216,7 +216,7 @@ test('theme-adaptive brand text/icon green clears AA on canvas, surface and soft
 
 test('the label on a solid brand fill clears AA in BOTH themes', () => {
   assert.equal(token('on-brand', 'light'), '#ffffff');
-  assert.equal(token('on-brand', 'dark'), '#04231a', 'white on #2BD68C would be 1.8:1');
+  assert.equal(token('on-brand', 'dark'), '#000000', 'black ink on the mint; white on #2BD68C would be 1.8:1');
   for (const theme of ['light', 'dark'] as const) {
     for (const fill of ['brand-fill', 'brand-fill-hover'] as const) {
       const ratio = contrast(token('on-brand', theme), token(fill, theme));
