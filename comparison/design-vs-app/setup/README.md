@@ -89,3 +89,11 @@ anonymous card's chips, chat reaction rows and the emoji picker — is drawn by
 `components/ui/NotoEmoji` from the Noto pack in `public/noto-emoji/`
 (3,750 SVGs, 41.7 MB, pinned at `3f09871`, SIL OFL 1.1). The Microsoft Fluent
 assets and their eager `import.meta.glob` were deleted with the old manifest.
+
+The picker lists the 3,722 keys the pack can actually draw. Flag glyphs (the 26
+regional indicators and the two tag sequences) are left out of the manifest:
+`2D/svg` ships no flag art, so a flag tile would have been an empty square. A
+flag already stored on a reaction or a message is untouched and renders as its
+Unicode glyph through `NotoEmoji`'s text fallback, which also covers an SVG that
+fails to load. `notoFile()` zero-pads each codepoint to four hex digits, which is
+how `#`, the keycaps and `©`/`®` resolve to the pack's own filenames.

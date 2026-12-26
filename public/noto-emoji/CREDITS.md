@@ -2,7 +2,8 @@
 
 - **Source:** [googlefonts/noto-emoji](https://github.com/googlefonts/noto-emoji), folder `2D/svg`
 - **Pinned commit:** `3f09871afd5de7289104b2feb6192f5c196af32a`
-- **Files:** 3,750 `emoji_uXXXX.svg` (41.7 MB)
+- **Files:** 3,750 `emoji_uXXXX.svg` (41.7 MB); the manifest lists the 3,722 that
+  draw in the picker
 - **Licence:** SIL Open Font License, Version 1.1 — see `LICENSE.txt` in this folder
 - **Credit:** “Noto Emoji, Copyright 2013 Google LLC, licensed under the SIL Open Font License 1.1.”
 
@@ -15,3 +16,11 @@ paths. Labels and search tags come from Unicode CLDR annotations, generated into
 The pack contains no regional-indicator flags: those live in the upstream
 repository's `third_party/region-flags`, which is not part of `2D/svg`. A flag
 key therefore falls back to the text glyph in `NotoEmoji`.
+
+## Flags
+
+The pack ships no flag art — no regional-indicator pairs and no tag sequences.
+The manifest therefore leaves those 28 keys out (26 regional indicators and the
+two tag sequences), so every tile the picker shows renders as Noto art. A flag
+that is already stored on a reaction or a message still shows its Unicode glyph
+through the `NotoEmoji` text fallback, and the stored key is never rewritten.

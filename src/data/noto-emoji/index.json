@@ -1,1 +1,7 @@
-{"pin":"3f09871afd5de7289104b2feb6192f5c196af32a","count":3750,"shards":8,"license":"SIL OFL 1.1"}
+{
+ "pin": "3f09871afd5de7289104b2feb6192f5c196af32a",
+ "count": 3722,
+ "shards": 8,
+ "license": "SIL OFL 1.1",
+ "note": "Flag glyphs (regional indicators and tag sequences) are left out: the pack ships no flag art, so the picker would show a placeholder. Stored flag keys still render as text."
+}

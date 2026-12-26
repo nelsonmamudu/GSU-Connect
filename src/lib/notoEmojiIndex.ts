@@ -3,7 +3,7 @@
  *
  * Nothing on a first paint needs this — a feed draws six reactions, and the URL
  * for each is derived from its codepoint by `lib/notoEmoji`. Only the picker and
- * search need the 3,750 names, so this module (and its eight JSON shards) is
+ * search need those names, so this module (and its eight JSON shards) is
  * imported lazily and stays out of the first-load budget.
  */
 export interface NotoEmojiEntry {

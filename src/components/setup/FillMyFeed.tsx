@@ -176,7 +176,7 @@ const Btn: React.FC<{
   full?: boolean;
   icon?: React.ReactNode;
 }> = ({ children, onClick, tone = 'fill', size = 'lg', disabled, full = true, icon }) => {
-  const base = size === 'sm' ? 'h-8 px-4 text-sm' : 't-head h-[52px] px-6';
+  const base = size === 'sm' ? 'h-8 whitespace-nowrap px-3.5 text-[13px]' : 't-head h-[52px] px-6';
   const look: Record<string, React.CSSProperties> = {
     fill: { background: 'var(--brand-fill)', color: 'var(--on-brand)' },
     gray: { background: FILL, color: 'var(--ink)' },
@@ -661,7 +661,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
               <p className="mt-2 text-sm leading-snug" style={{ color: L2 }}>
                 {row.body}
               </p>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <Btn
                   size="sm"
                   full={false}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 /**
  * One emoji, drawn with the Noto Emoji art.
@@ -24,7 +24,7 @@ function notoFile(key: string): string {
   for (const char of key) {
     const code = char.codePointAt(0) ?? 0;
     if (code === 0xfe0f) continue;
-    if (code === 0x200d || code > 0x20) parts.push(code.toString(16));
+    if (code === 0x200d || code > 0x20) parts.push(code.toString(16).padStart(4, '0'));
   }
   return parts.length ? `emoji_u${parts.join('_')}.svg` : '';
 }
@@ -49,12 +49,21 @@ export const NotoEmoji: React.FC<NotoEmojiProps> = ({
   label,
   className = 'h-5 w-5',
   animated,
-}) => (
-  <span className={`block shrink-0 ${className}`}>
-    <img
-      src={BASE + (animated || notoFile(emoji))}
-      alt={label || emoji}
-      className="h-full w-full"
-    />
-  </span>
-);
+}) => {
+  const [failed, setFailed] = useState(false);
+  const file = animated || notoFile(emoji);
+  // A key the pack has no art for (a flag, an animated frame not shipped yet)
+  // keeps the glyph itself rather than a broken image.
+  const glyph = !file || failed;
+  return (
+    <span className={`block shrink-0 ${className}`} role={glyph ? 'img' : undefined} aria-label={glyph ? label || emoji : undefined}>
+      {glyph ? (
+        <span className="grid h-full w-full place-items-center text-[0.85em] leading-none">
+          {emoji}
+        </span>
+      ) : (
+        <img src={BASE + file} alt={label || emoji} className="h-full w-full" onError={() => setFailed(true)} />
+      )}
+    </span>
+  );
+};

@@ -14,7 +14,7 @@ interface EmojiPickerSheetProps {
 /**
  * The whole Noto pack, one grid.
  *
- * The 3,750 emoji are not in the bundle: this sheet loads the manifest shards
+ * The pack's emoji are not in the bundle: this sheet loads the manifest shards
  * when it first opens (`loadNotoIndex`, lazily import()ed by Vite) and each tile
  * asks for its own SVG by URL. Search runs over CLDR labels and tags, so
  * "thumbs" finds 👍🏽 as well as 👍.
@@ -44,7 +44,7 @@ const EmojiPickerSheet: React.FC<EmojiPickerSheetProps> = ({ open, onClose, onSe
       open={open}
       onClose={onClose}
       title="Choose a reaction"
-      subtitle="Pick from all 3,750 emoji."
+      subtitle="Every emoji in the Noto pack."
       size="tall"
     >
       <div className="mb-3 flex h-11 items-center gap-2 rounded-full bg-sunken px-3 ring-1 ring-line">

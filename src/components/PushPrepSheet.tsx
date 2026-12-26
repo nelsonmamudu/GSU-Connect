@@ -81,6 +81,7 @@ export const PushPrepSheet: React.FC<PushPrepSheetProps> = ({
             tone="green"
             title="Open notification settings"
             subtitle="Turn on notifications for GSU Connect"
+            wrap
             chevron
             onClick={() => {
               haptic('light');

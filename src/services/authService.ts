@@ -7,7 +7,6 @@ import {reportEntryIssue} from './entryFeedback';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { isNativeShell } from '../lib/platform';
-import { clearOfflineLibrary, isOfflineLibrarySupported } from '../lib/offlineLibrary';
 import { startLocalPushTeardown, teardownPushForSignOut } from '../lib/pushState';
 import {
   AcademicLevel,
@@ -762,6 +761,8 @@ export function takeSignOutWasAsked(): boolean {
 }
 
 export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise<void> {
+  // The offline library is a large IndexedDB module only sign-out needs.
+  const { clearOfflineLibrary, isOfflineLibrarySupported } = await import('../lib/offlineLibrary');
   signOutWasAsked = true;
   // Capture the owner before sign-out removes the session. Do not let a failed
   // identity read prevent remote revocation or local auth cleanup.
