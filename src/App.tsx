@@ -1,6 +1,7 @@
 import { useConversationListState, clearConversationReminder, isConversationHidden } from './lib/conversationListState';
 import { BootScreen } from './components/ui/BootScreen';
 import { LaunchFlow } from './components/launch/LaunchFlow';
+import { ScreenDoor } from './components/auth/ScreenDoor';
 // The share-link preview is only downloaded by a visitor who followed a
 // `?post=` link without an account.
 const LazyLoginLookup = lazyChunk(() =>
@@ -146,10 +147,6 @@ const LazyCreateSheet = lazyChunk(() =>
 const LazySignupDoor = lazyChunk(() =>
   import('./components/auth/SignupDoor').then((m) => ({ default: m.SignupDoor }))
 );
-const LazyScreenDoor = lazyChunk(() =>
-  import('./components/auth/ScreenDoor').then((m) => ({ default: m.ScreenDoor })),
-);
-
 const LazyAuthScreen = lazyChunk(() =>
   import('./components/AuthScreen').then((m) => ({ default: m.AuthScreen })),
   'inline'
@@ -2154,14 +2151,16 @@ function MainApp() {
     const screenDoor = new URLSearchParams(location.search).get('screen');
     if (screenDoor) {
       return (
-        <React.Suspense fallback={<BootScreen />}>
-          <LazyScreenDoor
-            name={screenDoor}
-            departments={effectiveDepartments}
-            renderAuth={authScreen}
-            postId={new URLSearchParams(location.search).get('post')}
-          />
-        </React.Suspense>
+        <ScreenDoor
+          name={screenDoor}
+          renderAuth={authScreen}
+          renderLookup={(postId) => (
+            <React.Suspense fallback={<BootScreen />}>
+              <LazyLoginLookup postId={postId} renderAuth={authScreen} />
+            </React.Suspense>
+          )}
+          postId={new URLSearchParams(location.search).get('post')}
+        />
       );
     }
     const signupDoor = new URLSearchParams(location.search).get('signup');
