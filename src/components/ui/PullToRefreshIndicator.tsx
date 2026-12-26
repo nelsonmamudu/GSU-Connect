@@ -29,6 +29,7 @@ export const PullToRefreshIndicator: React.FC<PullToRefreshIndicatorProps> = ({
       data-state={refreshing ? 'refreshing' : armed ? 'armed' : 'pulling'}
       className="glass pointer-events-none absolute left-1/2 top-0 z-30 grid h-10 w-10 place-items-center rounded-full text-brand shadow-float"
       style={{
+        position: 'absolute',
         marginLeft: -20,
         opacity: refreshing ? 1 : progress,
         transform: `translateY(${translateY}px) scale(${scale}) rotate(${rotation}deg)`,

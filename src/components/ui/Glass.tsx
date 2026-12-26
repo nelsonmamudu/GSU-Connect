@@ -172,6 +172,8 @@ interface GlassSheetProps {
   morphOrigin?: 'bottom' | 'fab';
   /** Put the round close button on the left side of the sheet header (e.g. My card). */
   closePosition?: 'right' | 'left';
+  /** Sit above floating context menus (e.g. the reaction picker opened from one). */
+  topLayer?: boolean;
 }
 
 interface DragState {
@@ -195,6 +197,7 @@ export function GlassSheet({
   size = 'default',
   morphOrigin = 'bottom',
   closePosition = 'right',
+  topLayer = false,
 }: GlassSheetProps) {
   const reduce = usePrefersReducedMotion();
   const titleId = useId();
@@ -307,7 +310,10 @@ export function GlassSheet({
 
   return (
     <OverlayPortal>
-    <div className="fixed inset-0 z-[70] flex items-end justify-center px-2 pb-[max(8px,env(safe-area-inset-bottom,0px))]">
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center px-2 pb-[max(8px,env(safe-area-inset-bottom,0px))]"
+      style={topLayer ? { zIndex: 140 } : undefined}
+    >
       <button
         type="button"
         aria-label="Close"

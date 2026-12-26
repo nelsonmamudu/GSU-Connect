@@ -549,7 +549,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const feedContainerRef = useRef<HTMLDivElement | null>(null);
   const isNearBottomRef = useRef(true);
   const prevMessageCountRef = useRef(0);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
   const msgRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const highlightTimerRef = useRef<number | null>(null);
@@ -1357,8 +1356,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   };
 
+  const scrollFeedToBottom = (smooth: boolean) => {
+    const el = feedContainerRef.current;
+    if (!el) return;
+    const top = Math.max(0, el.scrollHeight - el.clientHeight);
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (smooth && !reduceMotion) {
+      el.scrollTo({ top, behavior: 'smooth' });
+    } else {
+      el.scrollTop = top;
+    }
+  };
+
   const jumpToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    scrollFeedToBottom(true);
     isNearBottomRef.current = true;
     setShowScrollToBottom(false);
     setUnseenBelowCount(0);
@@ -1376,9 +1387,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const isInitialLoad = prevCount === 0;
     const sentByMe = latestMsg?.senderId === currentUser.uid;
     if (isInitialLoad || isNearBottomRef.current || sentByMe) {
-      messagesEndRef.current?.scrollIntoView({
-        behavior: isInitialLoad ? 'auto' : 'smooth',
-      });
+      scrollFeedToBottom(!isInitialLoad);
       setUnseenBelowCount(0);
     } else if (nextCount > prevCount) {
       setUnseenBelowCount((c) => c + (nextCount - prevCount));
@@ -4243,7 +4252,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               <div
                 ref={feedContainerRef}
                 onScroll={handleFeedScroll}
-                className="gx-chat-wallpaper flex flex-1 flex-col overflow-y-auto px-3 pt-2 pb-0 sm:px-5"
+                className="gx-chat-wallpaper flex flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-2 pb-0 sm:px-5"
               >
               {loadingMessages ? (
                 <div className="space-y-3 py-2" aria-label="Loading messages">
@@ -5268,7 +5277,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 })}
                 </>
               )}
-              <div ref={messagesEndRef} />
               </div>
 
               {showScrollToBottom && (
@@ -5276,6 +5284,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   type="button"
                   onClick={jumpToBottom}
                   aria-label="Scroll to latest messages"
+                  style={{ position: 'absolute' }}
                   className="glass gx-press absolute bottom-4 right-4 z-10 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[13px] font-bold text-ink shadow-float"
                 >
                   <ChevronDown className="w-4 h-4 text-brand" />

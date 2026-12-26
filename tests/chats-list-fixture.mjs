@@ -207,6 +207,7 @@ function chatsDouble() {
           return send(200,true);
         }
         case 'resolve_login': return send(200, body?.identifier === 'UG25/QAT/9101' ? 'amina.musa@gsu.edu.ng' : null);
+        case 'active_app_session': return send(200, true);
         case 'get_my_account_status': return send(200, {status: 'active', is_alumni: false, is_exempt: false, verify_deadline: null});
         case 'check_own_entry': return send(200, meProfile());
         case 'list_departments': return send(200, DEPTS);
