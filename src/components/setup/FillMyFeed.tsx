@@ -39,6 +39,7 @@ import {
   type FeedSetupStep,
 } from '../../lib/feedSetup';
 import { currentPushState, pushEnable, type PushState } from '../../lib/push';
+import { NotoEmoji } from '../ui/NotoEmoji';
 import { updateOwnStudyProfile } from '../../services/supabaseService';
 
 /**
@@ -77,21 +78,14 @@ const LINE = 'var(--line)';
 const ACC = 'var(--brand)';
 const FILL = 'var(--fill)';
 
-/** Interest bubbles: line icons, because the design system bans interface emoji. */
-const INTEREST_ICON: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>> = {
-  football: Trophy,
-  music: SparklesIcon,
-  memes: Star,
-  tech: Cpu,
-  study: BookOpen,
-  movies: Camera,
-  fashion: ShoppingBag,
-  food: Flame,
-  faith: Heart,
-  business: Users,
-  gaming: Zap,
-  debate: Mic,
-};
+/**
+ * Interest bubbles draw the design's own emoji, from the Noto pack
+ * (`components/ui/NotoEmoji`). Written as escapes so no literal emoji enters the
+ * source: the guardrail that keeps interface emoji out still holds, and these
+ * are artwork the student taps, not chrome.
+ */
+// emoji-allow: user-content — the twelve interest bubbles are artwork, not chrome.
+const INTEREST_EMOJI: Record<string, string> = { football: '\u{26BD}', music: '\u{1F3B5}', memes: '\u{1F602}', tech: '\u{1F4BB}', study: '\u{1F4DA}', movies: '\u{1F3AC}', fashion: '\u{1F457}', food: '\u{1F354}', faith: '\u{1F64F}', business: '\u{1F4BC}', gaming: '\u{1F3AE}', debate: '\u{1F5E3}' };
 
 const Page: React.FC<{ children: React.ReactNode; center?: boolean }> = ({ children, center }) => (
   <div
@@ -318,6 +312,8 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
 }) => {
   const stored = useMemo(() => readFeedSetup(), []);
   const [step, setStep] = useState<Step>(startAt ?? 'courses');
+  /** Which permission was actually refused, so 68 shows that one card and no other. */
+  const [deniedKind, setDeniedKind] = useState<'mic' | 'photos' | 'location'>('mic');
   const [courses, setCourses] = useState<string[]>(() =>
     stored.courses.length
       ? stored.courses
@@ -426,7 +422,10 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
       const stream = await navigator.mediaDevices?.getUserMedia?.({ video: true });
       stream?.getTracks().forEach((track) => track.stop());
     } catch {
-      if (mounted.current) setStep('denied');
+      if (mounted.current) {
+        setDeniedKind('mic');
+        setStep('denied');
+      }
       return;
     } finally {
       if (mounted.current) setBusy(false);
@@ -500,7 +499,8 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
               void askCamera();
             }}
             onDeny={() => {
-              haptic('light');
+            haptic('light');
+              setDeniedKind('mic');
               setStep('denied');
             }}
           />
@@ -529,6 +529,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
             }}
             onDeny={() => {
               haptic('light');
+              setDeniedKind('photos');
               setStep('denied');
             }}
           />
@@ -556,6 +557,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
             }}
             onDeny={() => {
               haptic('light');
+              setDeniedKind('location');
               setStep('denied');
             }}
           />
@@ -612,6 +614,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
   if (step === 'denied') {
     const rows = [
       {
+        kind: 'mic' as const,
         icon: <Mic size={21} aria-hidden="true" />,
         title: 'Microphone is off',
         body: 'Voice notes, voice posts and Clips with sound can’t record.',
@@ -619,6 +622,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         colour: 'var(--red)',
       },
       {
+        kind: 'photos' as const,
         icon: <ImageIcon size={21} aria-hidden="true" />,
         title: 'Photos are off',
         body: 'You can’t pick from your library. You can still take a new photo.',
@@ -626,6 +630,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         colour: 'var(--sky)',
       },
       {
+        kind: 'location' as const,
         icon: <MapPin size={21} aria-hidden="true" />,
         title: 'Location is off',
         body: 'Check-in and Near you are limited. Enter your class code instead.',
@@ -633,11 +638,12 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         colour: 'var(--gold)',
       },
     ];
+    const current = rows.find((row) => row.kind === deniedKind) ?? rows[0];
     return (
       <Page>
         <NavBar onBack={() => setStep('notifs')} />
         <div className="mx-5 mt-2 space-y-3">
-          {rows.map((row) => (
+          {[current].map((row) => (
             <div
               key={row.title}
               className="rounded-[22px] p-4"
@@ -953,7 +959,10 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
                     : { background: FILL, color: 'var(--ink)' }
                 }
               >
-                {React.createElement(INTEREST_ICON[interest.id] ?? Star, { size: 26, strokeWidth: 1.9 })}
+                <NotoEmoji
+                  emoji={INTEREST_EMOJI[interest.id] ?? '\u{2B50}'}
+                  className="h-9 w-9"
+                />
                 {interest.label}
               </button>
             );

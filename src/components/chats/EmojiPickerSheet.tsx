@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
-import { EMOJI_MANIFEST, EMOJI_URL_BY_KEY } from '../../lib/emojiManifest';
+import { loadNotoIndex, searchNotoEmoji, type NotoEmojiEntry } from '../../lib/notoEmojiIndex';
+import { NotoEmoji } from '../ui/NotoEmoji';
 import { GlassSheet } from '../ui/Glass';
 
 interface EmojiPickerSheetProps {
@@ -10,22 +11,40 @@ interface EmojiPickerSheetProps {
   onSelect: (emoji: string) => void;
 }
 
-/** Curated, accessible emoji grid. The manifest and SVG URL map live in this lazy chunk. */
+/**
+ * The whole Noto pack, one grid.
+ *
+ * The 3,750 emoji are not in the bundle: this sheet loads the manifest shards
+ * when it first opens (`loadNotoIndex`, lazily import()ed by Vite) and each tile
+ * asks for its own SVG by URL. Search runs over CLDR labels and tags, so
+ * "thumbs" finds 👍🏽 as well as 👍.
+ */
 const EmojiPickerSheet: React.FC<EmojiPickerSheetProps> = ({ open, onClose, onSelect }) => {
   const [query, setQuery] = useState('');
-  const entries = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    return Object.entries(EMOJI_MANIFEST).filter(([, item]) =>
-      !normalized || `${item.label} ${item.tags.join(' ')}`.toLowerCase().includes(normalized),
-    );
-  }, [query]);
+  const [index, setIndex] = useState<Map<string, NotoEmojiEntry> | null>(null);
+
+  useEffect(() => {
+    if (!open || index) return;
+    let live = true;
+    void loadNotoIndex().then((loaded) => {
+      if (live) setIndex(loaded);
+    });
+    return () => {
+      live = false;
+    };
+  }, [open, index]);
+
+  const shown = useMemo(() => {
+    if (!index) return null;
+    return searchNotoEmoji(index, query, query.trim() ? 240 : 120);
+  }, [index, query]);
 
   return (
     <GlassSheet
       open={open}
       onClose={onClose}
       title="Choose a reaction"
-      subtitle="Pick an icon to react to this message."
+      subtitle="Pick from all 3,750 emoji."
       size="tall"
     >
       <div className="mb-3 flex h-11 items-center gap-2 rounded-full bg-sunken px-3 ring-1 ring-line">
@@ -40,22 +59,27 @@ const EmojiPickerSheet: React.FC<EmojiPickerSheetProps> = ({ open, onClose, onSe
         />
       </div>
       <div className="grid grid-cols-5 justify-items-center gap-1" role="group" aria-label="Available reactions">
-        {entries.map(([emoji, item]) => (
+        {shown?.map((item) => (
           <button
-            key={emoji}
+            key={item.k}
             type="button"
-            aria-label={item.label}
-            title={item.label}
+            aria-label={item.n}
+            title={item.n}
             onClick={() => {
               haptic('light');
-              onSelect(emoji);
+              onSelect(item.k);
             }}
             className="gx-press grid h-11 w-11 place-items-center rounded-full transition-colors hover:bg-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
           >
-            <img src={EMOJI_URL_BY_KEY[emoji]} alt="" aria-hidden="true" className="h-8 w-8 object-contain" />
+            <NotoEmoji emoji={item.k} className="h-8 w-8" />
           </button>
         ))}
-        {entries.length === 0 && <p className="col-span-5 py-8 text-center text-[14px] text-ink-2">No reactions found.</p>}
+        {shown === null && (
+          <div className="col-span-5 py-8 text-center" role="status" aria-label="Loading emoji">
+            <span className="text-[13px] text-ink-2">Loading emoji…</span>
+          </div>
+        )}
+        {shown?.length === 0 && <p className="col-span-5 py-8 text-center text-[14px] text-ink-2">No emoji found.</p>}
       </div>
     </GlassSheet>
   );

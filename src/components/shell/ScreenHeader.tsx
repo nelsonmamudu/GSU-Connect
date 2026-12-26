@@ -14,13 +14,6 @@ const NotificationBell = lazyChunk(() =>
   import('../NotificationCentre').then((m) => ({ default: m.NotificationBell })),
 );
 
-export function greetingForHour(date = new Date()): string {
-  const hour = date.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-}
-
 export function AvatarButton({
   user,
   active,

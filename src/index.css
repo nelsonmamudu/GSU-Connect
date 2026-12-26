@@ -884,7 +884,8 @@ html.dark .chip-selected {
   box-shadow: none;
 }
 
-/* Final §5 Skeleton: shimmer rows using iOS --fill / --fill-2. */
+/* Final §5 Skeleton: one shimmer. Shape comes from the caller (inline radius
+   where a circle is wanted), so every loading state reads as one material. */
 .gx-skel {
   border-radius: 10px;
   background: linear-gradient(90deg, var(--fill) 25%, var(--fill-2) 37%, var(--fill) 63%);

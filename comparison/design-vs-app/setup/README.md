@@ -80,3 +80,12 @@ What it collects, in the order of trustworthiness:
 green at the commit below (JS 200.0/200.0 KB, CSS 42.0/42.0 KB, first load
 unchanged — the flow is a lazy chunk). `npm run test:fill-my-feed` covers the
 register, the cleaning rules, the once-only store and the `?setup=` doors.
+
+## Noto Emoji (added after Chapter 03's first pass)
+
+The interest bubbles on design 58 were line icons. That deviation is gone: every
+emoji in the app — the twelve interest bubbles, the six quick reactions, the
+anonymous card's chips, chat reaction rows and the emoji picker — is drawn by
+`components/ui/NotoEmoji` from the Noto pack in `public/noto-emoji/`
+(3,750 SVGs, 41.7 MB, pinned at `3f09871`, SIL OFL 1.1). The Microsoft Fluent
+assets and their eager `import.meta.glob` were deleted with the old manifest.

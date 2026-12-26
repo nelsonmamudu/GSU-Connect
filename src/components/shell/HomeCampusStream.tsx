@@ -49,7 +49,7 @@ const HomeCampusStream: React.FC<HomeCampusStreamProps> = ({
     return (
       <div className="space-y-3" aria-busy="true" aria-label="Loading campus posts">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="gx-skeleton h-[118px] rounded-[22px]" />
+          <div key={i} className="gx-skel h-[118px] rounded-[22px]" />
         ))}
       </div>
     );

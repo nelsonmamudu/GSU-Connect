@@ -27,7 +27,7 @@ import { lazyChunk } from '../../lib/lazyChunk';
 import { GlassSheet } from '../ui/Glass';
 import { AnchoredActions } from '../ui/AnchoredActions';
 import { normaliseReactions } from './chatMedia';
-import { REACTION_EMOJI_URLS } from '../../lib/reactionEmojiAssets';
+import { NotoEmoji } from '../ui/NotoEmoji';
 
 const EmojiPickerSheet = lazyChunk(() => import('./EmojiPickerSheet'), 'cover');
 type MessageReactionEmoji = string;
@@ -288,7 +288,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                             : 'hover:bg-sunken'
                         }`}
                       >
-                        <img src={REACTION_EMOJI_URLS[emoji]} alt="" aria-hidden="true" className="h-7 w-7 object-contain" />
+                        <NotoEmoji emoji={emoji} className="h-7 w-7" />
                       </button>
                     );
                   })}

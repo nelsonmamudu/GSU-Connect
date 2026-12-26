@@ -68,53 +68,6 @@ function animateGlideStretch(node: HTMLElement | null, distance: number, reduce:
   window.setTimeout(() => { node.style.transform = 'scale(1,1)'; }, 200);
 }
 
-/**
- * The gliding highlight for the tab capsule.
- *
- * Split into its own component so the settle animation is driven once per tab
- * change (a component that re-renders every few seconds must not replay it).
- */
-export function TabGlide({
-  index,
-  count = 4,
-  inset = 6,
-  className = '',
-}: {
-  index: number;
-  count?: number;
-  inset?: number;
-  className?: string;
-}) {
-  const reduce = usePrefersReducedMotion();
-  const innerRef = useRef<HTMLSpanElement | null>(null);
-  const previousIndex = useRef<number | null>(null);
-  const safeCount = Math.max(1, count);
-  const safeIndex = Math.min(Math.max(0, index), safeCount - 1);
-
-  useEffect(() => {
-    const old = previousIndex.current;
-    previousIndex.current = safeIndex;
-    if (old === null || old === safeIndex) return;
-    const width = innerRef.current?.parentElement?.getBoundingClientRect().width ?? 0;
-    animateGlideStretch(innerRef.current, Math.abs(safeIndex - old) * width, reduce);
-  }, [safeIndex, reduce]);
-
-  return (
-    <span
-      aria-hidden="true"
-      className={`gx-tab-glide ${className}`}
-      style={{
-        left: `${inset}px`,
-        width: `calc((100% - ${inset * 2}px) / ${safeCount})`,
-        transform: `translate3d(${safeIndex * 100}%, 0, 0)`,
-        transition: reduce ? 'none' : 'transform 550ms var(--spring)',
-      }}
-    >
-      <span ref={innerRef} className="block h-full w-full rounded-full" />
-    </span>
-  );
-}
-
 export function useSheetOpen(
   open: boolean,
   onClose: () => void,

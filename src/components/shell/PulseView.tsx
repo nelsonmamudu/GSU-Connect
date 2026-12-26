@@ -342,7 +342,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
             haptic('light');
             onOpenChat(liveRadarChat.id);
           }}
-          className="gx-press glass mb-2.5 flex w-full items-center gap-2.5 rounded-[18px] p-2.5 text-left"
+          className="gx-press mb-2.5 flex w-full items-center gap-2.5 rounded-[18px] bg-surface p-2.5 text-left ring-[0.5px] ring-line"
         >
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand">
             <Radio className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -563,7 +563,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
               ? `Show ${newPostCount} new ${newPostCount === 1 ? 'post' : 'posts'}`
               : 'Back to top of Pulse'
           }
-          className="glass gx-press sticky top-[60px] z-20 mx-auto flex min-h-[44px] w-fit items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-brand"
+          className="glass-pill gx-press sticky top-[60px] z-20 mx-auto flex min-h-[44px] w-fit items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-brand"
         >
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
           {newPostCount > 0

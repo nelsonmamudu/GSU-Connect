@@ -78,6 +78,12 @@ import { PostActionsBar } from './feed/PostActionsBar';
 import { enforceAnonSpacing } from '../lib/feedSpacing';
 import { PostShareSheet } from './feed/PostShareSheet';
 import { listPostReplyCounts } from '../services/campusPhase4';
+import { SkeletonRows } from './ui/DataState';
+import { DsHeart, DsMessage, DsMore, DsUpload, DsFlag, DsEyeOff, DsBookmark } from './system/icons';
+import { NotoEmoji } from './ui/NotoEmoji';
+
+// emoji-allow: user-content — the six reactions students tap, in the design's order.
+const POST_REACTIONS = ['👍', '❤️', '😂', '😮', '🙏', '🔥'];
 import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
@@ -177,9 +183,6 @@ const REPORT_REASONS = [
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 /** Only read for pre-20261244 `[[poll]]` rows; new polls vote on the server. */
 const LEGACY_VOTE_KEY = 'gsu_feed_poll_votes';
-/** Zip action-menu emoji tray (per-device reactions — see postEngagement). */
-// emoji-allow: user-content — presets users tap to react, not interface chrome.
-const POST_REACTION_EMOJIS = ['👍', '❤️', '😂', '🔥', '😮', '🙏'];
 /** The design's three anonymous reactions (`AnonCard`): flame, laugh, skull. */
 // emoji-allow: user-content — the reaction chips students tap, not chrome.
 const ANON_REACTIONS = ['🔥', '😂', '💀'] as const;
@@ -1243,7 +1246,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           isWhisperCard || isShoutout ? 'text-white/75 hover:bg-white/10 hover:text-white' : 'text-ink-muted hover:bg-sunken hover:text-ink'
         }`}
       >
-        <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+        <DsMore size={20} />
       </button>
     );
 
@@ -1403,7 +1406,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                           active ? 'bg-white/25 ring-white/40' : 'bg-white/[0.12] ring-white/10'
                         }`}
                       >
-                        {emoji}
+                        <NotoEmoji emoji={emoji} className="h-[18px] w-[18px]" />
                         {count > 0 ? <span className="tabular-nums">{formatCompactCount(count)}</span> : null}
                       </button>
                     );
@@ -1415,7 +1418,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                       aria-label={comments > 0 ? `${comments} comments` : 'Comment on this post'}
                       className="gx-press hit-44 ml-auto flex min-h-[44px] items-center gap-1 text-[14px] font-semibold text-white/80"
                     >
-                      <MessageCircle className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+                      <DsMessage size={20} />
                       {comments > 0 ? formatCompactCount(comments) : null}
                     </button>
                   )}
@@ -1782,12 +1785,12 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               className="gx-press inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold tabular-nums hover:bg-sunken"
             >
               {room === 'all' ? (
-                <ThumbsUp className={`h-[20px] w-[20px] ${hasUpvoted ? 'fill-brand text-brand' : 'text-ink-2'}`} aria-hidden="true" />
+                <DsHeart size={22} filled={hasUpvoted} className={hasUpvoted ? 'text-brand' : 'text-ink-2'} />
               ) : (
-                <Heart
-                  className={`h-[22px] w-[22px] ${hasUpvoted ? 'fill-coral text-coral' : 'text-ink-2'}`}
-                  strokeWidth={2}
-                  aria-hidden="true"
+                <DsHeart
+                  size={22}
+                  filled={hasUpvoted}
+                  className={hasUpvoted ? 'text-coral' : 'text-ink-2'}
                 />
               )}
               <span className={hasUpvoted ? 'text-coral-ink' : 'text-ink-2'}>
@@ -1808,7 +1811,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               aria-label="Comments"
               className="gx-press inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold tabular-nums text-ink-2 hover:bg-sunken"
             >
-              <MessageCircle className="h-[21px] w-[21px]" strokeWidth={2} aria-hidden="true" />
+              <DsMessage size={22} />
               {comments > 0 ? comments : 'Comment'}
             </button>
           )}
@@ -1820,7 +1823,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               aria-label="Share post"
               className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink-2 hover:bg-sunken"
             >
-              <Send className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden="true" />
+              <DsUpload size={21} />
             </button>
           )}
 
@@ -2095,19 +2098,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           Loading…
         </div>
       ) : viewMode === 'feed' && feedLoading && visiblePosts.length === 0 ? (
-        <div role="status" aria-label="Loading Pulse posts" className="rounded-[24px] bg-surface p-5 ring-[0.5px] ring-line">
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-11 gx-shimmer rounded-full bg-fill motion-reduce:animate-none" />
-            <div className="flex-1 space-y-2">
-              <div className="h-3.5 w-28 gx-shimmer rounded-full bg-fill motion-reduce:animate-none" />
-              <div className="h-3 w-20 gx-shimmer rounded-full bg-fill motion-reduce:animate-none" />
-            </div>
-          </div>
-          <div className="mt-4 space-y-2">
-            <div className="h-3.5 w-full gx-shimmer rounded-full bg-fill motion-reduce:animate-none" />
-            <div className="h-3.5 w-4/5 gx-shimmer rounded-full bg-fill motion-reduce:animate-none" />
-          </div>
-        </div>
+        <SkeletonRows rows={2} variant="feed" />
       ) : viewMode === 'feed' && feedError && visiblePosts.length === 0 ? (
         <div role="alert" className="rounded-[24px] bg-surface p-6 text-center ring-[0.5px] ring-line">
           <h3 className="font-display text-[18px] font-bold text-ink">Could not load Pulse</h3>
@@ -2531,7 +2522,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               role="group"
               aria-label="React to this post"
             >
-              {POST_REACTION_EMOJIS.map((emoji) => {
+              {POST_REACTIONS.map((emoji) => {
                 const active = postReactions[anchoredPost.id] === emoji;
                 const count = reactionCounts[anchoredPost.id]?.[emoji] ?? 0;
                 return (
@@ -2592,7 +2583,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                       active ? 'bg-tint-bg ring-1 ring-brand' : 'hover:bg-sunken'
                     }`}
                   >
-                    {emoji}
+                    <NotoEmoji emoji={emoji} className="h-6 w-6" />
                     {count > 0 && (
                       <span className="text-[11px] font-semibold leading-none text-ink-2">{formatCompactCount(count)}</span>
                     )}
@@ -2678,7 +2669,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                     ? 'Remove bookmark'
                     : 'Save post'}
                 </span>
-                <Bookmark className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                <DsBookmark size={20} className="shrink-0" />
               </button>
               {/* Not interested sits above Report as the softer, reversible choice. */}
               <button
@@ -2698,7 +2689,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
               >
                 <span className="min-w-0 flex-1 break-words">Not interested</span>
-                <EyeOff className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                <DsEyeOff size={20} className="shrink-0" />
               </button>
               {!myPostIds.has(anchoredPost.id) && (
                 <button
@@ -2716,7 +2707,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   <span className="min-w-0 flex-1 break-words">
                     {reportedIds[anchoredPost.id] ? 'Reported' : 'Report post'}
                   </span>
-                  <Flag className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  <DsFlag size={20} className="shrink-0" />
                 </button>
               )}
               {(isAdmin || myPostIds.has(anchoredPost.id)) &&

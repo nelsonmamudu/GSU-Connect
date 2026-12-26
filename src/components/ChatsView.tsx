@@ -190,7 +190,7 @@ import { getGraduationClassYear } from '../utils/graduationClass';
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import { isReactionEmoji, normaliseReactions, SignedChatImage } from './chats/chatMedia';
-import { FluentEmojiImage } from './chats/FluentEmojiImage';
+import { NotoEmoji } from './ui/NotoEmoji';
 import { CallsSheet } from './chats/CallsSheet';
 import { GroupInfoDrawer } from './chats/GroupInfoDrawer';
 import { LiveRadarModal } from './chats/LiveRadarModal';
@@ -5212,7 +5212,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                     : 'bg-surface text-ink ring-line'
                                 }`}
                               >
-                                <FluentEmojiImage emoji={group.emoji} className="h-5 w-5 shrink-0 object-contain" />
+                                <NotoEmoji emoji={group.emoji} className="h-5 w-5" />
                                 {group.count > 1 && (
                                   <span className="text-[12px] font-semibold tabular-nums">
                                     {group.count}

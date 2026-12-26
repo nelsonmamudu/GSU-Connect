@@ -60,6 +60,10 @@ export function scanWorkspaceForEmojiUsage(rootDir = process.cwd()) {
     if (st.isDirectory()) {
       for (const entry of readdirSync(absPath)) {
         if (entry === 'node_modules' || entry === '.git' || entry === 'dist') continue;
+        // `src/data/noto-emoji` is generated metadata, not interface code: every
+        // line of it is emoji keys and their labels by definition, and the pack's
+        // licence sits beside it. The audit is for screens.
+        if (absPath.endsWith('src/data') && entry === 'noto-emoji') continue;
         walk(join(absPath, entry));
       }
       return;

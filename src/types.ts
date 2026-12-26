@@ -688,15 +688,6 @@ export interface RideErrandPost {
   updatedAt?: Timestamp | null;
 }
 
-export const RIDE_LOCATION_PRESETS: string[] = [
-  'Main Campus',
-  'Main Gate',
-  'Off-Campus (Tumfure)',
-  'Town / Gombe Central',
-  'Library / Science Complex',
-  'College of Medical Sciences',
-];
-
 export type ConfessionCategory =
   | 'Confession'
   | 'Campus Gist'
@@ -1016,35 +1007,6 @@ export const RESOURCE_LEVELS: ResourceLevel[] = [
 ];
 
 export const MAX_RESOURCE_FILE_BYTES = 10 * 1024 * 1024;
-
-export const MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
-  'Textbooks',
-  'Calculators',
-  'Solar Kits',
-  'Electronics',
-  'Lodge / Accommodation',
-  'Other',
-];
-
-export const MARKETPLACE_LISTING_TYPES: MarketplaceListingType[] = [
-  'Sell',
-  'Swap',
-  'Vacancy',
-];
-
-export const MARKETPLACE_CONDITIONS: MarketplaceCondition[] = [
-  'Brand New',
-  'Like New',
-  'Fairly Used',
-  'Available',
-];
-
-export const CALENDAR_EVENT_TYPE_LABELS: Record<CalendarEventType, string> = {
-  exam: 'Exam Timetable',
-  seminar: 'Dept Seminar',
-  deadline: 'Deadline',
-  campus_event: 'Campus Event',
-};
 
 export const CALENDAR_LEVELS: CalendarLevel[] = [
   'All',
