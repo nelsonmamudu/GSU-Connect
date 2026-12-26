@@ -121,6 +121,10 @@ const FaceMark: React.FC<{ size?: number; stroke?: number; colour?: string; dots
 
 /** The green squircle the design uses for the Face ID and mail tiles. */
 const TILE_GRADIENT = 'linear-gradient(180deg,#23c581 0%,#0e9e69 100%)';
+/* 17 · the design's midnight tile: 2 px rim, then a top-down green (measured
+   from design p.17 at 780x1688: rim #4EAF8E, interior #30A27B to #2E9271). */
+const LOCK_RIM = '#4EAF8E';
+const LOCK_TILE = 'linear-gradient(180deg,#30A27B 0%,#2E9271 100%)';
 
 /* ------------------------------------------------------------------ */
 /* Shapes the shared set does not carry                               */
@@ -294,14 +298,15 @@ const RingField: React.FC<{
   trailing?: React.ReactNode;
   labelMt?: number;
   autoFocus?: boolean;
-}> = ({ icon, label, value, onChange, type = 'text', error, trailing, labelMt = 24, autoFocus }) => (
+  height?: number;
+}> = ({ icon, label, value, onChange, type = 'text', error, trailing, labelMt = 24, autoFocus, height = 54 }) => (
   <label style={{ display: 'block', marginTop: labelMt }}>
     <span style={LABEL}>{label}</span>
     <span
       style={{
         ...ROW,
         marginTop: 3,
-        height: 54,
+        height,
         borderRadius: 16,
         paddingInline: 16,
         gap: 12,
@@ -442,15 +447,15 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           </div>
           <>
           <style>{NEUTRAL_CSS}</style>
-          <div className="su-n" style={{ marginTop: narrow ? 16 : 33, borderRadius: 20, padding: narrow ? 15 : 18 }}>
+          <div className="su-n" style={{ marginTop: narrow ? 16 : 33, borderRadius: 20, paddingBlock: narrow ? 15 : 18, paddingInline: narrow ? 15 : 14 }}>
             {[
               [DsLock as IconShape, 'Asks only after you leave the app for a while'],
               [DsKey as IconShape, 'Also guards password changes and account deletion'],
               [DsShieldTick as IconShape, 'Your face never leaves your phone'],
             ].map(([Icon, text]) => (
-              <div key={text as string} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, paddingBlock: 2.5 }}>
-                <Icon size={24} style={{ flexShrink: 0, color: BRAND }} />
-                <p style={{ ...CARD_BODY, fontSize: narrow ? 16 : 17.5, lineHeight: narrow ? '21px' : '23.5px', color: INK, maxWidth: narrow ? 210 : 265 }}>{text as string}</p>
+              <div key={text as string} style={{ display: 'flex', alignItems: 'flex-start', gap: narrow ? 10 : 8, paddingBlock: 2.5 }}>
+                <Icon size={narrow ? 24 : 22} style={{ flexShrink: 0, color: BRAND }} />
+                <p style={{ ...CARD_BODY, fontSize: narrow ? 16 : 17.5, lineHeight: narrow ? '21px' : '23.5px', color: INK, maxWidth: narrow ? 210 : 277 }}>{text as string}</p>
               </div>
             ))}
           </div>
@@ -463,13 +468,13 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
       return (
         <Screen
           onBack={() => go('faceid-offer')}
-          footStyle={{ paddingTop: 0, paddingBottom: 27 }}
+          footStyle={{ paddingTop: 0, paddingBottom: narrow ? 12 : 27 }}
           foot={
             <>
               <Btn onClick={() => go('locked')} icon={<FaceMark size={22} colour="#fff" dots />}>
                 Turn on Face ID
               </Btn>
-              <div style={{ marginTop: 11 }}>
+              <div style={{ marginTop: narrow ? 4 : 11 }}>
                 <Btn tone="link" onClick={() => go('role')}>
                   Not now
                 </Btn>
@@ -477,28 +482,28 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
             </>
           }
         >
-          <h1 style={{ ...title(32), marginTop: 6 }}>Why Face ID?</h1>
-          <p style={{ ...SUB, marginTop: 10 }}>
+          <h1 style={{ ...title(narrow ? 26 : 34), marginTop: narrow ? 2 : 6 }}>Why Face ID?</h1>
+          <p style={{ ...SUB, fontSize: narrow ? 15 : 18, lineHeight: narrow ? '19px' : '22px', marginTop: narrow ? 5 : 10 }}>
             You only sign in once. After that the app stays open, so Face ID is not for logging in.
           </p>
-          <div style={{ ...COL, gap: 8, marginTop: 24 }}>
+          <div style={{ ...COL, gap: narrow ? 5 : 8, marginTop: narrow ? 10 : 24 }}>
             {whyCards.map((card) => (
-              <div key={card.head} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, borderRadius: 18, paddingBlock: 14, paddingLeft: 12, paddingRight: 4, background: 'var(--surface)', boxShadow: '0 0 0 0.5px var(--line)' }}>
-                <span style={{ display: 'grid', placeItems: 'center', height: 44, width: 44, flexShrink: 0, borderRadius: 14, background: card.tile, color: '#fff' }}>
-                  {card.face ? <FaceMark size={24} colour="#fff" dots /> : card.icon ? <card.icon size={24} /> : null}
+              <div key={card.head} style={{ display: 'flex', alignItems: 'flex-start', gap: narrow ? 8 : 10, borderRadius: 18, paddingBlock: narrow ? 5 : 14, paddingLeft: narrow ? 9 : 12, paddingRight: 4, background: 'var(--surface)', boxShadow: '0 0 0 0.5px var(--line)' }}>
+                <span style={{ display: 'grid', placeItems: 'center', height: narrow ? 34 : 44, width: narrow ? 34 : 44, flexShrink: 0, borderRadius: narrow ? 11 : 14, background: card.tile, color: '#fff' }}>
+                  {card.face ? <FaceMark size={narrow ? 19 : 24} colour="#fff" dots /> : card.icon ? <card.icon size={narrow ? 19 : 24} /> : null}
                 </span>
                 <div style={{ minWidth: 0 }}>
-                  <p style={CARD_TITLE}>
+                  <p style={{ ...CARD_TITLE, fontSize: narrow ? 15 : 17, lineHeight: narrow ? '19px' : '20px' }}>
                     <span style={{ fontWeight: 400, color: INK }}>{card.head.slice(0, 1)}</span> {card.head.slice(2)}
                   </p>
-                  <p style={{ ...CARD_BODY, marginTop: 6 }}>{card.body}</p>
+                  <p style={{ ...CARD_BODY, fontSize: narrow ? 13.5 : 15, lineHeight: narrow ? '17px' : '19px', marginTop: narrow ? 3 : 6 }}>{card.body}</p>
                 </div>
               </div>
             ))}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 16, borderRadius: 16, paddingBlock: 13, paddingLeft: 12, paddingRight: 12, background: SUNKEN }}>
-            <Info size={18} style={{ flexShrink: 0, color: INK2, marginTop: 2 }} aria-hidden="true" />
-            <p style={{ ...CARD_BODY, color: INK }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: narrow ? 6 : 8, marginTop: narrow ? 8 : 16, borderRadius: 16, paddingBlock: narrow ? 5 : 13, paddingLeft: narrow ? 9 : 12, paddingRight: narrow ? 9 : 12, background: SUNKEN }}>
+            <Info size={narrow ? 15 : 18} style={{ flexShrink: 0, color: INK2, marginTop: 2 }} aria-hidden="true" />
+            <p style={{ ...CARD_BODY, fontSize: narrow ? 13.5 : 15, lineHeight: narrow ? '17px' : '19px', color: INK }}>
               Face ID only appears on the sign-in screen if App Lock is on and your session has ended. Without it, you never see it.
             </p>
           </div>
@@ -519,25 +524,25 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           }}
         >
           <div style={{ margin: '0 auto', display: 'flex', minHeight: '100%', width: '100%', maxWidth: 576, flexDirection: 'column', paddingInline: 20, color: '#fff' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 275 }}>
-              <span style={{ display: 'grid', placeItems: 'center', height: 96, width: 96, borderRadius: 28, background: 'rgb(47,158,121)' }}>
-                <DsLockBig size={48} />
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: narrow ? 176 : 284 }}>
+              <span style={{ display: 'grid', placeItems: 'center', height: narrow ? 84 : 98, width: narrow ? 84 : 98, borderRadius: narrow ? 24 : 29, background: LOCK_TILE, boxShadow: `inset 0 0 0 1px ${LOCK_RIM}` }}>
+                <DsLockBig size={narrow ? 44 : 52} />
               </span>
-              <h1 style={{ ...title(28), letterSpacing: '-0.036em', color: '#fff', marginTop: 34 }}>GSU Connect is locked</h1>
-              <p style={{ ...SUB, color: 'rgba(255,255,255,0.86)', marginTop: 12 }}>Look at your phone to unlock</p>
-              <div style={{ marginTop: 32 }}>
-                <FaceMark size={67} stroke={2.6} colour="#fff" dots square />
+              <h1 style={{ ...title(narrow ? 24 : 28), letterSpacing: '-0.036em', color: '#fff', marginTop: narrow ? 18 : 24 }}>GSU Connect is locked</h1>
+              <p style={{ ...SUB, fontSize: narrow ? 15 : 18, lineHeight: narrow ? '19px' : '22px', color: 'rgba(255,255,255,0.86)', marginTop: narrow ? 8 : 12 }}>Look at your phone to unlock</p>
+              <div style={{ marginTop: narrow ? 24 : 40 }}>
+                <FaceMark size={narrow ? 56 : 67} stroke={2.6} colour="#fff" dots square />
               </div>
             </div>
-            <div style={{ marginTop: 'auto', paddingBottom: 52 }}>
+            <div style={{ marginTop: 'auto', paddingBottom: narrow ? 20 : 52 }}>
               <div>
                 <Btn tone="white" onClick={() => go('role')}>
-                  <span style={{ ...BTN_TEXT, fontSize: 21 }}>Try Face ID again</span>
+                  <span style={{ ...BTN_TEXT, fontSize: narrow ? 19 : 21 }}>Try Face ID again</span>
                 </Btn>
                 <button
                   type="button"
                   onClick={() => go('forgot')}
-                  style={{ ...ROW, justifyContent: 'center', width: '100%', height: 48, marginTop: 12, border: 'none', background: 'transparent', color: 'rgba(255,255,255,0.82)', fontFamily: FONT, fontSize: 18, fontWeight: 500, cursor: 'pointer' }}
+                  style={{ ...ROW, justifyContent: 'center', width: '100%', height: narrow ? 44 : 48, marginTop: narrow ? 8 : 12, border: 'none', background: 'transparent', color: 'rgba(255,255,255,0.82)', fontFamily: FONT, fontSize: narrow ? 16 : 18, fontWeight: 500, cursor: 'pointer' }}
                 >
                   Use passcode
                 </button>
@@ -608,15 +613,16 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           onBack={() => go('reset-sent')}
           foot={narrow ? <Btn onClick={() => go('role')} disabled={password.length > 0 || record.password !== record.confirm}>Save password</Btn> : undefined}
         >
-          <h1 style={{ ...title(35), marginTop: 4 }}>Choose a new password</h1>
-          <p style={{ ...SUB, marginTop: 10 }}>Make it one you haven’t used before.</p>
+          <h1 style={{ ...title(narrow ? 29 : 35), marginTop: 4 }}>Choose a new password</h1>
+          <p style={{ ...SUB, fontSize: narrow ? 15 : 18, lineHeight: narrow ? '19px' : '22px', marginTop: narrow ? 6 : 10 }}>Make it one you haven’t used before.</p>
           <RingField
             icon={<DsLock size={22} />}
             label="New password"
             value={record.password}
             onChange={(v) => patch({ password: v })}
             type={showPassword ? 'text' : 'password'}
-            labelMt={20}
+            labelMt={narrow ? 12 : 20}
+            height={narrow ? 48 : 54}
             autoFocus
             trailing={<EyeToggle on={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
           />
@@ -627,7 +633,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: '21px', fontWeight: 400, color: RED, marginTop: 8 }}>
             Too weak, add more characters
           </p>
-          <ul style={{ listStyle: 'none', margin: '14px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <ul style={{ listStyle: 'none', margin: narrow ? '10px 0 0' : '14px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: narrow ? 4 : 6 }}>
             {[
               ['At least 8 characters', false],
               ['A number', true],
@@ -652,10 +658,11 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
             onChange={(v) => patch({ confirm: v })}
             type="password"
             error
-            labelMt={26}
+            labelMt={narrow ? 16 : 26}
+            height={narrow ? 48 : 54}
             trailing={<EyeToggle on={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
           />
-          <p style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, fontFamily: FONT, fontSize: 16, fontWeight: 500, color: RED }}>
+          <p style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: narrow ? 8 : 10, fontFamily: FONT, fontSize: 16, fontWeight: 500, color: RED }}>
             <Info size={18} aria-hidden="true" /> Passwords don’t match yet
           </p>
           {narrow ? null : (
@@ -671,10 +678,10 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
     /* ---- 21 · Who are you at GSU? ---------------------------------- */
     case 'role': {
       const roles = [
-        { key: 'student', title: 'Student', sub: 'Matric number · reviewed in under 24h', icon: DsCap },
+        { key: 'student', title: 'Student', sub: 'Matric number · reviewed in under 24h', icon: DsCap, subW: 196 },
         { key: 'lecturer', title: 'Lecturer', sub: 'Staff ID · approved by admin', icon: DsBoard },
         { key: 'staff', title: 'Staff or office', sub: 'Registry, Bursary, ICT, Security', icon: DsOfficeBlock },
-        { key: 'applicant', title: 'Applicant', sub: 'Not admitted yet? Wait in a read-only space', icon: DsSparkle },
+        { key: 'applicant', title: 'Applicant', sub: 'Not admitted yet? Wait in a read-\u00ADonly space', icon: DsSparkle },
       ] as const;
       const chosen = roles[0];
       return (
@@ -682,9 +689,9 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           <Screen onBack={() => go('new-password')} count="1 of 6" foot={<Btn onClick={() => go('matric')}>Continue</Btn>}>
             <style>{NEUTRAL_CSS}</style>
             <Bar segments={6} done={1} mt={0} />
-            <h1 style={{ ...title(35), marginTop: 22 }}>Who are you at GSU?</h1>
-            <p style={{ ...SUB, marginTop: narrow ? 6 : 8, maxWidth: 316 }}>This sets up your verified badge and what you can do.</p>
-            <div style={{ ...COL, gap: narrow ? 8 : 12, marginTop: narrow ? 14 : 24 }}>
+            <h1 style={{ ...title(narrow ? 28 : 35), marginTop: narrow ? 14 : 22 }}>Who are you at GSU?</h1>
+            <p style={{ ...SUB, fontSize: narrow ? 15 : 18, lineHeight: narrow ? '19px' : '22px', marginTop: narrow ? 5 : 8, maxWidth: 316 }}>This sets up your verified badge and what you can do.</p>
+            <div style={{ ...COL, gap: narrow ? 6 : 12, marginTop: narrow ? 10 : 24 }}>
               {roles.map((role) => {
                 const Icon = role.icon;
                 const on = role.key === chosen.key;
@@ -701,8 +708,8 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
                       gap: 11,
                       width: '100%',
                       borderRadius: 20,
-                      paddingBlock: narrow ? 9 : 14,
-                      paddingInline: narrow ? 11 : 12,
+                      paddingBlock: narrow ? 6 : 14,
+                      paddingInline: narrow ? 10 : 12,
                       textAlign: 'left',
                       cursor: 'pointer',
                       border: 'none',
@@ -710,12 +717,12 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
                       boxShadow: on ? `0 0 0 2px ${BRAND}` : 'none',
                     }}
                   >
-                    <span style={{ display: 'grid', placeItems: 'center', height: 52, width: 52, flexShrink: 0, borderRadius: 16, background: on ? BRAND : 'var(--surface)', color: on ? '#fff' : INK2 }}>
-                      <Icon size={on ? 28 : 28} />
+                    <span style={{ display: 'grid', placeItems: 'center', height: narrow ? 42 : 52, width: narrow ? 42 : 52, flexShrink: 0, borderRadius: narrow ? 13 : 16, background: on ? BRAND : 'var(--surface)', color: on ? '#fff' : INK2 }}>
+                      <Icon size={narrow ? 23 : 28} />
                     </span>
-                    <span style={{ minWidth: 0, flex: 1 }}>
-                      <span style={{ display: 'block', fontFamily: FONT, fontSize: 19, fontWeight: 600, lineHeight: '24px', color: INK }}>{role.title}</span>
-                      <span style={{ display: 'block', marginTop: 2, fontFamily: FONT, fontSize: 15, letterSpacing: '-0.01em', lineHeight: '20px', color: INK2 }}>{role.sub}</span>
+                    <span style={{ minWidth: 0, flex: 1, maxWidth: narrow ? 190 : 215 }}>
+                      <span style={{ display: 'block', fontFamily: FONT, fontSize: narrow ? 17 : 19, fontWeight: 600, lineHeight: narrow ? '21px' : '24px', color: INK }}>{role.title}</span>
+                      <span style={{ display: 'block', marginTop: 2, maxWidth: narrow && 'subW' in role ? 176 : (('subW' in role && role.subW) || undefined), fontFamily: FONT, fontSize: narrow ? 14 : 15, letterSpacing: '-0.01em', lineHeight: narrow ? '18px' : '20px', color: INK2 }}>{role.sub}</span>
                     </span>
                     <span
                       style={{
