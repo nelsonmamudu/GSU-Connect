@@ -1,4 +1,4 @@
--- Rollback for 20261333_review_queue_no_proof.sql
+-- Rollback for 20261340_review_queue_no_proof.sql
 -- Restores the proof-only review queue and, when this migration removed it,
 -- the can_review() proof predicate. Other can_review() variants stay untouched.
 

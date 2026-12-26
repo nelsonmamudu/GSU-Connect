@@ -1,4 +1,4 @@
--- 20261333_review_queue_no_proof.sql
+-- 20261340_review_queue_no_proof.sql
 --
 -- Pending applicants without proof must reach reviewers so a reminder can be
 -- sent. The review queue keeps its can_review(id) scope and still carries the
@@ -14,7 +14,7 @@
 -- No new row is visible to a caller who fails can_review(id). anon still has no
 -- access to the view.
 --
--- ROLLBACK: supabase/rollbacks/20261333_review_queue_no_proof_down.sql
+-- ROLLBACK: supabase/rollbacks/20261340_review_queue_no_proof_down.sql
 
 begin;
 

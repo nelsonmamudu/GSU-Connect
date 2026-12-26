@@ -59,7 +59,7 @@ test('pending reminder RPCs enforce session, scope, pending-only, cooldown, reco
     for (const n of [602, 603, 605, 607, 608]) {
       await db.exec(`insert into storage.objects(bucket_id,name) values ('id-cards','${id(n)}/proof.jpg'); update public.profiles set id_card_path='${id(n)}/proof.jpg' where id='${id(n)}'`);
     }
-    // 609 stays without proof: 20261333 keeps a no-proof pending applicant in
+    // 609 stays without proof: 20261340 keeps a no-proof pending applicant in
     // the reviewer queue so Send reminder can reach them.
     for (const n of [602, 603, 607, 608, 609]) {
       const hmac = String(n).padStart(64, '0');
