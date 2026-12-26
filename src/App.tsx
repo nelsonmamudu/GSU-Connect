@@ -2070,20 +2070,22 @@ function MainApp() {
   // with no feedback.
   const signedInWithoutProfile =
     Boolean(authUser) && !currentUser && !userLoading && isOnline;
-  const loadFailure =
-    authUser && !currentUser && (profileLoadError || signedInWithoutProfile)
+  // A failed status read is reported as such even though it also leaves the
+  // workspace without a profile to show: the profile copy would blame the wrong
+  // read and send people to the wrong retry.
+  const loadFailure = accountStatusError
+    ? {
+        title: "We couldn't confirm your account",
+        body: "You are still signed in, but GSU Connect couldn't check your account status. This is usually a connection or server problem, and nothing has changed on your account.",
+      }
+    : authUser && !currentUser && (profileLoadError || signedInWithoutProfile)
       ? {
           title: "We couldn't load your profile",
           body: profileLoadError
             ? "You are still signed in, but GSU Connect couldn't fetch your details. This is usually a connection or server problem, and your account is safe."
             : "You are signed in, but GSU Connect couldn't see your profile just now. This is usually a connection or server problem, and your account is safe. Try again, or sign out and sign back in.",
         }
-      : authUser && accountStatusError
-        ? {
-            title: "We couldn't confirm your account",
-            body: "You are still signed in, but GSU Connect couldn't check your account status. This is usually a connection or server problem, and nothing has changed on your account.",
-          }
-        : null;
+      : null;
 
   if (loadFailure) {
     return (

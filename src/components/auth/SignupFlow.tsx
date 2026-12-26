@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Check,
   Eye,
@@ -61,6 +61,23 @@ const LINK_TEXT: S = { fontFamily: FONT, fontSize: 19, fontWeight: 600 };
 const CARD_TITLE: S = { fontFamily: FONT, fontSize: 17, fontWeight: 700, lineHeight: '20px', color: INK, margin: 0, textWrap: 'wrap' };
 const CARD_BODY: S = { fontFamily: FONT, fontSize: 15, lineHeight: '19px', letterSpacing: '-0.2px', color: INK2, margin: 0, textWrap: 'wrap' };
 
+/** 320 is a real capture width: below 360 the chapter reflows so nothing hides under the pinned foot. */
+const useNarrow = (max = 359) => {
+  const [narrow, setNarrow] = useState(() => (typeof window === 'undefined' ? false : window.matchMedia(`(max-width:${max}px)`).matches));
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width:${max}px)`);
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [max]);
+  return narrow;
+};
+
+/* The design's card grey (#EFEFF0) is neutral where --sunken is bluish; keep the
+   dark shell on the same token the app uses. */
+const NEUTRAL_CSS = '.su-n{background:#efeff0}html.dark .su-n{background:#232326}';
+
 const COL: S = { display: 'flex', flexDirection: 'column' };
 const ROW: S = { display: 'flex', alignItems: 'center' };
 
@@ -68,15 +85,37 @@ const ROW: S = { display: 'flex', alignItems: 'center' };
 /* The two marks this chapter owns                                    */
 /* ------------------------------------------------------------------ */
 
-const FaceMark: React.FC<{ size?: number; stroke?: number; colour?: string }> = ({ size = 40, stroke = 3, colour = 'currentColor' }) => (
+const FaceMark: React.FC<{ size?: number; stroke?: number; colour?: string; dots?: boolean; square?: boolean }> = ({
+  size = 40, stroke = 3, colour = 'currentColor', dots = false, square = false,
+}) => (
   <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke={colour} strokeWidth={stroke} strokeLinecap="round" aria-hidden="true">
-    <path d="M5 16v-4a7 7 0 0 1 7-7h4" />
-    <path d="M32 5h4a7 7 0 0 1 7 7v4" />
-    <path d="M43 32v4a7 7 0 0 1-7 7h-4" />
-    <path d="M16 43h-4a7 7 0 0 1-7-7v-4" />
-    <path d="M17 19v5" />
-    <path d="M31 19v5" />
-    <path d="M18 33c3.4 2.6 8.6 2.6 12 0" />
+    {square ? (
+      <>
+        <path d="M5 15v-3a2 2 0 0 1 2-2h3" />
+        <path d="M38 5h3a2 2 0 0 1 2 2v3" />
+        <path d="M43 33v3a2 2 0 0 1-2 2h-3" />
+        <path d="M15 43h-3a2 2 0 0 1-2-2v-3" />
+      </>
+    ) : (
+      <>
+        <path d="M5 16v-4a7 7 0 0 1 7-7h4" />
+        <path d="M32 5h4a7 7 0 0 1 7 7v4" />
+        <path d="M43 32v4a7 7 0 0 1-7 7h-4" />
+        <path d="M16 43h-4a7 7 0 0 1-7-7v-4" />
+      </>
+    )}
+    {dots ? (
+      <>
+        <circle cx="17" cy="21" r="2.2" fill={colour} stroke="none" />
+        <circle cx="31" cy="21" r="2.2" fill={colour} stroke="none" />
+      </>
+    ) : (
+      <>
+        <path d="M17 19v5" />
+        <path d="M31 19v5" />
+      </>
+    )}
+    <path d="M18 32.5c3.4 2.6 8.6 2.6 12 0" />
   </svg>
 );
 
@@ -99,28 +138,37 @@ const shape = (d: string, extra?: React.ReactNode) => {
 };
 
 /* 15 · the three Face ID assurances: lock, key, shield-tick */
-const DsLock = shape('M5 10.5h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1ZM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5');
-const DsKey = shape('M8.5 12.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm2.5 3.5 8.5-8.5M16.5 3.5 20.5 7.5M14 6l2.5 2.5');
-const DsShieldTick = shape('M12 3 19 5.8v6.1c0 4.1-2.8 7-7 8.1-4.2-1.1-7-4-7-8.1V5.8zM9 11.8l2.2 2.2 4.2-4.4');
+const DsLock = shape('M4.5 12.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5',
+  <circle cx="12" cy="16" r="1.15" fill="currentColor" stroke="none" />);
+const DsKey = shape('M4.9 16.4a3.3 3.3 0 1 0 6.6 0 3.3 3.3 0 0 0-6.6 0M10.5 13.9 19 5.5M16.3 8.3l2.2 2.2M13.9 10.7l2.2 2.2');
+const DsShieldTick = shape('M12 3.2 18.6 5.9v6c0 3.9-2.7 6.8-6.6 7.9-3.9-1.1-6.6-4-6.6-7.9v-6zM9.3 11.9l2 2 3.6-3.9');
 /* 16 · sign in, app lock, clock — the arrow goes INTO a door on the right */
 const DsSignIn = shape('M13.5 4.5h2.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.5M4 12h9M9.5 8.5 13 12l-3.5 3.5');
-const DsClock = shape('M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM12 7.5V12l3 1.8');
+const DsClock = shape('M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM12 7.6V12l3.5-2');
 /* 17 · the lock on the midnight tile */
 const DsLockBig = shape('M6.5 10.5h13a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 5 19.5V12a1.5 1.5 0 0 1 1.5-1.5ZM8 10.5V8a4 4 0 0 1 8 0v2.5');
 /* 18, 22, 23 · staff ID, department, courses, office, mail */
-const DsIdCard = shape('M3.5 5.5h17a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1ZM9 10.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5ZM6 16.5c.6-1.3 1.6-1.9 3-1.9s2.4.6 3 1.9M14.5 10.5H18M14.5 13.5H18');
+const DsIdCard = shape('M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5Z',
+  <>
+    <rect x="5.4" y="8.4" width="5.6" height="6.2" rx="1" />
+    <circle cx="8.2" cy="10.7" r="1.1" />
+    <path d="M6.5 14c.45-.85 1-1.2 1.7-1.2s1.25.35 1.7 1.2" />
+    <path d="M13.6 9.4h4.9M13.6 12h4.9M13.6 14.6h3" />
+  </>);
 const DsBuilding = shape('M4 20.5V6.5l8-3 8 3v14M4 20.5h16M8.5 20v-3.5M12 20v-3.5M15.5 20v-3.5M8.5 11h.01M12 11h.01M15.5 11h.01');
-const DsBook = shape('M5 5a2 2 0 0 1 2-2h12v15.5H7a2 2 0 0 0-2 2zM19 18.5v3H7a2 2 0 0 1-2-2M12 3v10.5M12 13.5l-3-2M12 13.5l3-2');
-const DsEnvelope = shape('M3.5 5.5h17a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1ZM4 8l8 5.5L20 8');
+const DsBook = shape('M12 6.7C10.4 5.4 8.2 5 4.6 5.1v12c3.6-.1 5.8.3 7.4 1.6 1.6-1.3 3.8-1.7 7.4-1.6v-12C15.8 5 13.6 5.4 12 6.7ZM12 6.7v12');
+const DsEnvelope = shape('M4.5 7.5a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3zM5.4 8 12 12.8 18.6 8');
 const DsEnvelopeTick = shape('M29 38H10a5 5 0 0 1-5-5V15a5 5 0 0 1 5-5h28a5 5 0 0 1 5 5v5M8 14l16 11 16-11M27 33l5 5 9-9');
 /* 21 · presentation board, office building, four-point sparkle, cap */
 const DsBoard = shape('M3.5 4h17a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM12 17v2.5M8.5 21.5 12 19l3.5 2.5M9 9.5h6');
-const DsOffice = shape('M3.5 20.5h17M5 20.5V9.5h14v11M3.5 9.5h17M4.5 5.5h15l1 4h-17zM8.5 12.5v5M12 12.5v5M15.5 12.5v5');
-const DsSparkle = shape('M10.5 3.5 12 8.5l5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5zM18 3.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8zM6 18.5h.01');
+const DsOffice = shape('M3.6 8.4 12 4.4l8.4 4M5.4 9.6h13.2M6.8 10.6v6.4M10.2 10.6v6.4M13.8 10.6v6.4M17.2 10.6v6.4M4.8 17.4h14.4M3.6 20h16.8');
+/* 21, 22 · the windowed office block with a door (the design's staff/department mark) */
+const DsOfficeBlock = shape('M4.5 20.5V7a1.5 1.5 0 0 1 1.5-1.5h12A1.5 1.5 0 0 1 19.5 7v13.5M3 20.5h18M10.2 20.5v-3.4a1.8 1.8 0 0 1 3.6 0v3.4M7.6 9.4h1.9M14.5 9.4h1.9M7.6 13h1.9M14.5 13h1.9');
+const DsSparkle = shape('M10.8 4 12.7 9.6 18.3 11.5 12.7 13.4 10.8 19 8.9 13.4 3.3 11.5 8.9 9.6zM18.6 4.4v4M16.6 6.4h4M6.2 19.2h.01');
 const DsCap = shape('M2.5 9 12 4.5 21.5 9 12 13.5zM6.5 11v4.7c0 1.8 2.5 3.1 5.5 3.1s5.5-1.3 5.5-3.1V11');
 /* 24 · person and document */
 const DsPerson = shape('M12 4.5a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5ZM4.5 20.5c1-3.6 3.8-5.4 7.5-5.4s6.5 1.8 7.5 5.4');
-const DsDoc = shape('M6.5 3.5h7l4.5 4.5v12.5h-11.5zM13.5 3.5V8H18M9.5 12.5h5M9.5 16h3.5');
+const DsDoc = shape('M6.5 3.5h7l4.5 4.5v12.5h-11.5zM13.5 3.5V8H18M9.2 12.2h5.4M9.2 15.2h5.4M9.2 18.2h3.4');
 
 /* ------------------------------------------------------------------ */
 /* Primitives                                                         */
@@ -346,6 +394,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
   });
   const [showPassword, setShowPassword] = useState(false);
   const [code, setCode] = useState('');
+  const narrow = useNarrow();
   const patch = (next: Partial<SignupRecord>) => setRecord((prev) => ({ ...prev, ...next }));
   const go = (next: SignupState) => onState(next);
   const password = passwordProblems(record.password);
@@ -357,11 +406,11 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
       return (
         <Screen
           back={false}
-          top={144}
-          footStyle={{ paddingTop: 0, paddingBottom: 27 }}
+          top={narrow ? 34 : 144}
+          footStyle={{ paddingTop: 0, paddingBottom: narrow ? 18 : 27 }}
           foot={
             <>
-              <Btn onClick={() => go('faceid-why')} icon={<FaceMark size={22} colour="#fff" />}>
+              <Btn onClick={() => go('faceid-why')} icon={<FaceMark size={22} colour="#fff" dots />}>
                 Use Face ID
               </Btn>
               <div style={{ marginTop: 11 }}>
@@ -377,32 +426,35 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
               style={{
                 display: 'grid',
                 placeItems: 'center',
-                height: 104,
-                width: 104,
-                borderRadius: 30,
+                height: narrow ? 84 : 104,
+                width: narrow ? 84 : 104,
+                borderRadius: narrow ? 24 : 30,
                 background: TILE_GRADIENT,
                 boxShadow: '0 10px 24px rgba(10,122,79,0.28)',
               }}
             >
-              <FaceMark size={52} colour="#fff" />
+              <FaceMark size={narrow ? 42 : 52} colour="#fff" dots />
             </span>
-            <h1 style={{ ...title(28, 34), marginTop: 22 }}>Lock GSU Connect with Face ID</h1>
-            <p style={{ ...SUB, marginTop: 9, maxWidth: 340 }}>
+            <h1 style={{ ...title(28, narrow ? 31 : 34), marginTop: narrow ? 14 : 22 }}>Lock GSU Connect with Face ID</h1>
+            <p style={{ ...SUB, fontSize: narrow ? 16 : 18, lineHeight: narrow ? '20px' : '22px', marginTop: narrow ? 7 : 9, maxWidth: 340 }}>
               You’ll stay signed in. Face ID simply keeps your chats and anonymous posts private if someone borrows your phone.
             </p>
           </div>
-          <div style={{ marginTop: 33, borderRadius: 18, background: SUNKEN, padding: 16 }}>
+          <>
+          <style>{NEUTRAL_CSS}</style>
+          <div className="su-n" style={{ marginTop: narrow ? 16 : 33, borderRadius: 20, padding: narrow ? 15 : 18 }}>
             {[
               [DsLock as IconShape, 'Asks only after you leave the app for a while'],
               [DsKey as IconShape, 'Also guards password changes and account deletion'],
               [DsShieldTick as IconShape, 'Your face never leaves your phone'],
             ].map(([Icon, text]) => (
-              <div key={text as string} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, paddingBlock: 3.5 }}>
+              <div key={text as string} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, paddingBlock: 2.5 }}>
                 <Icon size={24} style={{ flexShrink: 0, color: BRAND }} />
-                <p style={{ ...CARD_BODY, color: INK, lineHeight: '23px' }}>{text as string}</p>
+                <p style={{ ...CARD_BODY, fontSize: narrow ? 16 : 17.5, lineHeight: narrow ? '21px' : '23.5px', color: INK, maxWidth: narrow ? 210 : 265 }}>{text as string}</p>
               </div>
             ))}
           </div>
+          </>
         </Screen>
       );
 
@@ -414,7 +466,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           footStyle={{ paddingTop: 0, paddingBottom: 27 }}
           foot={
             <>
-              <Btn onClick={() => go('locked')} icon={<FaceMark size={22} colour="#fff" />}>
+              <Btn onClick={() => go('locked')} icon={<FaceMark size={22} colour="#fff" dots />}>
                 Turn on Face ID
               </Btn>
               <div style={{ marginTop: 11 }}>
@@ -433,7 +485,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
             {whyCards.map((card) => (
               <div key={card.head} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, borderRadius: 18, paddingBlock: 14, paddingLeft: 12, paddingRight: 4, background: 'var(--surface)', boxShadow: '0 0 0 0.5px var(--line)' }}>
                 <span style={{ display: 'grid', placeItems: 'center', height: 44, width: 44, flexShrink: 0, borderRadius: 14, background: card.tile, color: '#fff' }}>
-                  {card.face ? <FaceMark size={24} colour="#fff" /> : card.icon ? <card.icon size={24} /> : null}
+                  {card.face ? <FaceMark size={24} colour="#fff" dots /> : card.icon ? <card.icon size={24} /> : null}
                 </span>
                 <div style={{ minWidth: 0 }}>
                   <p style={CARD_TITLE}>
@@ -468,13 +520,13 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
         >
           <div style={{ margin: '0 auto', display: 'flex', minHeight: '100%', width: '100%', maxWidth: 576, flexDirection: 'column', paddingInline: 20, color: '#fff' }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 275 }}>
-              <span style={{ display: 'grid', placeItems: 'center', height: 96, width: 96, borderRadius: 28, background: 'rgba(255,255,255,0.18)' }}>
+              <span style={{ display: 'grid', placeItems: 'center', height: 96, width: 96, borderRadius: 28, background: 'rgb(47,158,121)' }}>
                 <DsLockBig size={48} />
               </span>
-              <h1 style={{ ...title(28), color: '#fff', marginTop: 34 }}>GSU Connect is locked</h1>
+              <h1 style={{ ...title(28), letterSpacing: '-0.036em', color: '#fff', marginTop: 34 }}>GSU Connect is locked</h1>
               <p style={{ ...SUB, color: 'rgba(255,255,255,0.86)', marginTop: 12 }}>Look at your phone to unlock</p>
               <div style={{ marginTop: 32 }}>
-                <FaceMark size={67} stroke={2} colour="#fff" />
+                <FaceMark size={67} stroke={2.6} colour="#fff" dots square />
               </div>
             </div>
             <div style={{ marginTop: 'auto', paddingBottom: 52 }}>
@@ -540,9 +592,10 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
                 <path d="m27 33 5 5 9-9" />
               </svg>
             </span>
-            <h1 style={{ ...title(28), marginTop: 22 }}>Check your email</h1>
+            <h1 style={{ ...title(28.3), marginTop: 22 }}>Check your email</h1>
             <p style={{ ...SUB, marginTop: 13, maxWidth: 335 }}>
-              We sent a reset link to <span style={{ color: INK }}>i•••••@gmail.com</span>. It expires in 30 minutes.
+              We sent a reset link to <span style={{ color: INK }}>i•••••@gmail.com</span>.<br />
+              It expires in 30 minutes.
             </p>
           </div>
         </Screen>
@@ -551,7 +604,10 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
     /* ---- 20 · Choose a new password -------------------------------- */
     case 'new-password':
       return (
-        <Screen onBack={() => go('reset-sent')}>
+        <Screen
+          onBack={() => go('reset-sent')}
+          foot={narrow ? <Btn onClick={() => go('role')} disabled={password.length > 0 || record.password !== record.confirm}>Save password</Btn> : undefined}
+        >
           <h1 style={{ ...title(35), marginTop: 4 }}>Choose a new password</h1>
           <p style={{ ...SUB, marginTop: 10 }}>Make it one you haven’t used before.</p>
           <RingField
@@ -565,10 +621,10 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
             trailing={<EyeToggle on={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
           />
           <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
-            <span style={{ height: 6, width: '25%', borderRadius: 3, background: RED }} />
+            <span style={{ height: 6, width: '31.2%', borderRadius: 3, background: RED }} />
             <span style={{ height: 6, flex: 1, borderRadius: 3, background: 'var(--fill-2)' }} />
           </div>
-          <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: '21px', fontWeight: 600, color: RED, marginTop: 8 }}>
+          <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: '21px', fontWeight: 400, color: RED, marginTop: 8 }}>
             Too weak, add more characters
           </p>
           <ul style={{ listStyle: 'none', margin: '14px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -577,13 +633,13 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
               ['A number', true],
               ['A letter', true],
             ].map(([rule, done]) => (
-              <li key={rule as string} style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: FONT, fontSize: 16, color: INK2 }}>
+              <li key={rule as string} style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: FONT, fontSize: 16, color: done ? BRAND : '#8e8e93' }}>
                 {done ? (
-                  <span style={{ display: 'grid', placeItems: 'center', height: 21, width: 21, borderRadius: '50%', border: `2px solid ${BRAND}`, color: BRAND }}>
-                    <Check size={13} strokeWidth={3} aria-hidden="true" />
+                  <span style={{ display: 'grid', placeItems: 'center', height: 15, width: 15, borderRadius: '50%', border: `1.5px solid ${BRAND}`, color: BRAND }}>
+                    <Check size={9} strokeWidth={3} aria-hidden="true" />
                   </span>
                 ) : (
-                  <span style={{ height: 21, width: 21, borderRadius: '50%', border: '2px solid var(--line-strong)' }} />
+                  <span style={{ height: 15, width: 15, borderRadius: '50%', border: '1.5px solid var(--line-strong)' }} />
                 )}
                 {rule as string}
               </li>
@@ -602,11 +658,13 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           <p style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, fontFamily: FONT, fontSize: 16, fontWeight: 500, color: RED }}>
             <Info size={18} aria-hidden="true" /> Passwords don’t match yet
           </p>
-          <div style={{ marginTop: 20 }}>
-            <Btn onClick={() => go('role')} disabled={password.length > 0 || record.password !== record.confirm}>
-              Save password
-            </Btn>
-          </div>
+          {narrow ? null : (
+            <div style={{ marginTop: 20 }}>
+              <Btn onClick={() => go('role')} disabled={password.length > 0 || record.password !== record.confirm}>
+                Save password
+              </Btn>
+            </div>
+          )}
         </Screen>
       );
 
@@ -615,17 +673,18 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
       const roles = [
         { key: 'student', title: 'Student', sub: 'Matric number · reviewed in under 24h', icon: DsCap },
         { key: 'lecturer', title: 'Lecturer', sub: 'Staff ID · approved by admin', icon: DsBoard },
-        { key: 'staff', title: 'Staff or office', sub: 'Registry, Bursary, ICT, Security', icon: DsOffice },
+        { key: 'staff', title: 'Staff or office', sub: 'Registry, Bursary, ICT, Security', icon: DsOfficeBlock },
         { key: 'applicant', title: 'Applicant', sub: 'Not admitted yet? Wait in a read-only space', icon: DsSparkle },
       ] as const;
       const chosen = roles[0];
       return (
         <>
           <Screen onBack={() => go('new-password')} count="1 of 6" foot={<Btn onClick={() => go('matric')}>Continue</Btn>}>
+            <style>{NEUTRAL_CSS}</style>
             <Bar segments={6} done={1} mt={0} />
             <h1 style={{ ...title(35), marginTop: 22 }}>Who are you at GSU?</h1>
-            <p style={{ ...SUB, marginTop: 8, maxWidth: 316 }}>This sets up your verified badge and what you can do.</p>
-            <div style={{ ...COL, gap: 12, marginTop: 24 }}>
+            <p style={{ ...SUB, marginTop: narrow ? 6 : 8, maxWidth: 316 }}>This sets up your verified badge and what you can do.</p>
+            <div style={{ ...COL, gap: narrow ? 8 : 12, marginTop: narrow ? 14 : 24 }}>
               {roles.map((role) => {
                 const Icon = role.icon;
                 const on = role.key === chosen.key;
@@ -634,19 +693,20 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
                     key={role.key}
                     type="button"
                     aria-pressed={on}
+                    className={on ? 'hit-44' : 'hit-44 su-n'}
                     onClick={() => (role.key === 'student' ? go('matric') : go(`role-${role.key}` as SignupState))}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 15,
+                      gap: 11,
                       width: '100%',
                       borderRadius: 20,
-                      paddingBlock: 14,
-                      paddingInline: 14,
+                      paddingBlock: narrow ? 9 : 14,
+                      paddingInline: narrow ? 11 : 12,
                       textAlign: 'left',
                       cursor: 'pointer',
                       border: 'none',
-                      background: on ? 'var(--brand-soft)' : SUNKEN,
+                      background: on ? 'var(--brand-soft)' : undefined,
                       boxShadow: on ? `0 0 0 2px ${BRAND}` : 'none',
                     }}
                   >
@@ -655,7 +715,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
                     </span>
                     <span style={{ minWidth: 0, flex: 1 }}>
                       <span style={{ display: 'block', fontFamily: FONT, fontSize: 19, fontWeight: 600, lineHeight: '24px', color: INK }}>{role.title}</span>
-                      <span style={{ display: 'block', marginTop: 2, fontFamily: FONT, fontSize: 16, lineHeight: '22px', color: INK2 }}>{role.sub}</span>
+                      <span style={{ display: 'block', marginTop: 2, fontFamily: FONT, fontSize: 15, letterSpacing: '-0.01em', lineHeight: '20px', color: INK2 }}>{role.sub}</span>
                     </span>
                     <span
                       style={{
@@ -688,7 +748,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           <h1 style={{ ...title(35), marginTop: 4 }}>Tell us about your teaching</h1>
           <Bar segments={4} done={2} mt={2} />
           <Field icon={<DsIdCard size={22} />} label="Staff ID" value={record.matric} onChange={(v) => patch({ matric: v.toUpperCase() })} labelMt={17} />
-          <Field icon={<DsBuilding size={22} />} label="Department" value={record.department} onChange={(v) => patch({ department: v })} />
+          <Field icon={<DsOfficeBlock size={22} />} label="Department" value={record.department} onChange={(v) => patch({ department: v })} />
           <Field icon={<DsBook size={22} />} label="Courses you teach" value={record.handle} onChange={(v) => patch({ handle: v })} />
           <p style={{ ...HELP, marginTop: 10 }}>Students in these courses will see you as their lecturer</p>
         </Screen>
@@ -710,12 +770,12 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
     case 'role-applicant':
       return (
         <Screen onBack={() => go('role')} header="Applicant" foot={<Btn onClick={() => go('matric')}>Continue</Btn>}>
-          <h1 style={{ ...title(35), marginTop: 4 }}>Welcome, future Gombe student</h1>
-          <p style={{ ...SUB, marginTop: 10 }}>No matric number needed. You’ll get a limited account until you’re admitted.</p>
-          <Bar segments={4} done={2} mt={4} />
-          <Field icon={<DsPerson size={22} />} label="Full name" value={record.fullName} onChange={(v) => patch({ fullName: v })} labelMt={17} />
-          <Field icon={<DsDoc size={22} />} label="JAMB / application number" value={record.invite || '2025 4421 7788 AB'} onChange={(v) => patch({ invite: v })} hint="Optional, helps us confirm you" />
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginTop: 18, borderRadius: 16, padding: 12, background: 'rgba(88,86,214,0.12)' }}>
+          <h1 style={{ ...title(narrow ? 29 : 35), marginTop: 4 }}>Welcome, future Gombe student</h1>
+          <p style={{ ...SUB, fontSize: narrow ? 16 : 18, lineHeight: narrow ? '20px' : '22px', marginTop: narrow ? 6 : 10 }}>No matric number needed. You’ll get a limited account until you’re admitted.</p>
+          <Bar segments={4} done={2} mt={narrow ? 10 : 4} />
+          <Field icon={<DsPerson size={22} />} label="Full name" value={record.fullName} onChange={(v) => patch({ fullName: v })} labelMt={narrow ? 10 : 17} />
+          <Field icon={<DsDoc size={22} />} label="JAMB / application number" value={record.invite || '2025 4421 7788 AB'} onChange={(v) => patch({ invite: v })} labelMt={narrow ? 10 : undefined} hint="Optional, helps us confirm you" />
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: narrow ? 8 : 18, borderRadius: 16, padding: narrow ? 10 : 12, background: 'rgba(88,86,214,0.12)' }}>
             <DsLock size={22} style={{ flexShrink: 0, color: 'var(--indigo)', marginTop: 1 }} />
             <p style={{ ...CARD_BODY, color: 'var(--indigo)' }}>
               Applicants can read public posts and messages from the admissions office. No chatting with students, no anonymous feed.

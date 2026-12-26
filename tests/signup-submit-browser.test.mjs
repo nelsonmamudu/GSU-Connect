@@ -86,6 +86,7 @@ function signupDouble() {
       }));
     }
     if (req.method === 'POST' && url.startsWith('/auth/v1/logout')) return res.writeHead(204).end();
+    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
       return res.end(JSON.stringify(accountStatusRow()));
     }
@@ -106,7 +107,14 @@ function signupDouble() {
       return res.end(JSON.stringify([{key: 'allowed_email_domain', value: 'gsu.edu.ng'}]));
     }
     if (req.method === 'GET' && url.startsWith('/rest/v1/departments')) return res.end(JSON.stringify(DEPTS));
-    if (req.method === 'GET' && url.startsWith('/rest/v1/profiles')) return res.end(JSON.stringify(state.profile));
+    if (req.method === 'GET' && url.startsWith('/rest/v1/profiles')) {
+      // PostgREST shape depends on the request: `.maybeSingle()` asks for
+      // `application/vnd.pgrst.object+json` and gets one row; a plain select
+      // gets an array. Answer in kind or the app sees a row it cannot read.
+      const wantsObject = String(req.headers.accept || '').includes('pgrst.object');
+      if (wantsObject) return res.end(JSON.stringify(state.profile));
+      return res.end(JSON.stringify(state.profile ? [state.profile] : []));
+    }
     if (req.method === 'PATCH' && url.startsWith('/rest/v1/profiles')) {
       state.profilePatches.push(JSON.parse(body || '{}'));
       return res.end(JSON.stringify([{id: 'u-new'}]));
@@ -140,6 +148,12 @@ async function launchApp(t, handler) {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH});
   t.after(() => browser.close());
   const page = await browser.newPage({viewport: {width: 360, height: 640}, serviceWorkers: 'block'});
+  // The launch welcome (privacy + terms) sits in front of the signed-out gate now,
+  // so seed what a returning visitor has already seen; the gate's entry is then
+  // the same "Create account" this suite drives.
+  await page.addInitScript(() => {
+    try { localStorage.setItem('gsu:launch-welcome-seen', '1'); } catch { /* storage blocked */ }
+  });
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   return {page, base: `http://127.0.0.1:${server.httpServer.address().port}`};
 }
