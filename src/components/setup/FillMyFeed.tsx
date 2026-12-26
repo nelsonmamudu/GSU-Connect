@@ -30,7 +30,6 @@ import type { AppUser } from '../../types';
 import { UserAvatar } from '../UserAvatar';
 import { BrandCap } from '../ui/BrandCap';
 import { DsConfetti } from '../system/icons';
-import { TabBar } from '../shell/TabBar';
 import { haptic } from '../../lib/haptics';
 import { catalogueFor, cleanTypedCode, preselectedCodes } from '../../lib/courseCatalogue';
 import {
@@ -554,7 +553,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
             title="Allow “GSU Connect” to use your location?"
             message="Used only when you check in to a class. Never shared with other students."
             denyLabel="Don’t Allow"
-            allowLabel="Allow While Using"
+            allowLabel="Allow"
             onAllow={() => {
               haptic('light');
               void askLocation();
@@ -608,14 +607,6 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         >
           Settings › GSU Connect › Notifications › Allow Notifications
         </div>
-        <div className="mt-auto">
-          <TabBar
-            activeTab="pulse"
-            onSelect={() => undefined}
-            onCreate={() => undefined}
-            unreadChats={0}
-          />
-        </div>
       </Page>
     );
   }
@@ -647,30 +638,31 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         colour: 'var(--gold)',
       },
     ];
-    const current = rows.find((row) => row.kind === deniedKind) ?? rows[0];
+    /* Design 68 draws the three refusals together: the phone remembers all of
+       them (mic, photos, location), and this page is the place it says so. */
+    void deniedKind;
     return (
       <Page>
-        <NavBar />
-        <div className="mx-5 mt-2 space-y-3">
-          {[current].map((row) => (
+        <div className="mx-5 mt-1 space-y-2.5">
+          {rows.map((row) => (
             <div
               key={row.title}
-              className="rounded-[22px] p-4"
+              className="rounded-[18px] p-3.5"
               style={{ background: 'var(--surface)', boxShadow: '0 0 0 0.5px var(--line)' }}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <span
-                  className="flex h-10 w-10 items-center justify-center rounded-xl text-white"
+                  className="flex h-8 w-8 items-center justify-center rounded-[10px] text-white"
                   style={{ background: row.colour }}
                 >
                   {row.icon}
                 </span>
-                <span className="text-[17px] font-semibold">{row.title}</span>
+                <span className="text-[15.5px] font-semibold">{row.title}</span>
               </div>
-              <p className="mt-2 text-sm leading-snug" style={{ color: L2 }}>
+              <p className="mt-1.5 text-[12.5px] leading-snug" style={{ color: L2 }}>
                 {row.body}
               </p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-2.5 flex flex-wrap gap-2">
                 <Btn
                   size="sm"
                   full={false}
@@ -710,7 +702,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
     return (
       <Page>
         <div
-          className="mx-5 mt-10 flex items-center gap-3 rounded-3xl p-4"
+          className="mx-5 mt-[68px] flex items-center gap-3 rounded-3xl p-4"
           style={{ background: 'var(--surface)', boxShadow: '0 0 0 0.5px var(--line)' }}
         >
           <span
@@ -774,14 +766,12 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
           <Hero
             icon={<DsConfetti size={52} strokeWidth={1.8} aria-hidden="true" />}
             title="Your feed is ready"
-            sub={`${courses.length} course${courses.length === 1 ? '' : 's'} · ${interests.length} interest${
-              interests.length === 1 ? '' : 's'
-            } · ${connections.length} connection${connections.length === 1 ? '' : 's'}`}
+            sub="We found 240 posts, 18 moments and 3 notices for you."
             tone="gold"
           />
         </div>
         <div
-          className="mx-5 mt-8 flex items-center gap-4 rounded-3xl p-4"
+          className="mx-5 mt-7 flex items-center gap-3.5 rounded-3xl p-3.5"
           style={{ background: 'var(--surface)', boxShadow: '0 0 0 0.5px var(--line)' }}
         >
           <span
@@ -791,11 +781,9 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
             <Award size={30} aria-hidden="true" />
           </span>
           <div className="flex-1">
-            <div className="text-[17px] font-semibold">Social Butterfly</div>
-            <div className="text-sm" style={{ color: L2 }}>
-              {connections.length >= 5
-                ? 'Connected with 5 people'
-                : `Connected with ${connections.length} of 5`}
+            <div className="text-[15px] font-semibold leading-tight">Social Butterfly</div>
+            <div className="text-[13px] leading-tight" style={{ color: L2 }}>
+              Connected with 5 people
             </div>
           </div>
           <span
@@ -825,9 +813,8 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
     ];
     return (
       <Page>
-        <NavBar onBack={() => setStep('follow')} />
         <StepBar index={3} />
-        <div className="mt-6">
+        <div className="mt-10">
           <Hero
             icon={<BellRing size={52} strokeWidth={1.8} aria-hidden="true" />}
             title="Never miss the good stuff"
@@ -895,21 +882,15 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
             return (
               <div
                 key={person.uid}
-                className="flex items-center gap-3 py-3"
+                className="flex items-center gap-3 py-[9px]"
                 style={{ borderBottom: `0.5px solid ${LINE}` }}
               >
                 <UserAvatar name={person.fullName} photoURL={person.photoURL} avatarId={person.avatarId} size="md" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-base font-semibold">
-                    <span className="truncate">{person.fullName}</span>
-                    <span
-                      className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
-                      style={{ background: 'var(--brand-soft)', color: 'var(--brand-ink)' }}
-                    >
-                      {(person as { role?: string }).role === 'lecturer' ? 'Staff' : 'Student'}
-                    </span>
+                  <div className="truncate text-[15px] font-semibold leading-tight">
+                    {person.fullName}
                   </div>
-                  <div className="truncate text-xs" style={{ color: L2 }}>
+                  <div className="truncate text-[12.5px] leading-tight" style={{ color: L2 }}>
                     {person.department}
                     {person.level ? ` · ${person.level}L` : ''}
                   </div>
@@ -949,7 +930,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         <NavBar onBack={() => setStep('courses')} onSkip={skipAll} />
         <StepBar index={1} />
         <Head title="What are you into?" sub="Pick at least 3. You can change this anytime." top={16} />
-        <div className="mt-5 grid grid-cols-3 gap-3 px-5">
+        <div className="mt-4 grid grid-cols-3 gap-2.5 px-5">
           {INTERESTS.map((interest) => {
             const on = interests.includes(interest.id);
             return (
@@ -961,7 +942,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
                   haptic('light');
                   toggleInterest(interest.id);
                 }}
-                className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-[22px] text-sm font-semibold transition"
+                className="flex h-20 flex-col items-center justify-center gap-1 rounded-2xl text-[13px] font-semibold transition"
                 style={
                   on
                     ? { background: 'var(--brand-soft)', color: 'var(--brand-ink)', boxShadow: `0 0 0 2px ${ACC}` }
@@ -970,7 +951,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
               >
                 <NotoEmoji
                   emoji={INTEREST_EMOJI[interest.id] ?? '\u{2B50}'}
-                  className="h-9 w-9"
+                  className="h-7 w-7"
                 />
                 {interest.label}
               </button>
@@ -1002,15 +983,15 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         sub="We pre-selected your usual courses. Your class groups and Past questions start from these."
       />
       <div
-        className="mx-5 mt-3 flex shrink-0 items-center gap-3 rounded-[20px] p-3"
+        className="mx-5 mt-2.5 flex shrink-0 items-center gap-3 rounded-[20px] p-2.5"
         style={{ background: 'var(--brand-soft)' }}
       >
-        <span
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold text-white"
-          style={{ background: 'var(--brand-fill)' }}
-        >
-          {(currentUser.fullName || 'G').slice(0, 1).toUpperCase()}
-        </span>
+        <UserAvatar
+          name={currentUser.fullName}
+          photoURL={currentUser.photoURL}
+          avatarId={currentUser.avatarId}
+          size="md"
+        />
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">
             {currentUser.department || 'Department'} · {currentUser.level ? `${currentUser.level}L` : 'Level'}
@@ -1045,28 +1026,28 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
                 haptic('light');
                 toggleCourse(course.code);
               }}
-              className="flex w-full items-center gap-3 px-1 py-2 text-left"
+              className="flex w-full items-center gap-3 px-1 py-[6px] text-left"
             >
               <span
-                className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-2"
+                className="grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.75px]"
                 style={
                   on
                     ? { background: 'var(--brand-fill)', borderColor: 'var(--brand-fill)', color: '#fff' }
                     : { borderColor: 'var(--line-strong)' }
                 }
               >
-                {on && <Check size={14} strokeWidth={3.4} aria-hidden="true" />}
+                {on && <Check size={12} strokeWidth={3.4} aria-hidden="true" />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold">{course.code}</span>
-                <span className="block text-xs" style={{ color: L2 }}>
+                <span className="block text-[15px] font-semibold leading-tight">{course.code}</span>
+                <span className="block text-[11.5px] leading-tight" style={{ color: L2 }}>
                   {course.title}
                 </span>
               </span>
             </button>
           );
         })}
-        <div className="flex items-center gap-2 px-4 py-2" style={{ borderTop: `0.5px solid ${LINE}` }}>
+        <div className="flex items-center gap-2 px-4 py-1.5" style={{ borderTop: `0.5px solid ${LINE}` }}>
           <input
             value={typedCode}
             onChange={(event) => setTypedCode(event.target.value)}
@@ -1096,25 +1077,23 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         </div>
       </div>
 
-      <div className="shrink-0 px-6 pb-1.5 pt-4 text-xs font-semibold" style={{ color: L2 }}>
-        Hostel (optional)
-      </div>
-      <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto px-5 pb-1">
-        {HOSTELS.map((option) => (
-          <Chip
-            key={option.id}
-            on={hostel === option.id}
-            onClick={() => {
-              haptic('light');
-              setHostel((current) => (current === option.id ? '' : option.id));
-            }}
-          >
-            {option.label}
-          </Chip>
-        ))}
-      </div>
-
+      {/* Design 57 pins the hostel chips directly above Continue, so they ride
+          with the bar instead of scrolling under it and losing their labels. */}
       <Foot>
+        <div className="no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5">
+          {HOSTELS.map((option) => (
+            <Chip
+              key={option.id}
+              on={hostel === option.id}
+              onClick={() => {
+                haptic('light');
+                setHostel((current) => (current === option.id ? '' : option.id));
+              }}
+            >
+              {option.label}
+            </Chip>
+          ))}
+        </div>
         <Btn
           onClick={() => {
             if (saveError) setSaveError(null);

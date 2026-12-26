@@ -571,7 +571,7 @@ html.dark {
  */
 .gx-story-rail {
   display: flex;
-  gap: 14px;
+  gap: 10px;
   overflow-x: auto;
   padding-block: 4px 10px;
   scroll-snap-type: x proximity;

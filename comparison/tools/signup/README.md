@@ -21,9 +21,8 @@ either ceiling.
 
 1. **Rows 35–60** (`su-proof` … `acct-expired`): 26 screens, the rest of Chapter
    02. Append them to `ROWS` in `batch-rows.mjs`; never renumber shipped rows.
-2. **Chapters 03–22** (≈600 rows, 20 chapters) are unbuilt or unstarted. The
-   parallel plan, the file ownership per chapter and the paste-ready briefs for
-   new sessions are in `docs/redesign-parallel-sessions.md`.
+2. **Chapters 03–22** (≈600 rows, 20 chapters) are unbuilt or unstarted; each
+   chapter is its own pass over `comparison/design-vs-app/<chapter>/`.
 3. **The design renderer is now self-contained.** `renderer/src/` is committed, so
    any of the 667 frames renders from the repo (verified on `chats-list`,
    `campus-today`, `home-foryou`). `build.py` reads the repo's `dump.json`, so no

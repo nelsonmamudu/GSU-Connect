@@ -193,7 +193,7 @@ const Screen: React.FC<{
   children: React.ReactNode;
   onBack?: () => void;
   header?: string;
-  count?: string;
+  count?: React.ReactNode;
   top?: number;
   foot?: React.ReactNode;
   back?: boolean;
@@ -328,7 +328,6 @@ const PickWell: React.FC<{ label: string; value: string; onClick?: () => void; l
       className="su-n hit-44"
       style={{ ...ROW, justifyContent: 'space-between', width: '100%', marginTop: 8, height, borderRadius: 16, paddingInline: 17, border: 'none', cursor: 'pointer', textAlign: 'left' }}
     >
-      <span style={{ ...VALUE, fontSize, color: INK }}>{value}</span>
       <DsUpDown size={20} colour={INK2} />
     </button>
   </div>
@@ -493,6 +492,194 @@ const EyeToggle: React.FC<{ on: boolean; onToggle: () => void }> = ({ on, onTogg
 /* Screen bodies                                                      */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* Second half of the chapter: design 35–56                           */
+/* ------------------------------------------------------------------ */
+
+/* 35–56 · the glyphs these pages own (24 box, 1.75 stroke, like the rest) */
+const DsShield = shape('M12 3.2 18.6 5.9v6c0 3.9-2.7 6.8-6.6 7.9-3.9-1.1-6.6-4-6.6-7.9v-6z');
+const DsChat = shape('M4.5 6.8A2.3 2.3 0 0 1 6.8 4.5h10.4a2.3 2.3 0 0 1 2.3 2.3v7.4a2.3 2.3 0 0 1-2.3 2.3H9.9l-4.2 3.4a.8.8 0 0 1-1.2-.6z');
+const DsPinOff = shape('M12 21s6.4-6.2 6.4-11A6.4 6.4 0 0 0 5.6 10c0 4.8 6.4 11 6.4 11ZM4 4l16 16');
+const DsTicket = shape('M4.6 8.4A1.9 1.9 0 0 1 6.5 6.5h11a1.9 1.9 0 0 1 1.9 1.9v1.7a2.4 2.4 0 0 0 0 4.8v1.7a1.9 1.9 0 0 1-1.9 1.9h-11a1.9 1.9 0 0 1-1.9-1.9v-1.7a2.4 2.4 0 0 0 0-4.8zM13 9.4v1.4M13 13.2v1.4');
+const DsLink = shape('M10.2 13.8a3.6 3.6 0 0 0 5.1 0l2.6-2.6a3.6 3.6 0 0 0-5.1-5.1l-1.3 1.3M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-2.6 2.6a3.6 3.6 0 0 0 5.1 5.1l1.3-1.3');
+const DsBell = shape('M9.4 19.2a2.6 2.6 0 0 0 5.2 0M12 4.2a5.6 5.6 0 0 1 5.6 5.6v3.3l1.5 2.9H4.9l1.5-2.9V9.8A5.6 5.6 0 0 1 12 4.2Z');
+const DsHourglass = shape('M7.4 3.8h9.2M7.4 20.2h9.2M8.2 3.8v2.6c0 1.7 3.8 3.6 3.8 5.6s-3.8 3.9-3.8 5.6v2.6M15.8 3.8v2.6c0 1.7-3.8 3.6-3.8 5.6s3.8 3.9 3.8 5.6v2.6');
+const DsQuote = shape('M10 7.2c-2.6 1-4 3.2-4 6.4v3.2h4.4v-4.4H8.2c0-1.8.7-2.9 2.2-3.4zM18 7.2c-2.6 1-4 3.2-4 6.4v3.2h4.4v-4.4h-2.2c0-1.8.7-2.9 2.2-3.4z');
+const DsClip = shape('M18.6 11.4 11 19a4.3 4.3 0 0 1-6.1-6.1l7.5-7.5a2.9 2.9 0 1 1 4.1 4.1l-7.4 7.4a1.5 1.5 0 0 1-2.1-2.1l6.8-6.8');
+const DsXCircle = shape('M12 3.6a8.4 8.4 0 1 0 0 16.8 8.4 8.4 0 0 0 0-16.8ZM9.4 9.4l5.2 5.2M14.6 9.4l-5.2 5.2');
+const DsCalX = shape('M4.6 8.4A1.9 1.9 0 0 1 6.5 6.5h11a1.9 1.9 0 0 1 1.9 1.9v9.1a1.9 1.9 0 0 1-1.9 1.9h-11a1.9 1.9 0 0 1-1.9-1.9zM4.6 10.6h14.8M8.6 4.2v3.4M15.4 4.2v3.4M10.3 13.4l3.4 3.4M13.7 13.4l-3.4 3.4');
+const DsPersonCheck = shape('M9.6 4.6a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2ZM3.4 20.2c.9-3.4 3.3-5.1 6.2-5.1 1.3 0 2.5.3 3.5 1M14.7 17.5l2.2 2.2 4-4.1');
+const DsPersonX = shape('M9.6 4.6a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2ZM3.4 20.2c.9-3.4 3.3-5.1 6.2-5.1 1.3 0 2.5.3 3.5 1M15.5 14.7l4.6 4.6M20.1 14.7l-4.6 4.6');
+const DsFlash = shape('M13.6 3.4 6.4 13.4h4.5l-1.3 7.2 7.6-9.9h-4.6z');
+const DsRotate = shape('M19.6 12a7.6 7.6 0 1 1-2.3-5.4M20 4.6v4.2h-4.2');
+const DsHeart = shape('M12 19.6s-7.4-4.3-7.4-9.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.4 3c0 5.1-7.4 9.4-7.4 9.4Z');
+const DsSend = shape('M20.4 3.6 3.6 10.2l6.6 2.4 2.4 6.6zM20.4 3.6 10.2 12.6');
+const DsPersonTick = shape('M12 4.4a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4ZM5.4 20.4c.9-3.5 3.4-5.3 6.6-5.3s5.7 1.8 6.6 5.3');
+const DsSparkleSmall = shape('M12 3.4 13.9 9 19.5 10.9 13.9 12.8 12 18.4 10.1 12.8 4.5 10.9 10.1 9zM19 16v3.4M17.3 17.7h3.4');
+
+const BLUE = '#007aff';
+const ORANGE = '#ff9500';
+const GREEN_TILE = 'var(--brand-fill)';
+const BRAND_DEEP = '#0b6b47';
+const AMBER_TEXT = '#b45309';
+const AMBER_BG = 'rgba(255,149,0,0.14)';
+const GREEN_CARD = 'rgba(0,135,90,0.09)';
+
+/** 55–56 · the envelope with its tick or cross, drawn as the design draws it. */
+const MailMark = ({ size = 38, tick = true, ink }: { size?: number; tick?: boolean; ink: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3.2" y="5.8" width="17.6" height="12.6" rx="2.6" />
+    <path d="M4.2 6.8 12 12.4l7.8-5.6" />
+    <circle cx="17.9" cy="16.4" r="3.5" fill="#fff" stroke="none" />
+    {tick ? (
+      <path d="M16.2 16.4l1.3 1.3 2.1-2.4" stroke={ink} strokeWidth={1.7} />
+    ) : (
+      <path d="M16.6 15.1l2.6 2.6M19.2 15.1l-2.6 2.6" stroke={ink} strokeWidth={1.7} />
+    )}
+  </svg>
+);
+
+/** A photo avatar: 43 and 53 are people, and the design prints photographs. */
+const Avatar = ({ src, size = 52, ring }: { src: string; size?: number; ring?: string }) => (
+  <img
+    src={src}
+    alt=""
+    style={{ height: size, width: size, flexShrink: 0, borderRadius: '50%', objectFit: 'cover', background: 'var(--fill-2)', boxShadow: ring ? `0 0 0 3px ${ring}` : undefined }}
+  />
+);
+
+/** The 84px solid tile every status page opens with (44, 47, 48, 52–56). */
+const Tile = ({ bg, size = 98, radius = 24, children }: { bg: string; size?: number; radius?: number; children: React.ReactNode }) => (
+  <span style={{ display: 'grid', placeItems: 'center', height: size, width: size, flexShrink: 0, borderRadius: radius, background: bg, color: '#fff' }}>{children}</span>
+);
+
+/** The grey note under a status (46's three chips, 52's privacy note). */
+const Note = ({ children, icon, mt = 22, tone = 'grey' }: { children: React.ReactNode; icon?: React.ReactNode; mt?: number; tone?: 'grey' | 'green' }) => (
+  <div
+    className={tone === 'grey' ? 'su-n' : undefined}
+    style={{ display: 'flex', gap: 10, marginTop: mt, borderRadius: 12, padding: '11px 13px', background: tone === 'green' ? GREEN_CARD : undefined }}
+  >
+    {icon ? <span style={{ display: 'flex', marginTop: 1, flexShrink: 0, color: tone === 'green' ? BRAND_DEEP : INK2 }}>{icon}</span> : null}
+    <p style={{ ...HELP, flex: 1, fontSize: 13.5, lineHeight: '18px', color: tone === 'green' ? BRAND_DEEP : INK2 }}>{children}</p>
+  </div>
+);
+
+/** The 6-well code input on 35–37 and 45: grey wells, and one white ringed active well. */
+const KeyRow = ({ value, caret, error, muted, mt = 22, size = 50 }: { value: string; caret?: boolean; error?: boolean; muted?: boolean; mt?: number; size?: number }) => (
+  <div style={{ display: 'flex', gap: 9, marginTop: mt }}>
+    {Array.from({ length: 6 }, (_, i) => {
+      const filled = i < value.length;
+      const active = !!caret && i === value.length;
+      return (
+        <span
+          key={i}
+          className={active ? undefined : 'su-n'}
+          style={{
+            display: 'grid',
+            placeItems: 'center',
+            height: size,
+            flex: 1,
+            borderRadius: 12,
+            border: active ? `1.7px solid ${BRAND}` : error ? `1.7px solid ${RED}` : '1.7px solid transparent',
+            background: active ? 'var(--surface)' : error ? 'rgba(220,38,38,0.06)' : undefined,
+            fontFamily: FONT,
+            fontSize: 21,
+            fontWeight: 500,
+            color: error ? RED : INK,
+          }}
+        >
+          {filled ? (
+            <span style={{ opacity: muted ? 0.38 : 1 }}>{value[i]}</span>
+          ) : active ? (
+            <span style={{ height: 22, width: 2, borderRadius: 1, background: BRAND }} />
+          ) : null}
+        </span>
+      );
+    })}
+  </div>
+);
+
+/** The numeric pad 36 prints in place of a button: grey keycaps, 3 × 4. */
+const Keypad = ({ onKey }: { onKey: (key: string) => void }) => (
+  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 7 }}>
+    {['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '⏎'].map((key) => (
+      <button
+        key={key}
+        type="button"
+        onClick={() => onKey(key)}
+        className="su-n hit-44"
+        style={{ height: 42, borderRadius: 9, border: 'none', color: INK, fontFamily: FONT, fontSize: 20, cursor: 'pointer' }}
+      >
+        {key}
+      </button>
+    ))}
+  </div>
+);
+
+/** A green tick line: 38's rules and 39's promises. */
+const TickLine = ({ icon, children, mt = 14, colour }: { icon?: React.ReactNode; children: React.ReactNode; mt?: number; colour?: string }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: mt }}>
+    {icon ? (
+      <span style={{ display: 'flex', flexShrink: 0, color: colour ?? BRAND_TEXT }}>{icon}</span>
+    ) : (
+      <span style={{ display: 'grid', placeItems: 'center', height: 20, width: 20, flexShrink: 0, borderRadius: '50%', background: BRAND, color: ON_BRAND }}>
+        <Check size={12} strokeWidth={3.6} aria-hidden="true" />
+      </span>
+    )}
+    <span style={{ ...VALUE, flex: 1, fontSize: 16, lineHeight: '20px', color: INK }}>{children}</span>
+  </div>
+);
+
+/** A label-and-value row: 47's queue lines, hairlines only, no card. */
+const StatRow = ({ label, value, last }: { label: string; value: React.ReactNode; last?: boolean }) => (
+  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBlock: 15, borderBottom: last ? 'none' : '1px solid var(--line)' }}>
+    <span style={{ fontFamily: FONT, fontSize: 15, lineHeight: '19px', color: INK2 }}>{label}</span>
+    <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 700, lineHeight: '19px' }}>{value}</span>
+  </div>
+);
+
+/** The pill badge: 45's VALID, 53's WAITING, 50's NOW. */
+const Badge = ({ children, tone = 'green' }: { children: React.ReactNode; tone?: 'green' | 'amber' }) => (
+  <span
+    style={{
+      display: 'inline-flex',
+      alignItems: 'center',
+      height: 21,
+      borderRadius: 11,
+      paddingInline: 8,
+      background: tone === 'green' ? GREEN_CARD : AMBER_BG,
+      fontFamily: FONT,
+      fontSize: 10.5,
+      fontWeight: 700,
+      letterSpacing: '0.06em',
+      textTransform: 'uppercase',
+      color: tone === 'green' ? BRAND_DEEP : AMBER_TEXT,
+    }}
+  >
+    {children}
+  </span>
+);
+
+/** The green text button the design uses for every secondary action. */
+const TextLink: React.FC<{ children: React.ReactNode; onClick?: () => void; icon?: React.ReactNode }> = ({ children, onClick, icon }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="hit-44"
+    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', height: 44, border: 'none', background: 'transparent', fontFamily: FONT, fontSize: 16, fontWeight: 600, color: BRAND_TEXT, cursor: 'pointer' }}
+  >
+    {icon}
+    {children}
+  </button>
+);
+
+/** A centred status page: tile, title, body, then the design's foot. */
+const StatusPage = ({ children, foot, top = 130 }: { children: React.ReactNode; foot: React.ReactNode; top?: number }) => (
+  <Screen back={false} foot={foot}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', paddingTop: `max(${top}px, calc(env(safe-area-inset-top, 0px) + ${top - 54}px))` }}>{children}</div>
+  </Screen>
+);
+
 interface Props {
   departments: string[];
   /** The faculty each department sits in, same order — the picker groups by it. */
@@ -531,6 +718,12 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
   const patch = (next: Partial<SignupRecord>) => setRecord((prev) => ({ ...prev, ...next }));
   const go = (next: SignupState) => onState(next);
   const password = passwordProblems(record.password);
+  /* 38 and 39 keep their own small state: the eye, and the terms tick. */
+  const [consent, setConsent] = useState(true);
+  const patchPassword = (next: string) => {
+    setEdit((prev) => ({ ...prev, pw: next }));
+    patch({ password: next });
+  };
   const deptList = departments.length ? departments : ['Computer Science'];
 
   switch (state) {
@@ -1158,6 +1351,656 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
             <p style={{ ...CARD_BODY, fontSize: 15.5, lineHeight: '20px', maxWidth: 236, color: INK2 }}>Your matric number stays hidden from other students. Only your name and department show.</p>
           </div>
         </Screen>
+      );
+
+    /* ---- 35 · the 6-digit email code -------------------------------- */
+    case 'code':
+      return (
+        <Screen onBack={() => go('recovery')} header="Verify email" foot={<Btn onClick={() => go('password')}>Verify</Btn>}>
+          <h1 style={{ ...title(34), marginTop: 14 }}>Enter the 6-digit code</h1>
+          <p style={{ ...SUB, marginTop: 6, fontSize: 16 }}>We sent it to i•••••@gmail.com</p>
+          <KeyRow value="482" caret />
+        </Screen>
+      );
+
+    /* ---- 36 · a wrong code ------------------------------------------ */
+    case 'code-wrong':
+      return (
+        <Screen onBack={() => go('code')} foot={<Keypad onKey={() => undefined} />}>
+          <h1 style={{ ...title(34), marginTop: 14 }}>Check your email</h1>
+          <p style={{ ...SUB, marginTop: 6, fontSize: 16 }}>We sent a 6-digit code to i•••••@gmail.com</p>
+          <KeyRow value="48210" error />
+          <ErrLine mt={14}>That code is wrong. 2 tries left.</ErrLine>
+          <p style={{ ...HELP, marginTop: 24 }}>
+            Didn&rsquo;t get it?{' '}
+            <button type="button" onClick={() => go('code')} style={{ border: 'none', background: 'transparent', padding: 0, fontFamily: FONT, fontSize: 15, fontWeight: 600, color: BRAND_TEXT, cursor: 'pointer' }}>
+              Send a new code
+            </button>
+          </p>
+        </Screen>
+      );
+
+    /* ---- 37 · an expired code --------------------------------------- */
+    case 'code-expired':
+      return (
+        <Screen
+          onBack={() => go('code')}
+          foot={
+            <>
+              <Btn icon={<DsSend size={20} />} onClick={() => go('code')}>Send a new code</Btn>
+              <TextLink onClick={() => go('recovery')}>Use a different email</TextLink>
+              <p style={{ ...HELP, marginTop: 2, textAlign: 'center', fontSize: 12.5 }}>You can ask for a new code again in 0:42</p>
+            </>
+          }
+        >
+          <h1 style={{ ...title(34), marginTop: 14 }}>That code has expired</h1>
+          <p style={{ ...SUB, marginTop: 6, fontSize: 16 }}>Codes only work for 10 minutes. We can send a fresh one.</p>
+          <KeyRow value="48210" muted />
+        </Screen>
+      );
+
+    /* ---- 38 · create a password ------------------------------------- */
+    case 'password':
+      return (
+        <Screen onBack={() => go('code')} count="5 of 6" foot={<Btn onClick={() => go('age')}>Continue</Btn>}>
+          <Bar segments={6} done={5} />
+          <h1 style={{ ...title(34), marginTop: 16 }}>Create a password</h1>
+          <p style={{ ...SUB, marginTop: 6, fontSize: 16 }}>Make it hard to guess, easy to remember.</p>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 11, marginTop: 18, height: 52, borderRadius: 14, paddingInline: 15, background: 'var(--surface)', boxShadow: `0 0 0 1.7px ${BRAND}` }}>
+            <span style={{ display: 'flex', flexShrink: 0, color: INK2 }}><DsLock size={20} /></span>
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={val('pw', 'campus123!')}
+              onChange={(event) => patchPassword(event.currentTarget.value)}
+              aria-label="Password"
+              style={{ ...VALUE, flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', color: INK, letterSpacing: '0.02em' }}
+            />
+            <EyeToggle on={showPassword} onToggle={() => setShowPassword((v) => !v)} />
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12 }}>
+            <span style={{ display: 'flex', flex: 1, height: 4, borderRadius: 2, background: 'var(--fill-2)', overflow: 'hidden' }}>
+              <span style={{ width: password.length === 0 ? '2%' : password.length === 1 ? '56%' : '78%', background: BRAND }} />
+            </span>
+            <span style={{ fontFamily: FONT, fontSize: 13.5, fontWeight: 600, color: password.length === 0 ? INK2 : BRAND_TEXT }}>
+              {record.password.length === 0 ? 'Too short' : record.password.length < 8 ? 'Good' : 'Strong'}
+            </span>
+          </div>
+          <div style={{ marginTop: 4 }}>
+            <TickLine mt={16}>At least 8 characters</TickLine>
+            <TickLine mt={13}>A number and a symbol</TickLine>
+            <TickLine mt={13}>Not your name or matric number</TickLine>
+          </div>
+        </Screen>
+      );
+
+    /* ---- 39 · the age gate ------------------------------------------ */
+    case 'age':
+      return (
+        <Screen
+          onBack={() => go('password')}
+          count="6 of 6"
+          foot={
+            <>
+              <button
+                type="button"
+                onClick={() => setConsent((v) => !v)}
+                className="hit-44"
+                style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', paddingBlock: 2, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
+              >
+                <span style={{ display: 'grid', placeItems: 'center', height: 20, width: 20, flexShrink: 0, borderRadius: 6, border: consent ? 'none' : '1.7px solid var(--line-strong)', background: consent ? BRAND : 'transparent', color: ON_BRAND }}>
+                  {consent ? <Check size={13} strokeWidth={3.6} aria-hidden="true" /> : null}
+                </span>
+                <span style={{ fontFamily: FONT, fontSize: 14, lineHeight: '19px', color: INK }}>
+                  I agree to the <span style={{ color: BRAND_TEXT, fontWeight: 600 }}>Terms</span> and <span style={{ color: BRAND_TEXT, fontWeight: 600 }}>Guidelines</span>
+                </span>
+              </button>
+              <Btn onClick={() => go('proof')}>Create account</Btn>
+            </>
+          }
+        >
+          <Bar segments={6} done={6} />
+          <h1 style={{ ...title(34), marginTop: 16 }}>One last thing</h1>
+          <p style={{ ...SUB, marginTop: 6, fontSize: 16 }}>Confirm your birthday and our community promise.</p>
+          <div className="su-n" style={{ position: 'relative', marginTop: 20, borderRadius: 20, padding: 6 }}>
+            <div style={{ position: 'absolute', left: 6, right: 6, top: '50%', height: 40, marginTop: -20, borderRadius: 10, background: 'rgba(120,120,128,0.18)' }} />
+            {[['14', 'March', '2002'], ['15', 'April', '2003'], ['16', 'May', '2004']].map((row, i) => (
+              <div key={i} style={{ position: 'relative', display: 'grid', gridTemplateColumns: '1fr 1.15fr 1fr', alignItems: 'center', height: 40 }}>
+                {row.map((cell, col) => (
+                  <span key={col} style={{ textAlign: col === 0 ? 'left' : col === 2 ? 'right' : 'center', paddingInline: col === 1 ? 0 : 14, fontFamily: FONT, fontSize: 17, fontWeight: i === 1 ? 600 : 400, color: i === 1 ? INK : INK2, opacity: i === 1 ? 1 : 0.6 }}>
+                    {cell}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 8 }}>
+            <TickLine icon={<DsHeart size={19} />} mt={16}>Be kind. No harassment, hate or doxxing.</TickLine>
+            <TickLine icon={<DsHeart size={19} />} mt={15}>Anonymous never means consequence-free.</TickLine>
+            <TickLine icon={<DsHeart size={19} />} mt={15}>Report anything that feels wrong. Real students review it.</TickLine>
+          </div>
+        </Screen>
+      );
+
+    /* ---- 40 · pick your proof --------------------------------------- */
+    case 'proof':
+      return (
+        <Screen
+          onBack={() => go('age')}
+          header="Proof"
+          foot={
+            <>
+              <Btn onClick={() => go('proof-camera')}>Continue</Btn>
+              <TextLink onClick={() => go('pending')}>Continue without proof</TextLink>
+            </>
+          }
+        >
+          <h1 style={{ ...title(34), marginTop: 14 }}>Show you&rsquo;re one of us</h1>
+          <p style={{ ...SUB, marginTop: 6, fontSize: 16 }}>Pick one. It&rsquo;s only seen by reviewers and deleted after approval.</p>
+          <div style={{ marginTop: 14, marginInline: -20 }}>
+            <Choice tile={<DsIdCard size={23} />} tileBg={BLUE} onClick={() => go('proof-camera')}>Student ID card photo</Choice>
+            <Choice tile={<DsDoc size={23} />} tileBg={ORANGE} onClick={() => go('proof-camera')}>Admission letter</Choice>
+            <Choice tile={<DsPersonTick size={23} />} tileBg={GREEN_TILE} onClick={() => go('vouch')}>A classmate vouches for me</Choice>
+          </div>
+        </Screen>
+      );
+
+    /* ---- 41 · the camera, drawn dark in both themes ------------------ */
+    case 'proof-camera':
+      return (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: '#111113', color: '#fff', fontFamily: FONT }}>
+          <style>{NEUTRAL_CSS}</style>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 'max(58px, calc(env(safe-area-inset-top, 0px) + 6px))', paddingInline: 20 }}>
+            <button type="button" onClick={() => go('proof')} aria-label="Close" className="hit-44" style={{ display: 'grid', placeItems: 'center', height: 36, width: 36, marginLeft: -6, borderRadius: '50%', border: 'none', background: 'rgba(255,255,255,0.14)', color: '#fff', cursor: 'pointer' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+            <div style={{ display: 'flex', gap: 20, color: '#fff' }}>
+              <DsFlash size={21} />
+              <DsRotate size={21} />
+            </div>
+          </div>
+          <p style={{ margin: '122px 20px 0', textAlign: 'center', fontFamily: FONT, fontSize: 16, fontWeight: 600, lineHeight: '21px', color: '#fff' }}>
+            Fit your student ID inside the frame
+          </p>
+          <div style={{ margin: '13px 20px 0', height: 220 }}>
+            <div style={{ height: '100%', borderRadius: 14, border: '2px dashed rgba(255,255,255,0.32)' }} />
+          </div>
+          <div style={{ display: 'flex', flex: 1, alignItems: 'flex-start', justifyContent: 'center', gap: 8, paddingTop: 34, paddingInline: 20, flexWrap: 'wrap' }}>
+            {['Lay it flat', 'Good light', 'All 4 corners'].map((chip) => (
+              <span key={chip} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, borderRadius: 15, paddingInline: 11, background: 'rgba(255,255,255,0.12)', fontFamily: FONT, fontSize: 13.5, color: 'rgba(255,255,255,0.86)' }}>
+                <Check size={13} strokeWidth={3.2} aria-hidden="true" />
+                {chip}
+              </span>
+            ))}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 34px max(30px, env(safe-area-inset-bottom, 0px))' }}>
+            <span style={{ display: 'grid', placeItems: 'center', height: 46, width: 46, borderRadius: 12, background: 'rgba(255,255,255,0.1)', color: '#fff' }}>
+              <DsImage size={21} />
+            </span>
+            <button type="button" onClick={() => go('proof-review')} aria-label="Take photo" className="hit-44" style={{ display: 'grid', placeItems: 'center', height: 66, width: 66, borderRadius: '50%', border: '3.5px solid #fff', background: 'transparent', cursor: 'pointer' }}>
+              <span style={{ height: 52, width: 52, borderRadius: '50%', background: '#fff' }} />
+            </button>
+            <span style={{ height: 46, width: 46 }} />
+          </div>
+        </div>
+      );
+
+    /* ---- 42 · check the photo --------------------------------------- */
+    case 'proof-review':
+      return (
+        <Screen
+          onBack={() => go('proof-camera')}
+          header="Check your photo"
+          foot={
+            <>
+              <Btn onClick={() => go('pending')}>Use this photo</Btn>
+              <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+                <button type="button" onClick={() => go('proof-camera')} className="su-n hit-44" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, flex: 1, height: 48, borderRadius: 24, border: 'none', fontFamily: FONT, fontSize: 15, fontWeight: 600, color: INK, cursor: 'pointer' }}>
+                  <DsRotate size={17} />
+                  Retake
+                </button>
+                <button type="button" onClick={() => go('proof')} className="hit-44" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, flex: 1, height: 48, borderRadius: 24, border: 'none', background: 'rgba(220,38,38,0.1)', fontFamily: FONT, fontSize: 15, fontWeight: 600, color: RED, cursor: 'pointer' }}>
+                  <DsTrash size={17} />
+                  Remove
+                </button>
+              </div>
+            </>
+          }
+        >
+          <div style={{ marginTop: 14, borderRadius: 20, background: '#14261f', padding: 14 }}>
+            <div style={{ borderRadius: 8, background: '#fff', padding: 12 }}>
+              <span style={{ display: 'block', fontFamily: FONT, fontSize: 8, fontWeight: 700, letterSpacing: '0.06em', color: '#5b6660' }}>GOMBE STATE UNIVERSITY</span>
+              <div style={{ display: 'flex', gap: 11, marginTop: 9 }}>
+                <span style={{ height: 44, width: 34, flexShrink: 0, borderRadius: 3, background: '#d9dedb' }} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, justifyContent: 'center' }}>
+                  <span style={{ fontFamily: FONT, fontSize: 10.5, fontWeight: 700, color: '#111' }}>IBRAHIM MUSA</span>
+                  <span style={{ fontFamily: FONT, fontSize: 8, letterSpacing: '0.04em', color: '#6b7370' }}>{record.resetId}</span>
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 10 }}>
+                <span style={{ height: 4, width: '94%', borderRadius: 2, background: '#e4e8e5' }} />
+                <span style={{ height: 4, width: '72%', borderRadius: 2, background: '#e4e8e5' }} />
+                <span style={{ height: 4, width: '84%', borderRadius: 2, background: '#e4e8e5' }} />
+              </div>
+            </div>
+          </div>
+          <Note tone="green" icon={<DsShield size={15} />} mt={14}>
+            Only the GSU Connect approvals team can see this. It is deleted 30 days after they decide.
+          </Note>
+        </Screen>
+      );
+
+    /* ---- 43 · who can vouch ----------------------------------------- */
+    case 'vouch':
+      return (
+        <Screen
+          onBack={() => go('proof')}
+          header="Who can vouch for you?"
+          foot={
+            <button type="button" onClick={() => go('vouch-waiting')} className="su-n hit-44" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', height: 48, borderRadius: 24, border: 'none', fontFamily: FONT, fontSize: 16, fontWeight: 600, color: INK, cursor: 'pointer' }}>
+              <DsLink size={18} />
+              Share a vouch link instead
+            </button>
+          }
+        >
+          <div className="su-n" style={{ display: 'flex', alignItems: 'center', gap: 9, height: 42, marginTop: 10, borderRadius: 12, paddingInline: 13 }}>
+            <DsSearch size={18} color={INK2} />
+            <span style={{ ...VALUE, fontSize: 16, color: INK2 }}>Search verified classmates</span>
+          </div>
+          <p style={{ margin: '18px 0 0', fontFamily: FONT, fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: INK2 }}>Computer Science · verified</p>
+          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 4 }}>
+            {[
+              { name: 'Hauwa Yusuf', handle: 'hauwa.y', level: '400L', photo: '/launch/people-4.jpg' },
+              { name: 'Sani Garba', handle: 'sanigarba', level: '300L', photo: '/launch/people-5.jpg' },
+              { name: 'Zainab Aliyu', handle: 'zee.aliyu', level: '100L', photo: '/launch/people-6.jpg' },
+              { name: 'Chidi Okafor', handle: 'chidi.o', level: '200L', photo: '/launch/people-7.jpg' },
+              { name: 'Blessing Eze', handle: 'blessing.e', level: '300L', photo: '/launch/people-8.jpg' },
+            ].map((person) => (
+              <div key={person.handle} style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 9 }}>
+                <Avatar src={person.photo} size={40} />
+                <span style={{ minWidth: 0, flex: 1 }}>
+                  <span style={{ display: 'block', fontFamily: FONT, fontSize: 16.5, lineHeight: '20px', fontWeight: 600 }}>{person.name}</span>
+                  <span style={{ display: 'block', marginTop: 1, fontFamily: FONT, fontSize: 13.5, lineHeight: '18px', color: INK2 }}>@{person.handle} · {person.level}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => go('vouch-waiting')}
+                  className="hit-44"
+                  style={{ height: 30, borderRadius: 15, paddingInline: 15, border: 'none', background: BRAND, fontFamily: FONT, fontSize: 14, fontWeight: 600, color: ON_BRAND, cursor: 'pointer' }}
+                >
+                  Ask
+                </button>
+              </div>
+            ))}
+          </div>
+        </Screen>
+      );
+
+    /* ---- 44 · the under-18 defaults --------------------------------- */
+    case 'under18':
+      return (
+        <Screen onBack={() => go('invite')} foot={<Btn onClick={() => go('invite')}>Continue</Btn>}>
+          <div style={{ paddingTop: 26 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+              <Tile bg={BLUE} size={84}><DsShieldTick size={38} /></Tile>
+              <h1 style={{ ...title(25), marginTop: 34, textAlign: 'center' }}>Safer by default</h1>
+              <p style={{ ...SUB, marginTop: 7, fontSize: 15, lineHeight: '19px', textAlign: 'center' }}>Because you&rsquo;re under 18, we turned on extra protection.</p>
+              <div style={{ width: '100%', marginTop: 20, borderRadius: 12, border: '1px solid var(--line)', textAlign: 'left' }}>
+                {[
+                  { icon: <DsLock size={19} />, text: 'Private account' },
+                  { icon: <DsBell size={19} />, text: 'Anonymous posting is off' },
+                  { icon: <DsChat size={19} />, text: 'Messages from your connections' },
+                  { icon: <DsPinOff size={19} />, text: 'Location sharing off' },
+                ].map((row, i) => (
+                  <div key={row.text} style={{ display: 'flex', alignItems: 'center', gap: 12, paddingInline: 13, paddingBlock: 13, borderBottom: i === 3 ? 'none' : '1px solid var(--line)' }}>
+                    <span style={{ display: 'flex', flexShrink: 0, color: BLUE }}>{row.icon}</span>
+                    <span style={{ flex: 1, fontFamily: FONT, fontSize: 15.5, color: INK }}>{row.text}</span>
+                    <Check size={17} strokeWidth={3} color={BRAND_TEXT} aria-hidden="true" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </Screen>
+      );
+
+    /* ---- 45 · the invite code --------------------------------------- */
+    case 'invite':
+      return (
+        <Screen
+          onBack={() => go('under18')}
+          count={
+            <button type="button" onClick={() => go('pending')} className="hit-44" style={{ border: 'none', background: 'transparent', padding: 0, fontFamily: FONT, fontSize: 17, fontWeight: 600, color: BRAND_TEXT, cursor: 'pointer' }}>
+              Skip
+            </button>
+          }
+          foot={<Btn onClick={() => go('pending')}>Apply code</Btn>}
+        >
+          <h1 style={{ ...title(34), marginTop: 14 }}>Got an invite code?</h1>
+          <p style={{ ...SUB, marginTop: 6, fontSize: 16 }}>Class reps and ambassadors can fast-track your approval.</p>
+          <KeyRow value="GSU7K2" />
+          <div className="su-n" style={{ display: 'flex', alignItems: 'center', gap: 11, marginTop: 18, borderRadius: 14, padding: '10px 12px' }}>
+            <Avatar src="/launch/people-9.jpg" size={36} />
+            <span style={{ minWidth: 0, flex: 1 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontFamily: FONT, fontSize: 15.5, fontWeight: 600, lineHeight: '19px' }}>Amina Bello</span>
+                <Badge>Valid</Badge>
+              </span>
+              <span style={{ display: 'block', marginTop: 1, fontFamily: FONT, fontSize: 13, lineHeight: '17px', color: INK2 }}>Class rep · Mass Communication</span>
+            </span>
+          </div>
+        </Screen>
+      );
+
+    /* ---- 46 · a code that does not work ----------------------------- */
+    case 'invite-errors':
+      return (
+        <Screen
+          onBack={() => go('invite')}
+          header="Invite code"
+          foot={
+            <>
+              <Btn onClick={() => go('invite')}>Apply code</Btn>
+              <TextLink onClick={() => go('pending')}>Skip for now</TextLink>
+            </>
+          }
+        >
+          <h1 style={{ ...title(34), marginTop: 14 }}>Got an invite code?</h1>
+          <p style={{ ...SUB, marginTop: 6, fontSize: 16 }}>It helps the reviewer approve you faster. Totally optional.</p>
+          <span style={{ ...LABEL, display: 'block', marginTop: 18, fontSize: 13 }}>Code</span>
+          <span className="su-err" style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6, height: 50, borderRadius: 12, boxShadow: `0 0 0 1.7px ${RED}`, paddingInline: 13 }}>
+            <span style={{ display: 'flex', flexShrink: 0, color: INK2 }}><DsTicket size={19} /></span>
+            <input
+              value={val('invite', 'CSC200-8H3KQ2PA')}
+              onChange={(event) => set('invite')(event.currentTarget.value)}
+              aria-label="Invite code"
+              style={{ ...VALUE, flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', color: INK, fontSize: 16 }}
+            />
+          </span>
+          <ErrLine mt={8}>This code has been used up. Ask your friend for a new one.</ErrLine>
+          <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {[
+              { head: 'Wrong', body: 'We couldn&rsquo;t find that code. Check it and try again.', icon: <Info size={14} /> },
+              { head: 'Expired', body: 'This code ended on 12 Dec. Ask for a new one.', icon: <DsClock size={14} /> },
+              { head: 'Stopped', body: 'The person who made this code stopped it.', icon: <DsXCircle size={14} /> },
+            ].map((note) => (
+              <div key={note.head} className="su-n" style={{ display: 'flex', gap: 9, alignItems: 'flex-start', borderRadius: 10, padding: '9px 11px' }}>
+                <span style={{ display: 'flex', flexShrink: 0, marginTop: 1, color: INK2 }}>{note.icon}</span>
+                <p style={{ ...CARD_BODY, flex: 1, fontSize: 13.5, lineHeight: '18px' }}>
+                  <span style={{ fontWeight: 700, color: INK }}>{note.head}: </span>
+                  {note.head === 'Wrong' ? 'We couldn’t find that code. Check it and try again.' : note.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Screen>
+      );
+
+    /* ---- 47 · in the queue ------------------------------------------ */
+    case 'pending':
+      return (
+        <StatusPage
+          top={84}
+          foot={
+            <>
+              <Btn icon={<DsBell size={19} />} onClick={() => go('vouch-waiting')}>Notify me when approved</Btn>
+              <ChoiceRow tone="grey" onClick={() => go('faceid-offer')}>Browse while I wait</ChoiceRow>
+            </>
+          }
+        >
+          <div style={{ position: 'relative', display: 'grid', placeItems: 'center', height: 128, width: 128 }}>
+            <svg width="128" height="128" viewBox="0 0 96 96" aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
+              <circle cx="48" cy="48" r="43" fill="none" stroke="var(--fill-2)" strokeWidth="4" />
+              <circle cx="48" cy="48" r="43" fill="none" stroke={BRAND} strokeWidth="4" strokeLinecap="round" strokeDasharray="270" strokeDashoffset="68" transform="rotate(-90 48 48)" />
+            </svg>
+            <span style={{ display: 'flex', color: BRAND_TEXT }}><DsHourglass size={42} /></span>
+          </div>
+          <h1 style={{ ...title(29), marginTop: 78, textAlign: 'center' }}>We&rsquo;re reviewing you</h1>
+          <p style={{ ...SUB, marginTop: 7, fontSize: 15, lineHeight: '19px', textAlign: 'center' }}>Real students verify every account to keep GSU Connect private and safe.</p>
+          <div style={{ width: '100%', marginTop: 6, textAlign: 'left' }}>
+            <StatRow label="Position in queue" value="#12" />
+            <StatRow label="Estimated time" value="~ 3 hours" />
+            <StatRow label="Submitted" value="Today, 9:20 AM" last />
+          </div>
+        </StatusPage>
+      );
+
+    /* ---- 48 · not approved ------------------------------------------ */
+    case 'not-approved':
+      return (
+        <StatusPage
+          top={114}
+          foot={
+            <>
+              <Btn onClick={() => go('more-info')}>Correct and send again</Btn>
+              <ChoiceRow tone="grey" onClick={() => go('more-info')}>Appeal this decision</ChoiceRow>
+              <TextLink onClick={() => go('proof')}>Contact support</TextLink>
+            </>
+          }
+        >
+          <Tile bg={RED} size={84} radius={20}><DsXCircle size={38} /></Tile>
+          <h1 style={{ ...title(27), marginTop: 30, textAlign: 'center' }}>We couldn&rsquo;t approve this yet</h1>
+          <p style={{ ...SUB, marginTop: 7, fontSize: 15, lineHeight: '19px', textAlign: 'center' }}>Your matric number didn&rsquo;t match the ID photo you sent.</p>
+          <div style={{ width: '100%', marginTop: 22, textAlign: 'left' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: INK2 }}>
+              <DsQuote size={14} />
+              <span style={{ fontFamily: FONT, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Reviewer&rsquo;s note</span>
+            </span>
+            <p style={{ ...CARD_BODY, marginTop: 7, fontSize: 14.5, lineHeight: '19px', color: INK }}>
+              &ldquo;The number on the card ends in 1024, but you typed 1042. Please check and send a clearer photo.&rdquo;
+            </p>
+            <p style={{ ...HELP, marginTop: 7, fontSize: 11.5 }}>Reviewed by GSU Connect approvals · today 10:14</p>
+          </div>
+        </StatusPage>
+      );
+
+    /* ---- 49 · the reviewer asks a question -------------------------- */
+    case 'more-info':
+      return (
+        <Screen onBack={() => go('not-approved')} header="Reviewer has a question" foot={<Btn onClick={() => go('pending')}>Send answer</Btn>}>
+          <div style={{ marginTop: 14, borderRadius: 12, background: GREEN_CARD, padding: '11px 13px' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: BRAND_DEEP }}>
+              <DsQuote size={13} />
+              <span style={{ fontFamily: FONT, fontSize: 10, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase' }}>From the approvals team</span>
+            </span>
+            <p style={{ fontFamily: FONT, fontSize: 14.5, lineHeight: '19px', fontWeight: 600, color: BRAND_DEEP, marginTop: 6 }}>
+              &ldquo;Which hostel do you live in? We need to confirm your level before approving.&rdquo;
+            </p>
+          </div>
+          <div className="su-n" style={{ marginTop: 14, minHeight: 64, borderRadius: 12, padding: '12px 13px' }}>
+            <span style={{ display: 'inline', fontFamily: FONT, fontSize: 14, lineHeight: '21px', color: INK }}>
+              {val('answer', 'Hostel B, Block 3. I’m in 200L Computer Science.')}
+            </span>
+            <span style={{ display: 'inline-block', height: 17, width: 2, marginLeft: 1, verticalAlign: 'text-bottom', borderRadius: 1, background: BRAND }} />
+          </div>
+          <button type="button" onClick={() => undefined} className="hit-44" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, marginTop: 9, border: 'none', background: 'transparent', padding: 0, fontFamily: FONT, fontSize: 14.5, fontWeight: 600, color: BRAND_TEXT, cursor: 'pointer' }}>
+            <DsClip size={16} />
+            Add a photo (optional)
+          </button>
+        </Screen>
+      );
+
+    /* ---- 50 · the application you can edit -------------------------- */
+    case 'edit-while-waiting':
+      return (
+        <Screen
+          onBack={() => go('pending')}
+          header="My application"
+          count={
+            <button type="button" onClick={() => go('pending')} className="hit-44" style={{ border: 'none', background: 'transparent', padding: 0, fontFamily: FONT, fontSize: 17, fontWeight: 600, color: BRAND_TEXT, cursor: 'pointer' }}>
+              Save
+            </button>
+          }
+        >
+          <div style={{ marginTop: 8 }}>
+            {[
+              { state: 'done', head: 'Sent', body: 'Today 9:02' },
+              { state: 'now', head: 'In review', body: 'Joy is looking at it' },
+              { state: 'next', head: 'Decision', body: 'Usually within 24 hours' },
+            ].map((step) => (
+              <div key={step.head} style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBlock: 7 }}>
+                <span
+                  style={{
+                    display: 'grid',
+                    placeItems: 'center',
+                    height: 20,
+                    width: 20,
+                    flexShrink: 0,
+                    borderRadius: '50%',
+                    background: step.state === 'next' ? 'transparent' : BRAND,
+                    border: step.state === 'next' ? '1.6px solid var(--line-strong)' : 'none',
+                    color: ON_BRAND,
+                  }}
+                >
+                  {step.state !== 'next' ? <Check size={12} strokeWidth={3.6} aria-hidden="true" /> : null}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontFamily: FONT, fontSize: 15, fontWeight: 600, lineHeight: '19px' }}>{step.head}</span>
+                  <span style={{ display: 'block', fontFamily: FONT, fontSize: 12, lineHeight: '16px', color: INK2 }}>{step.body}</span>
+                </span>
+                {step.state === 'now' ? <Badge tone="amber">Now</Badge> : null}
+              </div>
+            ))}
+          </div>
+          {[
+            { label: 'Full name', key: 'name50', value: 'Ibrahim Musa' },
+            { label: 'Level', key: 'level50', value: '200L' },
+            { label: 'Department', key: 'dept50', value: 'Computer Science' },
+          ].map((field) => (
+            <div key={field.key} style={{ marginTop: 14 }}>
+              <span style={{ display: 'block', fontFamily: FONT, fontSize: 12, lineHeight: '16px', color: INK2 }}>{field.label}</span>
+              <span className="su-n" style={{ display: 'flex', alignItems: 'center', marginTop: 5, height: 44, borderRadius: 12, paddingInline: 13 }}>
+                <input
+                  value={val(field.key, field.value)}
+                  onChange={(event) => set(field.key)(event.currentTarget.value)}
+                  aria-label={field.label}
+                  style={{ ...VALUE, flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', color: INK, fontSize: 15 }}
+                />
+              </span>
+            </div>
+          ))}
+          <div style={{ marginTop: 18 }}>
+            {[
+              { icon: <DsIdCard size={17} />, bg: GREEN_TILE, text: 'Replace my proof' },
+              { icon: <DsChat size={17} />, bg: BLUE, text: 'Contact support' },
+            ].map((row, i) => (
+              <button
+                key={row.text}
+                type="button"
+                onClick={() => go('proof')}
+                className="hit-44"
+                style={{ display: 'flex', alignItems: 'center', gap: 11, width: '100%', height: 48, padding: 0, border: 'none', borderTop: i ? '1px solid var(--line)' : 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
+              >
+                <span style={{ display: 'grid', placeItems: 'center', height: 30, width: 30, flexShrink: 0, borderRadius: 8, background: row.bg, color: '#fff' }}>{row.icon}</span>
+                <span style={{ flex: 1, fontFamily: FONT, fontSize: 15, color: INK }}>{row.text}</span>
+                <DsChevronRight size={16} color="var(--line-strong)" />
+              </button>
+            ))}
+          </div>
+        </Screen>
+      );
+
+    /* ---- 51 · approved ---------------------------------------------- */
+    case 'approved':
+      return (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'linear-gradient(162deg,#16a06c 0%,#0a6b45 100%)', color: '#fff', fontFamily: FONT, overflow: 'hidden' }}>
+          <style>{NEUTRAL_CSS}</style>
+          {[
+            [18, 24, '#ffd52e', 6], [30, 104, '#ff8a3d', 5], [12, 156, '#4fc3f7', 5], [40, 214, '#fff', 6], [24, 268, '#ffd52e', 5], [58, 322, '#ff6b8a', 5],
+            [96, 10, '#4fc3f7', 5], [118, 340, '#ffd52e', 5], [140, 44, '#ff6b8a', 6], [150, 300, '#fff', 5], [176, 16, '#ffd52e', 5], [190, 356, '#4fc3f7', 5],
+            [214, 74, '#fff', 5], [226, 250, '#ff8a3d', 6], [252, 20, '#ff6b8a', 5], [268, 336, '#ffd52e', 5], [296, 90, '#4fc3f7', 5], [310, 292, '#fff', 6],
+            [338, 12, '#ffd52e', 6], [352, 214, '#ff8a3d', 5], [378, 58, '#fff', 5], [392, 330, '#4fc3f7', 5], [414, 96, '#ffd52e', 5], [430, 262, '#ff6b8a', 6],
+            [456, 22, '#ff8a3d', 5], [470, 340, '#fff', 5], [492, 120, '#4fc3f7', 5], [508, 240, '#ffd52e', 5], [528, 44, '#fff', 5], [540, 300, '#ff8a3d', 5],
+            [560, 168, '#ff6b8a', 5],
+          ].map(([top, left, colour, size], i) => (
+            <span
+              key={i}
+              style={{
+                position: 'absolute',
+                top,
+                left,
+                height: size as number,
+                width: size as number,
+                borderRadius: i % 2 ? 1 : '50%',
+                background: colour as string,
+                opacity: 0.95,
+                transform: `rotate(${i * 41}deg)`,
+              }}
+            />
+          ))}
+          <div style={{ display: 'flex', flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', paddingInline: 26, textAlign: 'center', position: 'relative' }}>
+            <Avatar src="/launch/people-1.jpg" size={96} ring="#f0b429" />
+            <h1 style={{ fontFamily: FONT, fontSize: 32, fontWeight: 700, lineHeight: '37px', letterSpacing: '-0.025em', color: '#fff', marginTop: 8 }}>You&rsquo;re in, Ibrahim.</h1>
+            <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: '21px', letterSpacing: '-0.01em', color: 'rgba(255,255,255,0.86)', marginTop: 6 }}>Welcome to the campus. You earned your first badge.</p>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, marginTop: 14, height: 32, borderRadius: 16, paddingInline: 13, background: 'rgba(255,255,255,0.16)', color: '#fff' }}>
+              <DsSparkleSmall size={15} />
+              <span style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600 }}>First Year Explorer</span>
+            </span>
+          </div>
+          <div style={{ position: 'relative', paddingInline: 20, paddingBottom: 'max(24px, env(safe-area-inset-bottom, 0px))' }}>
+            <Btn tone="white" onClick={() => go('faceid-offer')}>Let&rsquo;s go</Btn>
+          </div>
+        </div>
+      );
+
+    /* ---- 52 · under 16 ---------------------------------------------- */
+    case 'under16':
+      return (
+        <StatusPage foot={<><Btn onClick={() => go('age')}>Okay</Btn><TextLink onClick={() => go('age')}>Why 16?</TextLink></>}>
+          <Tile bg={ORANGE}><DsCalX size={38} /></Tile>
+          <h1 style={{ ...title(25), marginTop: 18, textAlign: 'center' }}>You&rsquo;re a little early</h1>
+          <p style={{ ...SUB, marginTop: 7, fontSize: 15, lineHeight: '19px', textAlign: 'center' }}>GSU Connect is for people aged 16 and over. Come back when you&rsquo;re 16, we&rsquo;ll be here.</p>
+          <div style={{ width: '100%', textAlign: 'left' }}>
+            <Note icon={<DsShield size={15} />}>We don&rsquo;t keep the date you entered. Nothing about this attempt is saved on your account.</Note>
+          </div>
+        </StatusPage>
+      );
+
+    /* ---- 53 · a vouch that is still waiting -------------------------- */
+    case 'vouch-waiting':
+      return (
+        <StatusPage foot={<><Btn onClick={() => go('pending')}>Continue</Btn><TextLink onClick={() => go('vouch')}>Ask someone else</TextLink></>}>
+          <Tile bg={BLUE}><DsPersonCheck size={38} /></Tile>
+          <h1 style={{ ...title(29), marginTop: 40, textAlign: 'center' }}>Asked Hauwa to vouch</h1>
+          <p style={{ ...SUB, marginTop: 7, fontSize: 15, lineHeight: '19px', textAlign: 'center' }}>She&rsquo;ll get a notification now. You can carry on, we&rsquo;ll keep your application moving.</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11, width: '100%', marginTop: 20, textAlign: 'left' }}>
+            <Avatar src="/launch/people-4.jpg" size={36} />
+            <span style={{ minWidth: 0, flex: 1 }}>
+              <span style={{ display: 'block', fontFamily: FONT, fontSize: 15, fontWeight: 600, lineHeight: '19px' }}>Hauwa Yusuf</span>
+              <span style={{ display: 'block', fontFamily: FONT, fontSize: 12, lineHeight: '16px', color: INK2 }}>Asked just now · no answer yet</span>
+            </span>
+            <Badge tone="amber">Waiting</Badge>
+          </div>
+        </StatusPage>
+      );
+
+    /* ---- 54 · a vouch that came back no ----------------------------- */
+    case 'vouch-no':
+      return (
+        <StatusPage foot={<><Btn onClick={() => go('vouch')}>Ask someone else</Btn><TextLink onClick={() => go('proof-camera')}>Upload my ID instead</TextLink></>}>
+          <Tile bg={ORANGE}><DsPersonX size={38} /></Tile>
+          <h1 style={{ ...title(29), marginTop: 40, textAlign: 'center' }}>Hauwa couldn&rsquo;t vouch</h1>
+          <p style={{ ...SUB, marginTop: 7, fontSize: 15, lineHeight: '19px', textAlign: 'center' }}>That&rsquo;s okay, a no isn&rsquo;t held against you. Ask another classmate, or upload your ID card instead.</p>
+        </StatusPage>
+      );
+
+    /* ---- 55 · the staff work email ---------------------------------- */
+    case 'staff-email':
+      return (
+        <StatusPage foot={<><Btn onClick={() => go('staff-email-expired')}>Open Mail</Btn><TextLink onClick={() => go('recovery')}>Use a different email</TextLink></>}>
+          <Tile bg={BLUE}><MailMark size={42} ink={BLUE} /></Tile>
+          <h1 style={{ ...title(29), marginTop: 40, textAlign: 'center' }}>Check your work email</h1>
+          <p style={{ ...SUB, marginTop: 7, fontSize: 15, lineHeight: '19px', textAlign: 'center' }}>We sent a confirmation link to {record.recoveryEmail}. Tap it to continue.</p>
+        </StatusPage>
+      );
+
+    /* ---- 56 · an expired staff link --------------------------------- */
+    case 'staff-email-expired':
+      return (
+        <StatusPage foot={<><Btn onClick={() => go('staff-email')}>Send a new link</Btn><TextLink onClick={() => go('more-info')}>Contact support</TextLink></>}>
+          <Tile bg={ORANGE}><MailMark size={42} tick={false} ink={ORANGE} /></Tile>
+          <h1 style={{ ...title(29), marginTop: 40, textAlign: 'center' }}>That link has expired</h1>
+          <p style={{ ...SUB, marginTop: 7, fontSize: 15, lineHeight: '19px', textAlign: 'center' }}>For your security, links only work for 24 hours. We&rsquo;ll send you a fresh one.</p>
+        </StatusPage>
       );
 
     default:

@@ -863,7 +863,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
               inputRef.current?.click();
             }}
             aria-label="Add a moment"
-            className="gx-press group flex min-h-[88px] w-[68px] shrink-0 flex-col items-center text-center disabled:opacity-60"
+            className="gx-press group flex min-h-[76px] w-[64px] shrink-0 flex-col items-center text-center disabled:opacity-60"
             style={{ scrollSnapAlign: 'start' }}
             onClickCapture={(event) => {
               // Prototype Camera → Moment: open the viewfinder. The plain click
@@ -875,7 +875,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
               void openCamera();
             }}
           >
-            <span className="relative mx-auto block h-[58px] w-[58px]">
+            <span className="relative mx-auto block h-[50px] w-[50px]">
               {currentUser ? (
                 <UserAvatar
                   name={currentUser.fullName}
@@ -886,11 +886,11 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                   fallbackClassName="bg-brand-fill text-on-brand"
                 />
               ) : (
-                <span className="grid h-[58px] w-[58px] place-items-center rounded-full border-2 border-dashed border-line-strong bg-brand-soft text-brand-ink">
+                <span className="grid h-[50px] w-[50px] place-items-center rounded-full border-2 border-dashed border-line-strong bg-brand-soft text-brand-ink">
                   <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
                 </span>
               )}
-              <span className="absolute bottom-0 right-0 grid h-[22px] w-[22px] place-items-center rounded-full bg-brand-fill text-on-brand ring-2 ring-bg">
+              <span className="absolute bottom-0 right-0 grid h-[20px] w-[20px] place-items-center rounded-full bg-brand-fill text-on-brand ring-2 ring-bg">
                 <Plus className="h-3 w-3" strokeWidth={3.5} aria-hidden="true" />
               </span>
             </span>
@@ -908,11 +908,11 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                 key={moment.id}
                 type="button"
                 onClick={() => setActiveIndex(index)}
-                className="gx-press group flex min-h-[88px] w-[68px] shrink-0 flex-col items-center text-center"
+                className="gx-press group flex min-h-[76px] w-[64px] shrink-0 flex-col items-center text-center"
                 style={{ scrollSnapAlign: 'start' }}
               >
                 <span
-                  className={`relative block h-[75px] w-[75px] shrink-0 rounded-full p-[3px] transition-transform group-active:scale-95 ${
+                  className={`relative block h-[58px] w-[58px] shrink-0 rounded-full p-[2.5px] transition-transform group-active:scale-95 ${
                     isSeen ? 'gx-story-ring-seen' : 'gx-story-ring'
                   }`}
                 >

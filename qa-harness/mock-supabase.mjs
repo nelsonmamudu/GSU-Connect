@@ -79,16 +79,16 @@ function profile(over = {}) {
 }
 
 const people = [
-  profile({}),
-  profile({ id: 'u-ibrahim', full_name: 'Ibrahim Sani', matric_no: 'UG25/SCI/2210', department: 'Computer Science', level: '200', role: 'class_rep', study_courses: ['CSC 201', 'CSC 205', '__spot__:LT2 reading room'], last_seen: iso(3), email: 'ibrahim.sani@gsu.edu.ng' }),
-  profile({ id: 'u-fatima', full_name: 'Fatima Abdullahi', matric_no: 'UG24/LAW/1188', department: 'Law', level: '300', faculty: 'Arts and Social Sciences', last_seen: iso(18), email: 'fatima.a@gsu.edu.ng', study_courses: ['LAW 301', 'LAW 305'], study_bio: 'Moot court practice group, Tuesday evenings.' }),
-  profile({ id: 'u-yusuf', full_name: 'Yusuf Adamu', matric_no: 'UG23/ENV/0814', department: 'Environmental Management', level: '400', role: 'student', last_seen: iso(120), study_courses: ['ENV 401', 'ENV 403'] }),
-  profile({ id: 'u-halima', full_name: 'Halima Garba', matric_no: 'UG25/MCM/3301', department: 'Mass Communication', level: '100', faculty: 'Arts and Social Sciences', last_seen: iso(40), study_courses: ['GST 201', 'MAC 104'] }),
-  profile({ id: 'u-okafor', full_name: 'Dr. Emeka Okafor', matric_no: null, staff_id: 'GSU/STF/1042', department: 'Computer Science', level: 'Staff', role: 'lecturer', study_courses: [], study_bio: 'CSC 205 and CSC 305 lecturer.', last_seen: iso(9), email: 'e.okafor@gsu.edu.ng' }),
-  profile({ id: 'u-mshelia', full_name: 'Dr. Grace Mshelia', matric_no: null, staff_id: 'GSU/STF/1150', department: 'Environmental Management', level: 'Staff', role: 'dept_admin', study_courses: [], last_seen: iso(75), email: 'g.mshelia@gsu.edu.ng' }),
+  profile({ photo_url: '/launch/people-1.jpg', full_name: 'Amina Bello', department: 'Computer Science', level: '200' }),
+  profile({ id: 'u-ibrahim', photo_url: '/launch/people-2.jpg', full_name: 'Ibrahim Sani', matric_no: 'UG25/SCI/2210', department: 'Computer Science', level: '200', role: 'class_rep', study_courses: ['CSC 201', 'CSC 205', '__spot__:LT2 reading room'], last_seen: iso(3), email: 'ibrahim.sani@gsu.edu.ng' }),
+  profile({ id: 'u-fatima', photo_url: '/launch/people-3.jpg', full_name: 'Fatima Abdullahi', matric_no: 'UG24/LAW/1188', department: 'Law', level: '300', faculty: 'Arts and Social Sciences', last_seen: iso(18), email: 'fatima.a@gsu.edu.ng', study_courses: ['LAW 301', 'LAW 305'], study_bio: 'Moot court practice group, Tuesday evenings.' }),
+  profile({ id: 'u-yusuf', photo_url: '/launch/people-4.jpg', full_name: 'Yusuf Adamu', matric_no: 'UG23/ENV/0814', department: 'Environmental Management', level: '400', role: 'student', last_seen: iso(120), study_courses: ['ENV 401', 'ENV 403'] }),
+  profile({ id: 'u-halima', photo_url: '/launch/people-5.jpg', full_name: 'Halima Garba', matric_no: 'UG25/MCM/3301', department: 'Mass Communication', level: '100', faculty: 'Arts and Social Sciences', last_seen: iso(40), study_courses: ['GST 201', 'MAC 104'] }),
+  profile({ id: 'u-okafor', photo_url: '/launch/people-6.jpg', full_name: 'Dr. Emeka Okafor', matric_no: null, staff_id: 'GSU/STF/1042', department: 'Computer Science', level: 'Staff', role: 'lecturer', study_courses: [], study_bio: 'CSC 205 and CSC 305 lecturer.', last_seen: iso(9), email: 'e.okafor@gsu.edu.ng' }),
+  profile({ id: 'u-mshelia', photo_url: '/launch/people-7.jpg', full_name: 'Dr. Grace Mshelia', matric_no: null, staff_id: 'GSU/STF/1150', department: 'Environmental Management', level: 'Staff', role: 'dept_admin', study_courses: [], last_seen: iso(75), email: 'g.mshelia@gsu.edu.ng' }),
   profile({ id: 'u-registry', full_name: 'Registry Office', matric_no: null, staff_id: 'GSU/STF/0001', department: 'Academic Registry', level: 'Staff', role: 'faculty_admin', study_courses: [] }),
-  profile({ id: 'u-sadiq', full_name: 'Sadiq Muhammad', matric_no: 'UG25/QAT/9102', department: 'Environmental Management', level: '200', status: 'pending', role: 'student', email: 'sadiq.m@gsu.edu.ng' }),
-  profile({ id: 'u-zainab', full_name: 'Zainab Idris', matric_no: 'UG25/MED/4420', department: 'Medicine and Surgery', level: '100', status: 'pending', role: 'student', faculty: 'Clinical Sciences' }),
+  profile({ id: 'u-sadiq', photo_url: '/launch/people-8.jpg', full_name: 'Sadiq Muhammad', matric_no: 'UG25/QAT/9102', department: 'Environmental Management', level: '200', status: 'pending', role: 'student', email: 'sadiq.m@gsu.edu.ng' }),
+  profile({ id: 'u-zainab', photo_url: '/launch/people-9.jpg', full_name: 'Zainab Idris', matric_no: 'UG25/MED/4420', department: 'Medicine and Surgery', level: '100', status: 'pending', role: 'student', faculty: 'Clinical Sciences' }),
 ];
 
 const meFor = () => {
@@ -211,6 +211,10 @@ const statuses = [
 const momentsList = [
   { id: 'mom-1', author_id: 'u-ibrahim', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-1.webm`, poster_url: null, duration_seconds: 6, created_at: iso(20), expires_at: day(1) },
   { id: 'mom-2', author_id: 'u-fatima', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-2.webm`, poster_url: null, duration_seconds: 6, created_at: iso(65), expires_at: day(1) },
+  /* The design's rail carries four classmates beside your own ring (69–73). */
+  { id: 'mom-3', author_id: 'u-yusuf', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-1.webm`, poster_url: null, duration_seconds: 6, created_at: iso(95), expires_at: day(1) },
+  { id: 'mom-4', author_id: 'u-halima', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-2.webm`, poster_url: null, duration_seconds: 6, created_at: iso(140), expires_at: day(1) },
+  { id: 'mom-5', author_id: 'u-zainab', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-1.webm`, poster_url: null, duration_seconds: 6, created_at: iso(180), expires_at: day(1) },
 ];
 
 const appSettings = [
