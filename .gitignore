@@ -40,3 +40,6 @@ GSU-Connect-interface-tour*.pdf
 
 # Local acceptance-run output; published evidence lives under docs/
 .cache/
+
+# Drive downloads pulled into the workspace for read-back (30 MB PDFs); never source
+google_drive/

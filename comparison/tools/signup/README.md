@@ -148,6 +148,37 @@ Still open:
   `comparison/phone-7way/manifest.json` + `comparison/phone-7way/shots`; that
   pipeline is unchanged and still expects its own shot run.
 
+## Known snags in a fresh session
+
+Read these before the first capture; each one cost a build.
+
+- **`build.mjs` no longer needs `/tmp`.** It resolves `playwright-core` from the
+  repo (`package.json`), then `package-lock.json`, then `/tmp/browser-tools` as a
+  last resort (`PLAYWRIGHT_CORE_PATH` overrides). The browser comes from
+  `CHROMIUM_PATH`, else `chrome-launch.sh` in this folder, else `/tmp/chrome.sh`,
+  else the system Chrome, else Playwright's own build. With no env at all it
+  rebuilt the 261-page PDF at the same byte size; only the PDF's creation
+  metadata differs, so **compare rebuilds by extracted text, not `md5sum`**.
+- **`chrome-launch.sh`** is the wrapper to use: it finds the browser, reads
+  `.cache/chromium.json`, and sets `LD_LIBRARY_PATH` for the `al2023` libs. It
+  deliberately does **not** set `FONTCONFIG_*` — a font-config path makes type
+  render ~7 % wide.
+- **Budget checks need `BUNDLE_BUDGET_MODE=plain`.** A plain `npm run build`
+  leaves artifacts the checker misreads as over the ceiling; with the mode set
+  the CSS is 0.3 KB under. Both hard ceilings pass either way — never raise one.
+- **320 px has no design frame.** Every design panel is a 375 render (the atlas
+  frames are 393×852), so judge 320 only by zero clipping/overflow against its
+  own 375 capture. This is inherent to the source, not a bug.
+- **Row 17's lock is 76×72 against a 72 design.** Accepted as cosmetic.
+- **Reading a >25 MB PDF back out of Drive**: `read_file_text` refuses it. Use
+  `download_file` (returns the file into the workspace), then `pdftotext` or
+  PyMuPDF on that copy. That is how the uploaded build was proved, byte for byte
+  (`md5` matched, notes on pp. 18–27). Do not commit the downloaded copy.
+- **667 design thumbs can be re-extracted from a previous build** of
+  `comparison/design-vs-app/design-vs-app.pdf` when `/tmp/cmp/thumbs` is empty:
+  each page's caption `N · title` sits directly above its image. That recovered
+  667/667 thumbs with no placeholders when the atlas source was unavailable.
+
 ## Standing rules for this chapter
 
 - One real state per screen; no design leaks; liquid glass only where drawn.
