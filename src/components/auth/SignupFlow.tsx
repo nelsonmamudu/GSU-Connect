@@ -57,7 +57,7 @@ const LABEL: S = { fontFamily: FONT, fontSize: 14, fontWeight: 600, lineHeight: 
 const VALUE: S = { fontFamily: FONT, fontSize: 18, lineHeight: '22px', color: INK };
 const HELP: S = { fontFamily: FONT, fontSize: 15, lineHeight: '20px', color: INK2, margin: 0, textWrap: 'wrap' };
 const BTN_TEXT: S = { fontFamily: FONT, fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em' };
-const LINK_TEXT: S = { fontFamily: FONT, fontSize: 19, fontWeight: 600 };
+const LINK_TEXT: S = { fontFamily: FONT, fontSize: 18, fontWeight: 600 };
 const CARD_TITLE: S = { fontFamily: FONT, fontSize: 17, fontWeight: 700, lineHeight: '20px', color: INK, margin: 0, textWrap: 'wrap' };
 const CARD_BODY: S = { fontFamily: FONT, fontSize: 15, lineHeight: '19px', letterSpacing: '-0.2px', color: INK2, margin: 0, textWrap: 'wrap' };
 
@@ -189,6 +189,7 @@ const Screen: React.FC<{
   footStyle?: S;
 }> = ({ children, onBack, header, count, top, foot, back = true, footStyle }) => (
   <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: INK, fontFamily: FONT }}>
+    <style>{NEUTRAL_CSS}</style>
     <div style={{ margin: '0 auto', display: 'flex', minHeight: 0, flex: 1, width: '100%', maxWidth: 576, flexDirection: 'column' }}>
       <div style={{ display: 'flex', flex: 1, minHeight: 0, flexDirection: 'column', overflowY: 'auto' }}>
       {back ? (
@@ -274,7 +275,7 @@ const Field: React.FC<{
 }> = ({ icon, label, value, onChange, hint, type = 'text', labelMt = 17 }) => (
   <label style={{ display: 'block', marginTop: labelMt }}>
     <span style={{ ...LABEL, display: 'block' }}>{label}</span>
-    <span style={{ ...ROW, marginTop: 8, height: 54, borderRadius: 16, paddingInline: 17, gap: 12, background: SUNKEN }}>
+    <span className="su-n" style={{ ...ROW, marginTop: 8, height: 54, borderRadius: 16, paddingInline: 17, gap: 12 }}>
       <span style={{ display: 'flex', color: INK2 }}>{icon}</span>
       <input
         type={type}
@@ -446,7 +447,6 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
             </p>
           </div>
           <>
-          <style>{NEUTRAL_CSS}</style>
           <div className="su-n" style={{ marginTop: narrow ? 16 : 33, borderRadius: 20, paddingBlock: narrow ? 15 : 18, paddingInline: narrow ? 15 : 14 }}>
             {[
               [DsLock as IconShape, 'Asks only after you leave the app for a while'],
@@ -585,7 +585,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
                   Back to sign in
                 </Btn>
               </div>
-              <p style={{ ...HELP, textAlign: 'center', marginTop: 12 }}>Resend available in 0:24</p>
+              <p style={{ ...HELP, fontSize: 14.5, lineHeight: '19px', textAlign: 'center', marginTop: 12 }}>Resend available in 0:24</p>
             </>
           }
         >
@@ -599,7 +599,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
             </span>
             <h1 style={{ ...title(28.3), marginTop: 22 }}>Check your email</h1>
             <p style={{ ...SUB, marginTop: 13, maxWidth: 335 }}>
-              We sent a reset link to <span style={{ color: INK }}>i•••••@gmail.com</span>.<br />
+              We sent a reset link to i••••••@gmail.com.<br />
               It expires in 30 minutes.
             </p>
           </div>
@@ -687,7 +687,6 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
       return (
         <>
           <Screen onBack={() => go('new-password')} count="1 of 6" foot={<Btn onClick={() => go('matric')}>Continue</Btn>}>
-            <style>{NEUTRAL_CSS}</style>
             <Bar segments={6} done={1} mt={0} />
             <h1 style={{ ...title(narrow ? 28 : 35), marginTop: narrow ? 14 : 22 }}>Who are you at GSU?</h1>
             <p style={{ ...SUB, fontSize: narrow ? 15 : 18, lineHeight: narrow ? '19px' : '22px', marginTop: narrow ? 5 : 8, maxWidth: 316 }}>This sets up your verified badge and what you can do.</p>

@@ -174,6 +174,13 @@ Read these before the first capture; each one cost a build.
   `download_file` (returns the file into the workspace), then `pdftotext` or
   PyMuPDF on that copy. That is how the uploaded build was proved, byte for byte
   (`md5` matched, notes on pp. 18–27). Do not commit the downloaded copy.
+- **The design frames are 2× and sit 10 px right inside their own bezel.**
+  `signup/design/*.png` are 780×1688 = 390×844 at 2×, with the device frame drawn
+  inside the canvas: a design pixel is half a CSS pixel, the content edge measures
+  30 px where the app pads 30 (20 + the 10 px bezel), and the drawn right end of a
+  field or button lands at x 380 with 10 px to cut. So read left margins, ink
+  widths and vertical rhythm off the frames — never the right margin, which is the
+  crop, and never the frame's width as a screen width.
 - **667 design thumbs can be re-extracted from a previous build** of
   `comparison/design-vs-app/design-vs-app.pdf` when `/tmp/cmp/thumbs` is empty:
   each page's caption `N · title` sits directly above its image. That recovered
