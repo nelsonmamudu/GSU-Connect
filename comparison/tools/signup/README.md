@@ -78,3 +78,26 @@ The response's `version` / `md5_checksum` is the proof the upload landed.
   first load over 200 KB. Confirmed, do not retry.
 - Budgets: first-load 204,800 B, stylesheet 43,008 B (gzip). Measure with
   `node scripts/check-bundle-budget.mjs` after `npm run build`.
+
+## Known snags in a fresh session
+
+1. **`build.mjs` used to be `/tmp`-bound.** It imported `playwright-core` from
+   `/tmp/browser-tools` and launched `/tmp/chrome.sh`. It now resolves
+   `playwright-core` from the repo's `node_modules` (so `npm ci` is enough, or set
+   `PLAYWRIGHT_CORE_PATH`), and picks its browser from `CHROMIUM_PATH`, then
+   `comparison/tools/signup/chrome-launch.sh`, then the sandbox helpers, then a
+   system Chrome. `chrome-launch.sh` is here because a bare `/tmp/chromium` will
+   not start without `LD_LIBRARY_PATH` and `FONTCONFIG_*`; set `CHROMIUM_BIN`,
+   `CHROMIUM_LD_LIBRARY_PATH`, `FONTCONFIG_FILE` if the paths differ.
+2. **`check:budget` false alarm.** In a clone that carries an `.env`, auto mode
+   treats a plain build as the shipping build and prints the 192 KiB alarm even
+   though the hard ceiling passes. Use `BUNDLE_BUDGET_MODE=plain npm run build`
+   (or `node scripts/check-bundle-budget.mjs`) — the override is documented in
+   the script header. Never raise a ceiling to silence it.
+3. **320 px has no design reference.** The atlas frames are 393×852; every design
+   panel is a 375-wide render. Judge 320 by zero clipping/overflow against the
+   375 capture, not by pixel-matching a design that does not exist at that width.
+4. **Post-upload read-back.** `update_file` returns `version`, `size` and
+   `md5_checksum`; compare that md5 to `md5sum /tmp/s.pdf` locally. To prove the
+   *text* landed, download the Drive file again and run `pdftotext` on it rather
+   than trusting the pre-upload local copy.
