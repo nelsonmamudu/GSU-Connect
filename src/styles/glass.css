@@ -399,6 +399,10 @@ html[data-increase-contrast="true"] .app-shell::before {
     var(--glass-sheen);
 }
 
+/* Dark: the design's dock is a flat dark plate, so the gloss sweep and the
+   specular hotspot are dropped; --glass-top carries the softer rim. */
+html.dark :is(.glass, .glass-chrome, .glass-rail, .glass-pill) { background-image: none; }
+
 html:not([data-glass-tier="refract"]) .gx-bend {
   display: none;
 }

@@ -122,6 +122,12 @@
   --fill: rgba(120, 120, 128, 0.12);
   --fill-2: rgba(120, 120, 128, 0.2);
 
+  /* Sign-up chapter (design 15-56) surfaces that are painted inline rather than
+     through a utility class: the design's neutral well, its soft green and red
+     tints, the group card the dark department list draws, the sheet scrim and
+     the selected handle chip. Both themes declare all six so an inline style
+     needs no theme branch. */
+
   /* GSU Green — one tint for actions, active states, links, chat unread. */
   /* The design's accent. The fill is #00875A (white on it is 4.55:1); the text
      and icon role is one step deeper (#007A51, 5.38:1 on white) so links, tab
@@ -216,7 +222,7 @@ html.dark {
 
   --bg: #000000;
   --surface: #1c1c1e;
-  --sunken: #232326;
+  --sunken: #1d1d1f;
   --bar: rgba(24, 24, 26, 0.92);
   --ink: #f5f8f6;
   --red-badge: #c42016;
@@ -234,10 +240,10 @@ html.dark {
   --brand-fill: #2bd68c;
   --brand-fill-hover: #24bd7b;
   --tint-2: #12a56c;
-  --brand-soft: #152b21;
+  --brand-soft: #072217;
   --brand-ink: #2bd68c;
   --brand-deep: #0b3d2e;
-  --on-brand: #04231a;
+  --on-brand: #000000;
   --tint-bg: rgba(43, 214, 140, 0.16);
 
   --gold: #f5a300;
@@ -276,17 +282,12 @@ html.dark {
   --glass-bar-fill: rgba(18, 22, 20, calc(0.88 + var(--glass-level, 0.6) * 0.10));
   --glass-dark-fill: rgba(8, 10, 9, 0.56);
   --glass-edge: rgba(255, 255, 255, 0.14);
-  --glass-top: rgba(255, 255, 255, 0.22);
+  --glass-top: rgba(255, 255, 255, 0.06);
   --glass-shadow:
     0 12px 34px rgba(0, 0, 0, 0.5),
     0 2px 6px rgba(0, 0, 0, 0.3);
-  --glass-sheen: linear-gradient(
-    120deg,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(255, 255, 255, 0) 36%,
-    rgba(255, 255, 255, 0) 68%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
+  --glass-sheen: none;
+
 
   /* Flat black canvas, like the design's dark screens. */
   --wash: none;

@@ -74,9 +74,20 @@ const useNarrow = (max = 359) => {
   return narrow;
 };
 
-/* The design's card grey (#EFEFF0) is neutral where --sunken is bluish; keep the
-   dark shell on the same token the app uses. */
-const NEUTRAL_CSS = '.su-n{background:#efeff0}html.dark .su-n{background:#232326}';
+/* The chapter's surfaces, both themes, one string. The design's card grey is
+   #EFEFF0 (neutral, where --sunken is bluish) and its dark page paints the same
+   wells, tints and sheets as #1D1D1F / #072217 / #1A0706 / #111112. */
+const NEUTRAL_CSS =
+  /* The page's neutral well, its soft green and red tints, the sheet scrim, the
+     dark department-group card and the handle chip — one rule per surface, both
+     themes in one place, so an inline style needs no theme branch. */
+  '.su-n{background:#efeff0}html.dark .su-n{background:#1d1d1f}' +
+  '.su-tint{background:rgba(0,135,90,0.1)}html.dark .su-tint{background:#072217}' +
+  '.su-err{background:rgba(220,38,38,0.07)}html.dark .su-err{background:#1a0706}' +
+  '.su-scrim{background:rgba(0,0,0,0.4)}html.dark .su-scrim{background:#111112}' +
+  'html.dark .su-g{background:#1c1c1e;border-radius:20px;overflow:hidden;margin-top:10px}' +
+  '.su-chip{background:#0b0f0d;color:#fff}' +
+  'html.dark .su-chip{background:#fff;color:#000}';
 
 const COL: S = { display: 'flex', flexDirection: 'column' };
 const ROW: S = { display: 'flex', alignItems: 'center' };
@@ -246,7 +257,7 @@ const Btn: React.FC<{
       borderRadius: 26,
       border: 'none',
       background: tone === 'fill' ? BRAND : tone === 'white' ? '#fff' : 'transparent',
-      color: tone === 'fill' ? '#fff' : tone === 'white' ? '#000' : BRAND_TEXT,
+      color: tone === 'fill' ? ON_BRAND : tone === 'white' ? '#000' : BRAND_TEXT,
       ...(tone === 'link' ? LINK_TEXT : BTN_TEXT),
       cursor: 'pointer',
     }}
@@ -325,7 +336,7 @@ const PickWell: React.FC<{ label: string; value: string; onClick?: () => void; l
 
 /** The selected tick the design puts inside the matric and level wells. */
 const Tick: React.FC<{ size?: number }> = ({ size = 26 }) => (
-  <span style={{ display: 'grid', placeItems: 'center', height: size, width: size, flexShrink: 0, borderRadius: '50%', background: BRAND, color: '#fff' }}>
+  <span style={{ display: 'grid', placeItems: 'center', height: size, width: size, flexShrink: 0, borderRadius: '50%', background: BRAND, color: ON_BRAND }}>
     <Check size={size * 0.55} strokeWidth={3} aria-hidden="true" />
   </span>
 );
@@ -343,8 +354,8 @@ const ChoiceRow: React.FC<{ children: React.ReactNode; tone: 'green' | 'grey'; o
   <button
     type="button"
     onClick={onClick}
-    className={tone === 'grey' ? 'su-n hit-44' : 'hit-44'}
-    style={{ ...ROW, justifyContent: 'center', width: '100%', marginTop: mt, height: 52, borderRadius: 16, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 19, fontWeight: 600, color: tone === 'green' ? BRAND_TEXT : INK, background: tone === 'green' ? 'rgba(0,135,90,0.10)' : undefined }}
+    className={`${tone === 'grey' ? 'su-n' : 'su-tint'} hit-44`}
+    style={{ ...ROW, justifyContent: 'center', width: '100%', marginTop: mt, height: 52, borderRadius: 16, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 19, fontWeight: 600, color: tone === 'green' ? BRAND_TEXT : INK }}
   >
     {children}
   </button>
@@ -368,8 +379,8 @@ const SkeletonList: React.FC<{ rows: number }> = ({ rows }) => (
 /** A sheet over the dimmed screen, the way row 30 and row 32 draw it. */
 const Sheet: React.FC<{ children: React.ReactNode; title: string; pad?: number }> = ({ children, title, pad = 40 }) => (
   <div style={{ position: 'fixed', inset: 0, zIndex: 80 }}>
-    <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.42)' }} />
-    <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, display: 'flex', flexDirection: 'column', maxHeight: '86%', overflowY: 'auto', borderTopLeftRadius: 28, borderTopRightRadius: 28, background: 'var(--surface)', paddingBottom: pad }}>
+    <div className="su-scrim" style={{ position: 'absolute', inset: 0 }} />
+    <div style={{ position: 'absolute', left: 20, right: 20, bottom: 20, display: 'flex', flexDirection: 'column', maxHeight: '80%', overflowY: 'auto', borderRadius: 28, background: 'var(--surface)', paddingBottom: pad, boxShadow: '0 18px 48px -12px rgba(0,0,0,0.28)' }}>
       <span style={{ margin: '8px auto 0', height: 5, width: 40, flexShrink: 0, borderRadius: 3, background: 'var(--line-strong)' }} />
       <p style={{ margin: '10px 0 4px', textAlign: 'center', fontFamily: FONT, fontSize: 20, fontWeight: 600, lineHeight: '26px', color: INK }}>{title}</p>
       {children}
@@ -412,6 +423,7 @@ const RingField: React.FC<{
   <label style={{ display: 'block', marginTop: labelMt }}>
     {label ? <span style={LABEL}>{label}</span> : null}
     <span
+      className={error ? 'su-err' : undefined}
       style={{
         ...ROW,
         marginTop: 3,
@@ -419,7 +431,7 @@ const RingField: React.FC<{
         borderRadius: 16,
         paddingInline: 16,
         gap: 12,
-        background: error ? 'rgba(220,38,38,0.07)' : 'var(--surface)',
+        background: error ? undefined : 'var(--surface)',
         boxShadow: `0 0 0 2px ${error ? RED : BRAND}`,
       }}
     >
@@ -551,7 +563,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
                 width: narrow ? 84 : 104,
                 borderRadius: narrow ? 24 : 30,
                 background: TILE_GRADIENT,
-                boxShadow: '0 10px 24px rgba(10,122,79,0.28)',
+                boxShadow: '0 10px 22px rgba(0,0,0,0.16)',
               }}
             >
               <FaceMark size={narrow ? 42 : 52} colour="#fff" dots />
@@ -705,7 +717,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
           }
         >
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', paddingTop: 80 }}>
-            <span style={{ display: 'grid', placeItems: 'center', height: 104, width: 104, borderRadius: 30, background: TILE_GRADIENT, boxShadow: '0 10px 24px rgba(10,122,79,0.28)' }}>
+            <span style={{ display: 'grid', placeItems: 'center', height: 104, width: 104, borderRadius: 30, background: TILE_GRADIENT, boxShadow: '0 10px 22px rgba(0,0,0,0.16)' }}>
               <svg width="62" height="62" viewBox="0 0 48 48" fill="none" stroke="#fff" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M29 38H10a5 5 0 0 1-5-5V15a5 5 0 0 1 5-5h28a5 5 0 0 1 5 5v5" />
                 <path d="m8 14 16 11 16-11" />
@@ -831,7 +843,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
                       boxShadow: on ? `0 0 0 2px ${BRAND}` : 'none',
                     }}
                   >
-                    <span style={{ display: 'grid', placeItems: 'center', height: narrow ? 42 : 52, width: narrow ? 42 : 52, flexShrink: 0, borderRadius: narrow ? 13 : 16, background: on ? BRAND : 'var(--surface)', color: on ? '#fff' : INK2 }}>
+                    <span style={{ display: 'grid', placeItems: 'center', height: narrow ? 42 : 52, width: narrow ? 42 : 52, flexShrink: 0, borderRadius: narrow ? 13 : 16, background: on ? BRAND : 'var(--surface)', color: on ? ON_BRAND : INK2 }}>
                       <Icon size={narrow ? 23 : 28} />
                     </span>
                     <span style={{ minWidth: 0, flex: 1, maxWidth: narrow ? 190 : 215 }}>
@@ -847,8 +859,8 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
                         flexShrink: 0,
                         borderRadius: '50%',
                         background: on ? BRAND : 'transparent',
-                        boxShadow: on ? '0 0 0 2px #fff' : 'inset 0 0 0 2px var(--line-strong)',
-                        color: '#fff',
+                        boxShadow: on ? 'inset 0 0 0 3px var(--brand-soft)' : 'inset 0 0 0 2px var(--line-strong)',
+                        color: ON_BRAND,
                       }}
                     >
                       {on ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : null}
@@ -937,7 +949,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
             autoFocus
             trailing={<Tick />}
           />
-          <p style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, borderRadius: 16, paddingBlock: 11, paddingInline: 11, background: 'rgba(0,135,90,0.09)', fontFamily: FONT, fontSize: 15, lineHeight: '20px', fontWeight: 600, color: BRAND_TEXT }}>
+          <p className="su-tint" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, borderRadius: 16, paddingBlock: 11, paddingInline: 11, fontFamily: FONT, fontSize: 15, lineHeight: '20px', fontWeight: 600, color: BRAND_TEXT }}>
             <DsSparkle size={18} />
             Looks like Computer Science · 2021 intake
           </p>
@@ -993,7 +1005,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
               <span style={{ display: 'grid', placeItems: 'center', height: narrow ? 62 : 95, width: narrow ? 62 : 95, borderRadius: '50%', background: 'var(--fill-2)', color: INK2 }}>
                 <DsCamera size={narrow ? 20 : 25} />
               </span>
-              <span style={{ position: 'absolute', right: narrow ? -2 : -4, bottom: narrow ? -2 : -4, display: 'grid', placeItems: 'center', height: narrow ? 34 : 40, width: narrow ? 34 : 40, borderRadius: '50%', background: BRAND, color: '#fff', boxShadow: '0 0 0 4px var(--surface)' }}>
+              <span style={{ position: 'absolute', right: narrow ? -2 : -4, bottom: narrow ? -2 : -4, display: 'grid', placeItems: 'center', height: narrow ? 34 : 40, width: narrow ? 34 : 40, borderRadius: '50%', background: BRAND, color: ON_BRAND, boxShadow: '0 0 0 4px var(--surface)' }}>
                 <DsPlus size={narrow ? 18 : 22} />
               </span>
             </div>
@@ -1040,13 +1052,14 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
       const chosenDept = val('dept', 'Computer Science');
       return (
         <Screen onBack={() => go('details')} header="Department" backLabel="Cancel">
-          <div style={{ ...ROW, gap: 10, height: 46, marginTop: 2, borderRadius: 16, paddingInline: 16, background: 'var(--fill-2)', color: INK2 }}>
+          <div className="su-n" style={{ ...ROW, gap: 10, height: 46, marginTop: 2, borderRadius: 16, paddingInline: 16, color: INK2 }}>
             <DsSearch size={20} />
             <span style={{ fontFamily: FONT, fontSize: 18, color: INK2 }}>Search {deptList.length} departments</span>
           </div>
           {groups.map((group) => (
             <div key={group.faculty}>
               <p style={{ margin: '18px 0 0', fontFamily: FONT, fontSize: 13.5, fontWeight: 600, letterSpacing: '0.055em', color: INK2, textTransform: 'uppercase' }}>{group.faculty}</p>
+              <div className="su-g">
               {group.names.map((name, i) => (
                 <div key={name}>
                   {i > 0 ? <div style={{ height: 1, background: 'var(--line)' }} /> : null}
@@ -1061,9 +1074,10 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
                   </button>
                 </div>
               ))}
+              </div>
             </div>
           ))}
-          <div style={{ marginTop: 26, paddingBottom: 26 }}>
+          <div className="su-g" style={{ marginTop: 26, paddingBottom: 26 }}>
             <Choice tile={<DsPlus size={24} />} tileBg="#F59E0B">My department isn’t listed</Choice>
           </div>
         </Screen>
@@ -1110,8 +1124,8 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
                 key={chip}
                 type="button"
                 onClick={() => set('suggest')(chip)}
-                className={i === 0 ? 'hit-44' : 'su-n hit-44'}
-                style={{ height: 25, borderRadius: 999, paddingInline: 13, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 16, fontWeight: i === 0 ? 600 : 400, color: i === 0 ? '#fff' : INK, background: i === 0 ? '#0B0F0D' : undefined }}
+                className={i === 0 ? 'su-chip hit-44' : 'su-n hit-44'}
+                style={{ height: 25, borderRadius: 999, paddingInline: 13, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 16, fontWeight: i === 0 ? 600 : 400, color: i === 0 ? undefined : INK }}
               >
                 {chip}
               </button>
@@ -1137,11 +1151,11 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
             autoFocus
           />
           <div className="su-n" style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginTop: 18, borderRadius: 16, paddingBlock: 14, paddingInline: 14 }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
-              <path d="M12 2.6 19.4 5.6v6.1c0 4.3-3 7.6-7.4 8.9-4.4-1.3-7.4-4.6-7.4-8.9V5.6z" fill={BRAND} />
-              <path d="M8.7 11.9l2.3 2.3 4.3-4.6" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }}>
+              <path d="M12 3 18.4 5.6v5.9c0 3.8-2.6 6.6-6.4 7.7-3.8-1.1-6.4-3.9-6.4-7.7V5.6z" fill="none" stroke={BRAND_TEXT} strokeWidth="1.7" strokeLinejoin="round" />
+              <path d="M9.2 11.7l2 2 3.5-3.8" fill="none" stroke={BRAND_TEXT} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <p style={{ ...CARD_BODY, fontSize: 16, lineHeight: '21px', color: INK2 }}>Your matric number stays hidden from other students. Only your name and department show.</p>
+            <p style={{ ...CARD_BODY, fontSize: 15.5, lineHeight: '20px', maxWidth: 236, color: INK2 }}>Your matric number stays hidden from other students. Only your name and department show.</p>
           </div>
         </Screen>
       );

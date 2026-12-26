@@ -1,8 +1,10 @@
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
-# usage: sheet.py <design.png> <375.png> <375-dark.png> <320.png> <320-dark.png> <out.png>
-design, l375, d375, l320, d320, out = sys.argv[1:7]
+# usage: sheet.py <design-light.png> <design-dark.png> <375.png> <375-dark.png>
+#                 <320.png> <320-dark.png> <out.png>
+# Panels, in order: design, design dark, 375, 375 dark, 320, 320 dark.
+design, design_dark, l375, d375, l320, d320, out = sys.argv[1:8]
 PANEL_H = 720
 GAP = 10
 LABEL = 34
@@ -18,6 +20,7 @@ def load(path, crop=None):
 
 panels = [
     ('design', load(design, (20, 20, 800, 1708))),
+    ('design dark', load(design_dark, (20, 20, 800, 1708))),
     ('375', load(l375)),
     ('375 dark', load(d375)),
     ('320', load(l320)),

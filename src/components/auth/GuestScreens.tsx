@@ -352,7 +352,7 @@ export const GuestGateSheet: React.FC<{
 
   return (
     <OverlayPortal>
-      <div className="fixed inset-0 z-[85] flex items-end">
+      <div className="fixed inset-0 z-[85] flex items-end p-4">
         <button
           type="button"
           aria-label="Close"
@@ -363,7 +363,7 @@ export const GuestGateSheet: React.FC<{
           role="dialog"
           aria-modal="true"
           aria-label={copy.title}
-          className="gx-sheet-enter relative flex w-full flex-col rounded-t-[30px] bg-surface pb-[max(24px,env(safe-area-inset-bottom,0px))] pt-3 text-ink shadow-2xl"
+          className="gx-sheet-enter relative flex w-full flex-col rounded-[28px] bg-surface pb-4 pt-3 text-ink shadow-2xl"
         >
           <div className="mx-auto h-[5px] w-[38px] rounded-full bg-line-strong" aria-hidden="true" />
           <div className="px-6 pt-2 text-center">

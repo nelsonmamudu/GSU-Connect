@@ -65,6 +65,7 @@ Design frames come from the atlas dump, not from anywhere else:
 cd comparison/tools/signup/renderer && npm i && npx vite --port 3111 --host 0.0.0.0
 # then, per design id (writes $DESIGN_OUT, default /tmp/ck/sg/design):
 node comparison/tools/signup/design2.mjs applock-offer su-role
+DESIGN_DARK=1 node comparison/tools/signup/design2.mjs applock-offer su-role   # Device dark
 ```
 
 `dump.json` is the parsed atlas: `flows` (22) and `screens` (667). Ids for rows
@@ -74,7 +75,7 @@ node comparison/tools/signup/design2.mjs applock-offer su-role
 
 ```bash
 bash comparison/tools/signup/batch-signup1.sh            # 10 rows x 375/320 x light/dark
-python3 comparison/tools/signup/sheet.py <design.png> \
+python3 comparison/tools/signup/sheet.py <design.png> <design-dark.png> \
   <375.png> <375-dark.png> <320.png> <320-dark.png> <sheet.png>
 ```
 
