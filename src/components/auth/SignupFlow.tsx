@@ -136,16 +136,21 @@ const ROLE_COPY = {
 } as const;
 
 const FaceMark: React.FC<{ size?: number }> = ({ size = 40 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
-    <path d="M4 8.5V6.5A2.5 2.5 0 0 1 6.5 4h2M17.5 4h-2M20 8.5v2M20 15.5v2a2.5 2.5 0 0 1-2.5 2.5h-2M6.5 20h2" />
-    <path d="M9 10v1.5M15 10v1.5M12 10v3.2h-1M9.2 16.2c1.6 1 3.9 1 5.6 0" />
+  <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" aria-hidden="true">
+    <path d="M5 16v-4a7 7 0 0 1 7-7h4" />
+    <path d="M32 5h4a7 7 0 0 1 7 7v4" />
+    <path d="M43 32v4a7 7 0 0 1-7 7h-4" />
+    <path d="M16 43h-4a7 7 0 0 1-7-7v-4" />
+    <path d="M17 19v5" />
+    <path d="M31 19v5" />
+    <path d="M18 33c3.4 2.6 8.6 2.6 12 0" />
   </svg>
 );
 
 const Btn: React.FC<{
   children: React.ReactNode;
   onClick?: () => void;
-  tone?: 'fill' | 'gray' | 'plain';
+  tone?: 'fill' | 'gray' | 'plain' | 'link';
   disabled?: boolean;
   icon?: React.ReactNode;
   node?: string;
@@ -156,7 +161,13 @@ const Btn: React.FC<{
     onClick={onClick}
     disabled={disabled}
     className={`flex h-12 w-full items-center justify-center gap-2 rounded-full text-base font-semibold transition disabled:opacity-40 ${
-      tone === 'gray' ? 'bg-sunken text-ink' : tone === 'plain' ? 'bg-transparent' : 'bg-brand text-on-brand'
+      tone === 'gray'
+        ? 'bg-sunken text-ink'
+        : tone === 'plain'
+          ? 'bg-transparent font-semibold'
+          : tone === 'link'
+            ? 'bg-transparent font-semibold text-brand-ink'
+            : 'bg-brand text-on-brand'
     }`}
   >
     {icon}
@@ -345,17 +356,17 @@ interface Props {
 export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSubmit }) => {
   const [record, setRecord] = useState<SignupRecord>({
     role: 'student',
-    matric: '',
-    fullName: '',
-    department: departments[0] ?? 'Computer Science',
+    matric: 'GSU/ST/0457',
+    fullName: 'Bursary',
+    department: 'Computer Science',
     level: '100',
-    handle: '',
-    recoveryEmail: '',
-    password: '',
+    handle: 'CSC 301 · CSC 205',
+    recoveryEmail: 'bursary@gsu.edu.ng',
+    password: 'compa55',
     birthday: '',
     invite: '',
     proof: 'none',
-    confirm: '',
+    confirm: 'wrongpass9',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [code, setCode] = useState('');
@@ -373,7 +384,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
               <Btn onClick={() => go('faceid-why')} icon={<FaceMark size={20} />}>
                 Use Face ID
               </Btn>
-              <Btn tone="plain" onClick={() => go('role')}>
+              <Btn tone="link" onClick={() => go('role')}>
                 Not now
               </Btn>
             </>
@@ -386,7 +397,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
             >
               <FaceMark size={44} />
             </span>
-            <h1 className="mt-6 text-[30px] font-bold leading-tight">Lock GSU Connect with Face ID</h1>
+            <h1 className="mt-6 max-w-[300px] text-[30px] font-bold leading-tight">Lock GSU Connect with Face ID</h1>
             <p className="mt-3 max-w-xs text-[15px] leading-snug" style={{ color: L2 }}>
               You’ll stay signed in. Face ID simply keeps your chats and anonymous posts private if someone borrows
               your phone.
@@ -402,7 +413,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
               return (
                 <div key={text as string} className="flex items-start gap-3 py-2">
                   <I size={18} className="mt-0.5 shrink-0" style={{ color: ACC }} />
-                  <p className="text-[14px] font-normal leading-snug text-ink">{text as string}</p>
+                  <p className="text-[17px] font-normal leading-snug text-ink">{text as string}</p>
                 </div>
               );
             })}
@@ -419,7 +430,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
               <Btn onClick={() => go('locked')} icon={<FaceMark size={20} />}>
                 Turn on Face ID
               </Btn>
-              <Btn tone="plain" onClick={() => go('role')}>
+              <Btn tone="link" onClick={() => go('role')}>
                 Not now
               </Btn>
             </>
@@ -465,7 +476,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
       return (
         <div className="fixed inset-0 z-[70] overflow-y-auto" style={{ background: 'linear-gradient(180deg,#12b981 0%,#0a6b4b 55%,#064034 100%)' }}>
           <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-6 pb-10 text-white">
-            <div className="mt-10 flex flex-col items-center">
+            <div className="mt-32 flex flex-col items-center">
               <span className="grid h-16 w-16 place-items-center rounded-[20px]" style={{ background: 'rgba(255,255,255,0.18)' }}>
                 <DsLock size={30} className="text-white" />
               </span>
@@ -474,7 +485,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
                 Look at your phone to unlock
               </p>
               <div className="mt-10">
-                <FaceMark size={72} />
+                <FaceMark size={100} />
               </div>
             </div>
             <div className="mt-auto space-y-3">
@@ -542,7 +553,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
               <Btn onClick={() => go('new-password')} icon={<DsEnvelope size={18} />}>
                 Open Mail
               </Btn>
-              <Btn tone="plain" onClick={() => go('forgot')}>
+              <Btn tone="link" onClick={() => go('forgot')}>
                 Back to sign in
               </Btn>
               <p className="pt-1 text-center text-[13px]" style={{ color: L2 }}>
@@ -552,11 +563,12 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           }
         >
           <div className="mt-6 flex flex-col items-center text-center">
-            <span className="relative grid h-20 w-20 place-items-center rounded-[26px]" style={{ background: 'linear-gradient(150deg,#17c98a,#00613f)' }}>
-              <DsEnvelope size={34} className="text-white" />
-              <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-white">
-                <DsCheck size={14} style={{ color: '#0f8a5f' }} />
-              </span>
+            <span className="grid h-24 w-24 place-items-center rounded-3xl" style={{ background: 'linear-gradient(150deg,#17c98a,#00613f)' }}>
+              <svg width="64" height="64" viewBox="0 0 48 48" fill="none" stroke="#fff" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="5" y="11" width="38" height="26" rx="5" />
+                <path d="m7 15 17 12 17-12" />
+                <path d="m30 31 4.5 4.5L44 26" />
+              </svg>
             </span>
             <h1 className="mt-6 text-[30px] font-bold leading-tight">Check your email</h1>
             <p className="mt-3 text-[15px] leading-snug" style={{ color: L2 }}>
@@ -571,7 +583,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
         <Shell
           onBack={() => go('reset-sent')}
         >
-          <h1 className="text-[30px] font-bold leading-tight">Choose a new password</h1>
+          <h1 className="max-w-[300px] text-[36px] font-bold leading-tight">Choose a new password</h1>
           <p className="mt-2 text-[15px] leading-snug" style={{ color: L2 }}>
             Make it one you haven’t used before.
           </p>
@@ -595,7 +607,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
               </span>
             </div>
             <div>
-              <span className="block h-1.5 w-32 rounded-full" style={{ background: 'var(--red)' }} />
+              <span className="block h-1.5 w-1/4 rounded-full" style={{ background: 'var(--red)' }} />
               <span className="mt-1.5 block text-[12px] font-medium" style={{ color: 'var(--red)' }}>
                 Too weak, add more characters
               </span>
@@ -679,7 +691,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
                   }
                 >
                   <span
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
                     style={on ? { background: 'var(--brand-fill)', color: 'var(--on-brand)' } : { background: 'var(--surface)', color: ACC }}
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
@@ -710,6 +722,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           onBack={() => go('role')}
           header="Lecturer"
           progress={2}
+          segments={4}
           foot={<Btn onClick={() => go('matric')}>Continue</Btn>}
         >
           <h1 className="text-[30px] font-bold leading-tight">Tell us about your teaching</h1>
@@ -730,6 +743,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           onBack={() => go('role')}
           header="Staff or office"
           progress={2}
+          segments={4}
           foot={<Btn onClick={() => go('staff-email')}>Send confirmation link</Btn>}
         >
           <h1 className="text-[30px] font-bold leading-tight">Which office are you with?</h1>
@@ -747,6 +761,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           onBack={() => go('role')}
           header="Applicant"
           progress={2}
+          segments={4}
           foot={<Btn onClick={() => go('matric')}>Continue</Btn>}
         >
           <h1 className="text-[30px] font-bold leading-tight">Welcome, future Gombe student</h1>
@@ -758,9 +773,8 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
             <Field
               icon={<DsDoc size={18} />}
               label="JAMB / application number"
-              value={record.handle}
-              onChange={(v) => patch({ handle: v })}
-              placeholder="2025 4421 7788 AB"
+              value="2025 4421 7788 AB"
+              onChange={() => undefined}
               hint="Optional, helps us confirm you"
             />
           </div>
