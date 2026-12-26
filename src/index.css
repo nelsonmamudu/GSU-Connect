@@ -225,9 +225,6 @@
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-.pt-safe-3 {
-  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
-}
 
 /*
  * Elevation. Three tiers, defined once: cards rest, popovers lift, sheets and

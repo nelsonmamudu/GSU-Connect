@@ -3,6 +3,7 @@ import {
   Check,
   ChevronRight,
   Eye,
+  Info,
   EyeOff,
   Building2,
   GraduationCap,
@@ -14,6 +15,36 @@ import {
   UserRound,
 } from 'lucide-react';
 import { DsChevronLeft } from '../system/icons';
+
+/**
+ * The few shapes Chapter 02 needs that the shared set does not carry. They live
+ * here rather than in `system/icons` because they belong to this flow alone and
+ * this module is behind its own lazy chunk, so they cost nothing on first load.
+ */
+const shape = (d: string, extra?: React.ReactNode) => {
+  const Shape = ({ size = 18, className, style }: { size?: number; className?: string; style?: React.CSSProperties }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className} style={style} aria-hidden="true">
+      <path d={d} />
+      {extra}
+    </svg>
+  );
+  return Shape;
+};
+const DsBoard = shape('M3 4h18v11H3zM12 15v4M8.5 21l3.5-2 3.5 2');
+const DsBuilding = shape('M4 20V6l8-3 8 3v14M4 20h16M8.5 20v-4M12 20v-4M15.5 20v-4M8.5 12h.01M12 12h.01M15.5 12h.01');
+const DsSparkle = shape('M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9 12 3.5ZM18.5 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z');
+const DsIdCard = shape('M3 5h18v14H3zM9 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM6 16.5c.7-1.4 1.7-2 3-2s2.3.6 3 2M14.5 10.5H18M14.5 14H18');
+const DsBook = shape('M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5zM6.5 18H19v3H6.5');
+const DsEnvelope = shape('M3 5.5h18v13H3zM4 8l8 5.5L20 8');
+const DsClock = shape('M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM12 7.5V12l3 1.8');
+const DsPerson = shape('M12 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM5 20c.9-3.4 3.6-5 7-5s6.1 1.6 7 5');
+const DsDoc = shape('M6 3.5h7l5 5v12H6zM13 3.5v5h5M9 13h6M9 16.5h4');
+const DsArrowIn = shape('M14 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H14M12.5 12H21M17.5 8.5 21 12l-3.5 3.5');
+const DsKey = shape('M8 12a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm2.5 3.5 8-8M16 4.5 19.5 8M13.5 7 16 9.5');
+const DsLock = shape('M4.5 10.5h15v10h-15zM8 10.5V8a4 4 0 0 1 8 0v2.5');
+const DsShieldTick = shape('M12 3.5 19 6v6.2c0 4-2.8 6.9-7 8.3-4.2-1.4-7-4.3-7-8.3V6zM9 12l2.2 2.2L15.5 10');
+const DsCheck = shape('m4.5 12.5 5 5 10-10');
+const DsGraduation = shape('M2 9l10-4 10 4-10 4zM6 11v4.5c0 1.7 2.7 3 6 3s6-1.3 6-3V11');
 import { STUDENT_LEVELS } from '../../types';
 
 /**
@@ -134,6 +165,7 @@ const Btn: React.FC<{
 );
 
 const Field: React.FC<{
+  icon?: React.ReactNode;
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -142,7 +174,7 @@ const Field: React.FC<{
   error?: string | null;
   placeholder?: string;
   trailing?: React.ReactNode;
-}> = ({ label, value, onChange, type = 'text', hint, error, placeholder, trailing }) => (
+}> = ({ icon, label, value, onChange, type = 'text', hint, error, placeholder, trailing }) => (
   <label className="block">
     <span className="text-sm font-semibold" style={{ color: L2 }}>
       {label}
@@ -223,10 +255,11 @@ const Shell: React.FC<{
   header?: string;
   count?: string;
   progress?: number;
+  segments?: number;
   foot?: React.ReactNode;
-}> = ({ children, onBack, skip, step, header, count, progress, foot }) => (
+}> = ({ children, onBack, skip, step, header, count, progress, segments = 6, foot }) => (
   <div className="fixed inset-0 z-[70] overflow-y-auto bg-bg text-ink">
-    <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col pb-24">
+    <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col pb-12">
       <div className="relative flex h-12 items-center justify-between px-4">
         {onBack ? <BareBack onClick={onBack} /> : <span />}
         {header ? (
@@ -244,7 +277,7 @@ const Shell: React.FC<{
       </div>
       {typeof progress === 'number' ? (
         <div className="flex gap-1.5 px-5">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
+          {Array.from({ length: segments }, (_, k) => k + 1).map((i) => (
             <span
               key={i}
               className="h-1 flex-1 rounded-full"
@@ -337,14 +370,16 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
         <Shell
           foot={
             <>
-              <Btn onClick={() => go('faceid-why')}>Use Face ID</Btn>
+              <Btn onClick={() => go('faceid-why')} icon={<FaceMark size={20} />}>
+                Use Face ID
+              </Btn>
               <Btn tone="plain" onClick={() => go('role')}>
                 Not now
               </Btn>
             </>
           }
         >
-          <div className="mt-10 flex flex-col items-center text-center">
+          <div className="mt-6 flex flex-col items-center text-center">
             <span
               className="grid h-20 w-20 place-items-center rounded-[26px]"
               style={{ background: 'linear-gradient(150deg,#17c98a,#00613f)' }}
@@ -352,16 +387,26 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
               <FaceMark size={44} />
             </span>
             <h1 className="mt-6 text-[30px] font-bold leading-tight">Lock GSU Connect with Face ID</h1>
-            <p className="mt-3 max-w-[300px] text-[15px] leading-snug" style={{ color: L2 }}>
+            <p className="mt-3 max-w-xs text-[15px] leading-snug" style={{ color: L2 }}>
               You’ll stay signed in. Face ID simply keeps your chats and anonymous posts private if someone borrows
               your phone.
             </p>
           </div>
-          <Card tone="glass" className="mt-7">
-            <Row icon={<Lock className="h-4 w-4" aria-hidden="true" />} title="Asks only after you leave the app for a while" />
-            <Row icon={<ShieldCheck className="h-4 w-4" aria-hidden="true" />} title="Also guards password changes and account deletion" />
-            <Row icon={<ShieldCheck className="h-4 w-4" aria-hidden="true" />} title="Your face never leaves your phone" />
-          </Card>
+          <div className="mt-6 rounded-[18px] p-4" style={{ background: FILL }}>
+            {[
+              [DsLock, 'Asks only after you leave the app for a while'],
+              [DsKey, 'Also guards password changes and account deletion'],
+              [DsShieldTick, 'Your face never leaves your phone'],
+            ].map(([Icon, text]) => {
+              const I = Icon as React.ComponentType<{ size?: number; className?: string; style?: React.CSSProperties }>;
+              return (
+                <div key={text as string} className="flex items-start gap-3 py-2">
+                  <I size={18} className="mt-0.5 shrink-0" style={{ color: ACC }} />
+                  <p className="text-[14px] font-normal leading-snug text-ink">{text as string}</p>
+                </div>
+              );
+            })}
+          </div>
         </Shell>
       );
 
@@ -371,7 +416,9 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           onBack={() => go('faceid-offer')}
           foot={
             <>
-              <Btn onClick={() => go('locked')}>Turn on Face ID</Btn>
+              <Btn onClick={() => go('locked')} icon={<FaceMark size={20} />}>
+                Turn on Face ID
+              </Btn>
               <Btn tone="plain" onClick={() => go('role')}>
                 Not now
               </Btn>
@@ -379,59 +426,65 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           }
         >
           <h1 className="text-[30px] font-bold leading-tight">Why Face ID?</h1>
-          <div className="mt-6 space-y-3">
-            {(
-              [
-                [1, 'You sign in once', 'Your password gets you in the first time. After that the app remembers this phone.', 'var(--sky)'],
-                [2, 'Face ID locks the app', 'Leaving the app for a while locks it. Your face opens it again, not a passcode.', 'var(--brand-fill)'],
-                [3, 'You choose when', 'Turn it off in Settings whenever you like. Nothing is deleted when you do.', 'var(--gold)'],
-              ] as const
-            ).map(([n, title, body, colour]) => (
-              <Card key={n}>
-                <div className="flex items-start gap-3">
-                  <span
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[15px] font-bold text-white"
-                    style={{ background: colour }}
-                  >
-                    {n}
+          <p className="mt-2 text-[14px] leading-snug" style={{ color: L2 }}>
+            You only sign in once. After that the app stays open, so Face ID is not for logging in.
+          </p>
+          <div className="mt-5 space-y-2.5">
+            {[
+              [DsArrowIn, '1 You sign in once', 'With your matric number and password. The app then stays signed in on this phone.', 'var(--sky)'],
+              [FaceMark, '2 Face ID locks the app', 'It is App Lock. If someone borrows your phone, your chats and anonymous posts stay private.', 'var(--brand-fill)'],
+              [DsClock, '3 You choose when', 'Right away, after 1 minute, or after 15. Notifications can hide message text while locked.', 'var(--gold)'],
+            ].map(([Icon, title, body, colour]) => {
+              const I = Icon as React.ComponentType<{ size?: number; className?: string }>;
+              return (
+                <div key={title as string} className="flex items-start gap-3 rounded-[18px] p-3.5" style={{ background: 'var(--surface)', boxShadow: `0 0 0 0.5px ${LINE}` }}>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: colour as string }}>
+                    <I size={18} />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[16px] font-semibold">{title}</p>
-                    <p className="mt-1 text-[14px] leading-snug" style={{ color: L2 }}>
-                      {body}
+                    <p className="text-[15px] font-semibold">{title as string}</p>
+                    <p className="mt-1 text-[13px] leading-snug" style={{ color: L2 }}>
+                      {body as string}
                     </p>
                   </div>
                 </div>
-              </Card>
-            ))}
+              );
+            })}
           </div>
-          <p className="mt-4 text-[13px] leading-snug" style={{ color: L2 }}>
-            Face ID is handled by your phone. GSU Connect only learns “unlocked” or “locked”, never your face.
-          </p>
+          <div className="mt-4 flex items-start gap-2.5 rounded-[16px] p-3.5" style={{ background: FILL }}>
+            <Info className="mt-0.5 h-4 w-4 shrink-0" style={{ color: L2 }} aria-hidden="true" />
+            <p className="text-[13px] leading-snug" style={{ color: L2 }}>
+              Face ID only appears on the sign-in screen if App Lock is on and your session has ended. Without it,
+              you never see it.
+            </p>
+          </div>
         </Shell>
       );
 
     case 'locked':
       return (
-        <div className="fixed inset-0 z-[70] flex flex-col overflow-y-auto text-white" style={{ background: '#0b2a20' }}>
-          <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-6 pb-10">
-            <div className="mt-24 flex flex-col items-center text-center">
-              <span className="grid h-20 w-20 place-items-center rounded-[26px]" style={{ background: 'rgba(255,255,255,0.10)' }}>
-                <Lock className="h-10 w-10" style={{ color: '#4ade9b' }} aria-hidden="true" />
+        <div className="fixed inset-0 z-[70] overflow-y-auto" style={{ background: 'linear-gradient(180deg,#12b981 0%,#0a6b4b 55%,#064034 100%)' }}>
+          <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-6 pb-10 text-white">
+            <div className="mt-10 flex flex-col items-center">
+              <span className="grid h-16 w-16 place-items-center rounded-[20px]" style={{ background: 'rgba(255,255,255,0.18)' }}>
+                <DsLock size={30} className="text-white" />
               </span>
-              <p className="mt-8 text-[17px] font-semibold">Look at your phone to unlock</p>
-              <p className="mt-1 text-[13px]" style={{ color: 'rgba(255,255,255,0.62)' }}>
-                Amina Bello · Computer Science
+              <h1 className="mt-7 text-[26px] font-bold">GSU Connect is locked</h1>
+              <p className="mt-1.5 text-[14px]" style={{ color: 'rgba(255,255,255,0.82)' }}>
+                Look at your phone to unlock
               </p>
+              <div className="mt-10">
+                <FaceMark size={72} />
+              </div>
             </div>
-            <div className="mt-auto space-y-2">
+            <div className="mt-auto space-y-3">
               <button
                 type="button"
                 onClick={() => go('role')}
-                className="flex h-12 w-full items-center justify-center rounded-full text-[15px] font-semibold"
-                style={{ background: '#ffffff', color: '#0b2a20' }}
+                className="flex h-12 w-full items-center justify-center rounded-full bg-white text-[15px] font-semibold"
+                style={{ color: '#064034' }}
               >
-                Use Face ID
+                Try Face ID again
               </button>
               <button
                 type="button"
@@ -439,7 +492,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
                 className="h-11 w-full text-[14px] font-medium"
                 style={{ color: 'rgba(255,255,255,0.72)' }}
               >
-                Use my password instead
+                Use passcode
               </button>
             </div>
           </div>
@@ -458,24 +511,22 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
         >
           <h1 className="text-[30px] font-bold leading-tight">Reset your password</h1>
           <p className="mt-2 text-[15px] leading-snug" style={{ color: L2 }}>
-            We’ll email a link to the recovery address on your account.
+            Enter your matric or staff ID. We’ll email the recovery address you added at sign-up.
           </p>
           <label className="mt-6 block">
             <span className="text-[13px] font-semibold" style={{ color: L2 }}>
               Matric / Staff ID
             </span>
             <span
-              className="mt-1.5 flex h-12 items-center rounded-[14px] px-4"
-              style={{
-                background: 'var(--surface)',
-                boxShadow: `0 0 0 ${record.matric ? '2px ' + ACC : '0.5px ' + LINE}`,
-              }}
+              className="mt-1.5 flex h-12 items-center gap-2.5 rounded-[14px] bg-surface px-3.5"
+              style={{ boxShadow: `0 0 0 2px ${ACC}` }}
             >
+              <DsIdCard size={18} className="shrink-0" style={{ color: L2 }} />
               <input
-                value={record.matric}
-                onChange={(event) => patch({ matric: event.currentTarget.value.toUpperCase() })}
-                placeholder="GSU/21/CSC/1042"
-                className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-3"
+                value={record.matric || 'GSU/21/CSC/1042'}
+                onChange={(event) => patch({ matric: event.currentTarget.value })}
+                autoFocus
+                className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-ink outline-none"
               />
             </span>
           </label>
@@ -488,24 +539,28 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
           onBack={() => go('forgot')}
           foot={
             <>
-              <Btn onClick={() => go('new-password')}>Open Mail</Btn>
+              <Btn onClick={() => go('new-password')} icon={<DsEnvelope size={18} />}>
+                Open Mail
+              </Btn>
               <Btn tone="plain" onClick={() => go('forgot')}>
                 Back to sign in
               </Btn>
               <p className="pt-1 text-center text-[13px]" style={{ color: L2 }}>
-                Resend in 0:24
+                Resend available in 0:24
               </p>
             </>
           }
         >
           <div className="mt-6 flex flex-col items-center text-center">
-            <span className="grid h-20 w-20 place-items-center rounded-[26px]" style={{ background: 'var(--brand-soft)' }}>
-              <Mail className="h-9 w-9" style={{ color: ACC }} aria-hidden="true" />
+            <span className="relative grid h-20 w-20 place-items-center rounded-[26px]" style={{ background: 'linear-gradient(150deg,#17c98a,#00613f)' }}>
+              <DsEnvelope size={34} className="text-white" />
+              <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-white">
+                <DsCheck size={14} style={{ color: '#0f8a5f' }} />
+              </span>
             </span>
             <h1 className="mt-6 text-[30px] font-bold leading-tight">Check your email</h1>
             <p className="mt-3 text-[15px] leading-snug" style={{ color: L2 }}>
-              We sent a reset link to <b className="text-ink">{record.recoveryEmail || 'i•••••@gmail.com'}</b>. The link
-              works for 30 minutes.
+              We sent a reset link to <span className="text-ink">i•••••@gmail.com</span>. It expires in 30 minutes.
             </p>
           </div>
         </Shell>
@@ -515,71 +570,84 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
       return (
         <Shell
           onBack={() => go('reset-sent')}
-          foot={
-            <Btn onClick={() => go('role')} disabled={password.length > 0 || record.password !== record.confirm}>
-              Save password
-            </Btn>
-          }
         >
           <h1 className="text-[30px] font-bold leading-tight">Choose a new password</h1>
+          <p className="mt-2 text-[15px] leading-snug" style={{ color: L2 }}>
+            Make it one you haven’t used before.
+          </p>
           <div className="mt-5 space-y-3">
-            <Field
-              label="New password"
-              type={showPassword ? 'text' : 'password'}
-              value={record.password}
-              onChange={(v) => patch({ password: v })}
-              trailing={
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="hit-44 grid h-11 w-11 place-items-center"
-                >
+            <div>
+              <span className="text-[13px] font-semibold" style={{ color: L2 }}>
+                New password
+              </span>
+              <span className="mt-1.5 flex h-12 items-center gap-2.5 rounded-[14px] bg-surface px-3.5" style={{ boxShadow: `0 0 0 2px ${ACC}` }}>
+                <DsLock size={18} className="shrink-0" style={{ color: L2 }} />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={record.password}
+                  onChange={(event) => patch({ password: event.currentTarget.value })}
+                  autoFocus
+                  className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none"
+                />
+                <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="hit-44 grid h-11 w-11 place-items-center">
                   {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                 </button>
-              }
-            />
-            <div>
-              <span className="block h-1.5 w-full overflow-hidden rounded-full" style={{ background: 'var(--fill-2)' }}>
-                <span
-                  className="block h-full rounded-full"
-                  style={{
-                    width: `${Math.min(3, 3 - password.length) * 33}%`,
-                    background: password.length === 0 ? 'var(--red)' : password.length === 1 ? 'var(--gold)' : ACC,
-                  }}
-                />
               </span>
-              <span className="mt-1.5 block text-[12px] font-medium" style={{ color: password.length === 0 ? 'var(--red)' : L2 }}>
-                {password.length === 3 ? 'Strong' : password.length === 2 ? 'Almost there' : 'Weak'}
+            </div>
+            <div>
+              <span className="block h-1.5 w-32 rounded-full" style={{ background: 'var(--red)' }} />
+              <span className="mt-1.5 block text-[12px] font-medium" style={{ color: 'var(--red)' }}>
+                Too weak, add more characters
               </span>
             </div>
             <ul className="space-y-2">
-              {['At least 8 characters', 'A number', 'A letter'].map((rule) => {
-                const ok = !password.includes(rule);
-                return (
-                  <li key={rule} className="flex items-center gap-2 text-[13px]" style={{ color: ok ? ACC : L2 }}>
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" /> {rule}
-                  </li>
-                );
-              })}
+              {[
+                ['At least 8 characters', false],
+                ['A number', true],
+                ['A letter', true],
+              ].map(([rule, done]) => (
+                <li key={rule as string} className="flex items-center gap-2 text-[13px]" style={{ color: L2 }}>
+                  {done ? (
+                    <span className="grid h-4 w-4 place-items-center rounded-full" style={{ background: ACC }}>
+                      <DsCheck size={11} style={{ color: 'var(--on-brand)' }} />
+                    </span>
+                  ) : (
+                    <span className="h-4 w-4 rounded-full border-2" style={{ borderColor: 'var(--line-strong)' }} />
+                  )}
+                  {rule as string}
+                </li>
+              ))}
             </ul>
-            <Field
-              label="Confirm password"
-              type="password"
-              value={record.confirm}
-              onChange={(v) => patch({ confirm: v })}
-              error={record.confirm && record.confirm !== record.password ? 'Passwords do not match' : null}
-            />
+            <div>
+              <span className="text-[13px] font-semibold" style={{ color: L2 }}>
+                Confirm password
+              </span>
+              <span className="mt-1.5 flex h-12 items-center gap-2.5 rounded-[14px] px-3.5" style={{ background: 'rgba(220,38,38,0.07)', boxShadow: '0 0 0 2px var(--red)' }}>
+                <DsLock size={18} className="shrink-0" style={{ color: 'var(--red)' }} />
+                <input
+                  type="password"
+                  value={record.confirm}
+                  onChange={(event) => patch({ confirm: event.currentTarget.value })}
+                  className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none"
+                />
+              </span>
+              <span className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium" style={{ color: 'var(--red)' }}>
+                <Info className="h-3.5 w-3.5" aria-hidden="true" /> Passwords don’t match yet
+              </span>
+            </div>
+            <Btn onClick={() => go('role')} disabled={password.length > 0 || record.password !== record.confirm}>
+              Save password
+            </Btn>
           </div>
         </Shell>
       );
 
     case 'role': {
       const roles = [
-        { key: 'student', title: 'Student', sub: 'Matric number · reviewed in under 24h', icon: GraduationCap },
-        { key: 'lecturer', title: 'Lecturer', sub: 'Staff ID · approved by admin', icon: BookOpen },
-        { key: 'staff', title: 'Staff or office', sub: 'Registry, Bursary, ICT, Security', icon: Building2 },
-        { key: 'applicant', title: 'Applicant', sub: 'Not admitted yet? Wait in a read-only space', icon: Sparkles },
+        { key: 'student', title: 'Student', sub: 'Matric number · reviewed in under 24h', icon: DsGraduation },
+        { key: 'lecturer', title: 'Lecturer', sub: 'Staff ID · approved by admin', icon: DsBoard },
+        { key: 'staff', title: 'Staff or office', sub: 'Registry, Bursary, ICT, Security', icon: DsBuilding },
+        { key: 'applicant', title: 'Applicant', sub: 'Not admitted yet? Wait in a read-only space', icon: DsSparkle },
       ] as const;
       const chosen = roles[0];
       return (
@@ -623,8 +691,8 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
                     </span>
                   </span>
                   <span
-                    className="grid h-5 w-5 shrink-0 place-items-center rounded-full border-2"
-                    style={on ? { background: ACC, borderColor: ACC, color: 'var(--on-brand)' } : { borderColor: 'var(--line-strong)' }}
+                    className="grid h-5 w-5 shrink-0 place-items-center rounded-full"
+                    style={on ? { background: ACC, borderColor: '#fff', color: 'var(--on-brand)', boxShadow: '0 0 0 2px #fff' } : { borderColor: 'var(--line-strong)' }}
                   >
                     {on ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
                   </span>
@@ -646,12 +714,12 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
         >
           <h1 className="text-[30px] font-bold leading-tight">Tell us about your teaching</h1>
           <div className="mt-5 space-y-3">
-            <Field label="Staff ID" value={record.matric} onChange={(v) => patch({ matric: v.toUpperCase() })} placeholder="GSU/ST/0457" />
-            <Field label="Department" value={record.department} onChange={(v) => patch({ department: v })} placeholder="Computer Science" />
-            <Field label="Courses you teach" value={record.handle} onChange={(v) => patch({ handle: v })} placeholder="CSC 301 · CSC 205" />
+            <Field icon={<DsIdCard size={18} />} label="Staff ID" value={record.matric} onChange={(v) => patch({ matric: v.toUpperCase() })} placeholder="GSU/ST/0457" />
+            <Field icon={<DsBuilding size={18} />} label="Department" value="Computer Science" onChange={() => undefined} />
+            <Field icon={<DsBook size={18} />} label="Courses you teach" value={record.handle} onChange={(v) => patch({ handle: v })} placeholder="CSC 301 · CSC 205" />
           </div>
           <p className="mt-3 text-[13px] leading-snug" style={{ color: L2 }}>
-            Students in these courses will see you as their lecturer.
+            Students in these courses will see you as their lecturer
           </p>
         </Shell>
       );
@@ -666,9 +734,9 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
         >
           <h1 className="text-[30px] font-bold leading-tight">Which office are you with?</h1>
           <div className="mt-5 space-y-3">
-            <Field label="Office" value={record.fullName} onChange={(v) => patch({ fullName: v })} placeholder="Bursary" />
-            <Field label="Staff ID" value={record.matric} onChange={(v) => patch({ matric: v.toUpperCase() })} placeholder="GSU/ST/0912" />
-            <Field label="Work email" value={record.recoveryEmail} onChange={(v) => patch({ recoveryEmail: v })} placeholder="bursary@gsu.edu.ng" />
+            <Field icon={<DsBuilding size={18} />} label="Office" value={record.fullName} onChange={(v) => patch({ fullName: v })} placeholder="Bursary" />
+            <Field icon={<DsIdCard size={18} />} label="Staff ID" value={record.matric} onChange={(v) => patch({ matric: v.toUpperCase() })} placeholder="GSU/ST/0912" />
+            <Field icon={<DsEnvelope size={18} />} label="Work email" value={record.recoveryEmail} onChange={(v) => patch({ recoveryEmail: v })} placeholder="bursary@gsu.edu.ng" />
           </div>
         </Shell>
       );
@@ -683,23 +751,24 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
         >
           <h1 className="text-[30px] font-bold leading-tight">Welcome, future Gombe student</h1>
           <p className="mt-2 text-[15px] leading-snug" style={{ color: L2 }}>
-            You can follow the campus while you wait. Nothing here is a place in the class.
+            No matric number needed. You’ll get a limited account until you’re admitted.
           </p>
           <div className="mt-5 space-y-3">
-            <Field label="Full name" value={record.fullName} onChange={(v) => patch({ fullName: v })} placeholder="Fatima Danjuma" />
+            <Field icon={<DsPerson size={18} />} label="Full name" value={record.fullName} onChange={(v) => patch({ fullName: v })} placeholder="Fatima Danjuma" />
             <Field
+              icon={<DsDoc size={18} />}
               label="JAMB / application number"
               value={record.handle}
               onChange={(v) => patch({ handle: v })}
               placeholder="2025 4421 7788 AB"
-              hint="Optional, helps us confirm you."
+              hint="Optional, helps us confirm you"
             />
           </div>
           <div className="mt-4 flex items-start gap-3 rounded-[18px] p-4" style={{ background: 'rgba(124,92,255,0.12)' }}>
-            <Lock className="mt-0.5 h-4 w-4 shrink-0" style={{ color: '#7c5cff' }} aria-hidden="true" />
+            <DsLock size={18} className="mt-0.5 shrink-0" style={{ color: '#5b46d6' }} />
             <p className="text-[13px] leading-snug" style={{ color: L2 }}>
-              Your applicant space is read-only: notices and the admission list, no posting, no messaging. It opens
-              fully the day you are admitted and matched to a matric number.
+              Applicants can read public posts and messages from the admissions office. No chatting with students,
+              no anonymous feed.
             </p>
           </div>
         </Shell>
