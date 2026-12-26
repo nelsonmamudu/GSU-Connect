@@ -84,7 +84,7 @@ const NEUTRAL_CSS =
   '.su-n{background:#efeff0}html.dark .su-n{background:#1d1d1f}' +
   '.su-tint{background:rgba(0,135,90,0.1)}html.dark .su-tint{background:#072217}' +
   '.su-err{background:rgba(220,38,38,0.07)}html.dark .su-err{background:#1a0706}' +
-  '.su-scrim{background:rgba(0,0,0,0.4)}html.dark .su-scrim{background:#111112}' +
+  '.su-scrim{background:rgba(0,0,0,0.4)}' +
   'html.dark .su-g{background:#1c1c1e;border-radius:20px;overflow:hidden;margin-top:10px}' +
   '.su-chip{background:#0b0f0d;color:#fff}' +
   'html.dark .su-chip{background:#fff;color:#000}';
