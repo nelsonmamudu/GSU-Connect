@@ -12,13 +12,15 @@ import { SignupFlow, SIGNUP_STATES, type SignupState } from './SignupFlow';
 export const SignupDoor: React.FC<{
   state: string;
   departments: string[];
+  faculties?: string[];
   onSubmit?: (record: unknown) => void;
-}> = ({ state, departments, onSubmit }) => {
+}> = ({ state, departments, faculties, onSubmit }) => {
   const known = (SIGNUP_STATES as readonly string[]).includes(state);
   const [current, setCurrent] = React.useState<SignupState>(known ? (state as SignupState) : 'role');
   return (
     <SignupFlow
       departments={departments}
+      faculties={faculties}
       state={current}
       onState={(next) => {
         setCurrent(next);

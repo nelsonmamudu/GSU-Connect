@@ -2152,6 +2152,7 @@ function MainApp() {
           <LazySignupDoor
             state={signupDoor}
             departments={effectiveDepartments.map((d) => d.name)}
+            faculties={effectiveDepartments.map((d) => d.faculty)}
           />
         </React.Suspense>
       );

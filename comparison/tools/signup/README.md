@@ -189,6 +189,9 @@ Read these before the first capture; each one cost a build.
 ## Standing rules for this chapter
 
 - One real state per screen; no design leaks; liquid glass only where drawn.
+- Secondary ink is the app's `--ink-2` (#5F6367) where the design prints #86868B — labels,
+  helper and subtitle lines alike — kept darker for contrast. It is the chapter's one
+  deliberate colour departure and every Chapter 02 row note repeats that sentence.
 - Design values stay (30 px titles, 18 px radii, 100 px Face ID mark). Reclaim
   bytes by removing genuinely unused CSS, never by shrinking the design and never
   by raising a budget ceiling.

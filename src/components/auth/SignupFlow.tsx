@@ -5,7 +5,7 @@ import {
   Info,
   EyeOff,
 } from 'lucide-react';
-import { DsChevronLeft } from '../system/icons';
+import { DsChevronLeft, DsChevronRight, DsCheck, DsCamera, DsImage, DsSearch, DsPlus } from '../system/icons';
 
 /**
  * Chapter 02 · design 15–56 — the sign-up and account-gate screens.
@@ -187,7 +187,8 @@ const Screen: React.FC<{
   foot?: React.ReactNode;
   back?: boolean;
   footStyle?: S;
-}> = ({ children, onBack, header, count, top, foot, back = true, footStyle }) => (
+  backLabel?: string;
+}> = ({ children, onBack, header, count, top, foot, back = true, footStyle, backLabel }) => (
   <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: INK, fontFamily: FONT }}>
     <style>{NEUTRAL_CSS}</style>
     <div style={{ margin: '0 auto', display: 'flex', minHeight: 0, flex: 1, width: '100%', maxWidth: 576, flexDirection: 'column' }}>
@@ -195,7 +196,20 @@ const Screen: React.FC<{
       {back ? (
         <div style={{ paddingTop: 'max(64px, calc(env(safe-area-inset-top, 0px) + 9px))' }}>
           <div style={{ ...ROW, position: 'relative', justifyContent: 'space-between', height: 48, paddingInline: 20 }}>
-            {onBack ? <BareBack onClick={onBack} /> : <span />}
+            {backLabel && onBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                className="hit-44"
+                style={{ ...ROW, justifyContent: 'flex-start', height: 44, marginLeft: -4, paddingInline: 4, border: 'none', background: 'transparent', color: BRAND_TEXT, fontFamily: FONT, fontSize: 18, fontWeight: 600, cursor: 'pointer' }}
+              >
+                {backLabel}
+              </button>
+            ) : onBack ? (
+              <BareBack onClick={onBack} />
+            ) : (
+              <span />
+            )}
             {header ? (
               <span style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>{header}</span>
             ) : null}
@@ -265,18 +279,19 @@ const Bar: React.FC<{ segments: number; done: number; mt?: number; mb?: number }
 
 /** 54px filled field: the shape rows 22–24 print. */
 const Field: React.FC<{
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   label: string;
   value: string;
   onChange?: (v: string) => void;
   hint?: string;
   type?: string;
   labelMt?: number;
-}> = ({ icon, label, value, onChange, hint, type = 'text', labelMt = 17 }) => (
+  height?: number;
+}> = ({ icon, label, value, onChange, hint, type = 'text', labelMt = 17, height = 54 }) => (
   <label style={{ display: 'block', marginTop: labelMt }}>
     <span style={{ ...LABEL, display: 'block' }}>{label}</span>
-    <span className="su-n" style={{ ...ROW, marginTop: 8, height: 54, borderRadius: 16, paddingInline: 17, gap: 12 }}>
-      <span style={{ display: 'flex', color: INK2 }}>{icon}</span>
+    <span className="su-n" style={{ ...ROW, marginTop: 8, height, borderRadius: 16, paddingInline: 17, gap: 12 }}>
+      {icon ? <span style={{ display: 'flex', color: INK2 }}>{icon}</span> : null}
       <input
         type={type}
         value={value}
@@ -286,6 +301,99 @@ const Field: React.FC<{
     </span>
     {hint ? <span style={{ ...HELP, display: 'block', marginTop: 8 }}>{hint}</span> : null}
   </label>
+);
+
+/** The up/down pair the design draws inside a picker well. */
+const DsUpDown = shape('M8.5 9.5 12 6l3.5 3.5M8.5 14.5 12 18l3.5-3.5');
+const DsTrash = shape('M4.5 7h15M9.5 7V4.6h5V7M6.5 7l.9 12.4h9.2L17.5 7M10.2 10.6v5.6M13.8 10.6v5.6');
+
+/** 54px picker: the design's own text beside an up/down chevron, no ring. */
+const PickWell: React.FC<{ label: string; value: string; onClick?: () => void; labelMt?: number; height?: number; fontSize?: number }> = ({ label, value, onClick, labelMt = 17, height = 54, fontSize = 18 }) => (
+  <div style={{ marginTop: labelMt }}>
+    <span style={{ ...LABEL, display: 'block' }}>{label}</span>
+    <button
+      type="button"
+      onClick={onClick}
+      className="su-n hit-44"
+      style={{ ...ROW, justifyContent: 'space-between', width: '100%', marginTop: 8, height, borderRadius: 16, paddingInline: 17, border: 'none', cursor: 'pointer', textAlign: 'left' }}
+    >
+      <span style={{ ...VALUE, fontSize, color: INK }}>{value}</span>
+      <DsUpDown size={20} colour={INK2} />
+    </button>
+  </div>
+);
+
+/** The selected tick the design puts inside the matric and level wells. */
+const Tick: React.FC<{ size?: number }> = ({ size = 26 }) => (
+  <span style={{ display: 'grid', placeItems: 'center', height: size, width: size, flexShrink: 0, borderRadius: '50%', background: BRAND, color: '#fff' }}>
+    <Check size={size * 0.55} strokeWidth={3} aria-hidden="true" />
+  </span>
+);
+
+/** The red ring-and-mark error line rows 27 and 33 print. */
+const ErrLine: React.FC<{ children: React.ReactNode; mt?: number }> = ({ children, mt = 8 }) => (
+  <p style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: mt, fontFamily: FONT, fontSize: 15.5, lineHeight: '20px', color: RED }}>
+    <span style={{ display: 'grid', placeItems: 'center', height: 18, width: 18, flexShrink: 0, marginTop: 1, borderRadius: '50%', border: `1.6px solid ${RED}`, fontWeight: 700, fontSize: 12, lineHeight: '12px' }}>!</span>
+    <span>{children}</span>
+  </p>
+);
+
+/** A wide choice button: the design's green-tinted and grey pair on row 28. */
+const ChoiceRow: React.FC<{ children: React.ReactNode; tone: 'green' | 'grey'; onClick?: () => void; mt?: number }> = ({ children, tone, onClick, mt = 10 }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={tone === 'grey' ? 'su-n hit-44' : 'hit-44'}
+    style={{ ...ROW, justifyContent: 'center', width: '100%', marginTop: mt, height: 52, borderRadius: 16, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 19, fontWeight: 600, color: tone === 'green' ? BRAND_TEXT : INK, background: tone === 'green' ? 'rgba(0,135,90,0.10)' : undefined }}
+  >
+    {children}
+  </button>
+);
+
+/** The dimmed list the design shows behind a chooser sheet. */
+const SkeletonList: React.FC<{ rows: number }> = ({ rows }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 20, opacity: 0.5 }}>
+    {Array.from({ length: rows }, (_, i) => (
+      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span style={{ height: 54, width: 54, flexShrink: 0, borderRadius: '50%', background: 'var(--fill-2)' }} />
+        <span style={{ display: 'flex', flex: 1, flexDirection: 'column', gap: 8 }}>
+          <span style={{ height: 12, width: '78%', borderRadius: 6, background: 'var(--fill-2)' }} />
+          <span style={{ height: 12, width: '58%', borderRadius: 6, background: 'var(--fill-2)' }} />
+        </span>
+      </div>
+    ))}
+  </div>
+);
+
+/** A sheet over the dimmed screen, the way row 30 and row 32 draw it. */
+const Sheet: React.FC<{ children: React.ReactNode; title: string; pad?: number }> = ({ children, title, pad = 40 }) => (
+  <div style={{ position: 'fixed', inset: 0, zIndex: 80 }}>
+    <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.42)' }} />
+    <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, display: 'flex', flexDirection: 'column', maxHeight: '86%', overflowY: 'auto', borderTopLeftRadius: 28, borderTopRightRadius: 28, background: 'var(--surface)', paddingBottom: pad }}>
+      <span style={{ margin: '8px auto 0', height: 5, width: 40, flexShrink: 0, borderRadius: 3, background: 'var(--line-strong)' }} />
+      <p style={{ margin: '10px 0 4px', textAlign: 'center', fontFamily: FONT, fontSize: 20, fontWeight: 600, lineHeight: '26px', color: INK }}>{title}</p>
+      {children}
+    </div>
+  </div>
+);
+
+/** One row inside a chooser: a tile, a label, an optional note and a chevron. */
+const Choice: React.FC<{ tile?: React.ReactNode; tileBg?: string; children: React.ReactNode; sub?: string; red?: boolean; chevron?: boolean; onClick?: () => void; selected?: boolean }> = ({ tile, tileBg, children, sub, red, chevron = true, onClick, selected }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="hit-44"
+    style={{ ...ROW, gap: 14, width: '100%', minHeight: 52, paddingInline: 20, paddingBlock: 6, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
+  >
+    {tile ? (
+      <span style={{ display: 'grid', placeItems: 'center', height: 44, width: 44, flexShrink: 0, borderRadius: 12, background: tileBg, color: '#fff' }}>{tile}</span>
+    ) : null}
+    <span style={{ minWidth: 0, flex: 1 }}>
+      <span style={{ display: 'block', fontFamily: FONT, fontSize: 19, lineHeight: '24px', color: red ? RED : INK }}>{children}</span>
+      {sub ? <span style={{ display: 'block', marginTop: 1, fontFamily: FONT, fontSize: 16, lineHeight: '21px', color: INK2 }}>{sub}</span> : null}
+    </span>
+    {selected ? <DsCheck size={22} color={BRAND_TEXT} /> : chevron ? <DsChevronRight size={20} color="var(--line-strong)" /> : null}
+  </button>
 );
 
 /** 58px ringed field: rows 18 and 20 print this one, white with a 2px ring. */
@@ -302,7 +410,7 @@ const RingField: React.FC<{
   height?: number;
 }> = ({ icon, label, value, onChange, type = 'text', error, trailing, labelMt = 24, autoFocus, height = 54 }) => (
   <label style={{ display: 'block', marginTop: labelMt }}>
-    <span style={LABEL}>{label}</span>
+    {label ? <span style={LABEL}>{label}</span> : null}
     <span
       style={{
         ...ROW,
@@ -375,12 +483,14 @@ const EyeToggle: React.FC<{ on: boolean; onToggle: () => void }> = ({ on, onTogg
 
 interface Props {
   departments: string[];
+  /** The faculty each department sits in, same order — the picker groups by it. */
+  faculties?: string[];
   state: SignupState;
   onState: (next: SignupState) => void;
   onSubmit?: (record: SignupRecord) => void;
 }
 
-export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSubmit }) => {
+export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onState, onSubmit }) => {
   const [record, setRecord] = useState<SignupRecord>({
     role: 'student',
     matric: 'GSU/ST/0457',
@@ -399,6 +509,11 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
     resetId: 'GSU/21/CSC/1042',
   });
   const [showPassword, setShowPassword] = useState(false);
+  /* Rows 25–34 print the pages' own filled values; each field is a real input, and
+     what a person types wins over the page's value from then on. */
+  const [edit, setEdit] = useState<Record<string, string>>({});
+  const val = (key: string, seed: string) => edit[key] ?? seed;
+  const set = (key: string) => (next: string) => setEdit((prev) => ({ ...prev, [key]: next }));
   const [code, setCode] = useState('');
   const narrow = useNarrow();
   const patch = (next: Partial<SignupRecord>) => setRecord((prev) => ({ ...prev, ...next }));
@@ -786,6 +901,247 @@ export const SignupFlow: React.FC<Props> = ({ departments, state, onState, onSub
             <p style={{ ...CARD_BODY, color: 'var(--indigo)' }}>
               Applicants can read public posts and messages from the admissions office. No chatting with students, no anonymous feed.
             </p>
+          </div>
+        </Screen>
+      );
+
+    /* ---- 25 · You made it. Stay connected. ------------------------- */
+    case 'role-graduate':
+      return (
+        <Screen onBack={() => go('role')} header="Graduate" foot={<Btn onClick={() => go('matric')}>Continue</Btn>}>
+          <h1 style={{ ...title(35), marginTop: 4 }}>You made it. Stay connected.</h1>
+          <Bar segments={4} done={2} mt={2} />
+          <Field icon={<DsIdCard size={22} />} label="Matric number" value={val('grad-id', 'GSU/17/ECO/0388')} onChange={set('grad-id')} labelMt={17} />
+          <Field icon={<DsCap size={22} />} label="Year graduated" value={val('grad-year', '2021')} onChange={set('grad-year')} />
+          <Field icon={<DsBook size={22} />} label="What did you study?" value={val('grad-study', 'Economics')} onChange={set('grad-study')} />
+          <p style={{ display: 'inline-block', margin: '20px 0 0', borderRadius: 999, paddingBlock: 3, paddingInline: 11, background: 'rgba(88,86,214,0.12)', fontFamily: FONT, fontSize: 12, fontWeight: 700, letterSpacing: '0.02em', lineHeight: '14px', color: 'var(--indigo)' }}>
+            GRADUATE BADGE ON YOUR PROFILE
+          </p>
+        </Screen>
+      );
+
+    /* ---- 26 · Your matric number ----------------------------------- */
+    case 'matric':
+      return (
+        <Screen onBack={() => go('role')} count="2 of 6" footStyle={{ paddingBottom: 0 }} back>
+          <Bar segments={6} done={2} mt={0} />
+          <h1 style={{ ...title(35), marginTop: 22 }}>Your matric number</h1>
+          <p style={{ ...SUB, marginTop: 8 }}>Exactly as on your student ID card.</p>
+          <RingField
+            icon={<DsIdCard size={22} />}
+            label=""
+            value={val('id', 'GSU/21/CSC/1042')}
+            onChange={set('id')}
+            labelMt={22}
+            height={58}
+            autoFocus
+            trailing={<Tick />}
+          />
+          <p style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, borderRadius: 16, paddingBlock: 11, paddingInline: 11, background: 'rgba(0,135,90,0.09)', fontFamily: FONT, fontSize: 15, lineHeight: '20px', fontWeight: 600, color: BRAND_TEXT }}>
+            <DsSparkle size={18} />
+            Looks like Computer Science · 2021 intake
+          </p>
+          <div style={{ marginTop: 24 }}>
+            <Btn onClick={() => go('details')}>Continue</Btn>
+          </div>
+        </Screen>
+      );
+
+    /* ---- 27 · Matric looks wrong ----------------------------------- */
+    case 'matric-wrong':
+      return (
+        <Screen onBack={() => go('matric')} header="Your matric number" foot={<Btn onClick={() => go('details')}>Continue</Btn>}>
+          <h1 style={{ ...title(35), marginTop: 4 }}>What’s your matric number?</h1>
+          <p style={{ ...SUB, marginTop: 10 }}>It’s printed on your student ID card.</p>
+          <RingField
+            icon={<DsIdCard size={22} />}
+            label="Matric number"
+            value={val('bad-id', 'GSU/21/CSC/104')}
+            onChange={set('bad-id')}
+            labelMt={21}
+            height={58}
+            error
+          />
+          <ErrLine>Check the format: GSU/21/CSC/1042 (school / year / dept / number)</ErrLine>
+          <button type="button" onClick={() => go('matric-taken')} className="hit-44" style={{ display: 'block', marginTop: 20, border: 'none', background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: FONT, fontSize: 18, fontWeight: 600, color: BRAND_TEXT }}>
+            I don’t have a matric number
+          </button>
+          <p style={{ marginTop: 4, fontFamily: FONT, fontSize: 18, lineHeight: '24px', color: INK2 }}>Where do I find it?</p>
+        </Screen>
+      );
+
+    /* ---- 28 · This ID already has an account ----------------------- */
+    case 'matric-taken':
+      return (
+        <Screen onBack={() => go('matric')} header="Your matric number">
+          <h1 style={{ ...title(35), marginTop: 4 }}>You may already have an account</h1>
+          <p style={{ ...SUB, marginTop: 10 }}>GSU/21/CSC/1042 is already registered.</p>
+          <Field icon={<DsIdCard size={22} />} label="Matric number" value={val('taken-id', 'GSU/21/CSC/1042')} labelMt={21} />
+          <ChoiceRow tone="green" mt={22}>Sign in instead</ChoiceRow>
+          <ChoiceRow tone="grey" mt={10}>Reset my password</ChoiceRow>
+          <p style={{ marginTop: 22, textAlign: 'center', fontFamily: FONT, fontSize: 18, fontWeight: 600, color: BRAND_TEXT }}>This isn’t me</p>
+        </Screen>
+      );
+
+    /* ---- 29 · Your details ----------------------------------------- */
+    case 'details':
+      return (
+        <Screen onBack={() => go('matric')} count="3 of 6" foot={<Btn onClick={() => go('photo')}>Continue</Btn>}>
+          <Bar segments={6} done={3} mt={0} />
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: narrow ? 6 : 10 }}>
+            <div style={{ position: 'relative', height: narrow ? 62 : 95, width: narrow ? 62 : 95 }}>
+              <span style={{ display: 'grid', placeItems: 'center', height: narrow ? 62 : 95, width: narrow ? 62 : 95, borderRadius: '50%', background: 'var(--fill-2)', color: INK2 }}>
+                <DsCamera size={narrow ? 20 : 25} />
+              </span>
+              <span style={{ position: 'absolute', right: narrow ? -2 : -4, bottom: narrow ? -2 : -4, display: 'grid', placeItems: 'center', height: narrow ? 34 : 40, width: narrow ? 34 : 40, borderRadius: '50%', background: BRAND, color: '#fff', boxShadow: '0 0 0 4px var(--surface)' }}>
+                <DsPlus size={narrow ? 18 : 22} />
+              </span>
+            </div>
+          </div>
+          <Field label="Full name" value={val('full-name', 'Ibrahim Musa')} onChange={set('full-name')} labelMt={narrow ? 10 : 14} height={narrow ? 46 : 54} />
+          <Field label="Display handle" value={val('handle', 'ibro_m')} onChange={set('handle')} labelMt={narrow ? 9 : 17} height={narrow ? 46 : 54} />
+          <p style={{ marginTop: narrow ? 5 : 7, fontFamily: FONT, fontSize: narrow ? 13.5 : 15, lineHeight: narrow ? '18px' : '20px', color: INK2 }}>gsuconnect.com/{val('handle', 'ibro_m')}</p>
+          <PickWell label="Department" value={val('dept', 'Computer Science')} onClick={() => go('departments')} labelMt={narrow ? 8 : 19} height={narrow ? 46 : 54} fontSize={narrow ? 16 : 18} />
+          <PickWell label="Level" value={val('level', '200 Level')} onClick={() => go('levels')} labelMt={narrow ? 8 : 17} height={narrow ? 46 : 54} fontSize={narrow ? 16 : 18} />
+        </Screen>
+      );
+
+    /* ---- 30 · Profile photo chooser -------------------------------- */
+    case 'photo':
+      return (
+        <Screen back={false} top={0}>
+          <SkeletonList rows={6} />
+          <Sheet title="Profile photo" pad={44}>
+            <Choice tile={<DsCamera size={24} />} tileBg="#0E9F6E" onClick={() => go('departments')}>Take photo</Choice>
+            <div style={{ height: 1, marginLeft: 78, background: 'var(--line)' }} />
+            <Choice tile={<DsImage size={24} />} tileBg="#2F80ED" onClick={() => go('departments')}>Choose from library</Choice>
+            <div style={{ height: 1, marginLeft: 78, background: 'var(--line)' }} />
+            <Choice tile={<span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 700, letterSpacing: '0.02em' }}>AB</span>} tileBg="var(--indigo)" sub="Green circle with IM" onClick={() => go('departments')}>Use my initials</Choice>
+            <div style={{ height: 8 }} />
+            <Choice tile={<DsTrash size={24} />} tileBg="#FF3B30" red chevron={false} onClick={() => go('photo')}>Remove photo</Choice>
+          </Sheet>
+        </Screen>
+      );
+
+    /* ---- 31 · Department list -------------------------------------- */
+    case 'departments': {
+      const facOf = (name: string, i: number) => {
+        const f = faculties && faculties[i] ? faculties[i] : '';
+        if (!f) return 'Departments';
+        return /faculty/i.test(f) ? f : `Faculty of ${f}`;
+      };
+      const groups: { faculty: string; names: string[] }[] = [];
+      deptList.forEach((name, i) => {
+        const f = facOf(name, i);
+        const last = groups[groups.length - 1];
+        if (last && last.faculty === f) last.names.push(name);
+        else groups.push({ faculty: f, names: [name] });
+      });
+      const chosenDept = val('dept', 'Computer Science');
+      return (
+        <Screen onBack={() => go('details')} header="Department" backLabel="Cancel">
+          <div style={{ ...ROW, gap: 10, height: 46, marginTop: 2, borderRadius: 16, paddingInline: 16, background: 'var(--fill-2)', color: INK2 }}>
+            <DsSearch size={20} />
+            <span style={{ fontFamily: FONT, fontSize: 18, color: INK2 }}>Search {deptList.length} departments</span>
+          </div>
+          {groups.map((group) => (
+            <div key={group.faculty}>
+              <p style={{ margin: '18px 0 0', fontFamily: FONT, fontSize: 13.5, fontWeight: 600, letterSpacing: '0.055em', color: INK2, textTransform: 'uppercase' }}>{group.faculty}</p>
+              {group.names.map((name, i) => (
+                <div key={name}>
+                  {i > 0 ? <div style={{ height: 1, background: 'var(--line)' }} /> : null}
+                  <button
+                    type="button"
+                    onClick={() => { set('dept')(name); go('details'); }}
+                    className="hit-44"
+                    style={{ ...ROW, justifyContent: 'space-between', width: '100%', minHeight: 52, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: FONT, fontSize: 19, color: INK }}
+                  >
+                    <span>{name}</span>
+                    {name === chosenDept ? <DsCheck size={22} color={BRAND_TEXT} /> : null}
+                  </button>
+                </div>
+              ))}
+            </div>
+          ))}
+          <div style={{ marginTop: 26, paddingBottom: 26 }}>
+            <Choice tile={<DsPlus size={24} />} tileBg="#F59E0B">My department isn’t listed</Choice>
+          </div>
+        </Screen>
+      );
+    }
+
+    /* ---- 32 · Level list ------------------------------------------- */
+    case 'levels':
+      return (
+        <Screen back={false} top={0}>
+          <SkeletonList rows={2} />
+          <Sheet title="Your level" pad={88}>
+            {['100 level', '200 level', '300 level', '400 level', '500 level', '600 level (Medicine, Pharmacy)', 'Postgraduate', 'Graduate · finished at GSU', 'Staff'].map((level, i) => (
+              <div key={level}>
+                {i > 0 ? <div style={{ height: 1, marginLeft: 20, background: 'var(--line)' }} /> : null}
+                <Choice chevron={false} selected={level.toLowerCase() === val('level', '200 Level').toLowerCase()} onClick={() => { set('level')(level); go('details'); }}>{level}</Choice>
+              </div>
+            ))}
+          </Sheet>
+        </Screen>
+      );
+
+    /* ---- 33 · Pick your @handle ------------------------------------ */
+    case 'handle':
+      return (
+        <Screen onBack={() => go('details')} header="Your details" foot={<Btn onClick={() => go('recovery')}>Continue</Btn>}>
+          <h1 style={{ ...title(35), marginTop: 4 }}>Pick your @handle</h1>
+          <p style={{ ...SUB, marginTop: 10 }}>This is how people find you.</p>
+          <RingField
+            icon={<span style={{ fontFamily: FONT, fontSize: 21, fontWeight: 500 }}>@</span>}
+            label="Handle"
+            value={val('bad-handle', 'ibro_m')}
+            onChange={set('bad-handle')}
+            labelMt={21}
+            height={58}
+            error
+          />
+          <ErrLine mt={7}>@ibro_m is taken</ErrLine>
+          <Field icon={<DsSparkle size={22} />} label="Or try this" value={val('suggest', 'ibro.m_csc')} onChange={set('suggest')} labelMt={19} />
+          <p style={{ ...HELP, marginTop: 8 }}>Letters, numbers, dot and underscore only</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9, marginTop: 14 }}>
+            {['ibro.m_csc', 'ibrahim.musa', 'ibro_gsu'].map((chip, i) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => set('suggest')(chip)}
+                className={i === 0 ? 'hit-44' : 'su-n hit-44'}
+                style={{ height: 25, borderRadius: 999, paddingInline: 13, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 16, fontWeight: i === 0 ? 600 : 400, color: i === 0 ? '#fff' : INK, background: i === 0 ? '#0B0F0D' : undefined }}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </Screen>
+      );
+
+    /* ---- 34 · Add a recovery email --------------------------------- */
+    case 'recovery':
+      return (
+        <Screen onBack={() => go('handle')} count="4 of 6" foot={<Btn onClick={() => go('password')}>Continue</Btn>}>
+          <Bar segments={6} done={4} mt={0} />
+          <h1 style={{ ...title(35), marginTop: 18 }}>Add a recovery email</h1>
+          <p style={{ ...SUB, marginTop: 8 }}>Only used if you forget your password. We never share it and never send promotions.</p>
+          <RingField
+            icon={<DsEnvelope size={22} />}
+            label="Email"
+            value={val('email', 'ibrahim.musa@gmail.com')}
+            onChange={set('email')}
+            labelMt={21}
+            height={58}
+            autoFocus
+          />
+          <div className="su-n" style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginTop: 18, borderRadius: 16, paddingBlock: 14, paddingInline: 14 }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
+              <path d="M12 2.6 19.4 5.6v6.1c0 4.3-3 7.6-7.4 8.9-4.4-1.3-7.4-4.6-7.4-8.9V5.6z" fill={BRAND} />
+              <path d="M8.7 11.9l2.3 2.3 4.3-4.6" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            </svg>
+            <p style={{ ...CARD_BODY, fontSize: 16, lineHeight: '21px', color: INK2 }}>Your matric number stays hidden from other students. Only your name and department show.</p>
           </div>
         </Screen>
       );
