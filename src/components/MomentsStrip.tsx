@@ -881,7 +881,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                   name={currentUser.fullName}
                   photoURL={currentUser.photoURL}
                   avatarId={currentUser.avatarId}
-                  size="xl"
+                  size="chat"
                   roundedClass="rounded-full"
                   fallbackClassName="bg-brand-fill text-on-brand"
                 />
@@ -894,7 +894,9 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                 <Plus className="h-3 w-3" strokeWidth={3.5} aria-hidden="true" />
               </span>
             </span>
-            <span className="mt-1 block w-full truncate text-center text-[12px] font-medium leading-tight text-ink">
+            {/* The label is wider than the 68 px ring, so it overflows its own
+                centre instead of reading “Your mom…”. */}
+            <span className="mt-1 block whitespace-nowrap text-center text-[12px] font-medium leading-tight text-ink">
               Your moment
             </span>
           </button>

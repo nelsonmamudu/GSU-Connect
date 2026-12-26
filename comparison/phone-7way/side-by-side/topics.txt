@@ -1,0 +1,167 @@
+; The side-by-side website: which groups of screens sit next to each other.
+; "# chapter", then "topic | reference groups | GSU Connect screens".
+; Reference groups are app letter + first screen number of a group in ../all-screens/sections-*.txt
+;   W WhatsApp, T Telegram, H Threads, I Instagram, X X, F Facebook. Each group is used exactly once.
+; GSU Connect screens are ids from ../manifest.json; a:b is a run. Each screen is used at least once.
+# Getting started
+Opening the app | H1 H342 X1 | A-001 A-006 C-001 D-001 F-001 G-001
+Welcome and sign-up | W1 T1 H13 I1 X4 F1 | A-001:A-005 A-017:A-032
+First steps after joining | I19 I36 X18 X27 F17 | B-014:B-020
+Signing in | I1227 X967 F561 | A-007:A-013
+Forgot password | I1233 | A-014:A-016
+Checking who you are, and account status | I1107 H326 X942 | B-001:B-013
+Logging out | T296 H340 X911 F529 | H-058 H-059
+# Feed and posts
+Home feed | H144 I43 X225 X321 X588 F34 F250 | C-001:C-010 C-054
+Choosing what your feed shows | H162 H224 H239 I632 I975 X233 X319 X531 X840 | C-001 C-005 C-008
+A post, its comments and replies | H149 I139 X242 X258 F156 | C-023:C-030
+Liking, reacting and opening a photo | H181 I137 X303 F197 | C-011 C-012 C-026 C-027
+Saving posts | I165 I1153 X732 F349 | C-013 H-017 H-019
+Reposting and quoting | H184 H189 I156 Iv1 X191 X276 X290 | C-014
+Sharing a post | H22 H201 I161 X308 F205 | C-015 C-016
+Post menu, hiding and "not interested" | H216 I109 I180 X221 X238 F193 F214 | C-017:C-019
+Reporting a post | H219 I192 F293 | C-020:C-022
+Your own post: edit, pin, delete | H115 H131 X207 X214 F335 | C-054 H-006
+How your post is doing | H110 H211 I313 X314 | -
+Posts that vanish | H33 H244 | -
+# Writing a post
+Writing a post | H19 I203 X31 X196 F22 F29 F217 | G-034:G-036 C-039 C-040 C-043 C-046
+Who can see and reply | H25 H136 I290 X35 | C-041 C-042
+Adding photos | I196 X40 F57 | C-045 C-067 C-068
+Editing photos | H42 I216 I243 I261 X48 X68 | -
+Captions, photo descriptions and warnings | H81 I266 I309 X57 | -
+Tagging people, places and topics | H40 H100 I277 I285 X71 F40 F56 | C-044
+Music, stickers and GIFs in a post | H89 X187 F36 | -
+Polls and questions in a post | I273 X250 | C-031 C-032 C-047:C-050 G-037
+Drafts and posting later | H105 I210 I298 X201 | -
+Life events | F60 | -
+Anonymous whispers | - | C-036:C-038 C-051:C-053 C-008 C-009
+# Stories and moments
+Watching stories | W393 T201 I72 I78 I92 F148 | C-055:C-061
+Taking or picking a story photo or video | W396 I346 I351 I381 F66 F134 | C-062:C-066
+Writing and drawing on a story | W412 I359 I408 I491 F94 | -
+Story stickers and GIFs | I421 I437 I455 I469 I483 F71 | -
+Story music and voice | W417 W436 F101 | -
+Story effects, filters and AI | I376 I392 F109 | -
+Story collages and templates | W430 I401 F120 F128 | -
+Sharing a story with some people only | I499 I1175 | -
+Who watched, highlights and old stories | I52 I61 I64 I121 I1156 F333 | H-018
+Short status and notes | W502 I705 I757 | -
+# Reels, video and live
+Watching reels | I650 I665 F275 F287 F339 | C-056 H-018
+Reel comments, gifts and saving | I657 F282 | -
+Making a reel | I507 I518 I525 F218 F231 F241 | C-062:C-064
+Reel editor, voice-over and captions | I532 I552 | -
+Reel camera, timer and green screen | I562 I584 F249 | -
+Remixing reels and using their sound | I669 I674 | -
+Going live | T183 I597 I606 I615 X150 X163 X176 | -
+Watching someone live | I93 I102 | -
+Live audio rooms (Spaces) | X79 X98 X103 X134 X141 X143 X236 X852 X861 | -
+# Chats list
+Chats list and filters | W21 T30 T301 H256 I680 I773 X407 X443 F271 | D-001:D-007
+Searching your chats | W361 T228 I703 X501 | D-017:D-020
+Starting a chat | W37 I813 X413 | D-021:D-025
+Swiping, pinning, archiving and selecting chats | W367 W389 T213 I808 | D-007:D-016
+Chat folders and lists | W270 W528 T252 | -
+Message requests, spam and hidden words | I762 I770 | -
+Locked, secret and private chats | W262 W267 W374 T146 I937 X406 | E-014
+AI assistant chats | W28 W449 H118 X365 X382 X390 F344 | -
+Chatting with a business | I875 I1211 | -
+# Inside a chat
+Chatting and typing | W39 T33 | D-029:D-037
+Message menu, reactions and replies | W51 T37 I881 X469 | D-038:D-046 D-050 D-062:D-066
+Forwarding a message | T45 I887 | D-047:D-049
+Editing, deleting and reporting a message | W61 T50 I892 I907 X480 | D-051:D-061
+Pinning and translating a message | W71 T43 I896 | -
+Sending and opening photos and video | W74 W112 W140 W254 T54 I841 X445 | D-067 D-068 D-076 D-077 D-079 E-001 E-002
+Editing a photo before sending, and AI pictures | W82 W91 W122 W131 I844 | -
+View once and photos that vanish | W116 I684 I826 | D-076 D-078 D-079 E-005 E-006 D-084
+Sending a location | W149 T79 I733 | D-069
+Sharing a contact | W158 T91 T149 | D-071 D-072
+Sending files and documents | W162 T77 | D-080 D-081 E-003 E-004
+Polls, events and checklists in a chat | W173 W179 T86 I793 | D-070 D-073:D-075 E-028 E-038:E-040
+Stickers and GIFs in a chat | W195 W207 T96 I850 I864 I900 | -
+Voice notes | W215 T110 I831 X466 | D-082:D-088
+Searching in a chat | W225 T137 I913 | E-019:E-025
+Media, files, starred and saved messages | W231 T244 | D-046 E-013 H-048
+Contact and chat info | W222 T115 I912 I927 X482 | E-007:E-013
+Muting a chat | W236 T129 H129 I916 | D-012 E-011
+Chat theme and wallpaper | W240 T140 I920 | -
+Disappearing messages, clearing and exporting | W256 W279 T152 I932 X496 | -
+# Groups, channels and calls
+Making a group chat | W288 T173 X422 I956 | D-026:D-028
+Talking in a group | T200 I776 | E-026 E-027 E-029 E-044
+Group info, members and admins | W295 W303 W321 T178 T193 T196 I789 I798 X428 X435 | E-030:E-037
+Joining and inviting by link | W315 | E-042 E-043 E-045
+Channels and broadcasts | W353 W439 W543 | E-041
+WhatsApp communities | W332 | -
+Public groups and communities: finding and joining | H225 X741 X747 X759 X769 F182 F384 | E-045
+Public groups and communities: making and running one | H235 X772 X781 X812 X819 X827 F393 F407 F414 | I-015 I-029
+Calls list, links and scheduled calls | W447 W485 W497 T179 T226 | -
+Voice and video calls | W462 W468 W479 T116 T246 I939 I943 X487 | -
+# People and profiles
+Your own profile | W504 T239 H265 H288 I980 I984 X509 X525 X534 F308 | H-001:H-003 H-006 H-018 H-019 I-039
+Profile picture, cover and avatar | T13 I1011 F312 F420 | H-004 H-005 H-014 H-015
+Editing your profile | T292 H281 I1008 I1037 I1052 I1065 X536 X548 X561 F321 | H-010:H-013 H-016
+QR code, card and inviting friends | W601 T160 H299 I1068 | H-007:H-009
+Someone's profile | H156 I112 X260 X270 | G-013:G-021 E-012 E-033
+Friends, followers and requests | H272 I117 I127 F297 F305 | G-016 G-017
+Finding people and contacts | W327 W501 T162 T222 I1074 | G-001:G-006 G-009:G-012
+Blocking, muting and reporting people | W282 T156 H169 H175 I131 X493 F175 F301 | E-015:E-018 H-032 H-033
+# Explore, search and notifications
+Explore and trends | I964 X324 X334 X348 X359 | G-001 G-002
+Search | H245 I968 X352 F251 | G-022:G-028
+Places and maps | I175 F265 | -
+Notifications | H261 I645 X393 F338 | G-029:G-033
+# Events, market, business and money
+Finding and joining events | F436 F448 F480 | C-033:C-035 F-022:F-025
+Making an event | F453 F476 | G-041 F-026 F-027
+Marketplace | F355 F358 F366 F375 F376 | G-007 G-039
+Rides and errands | - | G-008 G-040
+Pages: following, making and running one | F157 F164 F490 F506 F514 F519 F527 | -
+Professional accounts and insights | H294 I989 I1000 I1004 I1055 I1205 X602 X865 X870 | -
+Paying to promote a post | I317 I338 | -
+Paid plans and getting verified | W519 I1127 I1187 I1193 I1216 X591 X615 | -
+Payments, gifts and wallet | T61 T75 T289 I1123 X617 X626 X639 X645 X661 X683 X692 X701 X714 | -
+Games | F481 | -
+# Settings and account
+Settings home and menus | W596 T233 H301 I1084 X508 X876 X877 F340 F531 | H-020:H-022
+Account details | W512 X578 X880 X893 X905 F548 | H-010 H-011 B-010 B-011
+Password, security and two-step sign-in | W555 I1090 I1094 I1099 X913 X923 | H-023:H-028
+Linked devices and connected apps | W547 T247 I1109 I1112 | H-029
+Using more than one account | W514 H310 I1077 I1223 X581 | -
+Privacy | W576 T261 H317 I1177 X947 | H-030 H-031
+Notification settings | T258 H312 X396 | H-034:H-037 B-019 B-020
+Dark mode, colours and icons | T275 T285 I641 X606 X955 X963 F536 F543 | H-038:H-041 J-001:J-011
+Text size and easier reading | T282 X952 | H-042:H-046
+Language and translation | X922 | H-047
+Storage, data and chat backup | W579 W581 W590 W594 T267 T288 | H-049:H-051
+Downloading your data | W569 | H-052
+Closing the account | W571 H306 I1130 I1144 X915 F549 | H-053 H-054
+Help, reporting a problem and about | H332 I1218 | H-055:H-057
+Your activity and time spent | H328 I1159 I1166 X727 | -
+Content and ad preferences | H320 I1114 | -
+Parent supervision | I1182 | -
+Home screen widgets | W603 H344 I1242 X972 F564 | -
+# Campus tools
+Campus home | - | F-001:F-005
+Class check-in | - | F-006:F-011 I-035:I-038
+Timetable | - | F-012:F-021
+Calendar | - | F-022:F-027
+Notice Board | - | F-028:F-036 G-042 I-030:I-034
+A notice | - | F-037:F-044
+Library | - | F-045:F-056 G-038
+GPA calculator | - | F-057:F-063
+Study partners | - | F-064 F-065
+Focus room | - | F-066:F-071
+# Staff tools
+Checking new sign-ups | - | I-001:I-007 I-039 I-040
+Admin workspace | - | I-008:I-021
+Admin actions | - | I-022:I-029
+Class radar | - | I-041 G-043
+# Loading, offline and errors
+No connection | - | J-012:J-022
+Nothing here yet | - | J-023:J-030
+Loading | - | J-031:J-033
+Could not load | - | J-034:J-037
+Small phone | - | J-038:J-041

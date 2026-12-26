@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { BellOff, Users } from 'lucide-react';
 import {
   DsArrowUp as ArrowUp,
   DsCheck as Check,
@@ -30,7 +31,9 @@ import { formatTime12, localDateKey, sortEventsChronologically } from '../../lib
 import { shouldReduceMotion } from '../../lib/motionPref';
 import { useAttendanceOverview } from '../../hooks/useAttendanceOverview';
 import { lazyChunk } from '../../lib/lazyChunk';
-import { feedSetupEntry, markFeedSetupDone, needsFeedSetup } from '../../lib/feedSetup';
+import { connectedUids, feedSetupEntry, markFeedSetupDone, needsFeedSetup, type FeedSetupStep } from '../../lib/feedSetup';
+import { pushSettingsPath, shouldShowPushBanner, snoozePushBanner } from '../../lib/pushBanner';
+import { currentPushState } from '../../lib/push';
 
 // Chapter 03 · “Fill my feed” opens in front of Home the first time. Lazy, so
 // the seven setup screens and their permission alerts never enter Home's chunk.
@@ -149,9 +152,22 @@ export const PulseView: React.FC<PulseViewProps> = ({
    * Chapter 03 · Fill my feed. Asked once per phone, before the first Home.
    * Skipping counts as done, so it can never become a wall.
    */
-  const [setupOpen, setSetupOpen] = useState(() => needsFeedSetup());
-  /** Bumped when the flow finishes so Connections re-reads its local graph. */
-  const [, bumpConnections] = useState(0);
+  const [setupStart, setSetupStart] = useState<FeedSetupStep | null>(() =>
+    needsFeedSetup() ? feedSetupEntry() ?? 'courses' : null
+  );
+  /** Read from the flow's store; bumped when the flow finishes. */
+  const [connectionsVersion, setConnectionsVersion] = useState(0);
+  const connections = useMemo(() => {
+    void connectionsVersion;
+    return connectedUids();
+  }, [connectionsVersion]);
+  const connectionNames = useMemo(() => {
+    if (!connections.length) return [];
+    const byUid = new Map(approvedUsers.map((person) => [person.uid, person.fullName]));
+    return connections.map((uid) => byUid.get(uid) || '').filter(Boolean);
+  }, [connections, approvedUsers]);
+  /** Design 67: the “notifications are off” banner lives on Home. */
+  const [pushBanner, setPushBanner] = useState(() => shouldShowPushBanner(currentPushState()));
   const [showScrollTop, setShowScrollTop] = useState(false);
   /**
    * How many posts arrived while the student was reading further down.
@@ -296,7 +312,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
    * replacing it: the feed underneath keeps loading, so finishing the flow lands
    * on a warm feed. `Skip` anywhere ends it for good, and `?setup=1` reopens it.
    */
-  if (setupOpen) {
+  if (setupStart) {
     // Portalled to <body>: PulseView sits inside the tab pane's stacking
     // context, and the flow must cover the tab bar, not sit under it.
     return createPortal(
@@ -304,12 +320,12 @@ export const PulseView: React.FC<PulseViewProps> = ({
         <LazyFillMyFeed
           currentUser={currentUser}
           people={approvedUsers}
-          startAt={feedSetupEntry()}
+          startAt={setupStart}
           onEditProfile={onOpenOwnProfile}
           onDone={() => {
             markFeedSetupDone();
-            setSetupOpen(false);
-            bumpConnections((version) => version + 1);
+            setSetupStart(null);
+            setConnectionsVersion((version) => version + 1);
           }}
         />
       </React.Suspense>,
@@ -353,6 +369,50 @@ export const PulseView: React.FC<PulseViewProps> = ({
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
         </button>
+      )}
+
+      {/*
+       * Design 67 · the banner, on Home, only while notifications are really
+       * off, and at most once a week. Both doors put it away: Open Settings
+       * (the phone's own screen) and Maybe later.
+       */}
+      {pushBanner && segment === 'for-you' && (
+        <div className="mb-2.5 rounded-[20px] p-3.5" style={{ background: 'var(--gold-soft)' }}>
+          <div className="flex items-center gap-2 text-[15px] font-bold" style={{ color: 'var(--gold-ink)' }}>
+            <BellOff className="h-[18px] w-[18px]" aria-hidden="true" /> Notifications are off
+          </div>
+          <p className="mt-1 text-[13.5px] leading-snug text-ink">
+            You miss messages, class changes and replies. Turn them back on in your phone&apos;s settings.
+          </p>
+          <div className="mt-2.5 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                snoozePushBanner();
+                setPushBanner(false);
+                void import('../../lib/push')
+                  .then((module) => module.nativeSettingsOpener())
+                  .catch(() => undefined);
+              }}
+              className="hit-44 rounded-full bg-brand-fill px-4 py-1.5 text-[13.5px] font-semibold text-on-brand"
+            >
+              Open Settings
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                snoozePushBanner();
+                setPushBanner(false);
+              }}
+              className="hit-44 rounded-full bg-fill px-4 py-1.5 text-[13.5px] font-semibold text-ink"
+            >
+              Maybe later
+            </button>
+          </div>
+          <p className="mt-2 text-[12px] text-ink-2">{pushSettingsPath()}</p>
+        </div>
       )}
 
       <div
@@ -443,6 +503,28 @@ export const PulseView: React.FC<PulseViewProps> = ({
           chats={chats}
         />
       ) : (
+        segment === 'connections' && connections.length === 0 ? (
+          <div className="mx-1 mt-3 rounded-[22px] border border-line bg-card p-6 text-center">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-[18px] bg-brand-soft text-brand">
+              <Users className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <p className="mt-3 text-[17px] font-semibold text-ink">No connections yet</p>
+            <p className="mt-1 text-[14px] leading-snug text-ink-2">
+              Connections shows what the people you connected with are posting. Pick a few and this tab fills
+              itself.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                setSetupStart('follow');
+              }}
+              className="mt-4 h-11 rounded-full bg-brand-fill px-5 text-[15px] font-semibold text-on-brand"
+            >
+              Connect people
+            </button>
+          </div>
+        ) : (
         <ConfessionsView
           currentUser={currentUser}
           confessions={confessions}
@@ -456,6 +538,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           onLoadMore={onLoadMoreConfessions}
           composeIntent={composeIntent}
           room={segment === 'connections' ? 'named' : 'all'}
+          onlyAuthorNames={segment === 'connections' ? connectionNames : undefined}
           hideScopeSwitcher
           onOpenOwnProfile={onOpenOwnProfile}
           feedSlot={feedSlot}
@@ -465,6 +548,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           replyCounts={replyCounts}
           onReplyCountsChange={onReplyCountsChange}
         />
+        )
       )}
 
       {showScrollTop && (

@@ -1,0 +1,130 @@
+; One row per scenario: title | WhatsApp | Telegram | Threads | Instagram | X | Facebook | GSU Connect | what differs
+; Numbers are the file numbers inside each phone zip. "-" means that app's files have no such screen.
+; GSU Connect is chapter:title from manifest.json, or "!text" when the app does not have it.
+# Getting started
+Welcome | 2 | 1 | 13 | 2 | 4 | 2 | A:Welcome | GSU Connect gives Create account and Sign in the same size button on the first screen.
+Signing in | 5 | 4 | 15 | 1228 | 587 | 562 | A:Sign in | WhatsApp and Telegram use a phone number. GSU Connect uses a matric number or email.
+Your details | 20 | 10 | 16 | 15 | 13 | 4 | A:Step 1 · student | Instagram, X and Facebook ask one question per screen. GSU Connect asks for four things at once.
+Choosing a password | - | - | - | 10 | 16 | 13 | A:Step 2 · secure account | GSU Connect puts recovery email, password and terms on one screen.
+Proving who you are | 10 | 8 | 17 | 8 | 9 | 16 | A:Step 3 · add proof | Most send a code and let you in. GSU Connect has a person check proof first.
+Adding a picture | 16 | 13 | - | 20 | 19 | 17 | H:Choose a profile picture | The others ask during sign-up. GSU Connect leaves it to your profile.
+Asking to send notifications | 3 | - | - | 19 | 2 | - | B:Stay in the loop | Instagram asks for notifications, location and contacts together. GSU Connect asks in a sheet over the feed, with Not now.
+# Home feed
+Home feed | - | - | 2 | 45 | 27 | 34 | C:Pulse · For you | GSU Connect pins official notices at the top of the feed.
+Further down the feed | - | - | 146 | 48 | 45 | 35 | C:For you · scrolled 1 | Anonymous whispers and class events sit between normal posts in GSU Connect.
+Choosing a feed | - | - | 224 | 632 | 229 | - | C:Pulse · My dept | GSU Connect has three fixed feeds. Threads and X let you add your own.
+Liking a post | - | - | 183 | 138 | 303 | 198 | C:Liked | Facebook offers several reactions on posts. The others have one.
+Reposting | - | - | 184 | 156 | 277 | - | C:Marked for resharing | Threads, Instagram and X repost publicly. In GSU Connect it is only a mark on your own phone.
+Post menu | - | - | 216 | 180 | 239 | 336 | C:Post options | Instagram also explains why you are seeing a post. Facebook lets you edit a post after sharing it.
+After hiding a post | - | - | - | 192 | 240 | 214 | C:Post hidden | The others put the way to undo it where the post was. GSU Connect’s Undo shows only at the top of the feed, out of view here.
+Share sheet | - | - | 204 | 162 | 308 | 205 | C:Share sheet | All five include recent chats.
+Post and replies | - | - | 149 | 139 | 243 | 156 | C:Post and replies | Instagram opens comments in a sheet over the post. The rest put the post on top, replies below and a reply box at the bottom.
+Writing a reply | - | - | 152 | 150 | 247 | 199 | C:Reply typed | The others also have photo, GIF or sticker buttons in the reply box.
+Photo full screen | 112 | - | 181 | - | - | - | C:Photo viewer | Threads keeps like, reply and share under the photo.
+Report: choose a reason | 286 | - | 219 | 193 | 141 | 293 | C:Report · choose a reason | GSU Connect lists its reasons on one short sheet.
+Report sent | 287 | - | 179 | 194 | 142 | 295 | C:Report sent | Threads shows what happens next and Instagram offers to block the account. GSU Connect shows one line.
+# Writing a post
+Empty composer | 412 | - | 19 | 267 | 31 | 23 | C:New post | Instagram needs a photo or video first. GSU Connect shows audience and topic choices straight away.
+Text typed | 413 | - | 20 | 271 | 33 | 28 | C:Text typed | GSU Connect shows a count out of 280.
+Who can see or reply | 401 | 203 | 26 | 291 | 38 | 20 | C:Audience · My dept | GSU Connect picks by campus group: everyone, my department or my class.
+Photo attached | - | - | 42 | 203 | 41 | 59 | C:Photo attached | Threads, Instagram and Facebook let you edit the photo here. GSU Connect does not.
+New poll | 173 | - | - | 273 | 250 | 88 | C:New poll | X lets you choose how long the poll runs. Instagram and GSU Connect use 3 days, and Instagram lets you turn that off.
+Poll filled in | 174 | - | - | 276 | 252 | 89 | C:Poll filled | WhatsApp allows more than one answer. GSU Connect allows one vote each.
+Poll after voting | 177 | - | - | 89 | 257 | - | C:Poll · voted | GSU Connect hides the results until you vote. Instagram’s example is a poll in a story.
+Create menu | - | - | - | 196 | 79 | 217 | G:Create | GSU Connect puts everything you can make in one sheet. Instagram switches between post, story, reel and live at the bottom.
+After posting | 408 | - | 24 | 208 | 35 | 70 | C:Posted | WhatsApp offers Undo. Threads and Facebook offer View. Instagram offers to send it to friends.
+# Stories and moments
+Stories row | 416 | 204 | - | 1 | - | 69 | C:Moments row | GSU Connect’s row sits above the feed, like Instagram’s and Facebook’s.
+Camera | 122 | 201 | - | 347 | - | 135 | C:Moment camera | GSU Connect records video only. The green picture is the test camera. Instagram’s is black in the files.
+Before sharing | 397 | 202 | - | 405 | - | 67 | C:Review the clip | The others add text, stickers or music. GSU Connect has Retake and Share. The clip is black only in this test.
+Watching one | - | 208 | - | 74 | - | 148 | C:Moment viewer | Instagram, Facebook and GSU Connect all have a reply box and a quick reaction.
+# Chats list
+Chats list | 367 | 31 | 257 | 812 | 443 | 271 | D:Chats list | Closest to WhatsApp: large title, search, then filters. GSU Connect adds a row of class rooms.
+No chats yet | 21 | 12 | 256 | 681 | 407 | - | J:Chats · nothing yet | Instagram suggests people to message. X has no labelled button to start.
+Filtering chats | 26 | 302 | 258 | 773 | 505 | - | D:Filter · Unread | WhatsApp and GSU Connect use chips. Threads, Instagram and X keep filters in a menu.
+Swiping right | 368 | - | - | - | - | - | D:Swipe right on a chat | Same two actions as WhatsApp: read or unread, and pin.
+Swiping left | 371 | 218 | - | - | - | - | D:Swipe left on a chat | Same three actions as Telegram: mute, archive and delete.
+Holding a chat | 385 | - | - | - | 503 | - | D:Chat menu | X previews the chat above the menu. GSU Connect’s menu is see-through and hard to read.
+Archived chats | 373 | 217 | - | - | - | - | D:Archived chats | The others open a separate page. GSU Connect opens the list in place.
+Searching chats | 362 | 139 | - | 704 | 502 | - | D:Results | GSU Connect also finds notices, posts and library files.
+New chat | 288 | 32 | - | 813 | 414 | - | D:New chat | Same pattern in all: actions first, then people.
+New group: choosing members | 290 | 174 | - | 962 | 424 | 399 | D:Name and members chosen | Instagram and GSU Connect ask for the name and members on one screen. The others use two.
+New group: name | 292 | 176 | - | 958 | 431 | 396 | D:New group | WhatsApp, Telegram, Instagram and X let you add a group picture here.
+New group opened | 294 | 177 | - | 963 | 428 | 414 | D:Group created | WhatsApp, Telegram and Instagram show what to do next. GSU Connect says “No messages yet”.
+# Inside a chat
+Direct chat | 49 | 90 | 127 | 820 | 420 | 272 | D:Direct chat | WhatsApp, Instagram, X and Facebook have call buttons in the header. Calls are off in GSU Connect.
+Typing a message | 47 | 34 | 121 | 816 | 417 | - | D:Typing | WhatsApp shows a preview of the link before you send it. GSU Connect has no link previews.
+Menu on their message | 51 | 37 | - | 881 | 469 | - | D:Actions on their message | Same pattern in all five: reactions above, actions below.
+Menu on your message | 61 | - | - | 908 | - | - | D:Actions on your message | WhatsApp and Instagram can also select several messages at once.
+Reaction added | 52 | 38 | - | 883 | 470 | - | D:Reaction added | Same pattern in all five: the reaction hangs on the bubble.
+Replying to a message | 55 | 40 | - | 884 | 472 | - | D:Reply strip | Same pattern in all five: the message is quoted above the box.
+Forwarding | 58 | 45 | - | 888 | 475 | - | D:Forward to | WhatsApp and Instagram let you pick several chats and add a message. GSU Connect sends to one chat on tap.
+Message info | 66 | - | - | - | 479 | - | D:Message info | WhatsApp gives a time for delivered. GSU Connect cannot yet.
+Editing a sent message | 63 | - | - | 909 | - | - | D:Editing | WhatsApp and Instagram fade the rest of the chat. GSU Connect only shows a strip above the box.
+Deleting a message | 69 | 50 | - | 894 | - | - | D:Delete for everyone · confirm | WhatsApp and Telegram offer both choices together. Instagram and GSU Connect have two separate menu rows.
+Searching in a chat | 230 | 138 | - | 915 | - | - | E:Matches | All four highlight the word. Instagram lists the matches first instead of stepping through them.
+# Sending things
+Attach menu | 74 | 54 | 123 | 779 | 445 | - | D:Attach menu | GSU Connect uses a grid like WhatsApp. Telegram opens straight on your photos.
+Photo with a caption | 79 | 59 | - | 842 | 446 | - | D:Caption typed | The photo fills the screen in WhatsApp and Telegram. Instagram sends from the picker, with no caption box. GSU Connect uses a card.
+View once | 118 | - | - | 829 | - | - | D:View once on | WhatsApp explains it once. Instagram adds screenshot prevention. Both it and GSU Connect warn that a copy can still be made.
+File | 167 | 77 | - | - | - | - | D:Send file | WhatsApp previews the first page. GSU Connect shows the name and size.
+Location | 151 | 79 | - | 784 | - | - | D:Location | GSU Connect shows a Location button, then says it is not available.
+Contact | 160 | 94 | - | - | - | - | D:Share a contact | GSU Connect shares a campus profile, never a phone number.
+Event | 180 | - | - | - | - | - | D:Event filled | GSU Connect also offers classes from your timetable.
+Recording a voice note | 215 | 110 | - | 831 | 466 | - | D:Recording | Hold and slide in WhatsApp and Telegram. Instagram and GSU Connect show buttons.
+Voice note in the chat | 48 | 111 | - | 822 | 468 | - | D:Voice note sent | Instagram can turn it into text. GSU Connect can also send a voice note that plays once.
+Photo open in a chat | 112 | - | - | - | - | - | E:Photo open | WhatsApp shows every photo in the chat. GSU Connect shows one, with Download.
+# People and groups
+Chat info | 222 | 115 | - | 912 | 482 | - | E:Person info | Same layout in all five: picture, name, quick buttons, then settings.
+Muting a chat | 238 | 130 | 129 | 917 | 493 | - | E:Muted from info | WhatsApp, Telegram, Threads and Instagram ask for how long. GSU Connect is only on or off.
+Blocking someone | 284 | 156 | 172 | - | 494 | 302 | E:Block this person | WhatsApp, Threads, Facebook and GSU Connect say what blocking does first.
+Group info | 303 | 178 | - | 798 | 433 | 418 | E:Group info | WhatsApp has the most controls for group admins.
+Group members | 315 | 193 | - | 803 | 434 | 190 | E:Members | GSU Connect tags each person as Student or Class Rep.
+Leaving a group | 324 | 194 | - | 800 | 763 | - | E:Leave group · confirm | GSU Connect’s class rooms cannot be left. Other groups can.
+Joining a group | 316 | 197 | - | 776 | 756 | 182 | E:Group invitation | The others use links, codes or a Join button. GSU Connect sends an invitation to accept.
+# Finding people and things
+Explore | - | - | 11 | 964 | 324 | 298 | G:Explore · People | Threads and X show news and trends. Instagram shows photos and reels. GSU Connect shows people on campus.
+Searching | 361 | 228 | 250 | 969 | 354 | 252 | G:Searching | Threads, Instagram, X and Facebook suggest words as you type. GSU Connect goes straight to results.
+Search results | 366 | 232 | 251 | 970 | 355 | 253 | G:Search results | GSU Connect groups everything on one page. Most of the others use tabs.
+Nothing found | - | 230 | - | - | - | 264 | G:Search · nothing found | GSU Connect suggests trying a course code.
+Filters | - | - | 247 | - | 356 | 266 | G:Filters | GSU Connect filters by faculty, role and level.
+Notifications | - | - | 261 | 645 | 393 | 338 | G:Notifications | Threads and X split notifications into tabs. Instagram and GSU Connect group them by date.
+Someone’s profile | - | - | 158 | 112 | 260 | 157 | G:Full profile · Posts | The others have Follow. GSU Connect has Message and Connect.
+Profile menu | 282 | 140 | 161 | 131 | - | - | G:Profile menu | GSU Connect has only Mute and Block. Threads and Instagram add Share, QR code and Report.
+Your QR code or card | 601 | 160 | 299 | 1069 | 643 | - | H:My card | The others share a code you can scan. GSU Connect shares a student card as a link, with no code to scan.
+Events | 191 | - | - | - | - | 478 | F:Calendar | GSU Connect puts classes, tests, exams and events in one calendar.
+Buying and selling | - | - | - | - | - | 355 | G:Explore · Market | Marked “Coming soon” in GSU Connect.
+# Your profile
+Your profile | 504 | 239 | 281 | 989 | 554 | 321 | H:Your profile | GSU Connect adds level, department, badges and study streak.
+Editing your profile | 508 | 292 | 286 | 1009 | 536 | - | H:Edit profile | Your name is locked in GSU Connect because it must match your student record.
+Writing your bio | 503 | - | 285 | 1043 | 519 | - | H:Bio written | Instagram, X and GSU Connect all count the letters as you type.
+Changing your picture | 507 | - | - | 1011 | 512 | 18 | H:Change photo | Instagram adds a cartoon avatar. GSU Connect adds ready-made campus badges.
+Saved items | 234 | 245 | - | 1153 | 735 | 350 | H:Saved | Instagram, X and Facebook sort saved items into folders. GSU Connect has one list.
+# Settings
+Settings | 596 | 234 | 301 | 1084 | 877 | 531 | H:Settings | Same pattern in all: grouped rows. Instagram, X and Facebook also have a box to search settings.
+Account and security | 555 | 261 | 306 | 1094 | 880 | 548 | H:Account security | WhatsApp, Telegram and Instagram have two-step sign-in. GSU Connect says “Soon”.
+Changing your password | - | - | - | 1097 | 914 | - | H:New password typed | Same three boxes in all three.
+Privacy | 576 | 262 | 317 | 1085 | 947 | 533 | H:Privacy & access | The others are lists of choices. GSU Connect’s page mostly explains the rules.
+Notification settings | 597 | 258 | 312 | - | 402 | - | H:Notification settings | GSU Connect adds quiet hours on the same page.
+Appearance | 240 | 275 | - | 922 | 955 | 536 | H:Appearance | WhatsApp, Telegram and Instagram also change the chat background.
+Text size | - | 282 | - | - | 953 | - | H:Largest text | Telegram and X show sample text as you change it.
+Storage and data | 599 | 269 | - | - | - | - | H:Data & storage | The others show what is using space. GSU Connect adds Lite Mode for slow data.
+Help | - | - | 332 | 1218 | - | - | H:Help & FAQ | GSU Connect answers three questions on the page.
+About | 600 | - | - | - | - | - | H:About | Same idea in both: version, terms and privacy.
+Deleting your account | 571 | - | 307 | 1133 | 916 | 550 | H:Delete account | Threads, Instagram, X and Facebook can pause an account. GSU Connect only deletes, with a password.
+Signing out | - | 297 | 340 | 1089 | 911 | 529 | H:Sign out · confirm | The others ask you to confirm. Instagram’s files show only the Log out button, at the end of its settings.
+# Dark mode and loading
+Home in dark mode | - | 278 | - | - | 957 | 542 | J:Pulse · dark | GSU Connect uses a dark green tint. Telegram and X are pure black.
+Chat in dark mode | 245 | 279 | - | - | - | - | J:A chat · dark | WhatsApp’s is its theme preview.
+Settings in dark mode | - | 277 | - | - | 956 | 537 | J:Settings · dark | Same layout as light mode in all.
+Loading | - | 301 | - | - | - | - | J:Chats · loading | Both show grey shapes where chats will appear.
+# In the others, not in GSU Connect
+Voice and video calls | 475 | 116 | - | 940 | 487 | 273 | !Voice calls are switched off in this release. There are no video calls. | 
+Stickers and GIFs | 195 | 96 | 91 | 863 | 187 | 202 | !No stickers or GIF search. | 
+Disappearing messages | 257 | 152 | - | 933 | 496 | - | !No timer for messages. View once covers single photos and voice notes. | 
+Locking a chat or the app | 263 | - | - | - | 410 | - | !No lock on chats or on the app. | 
+Using another device | 551 | 247 | - | 1110 | - | - | !No list of your devices. You can sign out of all of them. | 
+Selecting several messages | 56 | 53 | - | 893 | - | - | !One message at a time. | 
+Public communities | 440 | - | 228 | - | 747 | 389 | !Groups are by invitation. Nothing to browse and join except your class room. | 
+Drafts and posting later | - | - | 106 | 305 | 204 | - | !No list of drafts and no timed posts. | 
+How a post did | - | - | 297 | 314 | 211 | - | !No view counts for your posts. | 

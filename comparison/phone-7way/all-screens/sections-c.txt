@@ -1,0 +1,211 @@
+# X
+1|Opening the app and notifications
+4|Welcome and sign-up
+18|Finding friends, picture, interests and who to follow
+27|First home feed and finding you by phone number
+31|Writing a post
+35|Your post and who can reply
+40|Adding photos, people and places
+48|Photo editor: crop, stickers, drawing, filters
+57|Photo content warnings and alt text
+68|Photo collage
+71|Tagging people and location
+79|Starting a Space (live audio)
+98|Scheduling a Space
+103|Running a Space: hosts, music, sounds and guests
+134|Space reactions, settings and captions
+141|Reporting a Space
+143|Space recordings and clips
+150|Going live with video or sound
+163|Live chat and broadcast tools
+176|Editing and deleting a broadcast
+187|GIFs in a post
+191|Quoting a post
+196|Several posts at once
+201|Drafts
+207|Menu on your post, boosting and post activity
+214|Pinning, muting and hidden replies
+221|Leaving a conversation
+225|Home feed, tabs and topic feeds
+233|Snoozing topics
+236|Joining a Space from the feed
+238|Post menu and not interested
+242|Post, reading and replying
+250|Poll on a post
+258|A post from another account
+260|Someone's profile
+270|About the account and followers
+276|Reposting and reacting with video
+290|Video reaction editor
+303|Liking and bookmarking
+308|Sharing a post
+314|Post activity and quotes
+319|Choosing timelines
+321|Home feed
+324|Explore, trends and news
+334|Sports pages and scores
+348|Top 100 lists and video
+352|Searching and filters
+359|Explore settings
+365|Grok AI chat
+382|Talking to Grok
+390|Grok modes and history
+393|Notifications
+396|Notification settings
+406|Chat passcode
+407|Chats home
+413|New message and chatting
+422|Making a group chat
+428|Group chat and group info
+435|Adding and removing people
+443|Older messages view
+445|Sending photos and videos
+466|Voice notes
+469|Reactions, replies, forwarding and message info
+480|Reporting or deleting a message
+482|Chat info and nicknames
+487|Voice and video calls
+493|Muting and blocking
+496|Disappearing messages and screenshots
+501|Searching, pinning and filtering chats
+508|Side menu
+509|Own profile set-up
+525|Own profile and who to follow
+531|Choosing topics
+534|Searching your own posts
+536|Editing the profile and birth date
+548|Professional account and longer bio
+561|Longer bio and work history
+578|About your account
+581|Switching accounts and signing in
+588|Home feed and side menu
+591|Paid plan
+602|Account analytics
+606|Changing the tab bar and app icon
+615|Managing the paid plan
+617|X Money: setting up
+626|X Money: balance, card and deposits
+639|X Money: sending, requesting and QR code
+645|X Money: transfers, activity and receipts
+661|X Money: the card
+683|X Money: cash machines and direct deposit
+692|X Money: accounts
+701|X Money: settings and security
+714|X Money: recipients and linked accounts
+727|History of what you saw and liked
+732|Bookmarks and folders
+741|Communities: finding and joining
+747|Communities: a community, its rules and members
+759|Communities: alerts, leaving and sorting
+769|Communities: search
+772|Communities: making one
+781|Communities: rules and settings
+812|Communities: inviting people
+819|Communities: moderators and removing members
+827|Communities: posts and admin tools
+840|Lists of accounts
+852|Spaces: finding and joining
+861|Spaces: search and reminders
+865|Creator tools and earning money
+870|Inspiration: top posts
+876|Side menu
+877|Settings home
+880|Account: username, phone and country
+893|Automated accounts
+905|Parody and fan accounts
+911|Logging out
+913|Changing the password
+915|Deactivating the account
+922|Seeing posts in any language
+923|Security and two-step sign-in
+942|ID check and home tabs
+947|Privacy, safety and topics
+952|Accessibility, text size and display
+955|Dark mode
+963|Theme colour
+967|Signing in
+972|Home screen widgets
+# Facebook
+1|Welcome and sign-up
+17|First profile picture and audience
+22|Writing a post
+29|Coloured backgrounds and posting
+34|Home feed after posting
+36|Adding music to a post
+40|Tagging people, places and feelings
+56|Tagging an event
+57|Adding a photo
+60|Sharing a life event
+66|Making a story
+71|Story stickers
+94|Story text
+101|Story music
+109|Story filters, settings and alt text
+120|Story templates and layouts
+128|Story collage
+134|Story camera, effects and voice-over
+148|Watching stories and commenting on them
+156|A post and its comments
+157|Following a page
+164|Subscribing to a page
+175|Reporting a page and inviting friends
+182|Visiting a group
+193|About a post's source
+197|Reactions and comments with GIFs
+205|Sharing a post
+214|Hiding a post
+217|Create menu
+218|Making a reel
+231|Reel drafts and editor
+241|Reel sharing and topics
+249|Reel green screen
+250|Home feed: reels row
+251|Search and results
+265|Filtering places
+271|Chats and calls
+275|Watching reels
+282|Reel comments and saving
+287|Reel playback and menu
+293|Reporting a reel
+297|Friends and requests
+301|Blocking and unfriending
+305|Finding friends
+308|Own profile
+312|Cover photo with an avatar
+321|Filling in the profile
+333|Who viewed your story
+335|Menu on your post and pinning
+338|Notifications
+339|Watching your own reel
+340|Main menu
+344|Meta AI chat
+349|Menu and saved items
+355|Marketplace: browsing
+358|Marketplace: an item
+366|Marketplace: paying
+375|Marketplace: selling
+376|Marketplace: categories and filters
+384|Groups: feed and discover
+393|Groups: making one
+407|Groups: goals and first post
+414|Groups: a group and its settings
+420|Making a cartoon avatar
+436|Events: finding
+448|Events: yours and replying
+453|Events: making one
+476|Events: inviting people
+480|Events: home
+481|Games
+490|Pages: making one
+506|Pages: action button and WhatsApp
+514|Pages: inviting people and alerts
+519|Pages: using your page
+527|Menu as a page
+529|Logging out
+531|Settings home
+536|Dark mode
+543|Changing the shortcut bar
+548|Account settings
+549|Deactivating or deleting the account
+561|Signing in again
+564|Home screen widgets

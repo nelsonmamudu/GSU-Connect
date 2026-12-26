@@ -141,6 +141,14 @@ interface ConfessionsViewProps {
   deptOnly?: boolean;
   /** Approved directory used to resolve a unique signed author role for Pulse. */
   approvedUsers?: AppUser[];
+  /**
+   * Connections tab: only signed posts by the people this phone connected with.
+   *
+   * A post carries no author uid (`CampusConfession` is deliberately without
+   * one), so the join is on the author's name from the approved directory.
+   * That is the honest limit of the current schema and the PDF row says so.
+   */
+  onlyAuthorNames?: string[];
   /** Outer Pulse segmented already scopes the room; hide legacy feed chrome. */
   hideScopeSwitcher?: boolean;
   onOpenOwnProfile?: () => void;
@@ -244,6 +252,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   isFounder = false,
   composeIntent = null,
   room = 'all',
+  onlyAuthorNames,
   deptOnly = false,
   hideScopeSwitcher = false,
   onOpenOwnProfile,
@@ -628,6 +637,12 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     const myDept = (currentUser.department || '').trim();
     if (viewMode === 'feed' && room === 'named') {
       filtered = filtered.filter((c) => c.postAs === 'named');
+      if (onlyAuthorNames && onlyAuthorNames.length) {
+        const wanted = new Set(onlyAuthorNames.map((name) => name.trim().toLowerCase()));
+        filtered = filtered.filter(
+          (c) => myPostIds.has(c.id) || wanted.has((c.authorName || '').trim().toLowerCase()),
+        );
+      }
       if (deptOnly) {
         filtered = filtered.filter(
           (c) =>
@@ -684,6 +699,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     commentCounts,
     reports,
     room,
+    onlyAuthorNames,
     deptOnly,
     currentUser.department,
     myPostIds,

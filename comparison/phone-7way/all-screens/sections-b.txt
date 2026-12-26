@@ -1,0 +1,160 @@
+# Instagram
+1|Welcome and sign-up
+19|Permissions, first profile and pronouns
+36|Phone number, people to follow and interests
+43|Home feed
+52|Who viewed your story, poll and question results
+61|Replying to story answers
+64|Story highlights
+72|Watching stories
+78|Reacting, replying and commenting on stories
+92|Muting a story
+93|Watching a live video
+102|Asking questions in a live video
+109|Hiding a suggestion, collaborators
+112|Someone's profile
+117|Followers and following
+121|Profile highlights and notes on the account
+127|Post notifications and following menu
+131|Profile menu, restrict and shared activity
+137|People in a photo and liking a post
+139|Comments, replies and editing a comment
+156|Reposting with a note
+161|Sharing a post
+165|Saving to collections
+175|Place page and map
+180|Post menu and asking Meta AI
+192|Hiding and reporting a post
+196|New post: picking photos
+203|New post: details and sharing
+210|Drafts
+216|Photo editor: overlay, crop, light and colour
+243|Photo shape and music on a post
+261|Filters and saving a draft
+266|Captions, one or many
+273|Poll on a post
+277|Tagging people and collaborators
+285|Adding a location
+290|Audience and sharing to other apps
+298|Scheduling a post
+309|Turning off comments and alt text
+313|Post insights
+317|Paying to boost a post
+338|Ad tools and ad results
+346|Story camera and effects
+351|Story photos, sharing and close friends
+359|Story text, Boomerang and layouts
+376|Story AI effects
+381|Story video and effect pages
+392|Effect library
+401|Story collage
+408|Story text styles
+421|Story stickers: location, mention and photo
+437|Story stickers: Add Yours, frames and cutouts
+455|Story stickers: questions, reactions, poll and slider
+469|Story stickers: link, hashtag and countdown
+483|Story GIFs, saved items and lyrics
+491|Drawing on a story
+499|Sharing a story to a custom list
+507|New reel: picking clips and sharing
+518|Reel drafts
+525|Reel templates
+532|Reel editor
+552|Reel voice-over and captions
+562|Reel camera, audio, green screen and teleprompter
+584|Reel camera settings and timer
+597|Going live
+606|Scheduled live videos
+615|Running a live video
+632|Favourites feed
+641|Changing the app icon
+645|Notifications and follow requests
+650|Reels
+657|Reel comments and gifts
+665|Reel menu and playback
+669|Remixing a reel
+674|Reel audio pages and trending audio
+680|Messages home
+684|Instants: photos that vanish
+703|Searching messages
+705|Notes above the inbox
+733|Map and sharing your location with friends
+757|Replying to a note
+762|Message requests and spam
+770|Hidden words
+773|Filtering messages
+776|Group chat, location and poll
+789|Adding people to a group
+793|Voting in a group poll
+798|Group info, members and leaving
+808|Selecting several chats
+813|New message and chatting
+826|Photos to view once
+831|Voice notes, voice effects and transcripts
+841|Sending photos
+844|Making an image with AI
+850|Stickers and making your own
+864|Sending saved posts and drawing in a chat
+875|Booking or asking a business
+881|Reactions, replies and message menu
+887|Forwarding a message
+892|Selecting and deleting messages
+896|Translating and pinning a message
+900|Sticker reactions and chat theme song
+907|Editing a message
+912|Chat info
+913|Searching in a chat
+916|Muting a chat
+920|Chat theme and font
+927|Nicknames
+932|Disappearing messages
+937|Chat privacy and read receipts
+939|Voice, video and group calls
+943|Watching together in a call
+956|New group chat
+964|Explore
+968|Search and results
+975|Choosing what you see
+980|Own profile
+984|Profile banners and music
+989|Dashboard and insights
+1000|Monthly recap
+1004|Best-practice lessons
+1008|Editing the profile
+1011|Making a cartoon avatar
+1037|Pronouns, bio and links
+1052|Rearranging the profile grid
+1055|Switching to a professional account
+1065|Profile action buttons
+1068|QR code
+1074|Finding contacts
+1077|Adding a second account
+1084|Settings home
+1090|Accounts Center
+1094|Password and security
+1099|Two-step sign-in
+1107|Verification selfie
+1109|Signed-in devices
+1112|Connected apps and sharing
+1114|Ad preferences
+1123|Payments
+1127|Paid plan
+1130|Pausing or deleting the account
+1144|What happens to the account after death
+1153|Saved items
+1156|Story archive
+1159|Your activity: likes and comments
+1166|Time spent, daily limit and sleep mode
+1175|Close friends
+1177|Limiting unwanted contact
+1182|Parent supervision
+1187|Instagram Plus
+1193|Getting verified
+1205|Insights and professional tools
+1211|Automatic replies and common questions
+1216|Managing the paid plan
+1218|Help and support assistant
+1223|Switching and removing saved accounts
+1227|Signing in
+1233|Forgot password
+1242|Home screen widgets
