@@ -2,66 +2,73 @@
 
 ## Status at handover (2026-12-26)
 
-**Use this branch: `arena/60864f85-gsu-connect`.** It carries the kit *and* the
+**Use this branch: `arena/60864f85-gsu-connect`.** It carries the kit, the
 current Chapter 02 work (redesigned `SignupFlow.tsx`, the rebuilt captures and
-sheets, the rewritten notes). `arena/faaee4d2-gsu-connect` has the kit but the
-pre-redesign tree — 1,176 lines of `SignupFlow.tsx` and every 375/320 capture
-differ from what the shipped PDF shows.
+sheets, the rewritten notes) and the harness fixes that make `npm run
+test:gates` green. Nothing else is needed — do not check out another branch.
 
-**Shipped.** Drive PDF `1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS` is **version 122**,
-31,741,017 B, md5 `cd76ebc112050ef10ece7f398ac17c1d` (Drive's own checksum
-matched). Pages 18–27 are rows 15–24, one row per page. All ten notes were
-rewritten from the new captures *before* the build and verified by text
-extraction after it: the old "three-line glass card" line is gone from all ten.
-That rewrite is commit `aa5e21a`. **The notes for 15–24 are not stale in the
-PDF** — they are only stale in `build.py` on the parent branch above.
+**Rows 15–24 are done and pushed** (commit `d942a234`): each row was rebuilt
+against its own design frame, re-captured at 375/320 × light/dark, re-sheeted,
+and its note in `build.py` rewritten from the new capture.
+
+**Shipped.** Drive PDF `1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS` is **version 124**.
+Its notes for rows 15–24 still describe the `42c0efb` screens (row 15:
+"#F2F2F2 card 169 px"; row 21: three columns), so the PDF is **behind this
+branch** and needs a rebuild once the new captures have been read. Do not
+upload until that reading happens; do not touch version 124 before then.
 
 **Open, in the order to take it:**
 
-1. **Capture ten, read ten.** No new code first. Rows 22–24 were changed in code
-   and have never been looked at since.
-2. **Row 17 sits ~100 px high** against its design frame (page 20 of the PDF).
-3. **320 overflows the pinned foot.** The content column escapes underneath the
-   CTA: at 320×640 the role cards run to y≈740 while the foot is at y≈564, and
-   the four 320 panels on each of pages 18–27 show it. The fix belongs in
-   `Screen`'s height chain, then re-capture → re-sheet → re-print.
-4. **The loop below does not close yet** — see "Known gaps" before trusting it.
-
-Everything needed to rebuild the sign-up / App Lock comparison for rows 15–24
-(or any other row) from scratch in a fresh session. The workspace and the branch
-survive between sessions; `/tmp` does not, which is why the kit lives here now.
+1. **Read the new sheets for 15–24** (`comparison/design-vs-app/signup/app/
+   <id>-sheet.png`) and then rebuild the PDF + upload as the next version.
+2. **Rows 25–34 stay blocked** until their full design frames arrive — do not
+   invent them. `dump.json` knows the ids: `su-graduate, su-id, su-id-format,
+   su-id-exists, su-details, su-photo-sheet, su-dept-list, su-level-list,
+   su-handle-taken, su-email`.
+3. **The renderer sources are missing** (see "Known gaps"): `design2.mjs` runs,
+   but `renderer/shot.tsx` imports `./src/index.css` and `./src/screens`, and
+   `renderer/src/` is not in this repo. So the full 667-frame design set cannot
+   be re-rendered here yet — only the ten committed frames under
+   `comparison/design-vs-app/signup/design/` exist.
 
 ## What persists and what does not
 
 | Carries over | Does not carry over |
 | --- | --- |
-| The git branch `arena/faaee4d2-gsu-connect` and every commit | Session memory / conversation |
-| `src/`, `comparison/`, this folder | `/tmp` — chromum, the running dev server, the design renderer, old shots |
-| The Drive PDF (`1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS`) | Anything that was only in `/tmp/ck` before this folder existed |
-| `install-chromium.sh`, `dump.json` (now here) | |
+| The git branch `arena/60864f85-gsu-connect` and every commit | Session memory / conversation |
+| `src/`, `comparison/`, this folder | `/tmp` — Chromium, the running dev server, the design renderer, old shots |
+| The Drive PDF (`1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS`) | Anything that is only in `/tmp` |
+| `install-chromium.sh` (rebuilds the browser), `dump.json` | `comparison/tools/signup/.cache/` (git-ignored, per-machine) |
 
 ## Bootstrap in a new session
 
 ```bash
 cd /home/user/GSU-Connect
-git checkout arena/faaee4d2-gsu-connect && git pull
+git checkout arena/60864f85-gsu-connect && git pull
 npm ci
-bash comparison/tools/signup/install-chromium.sh          # /tmp/chromium
+bash comparison/tools/signup/install-chromium.sh          # browser + .cache/chromium.json
 npm run dev -- --port 3002                                # the app
 ```
+
+`install-chromium.sh` resolves a browser in three steps and records the winner:
+an existing `CHROMIUM_PATH`, then Playwright's own download (`npx playwright
+install chromium`, needs `cdn.playwright.dev`), then `@sparticuz/chromium` from
+npm (needs only `registry.npmjs.org`; unpacks to `/tmp/chromium` with its
+libraries in `/tmp/al2023/lib`). It verifies `<binary> --version` and writes
+`comparison/tools/signup/.cache/chromium.json`; `chromium.mjs` reads that file,
+so no script needs a path baked in and none of them touch `FONTCONFIG_PATH`
+(pointing fontconfig at a scratch dir hides SF Pro and renders type ~7% wide).
 
 Design frames come from the atlas dump, not from anywhere else:
 
 ```bash
 cd comparison/tools/signup/renderer && npm i && npx vite --port 3111 --host 0.0.0.0
-# then, per design id:
-node ../design2.mjs <designId> <out.png>     # 780x1688 @2 — see the file for the URL
+# then, per design id (writes $DESIGN_OUT, default /tmp/ck/sg/design):
+node comparison/tools/signup/design2.mjs applock-offer su-role
 ```
 
 `dump.json` is the parsed atlas: `flows` (22) and `screens` (667). Ids for rows
-15–56 are `applock-offer` … `su-staff-email-expired`; rows 25–34 are
-`su-graduate, su-id, su-id-format, su-id-exists, su-details, su-photo-sheet,
-su-dept-list, su-level-list, su-handle-taken, su-email`.
+15–56 are `applock-offer` … `su-staff-email-expired`.
 
 ## Capture, then compare
 
@@ -72,9 +79,19 @@ python3 comparison/tools/signup/sheet.py <design.png> \
 ```
 
 Copy the four shots into `comparison/design-vs-app/signup/app/<row>-<designId>{,-375,-375-dark,-320,-320-dark}.png`,
-then open the sheet and read it against the design panel — every row, every time.
-The batch script writes to `/tmp/ck/sg/`; adjust the paths at the top if `/tmp`
-has moved on.
+then open the sheet and read it against the design panel — every row, every
+time. Shots go to `$OUT` (default `/tmp/ck/sg`); the batch calls the
+`shot-signup.mjs` beside it, never a `/tmp` copy.
+
+Design thumbnails for the PDF come from the frames, in one step:
+
+```bash
+python3 comparison/tools/signup/thumbs.py                # → /tmp/cmp/thumbs/<design-id>.jpg, 200 px
+python3 comparison/tools/signup/thumbs.py --design-dir /tmp/ck/sg/design   # a full render
+```
+
+The committed frames are named `<row>-<design-id>.png`; `thumbs.py` drops the
+row prefix so the file lands under the atlas id `build.py` looks up.
 
 ## Publish
 
@@ -83,6 +100,11 @@ python3 comparison/design-vs-app/build.py /tmp/s.html
 node comparison/design-vs-app/build.mjs /tmp/s.html /tmp/s.pdf
 md5sum /tmp/s.pdf
 ```
+
+`build.py` now **fails** (exit 1, nothing written) when any design thumb is
+missing, naming the first few and the command that produces them. It used to
+return `''` and ship a document whose left half was silently absent — 61 figures
+for 667 rows, with exit 0.
 
 Rewrite the row's `CURATED` note in `build.py` **from the new capture** before
 building, and verify the string actually changed (`grep -c` on a phrase you
@@ -96,34 +118,35 @@ The response's `version` / `md5_checksum` is the proof the upload landed.
 
 ## Known gaps in this kit (measured 2026-12-26)
 
-The scripts transfer; the runtime they depend on is still `/tmp`-only, and the
-bootstrap above does not create it.
+Closed this session:
 
-- **`install-chromium.sh` is a launcher, not an installer.** It `exec`s
-  `/tmp/chromium` with `LD_LIBRARY_PATH=/tmp/al2023/lib`. Nothing in the repo
-  produces either path, so on a fresh sandbox the third bootstrap line fails.
-  It exists in the session that wrote this only because an earlier session
-  installed it (`@sparticuz/chromium@158.0.1`, libs unpacked to `/tmp/al2023`).
-- **The scripts import `/tmp/browser-tools/node_modules/playwright-core`**, a
-  path nothing creates. `playwright-core` *is* a repo devDependency, so import
-  it from the repo instead:
-  `createRequire('/home/user/GSU-Connect/package.json')('playwright-core')`.
-  As committed, `shot-signup.mjs` and `design2.mjs` both fail on import.
-- **Nothing produces the thumbs `build.py` actually reads.** It wants
-  `/tmp/cmp/thumbs/<design-id>.jpg` (200 px) and `/tmp/cmp/athumbs` (lines
-  38–39); `design2.mjs` writes 780×1688 PNGs to `/tmp/ck/sg/design/`. With
-  `dump.json` restored but no thumbs, `build.py` **exits 0 in 0.3 s and emits 61
-  images for 667 design rows and 508 app screens** — every design panel silently
-  missing, because `fig()` returns an empty string when a path does not exist.
-  Adding exactly one thumb took the count 61 → 62. Missing thumbs should be a
-  hard error.
-- `batch-signup1.sh` shells out to `/tmp/ck/shot-signup.mjs`, not to the copy
-  beside it, and writes to `/tmp/ck/sg/`.
-- The launcher exports `FONTCONFIG_PATH=/tmp/fonts`; the earlier session's notes
-  record that this hides SF Pro and renders type ~7 % wide. Captures should
-  carry `LD_LIBRARY_PATH` only.
-- `dump.json` itself is good: 22 flows, 667 screens, ids `applock-offer` …
-  `su-staff-email-expired`, and `build.py` consumes it in 0.28 s.
+- **`playwright-core` now comes from the repo**, via
+  `chromium.mjs` (`createRequire(<repo>/package.json)`). No `/tmp/browser-tools`
+  import is left, and both scripts run end-to-end against the dev server.
+- **`install-chromium.sh` installs** instead of launching a `/tmp` path. In this
+  sandbox Playwright's CDN is blocked, so it took the npm fallback, produced
+  `/tmp/chromium` (Chromium 158.0.8127.0) with `/tmp/al2023/lib`, verified it and
+  recorded it in `.cache/chromium.json`.
+- **No `FONTCONFIG_PATH` anywhere.** Captures taken through the kit are
+  pixel-identical to the committed PNGs, which is the check that SF Pro is the
+  font in play.
+- **Thumbs are produced** by `thumbs.py` (200 px JPEGs), and `build.py` refuses
+  to build without them.
+- **`batch-signup1.sh`** calls the script beside it and takes `OUT`.
+
+Still open:
+
+- **The design renderer is incomplete in the repo.** `renderer/shot.tsx` imports
+  `./src/index.css` and `./src/screens`; `renderer/` ships only
+  `package.json`, `parse.py`, `shot.html`, `shot.tsx`. `npm i && npx vite` will
+  not serve a screen until `renderer/src/` is committed. So a full 667-frame
+  render — and therefore the full 667 thumbs — is not reproducible from this
+  branch yet; the ten committed frames are.
+- `build.py` still reads `/tmp/fin/dump.json`; copy `comparison/tools/signup/dump.json`
+  there (or symlink it) before running, as this session did.
+- App thumbnails for the PDF (`/tmp/cmp/athumbs`) come from
+  `comparison/phone-7way/manifest.json` + `comparison/phone-7way/shots`; that
+  pipeline is unchanged and still expects its own shot run.
 
 ## Standing rules for this chapter
 
@@ -135,4 +158,6 @@ bootstrap above does not create it.
   lazy chunk) — adding them to `src/components/system/icons/index.tsx` pushes
   first load over 200 KB. Confirmed, do not retry.
 - Budgets: first-load 204,800 B, stylesheet 43,008 B (gzip). Measure with
-  `node scripts/check-bundle-budget.mjs` after `npm run build`.
+  `node scripts/check-bundle-budget.mjs` after `npm run build`; the plain local
+  build is 204,454 B / 42,989 B, so both ceilings are within a few hundred
+  bytes — measure before adding anything.

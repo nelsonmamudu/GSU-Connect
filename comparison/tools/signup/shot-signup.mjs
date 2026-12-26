@@ -1,14 +1,25 @@
-import { chromium } from '/tmp/browser-tools/node_modules/playwright-core/index.mjs';
+// Chapter 02 · screens 15–56. One app screen, one size, one theme.
+//
+//   node comparison/tools/signup/shot-signup.mjs <state> <out.png> [theme] [width]
+//   node comparison/tools/signup/shot-signup.mjs role /tmp/ck/sg/21-role-375.png light 375
+//
+// Needs the app dev server on $BASE (default http://127.0.0.1:3002/); see the
+// README's bootstrap. Chromium comes from chromium.mjs — no /tmp imports, no
+// FONTCONFIG_PATH, so SF Pro is the font the captures actually get.
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { chromium, launchOptions } from './chromium.mjs';
 
-// Chapter 02 · screens 15–56. usage: node shot-signup.mjs <state> <out> [theme] [width]
 const state = process.argv[2] || 'role';
 const out = process.argv[3] || `/tmp/ck/sg/${state}.png`;
-const theme = process.argv[4] || 'light';
+const theme = process.argv[4] === 'dark' ? 'dark' : 'light';
 const width = Number(process.argv[5] || 375);
 const height = width <= 320 ? 640 : 844;
 const base = process.env.BASE || 'http://127.0.0.1:3002/';
 
-const browser = await chromium.launch({ executablePath: '/tmp/chrome.sh', args: ['--no-sandbox'] });
+mkdirSync(dirname(out), { recursive: true });
+
+const browser = await chromium.launch(launchOptions());
 const page = await browser.newPage({
   viewport: { width, height }, deviceScaleFactor: 2, colorScheme: theme,
   isMobile: true, hasTouch: true, reducedMotion: 'reduce',

@@ -596,10 +596,18 @@ def note_for(scr):
     return (None, 'New', 'Nothing in the app today. Build it new.')
 
 
-def fig(path, caption, cls):
+_missing_designs = []
+
+
+def fig(path, caption, cls, required=False):
     if path and os.path.exists(path):
         return (f'<figure class="{cls}"><img src="{path}">'
                 f'<figcaption>{html.escape(caption, quote=False)}</figcaption></figure>')
+    if required:
+        # A missing design panel used to return '' and leave the page without its
+        # left half while the build still exited 0 — 61 figures for 667 rows went
+        # out that way. Collect and fail at the end instead of shipping it.
+        _missing_designs.append(path or '<no path>')
     return ''
 
 
@@ -723,7 +731,7 @@ for fid in FLOW_ORDER:
     w('<table class="grid"><colgroup><col style="width:34mm"><col style="width:38mm"><col></colgroup><tbody>')
     for scr, aid, verdict, note in rows:
         dcap = f'{scr["no"]} · {scr["title"]}'
-        left = fig(f'{DSHOT}/{scr["id"]}.jpg', dcap, 'd')
+        left = fig(f'{DSHOT}/{scr["id"]}.jpg', dcap, 'd', required=True)
         sheet = bool(aid and aid.startswith('/') and aid.endswith('-sheet.png'))
         if sheet:
             # A state sheet is one row of real screens shown together in the
@@ -844,6 +852,15 @@ figcaption{font-size:6.6pt;color:#5b6661;margin-top:1pt;line-height:1.2}
 .rebuild{background:#dff0e8;color:#00573d}.new{background:#e4e9f7;color:#2b4185}.extend{background:#fdf0d9;color:#7a4b00}
 .keep{background:#eceff0;color:#3f4a46}.move{background:#f3e6f7;color:#6b2c7d}.flag{background:#f6e7cd;color:#7a4b00}
 .fix{background:#fbe4ec;color:#8a2f52}'''
+
+if _missing_designs:
+    sys.exit(
+        '✗ ' + str(len(_missing_designs)) + ' design thumbs are missing, so the document would print '
+        'without its design panels (the failure mode that shipped 61 figures for 667 rows).\n'
+        '  First few: ' + ', '.join(_missing_designs[:5]) + '\n'
+        '  Produce them: python3 comparison/tools/signup/thumbs.py\n'
+        '    (780x1688 design PNGs -> 200 px JPEGs in ' + DSHOT + ')'
+    )
 
 open(OUT, 'w').write(
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Design against the app</title>'
