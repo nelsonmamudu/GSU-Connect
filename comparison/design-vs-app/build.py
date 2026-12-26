@@ -5,7 +5,8 @@ it, or nothing yet).
 Run from the repo root:  python3 comparison/design-vs-app/build.py out.html
 
 Inputs
-  /tmp/fin/dump.json                     the final design atlas (667 screens, 22 flows)
+  comparison/tools/signup/dump.json      the final design atlas (667 screens, 22 flows)
+                                         (/tmp/fin/dump.json is the fallback)
   comparison/phone-7way/manifest.json    the app as it is today (508 screens, 10 sections)
   src/config/features.ts                 the switch registry (which screen hides behind what)
   /tmp/cmp/thumbs/<design-id>.jpg        200 px design thumbnails
@@ -26,7 +27,9 @@ it — same file id, no new document.
 import json, os, re, sys, html, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-D = json.load(open('/tmp/fin/dump.json'))
+# The atlas dump: the repo's copy first, so a fresh session needs no /tmp.
+_ATLAS = f'{ROOT}/comparison/tools/signup/dump.json'
+D = json.load(open(_ATLAS if os.path.exists(_ATLAS) else '/tmp/fin/dump.json'))
 SCREENS = D['screens']
 BYID = {x['id']: x for x in SCREENS}
 FLOWS = {f['id']: f for f in D['flows']}

@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "InterV";
+  src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: -apple-system, "SF Pro Text", "SF Pro Display", "InterV", system-ui, "Segoe UI", sans-serif;
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg2);
+  --color-card: var(--card);
+  --color-label: var(--label);
+  --color-l2: var(--l2);
+  --color-l3: var(--l3);
+  --color-sep: var(--sep);
+  --color-fill: var(--fill);
+  --color-fill2: var(--fill2);
+  --color-bar: var(--bar);
+  --color-acc: var(--acc);
+  --color-accsoft: var(--accsoft);
+  --color-gold: var(--gold);
+  --color-pink: var(--pink);
+  --color-blue: var(--blue);
+  --color-indigo: var(--indigo);
+  --color-orange: var(--orange);
+  --color-red: var(--red);
+  --color-teal: var(--teal);
+  --color-purple: var(--purple);
+  --color-green: var(--green);
+}
+
+/* ---------- GSU Connect design tokens (light) ---------- */
+.gc {
+  --bg: #ffffff;
+  --bg2: #f2f2f7;
+  --card: #ffffff;
+  --label: #000000;
+  --l2: rgba(60, 60, 67, 0.62);
+  --l3: rgba(60, 60, 67, 0.3);
+  --sep: rgba(60, 60, 67, 0.16);
+  --fill: rgba(120, 120, 128, 0.12);
+  --fill2: rgba(120, 120, 128, 0.2);
+  --bar: rgba(250, 250, 252, 0.94);
+  --acc: #00875a;
+  --accsoft: rgba(0, 135, 90, 0.12);
+  --gold: #f5a300;
+  --pink: #ff2d55;
+  --blue: #007aff;
+  --indigo: #5856d6;
+  --orange: #ff9500;
+  --red: #ff3b30;
+  --teal: #19a7b8;
+  --purple: #af52de;
+  --green: #34c759;
+  font-family: var(--font-sans);
+  letter-spacing: -0.012em;
+  color: var(--label);
+  -webkit-font-smoothing: antialiased;
+}
+/* dark */
+.dark {
+  --bg: #000000;
+  --bg2: #000000;
+  --card: #1c1c1e;
+  --label: #ffffff;
+  --l2: rgba(235, 235, 245, 0.62);
+  --l3: rgba(235, 235, 245, 0.3);
+  --sep: rgba(84, 84, 88, 0.55);
+  --fill: rgba(120, 120, 128, 0.24);
+  --fill2: rgba(120, 120, 128, 0.36);
+  --bar: rgba(24, 24, 26, 0.92);
+  --acc: #2bd68c;
+  --accsoft: rgba(43, 214, 140, 0.16);
+  --gold: #ffc233;
+  --pink: #ff375f;
+  --blue: #0a84ff;
+  --indigo: #7d7aff;
+  --orange: #ff9f0a;
+  --red: #ff453a;
+  --teal: #40c8e0;
+  --purple: #bf5af2;
+  --green: #30d158;
+  color: var(--label);
+}
+
+.bg-ring-moment { background: linear-gradient(135deg, #2bd68c 0%, #19c3d6 50%, #3b82f6 100%); }
+.bg-ring-gold { background: linear-gradient(135deg, #ffd45c 0%, #f5a300 55%, #ff8a00 100%); }
+.bg-ring-pulse { background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 50%, #38bdf8 100%); }
+.bg-ring-live { background: linear-gradient(135deg, #ff375f 0%, #ff6a3d 100%); }
+.bg-ring-seen { background: rgba(120, 120, 128, 0.35); }
+.bg-brand { background: linear-gradient(135deg, #0fbf7f 0%, #00875a 55%, #006b49 100%); }
+.bg-brand-glow { background: radial-gradient(120% 80% at 50% 0%, #17c98a 0%, #00875a 45%, #02402c 100%); }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+/* hotspot overlay in viewer */
+.hot [data-tap] { outline: 2px dashed rgba(0, 135, 90, 0.95); outline-offset: 1px; background-color: rgba(0, 135, 90, 0.10); }
+
+@keyframes floaty { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+@keyframes shimmer { 0% { background-position: -200px 0 } 100% { background-position: 200px 0 } }
+
+html, body { margin: 0; background: #f5f5f7; }
+body { font-family: -apple-system, "SF Pro Text", "InterV", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }

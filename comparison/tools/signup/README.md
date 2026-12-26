@@ -1,35 +1,33 @@
 # Chapter 02 capture kit — handover
 
-## Status at handover (2026-12-26)
+## Status at handover (2026-12-26, `4ae1c36c`)
 
-**Use this branch: `arena/60864f85-gsu-connect`.** It carries the kit, the
-current Chapter 02 work (redesigned `SignupFlow.tsx`, the rebuilt captures and
-sheets, the rewritten notes) and the harness fixes that make `npm run
-test:gates` green. Nothing else is needed — do not check out another branch.
+**Use this branch: `arena/60864f85-gsu-connect`.** It carries the kit, Chapters
+01–04's shipped rows, the redesigned sign-up flow and the harness fixes that make
+`npm run test:gates` green. Nothing else is needed — do not check out another
+branch.
 
-**Rows 15–24 are done and pushed** (commit `d942a234`): each row was rebuilt
-against its own design frame, re-captured at 375/320 × light/dark, re-sheeted,
-and its note in `build.py` rewritten from the new capture.
+**Rows 1–34 are done, captured and noted** (through `su-terms`). Drive PDF
+`1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS` is **version 145** and matches them.
 
-**Shipped.** Drive PDF `1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS` is **version 124**.
-Its notes for rows 15–24 still describe the `42c0efb` screens (row 15:
-"#F2F2F2 card 169 px"; row 21: three columns), so the PDF is **behind this
-branch** and needs a rebuild once the new captures have been read. Do not
-upload until that reading happens; do not touch version 124 before then.
+**First load: 153.2 KB plain, 199.9 KB with an env build, ceiling 200.0 KB.** The
+`?screen=` door for rows 1–14 is a *static* module on purpose: as a lazy chunk it
+made the bundler hoist `LaunchFlow` and `GuestScreens` into chunks the entry
+preloaded, and the first load went to 201.8 KB. Anything a door adds must already
+be in the first-load graph, or the budget check fails the build. Do not raise
+either ceiling.
 
-**Open, in the order to take it:**
+**Next, in order:**
 
-1. **Read the new sheets for 15–24** (`comparison/design-vs-app/signup/app/
-   <id>-sheet.png`) and then rebuild the PDF + upload as the next version.
-2. **Rows 25–34 stay blocked** until their full design frames arrive — do not
-   invent them. `dump.json` knows the ids: `su-graduate, su-id, su-id-format,
-   su-id-exists, su-details, su-photo-sheet, su-dept-list, su-level-list,
-   su-handle-taken, su-email`.
-3. **The renderer sources are missing** (see "Known gaps"): `design2.mjs` runs,
-   but `renderer/shot.tsx` imports `./src/index.css` and `./src/screens`, and
-   `renderer/src/` is not in this repo. So the full 667-frame design set cannot
-   be re-rendered here yet — only the ten committed frames under
-   `comparison/design-vs-app/signup/design/` exist.
+1. **Rows 35–60** (`su-proof` … `acct-expired`): 26 screens, the rest of Chapter
+   02. Append them to `ROWS` in `batch-rows.mjs`; never renumber shipped rows.
+2. **Chapters 03–22** (≈600 rows, 20 chapters) are unbuilt or unstarted. The
+   parallel plan, the file ownership per chapter and the paste-ready briefs for
+   new sessions are in `docs/redesign-parallel-sessions.md`.
+3. **The design renderer is now self-contained.** `renderer/src/` is committed, so
+   any of the 667 frames renders from the repo (verified on `chats-list`,
+   `campus-today`, `home-foryou`). `build.py` reads the repo's `dump.json`, so no
+   `/tmp` state is needed for a PDF rebuild either.
 
 ## What persists and what does not
 
@@ -134,17 +132,18 @@ Closed this session:
 - **Thumbs are produced** by `thumbs.py` (200 px JPEGs), and `build.py` refuses
   to build without them.
 - **`batch-signup1.sh`** calls the script beside it and takes `OUT`.
+- **The design renderer runs from the repo.** `renderer/src/` (atlas screens, kit,
+  CSS, images — 1.8 MB) is committed, so `cd renderer && npx vite --port 3111`
+  serves `shot.html?id=<design-id>` for all 667 screens and `design2.mjs` writes
+  the frame. Before this, every session discovered the same dead end: the imports
+  `shot.tsx` needs were not in the tree, so no chapter past Chapter 02 could get a
+  design frame.
+- **`build.py` reads `comparison/tools/signup/dump.json`** (identical to the
+  `/tmp/fin/dump.json` it used to need: 667 screens, 22 flows, same ids and
+  titles), with `/tmp` kept only as a fallback.
 
 Still open:
 
-- **The design renderer is incomplete in the repo.** `renderer/shot.tsx` imports
-  `./src/index.css` and `./src/screens`; `renderer/` ships only
-  `package.json`, `parse.py`, `shot.html`, `shot.tsx`. `npm i && npx vite` will
-  not serve a screen until `renderer/src/` is committed. So a full 667-frame
-  render — and therefore the full 667 thumbs — is not reproducible from this
-  branch yet; the ten committed frames are.
-- `build.py` still reads `/tmp/fin/dump.json`; copy `comparison/tools/signup/dump.json`
-  there (or symlink it) before running, as this session did.
 - App thumbnails for the PDF (`/tmp/cmp/athumbs`) come from
   `comparison/phone-7way/manifest.json` + `comparison/phone-7way/shots`; that
   pipeline is unchanged and still expects its own shot run.
