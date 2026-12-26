@@ -43,3 +43,7 @@ GSU-Connect-interface-tour*.pdf
 
 # Drive downloads pulled into the workspace for read-back (30 MB PDFs); never source
 google_drive/
+
+# The atlas renderer is a scratch install: the lockfile and its vite config are per-machine.
+comparison/tools/signup/renderer/package-lock.json
+comparison/tools/signup/renderer/vite.config.ts
