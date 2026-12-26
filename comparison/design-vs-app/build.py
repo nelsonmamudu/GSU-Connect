@@ -354,6 +354,31 @@ CURATED += [
      "Built to design p.9: the 270 px card at 30 px radius, our own face mark at 64, 'Face ID', 'Sign in to GSU Connect', Enter Password. Drawn only inside the installed app and only when the phone offers a biometric check; captured with ?faceid=1. A refusal closes the card and puts the caret in the password field. The sensor call itself lands with App Lock (screens 15–17)."),
 ]
 
+S5 = '/comparison/design-vs-app/signup/app/'
+
+CURATED += [
+    ('applock-offer', S5 + '15-applock-offer-sheet.png', 'New',
+     "Built to design p.15: the green shield mark, 'Protect with Face ID?', the three-line card (asks only after you leave the app for a while, also guards password changes and account deletion, your face never leaves your phone), Use Face ID and Not now. A real screen reached from MainApp's signed-out branch; Use Face ID walks to 16, Not now carries on into sign-up."),
+    ('applock-why', S5 + '16-applock-why-sheet.png', 'New',
+     "Built to design p.16: what the lock is for, then what it never does, with the bare green chevron back. Two cards, no invented rows."),
+    ('applock-locked', S5 + '17-applock-locked-sheet.png', 'New',
+     "Built to design p.17: the locked app — no tabs, no feed, no name in the chrome; Unlock with Face ID and Use my password instead, which walks to 18."),
+    ('forgot', S5 + '18-forgot-sheet.png', 'New',
+     "Built to design p.18: Forgot your password?, the single recovery field, Send reset link disabled until the address looks like an address, and the walk to 19."),
+    ('forgot-sent', S5 + '19-forgot-sent-sheet.png', 'New',
+     "Built to design p.19: Reset link sent with the address actually typed, the 30-minute line and Send again. One state, no banner."),
+    ('pw-new', S5 + '20-pw-new-sheet.png', 'New',
+     "Built to design p.20: Set a new password with the show/hide control and the three live rules (8 characters, a capital, a number); Set new password stays disabled until all three hold."),
+    ('su-role', S5 + '21-su-role-sheet.png', 'New',
+     "Built to design p.21: 'Who are you at GSU?' with 1 of 6 and the progress bar, four roles with the design's icons and its exact sub-lines, Student selected (green fill, ring, tick) and a radio on the rest, Continue at the foot. Graduate is not on this screen because the design puts it on its own page (row 25)."),
+    ('su-lecturer', S5 + '22-su-lecturer-sheet.png', 'New',
+     "Built to design p.22: the lecturer route with the 'You will need' card and Continue as lecturer; the staff branch goes to the office-email screen instead of a matric number."),
+    ('su-staff', S5 + '23-su-staff-sheet.png', 'New',
+     "Built to design p.23: the staff-or-office route; Continue as staff leaves for 55 rather than asking for a matric number."),
+    ('su-applicant', S5 + '24-su-applicant-sheet.png', 'New',
+     "Built to design p.24: the applicant route, which says what an unapproved account can and cannot see."),
+]
+
 S3 = '/comparison/design-vs-app/setup/app/'
 
 # Chapter 03 replaces the chapter-01 guesses for 57–68 with the real build.

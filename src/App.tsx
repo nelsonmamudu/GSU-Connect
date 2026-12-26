@@ -143,6 +143,9 @@ const LazyCreateSheet = lazyChunk(() =>
   'cover'
 );
 
+const LazySignupDoor = lazyChunk(() =>
+  import('./components/auth/SignupDoor').then((m) => ({ default: m.SignupDoor }))
+);
 const LazyAuthScreen = lazyChunk(() =>
   import('./components/AuthScreen').then((m) => ({ default: m.AuthScreen })),
   'inline'
@@ -2136,6 +2139,21 @@ function MainApp() {
   );
 
   if (!authUser) {
+    /* Chapter 02 · design 15–56: each screen has its own door so it can be
+       opened and compared one state at a time. This comes before the welcome —
+       /?signup=pending paints the pending screen on the first load, with no
+       splash and no welcome carousel on top of it. */
+    const signupDoor = new URLSearchParams(location.search).get('signup');
+    if (signupDoor) {
+      return (
+        <React.Suspense fallback={<BootScreen />}>
+          <LazySignupDoor
+            state={signupDoor}
+            departments={effectiveDepartments.map((d) => d.name)}
+          />
+        </React.Suspense>
+      );
+    }
     /* A link that has to land somewhere specific — an invite, an expired-link
        notice, a password-changed note — goes straight to the screen it names
        instead of through the welcome. */
