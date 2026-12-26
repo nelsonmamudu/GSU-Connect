@@ -151,6 +151,17 @@ export type FeedSetupStep = (typeof FEED_SETUP_STEPS)[number];
  * Settings → Add to home screen, and the notification row that explains how to
  * switch alerts back on. `?setup=1` alone starts at the first step.
  */
+/**
+ * Which permission a `?setup=denied&kind=…` door should show. The screen is the
+ * one real state — the permission that was actually refused — so each refusal
+ * has its own URL rather than one card listing all three (design 68's card is a
+ * reference sheet, not a screen).
+ */
+export function refusedKind(search = typeof location !== 'undefined' ? location.search : ''): 'mic' | 'photos' | 'location' {
+  const match = /[?&]kind=(mic|photos|location)/.exec(search);
+  return match ? (match[1] as 'mic' | 'photos' | 'location') : 'mic';
+}
+
 export function feedSetupEntry(
   search = typeof location !== 'undefined' ? location.search : ''
 ): FeedSetupStep | undefined {

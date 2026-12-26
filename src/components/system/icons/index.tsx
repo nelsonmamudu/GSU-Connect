@@ -181,6 +181,16 @@ export const DsPin = makeIcon(
   </>,
 );
 
+/** Celebration: a party popper with streamers and confetti (design p.61). */
+export const DsConfetti = makeIcon(
+  'confetti',
+  <>
+    <path d="M4.5 19.5 9 9l6 6-10.5 4.5Z" />
+    <path d="M13.5 4.5v2M18 6l-1.4 1.4M19.5 11h-2M17 15.5l-1.4-1.4" />
+    <path d="M11 4.5c1.2 1 2 1.6 3.2 1.6" />
+  </>,
+);
+
 export const DsStar = makeIcon(
   'star',
   <>
@@ -397,6 +407,7 @@ export const DS_ICONS = {
   more: DsMore,
   pin: DsPin,
   star: DsStar,
+  confetti: DsConfetti,
   reply: DsReply,
   check: DsCheck,
   checks: DsChecks,

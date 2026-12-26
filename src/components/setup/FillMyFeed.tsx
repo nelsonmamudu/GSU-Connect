@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
-  Bell,
   BellOff,
+  BellRing,
+
   Camera,
   Check,
   ChevronLeft,
@@ -28,12 +29,15 @@ import {
 import type { AppUser } from '../../types';
 import { UserAvatar } from '../UserAvatar';
 import { BrandCap } from '../ui/BrandCap';
+import { DsConfetti } from '../system/icons';
+import { TabBar } from '../shell/TabBar';
 import { haptic } from '../../lib/haptics';
 import { catalogueFor, cleanTypedCode, preselectedCodes } from '../../lib/courseCatalogue';
 import {
   HOSTELS,
   INTERESTS,
   markFeedSetupDone,
+  refusedKind,
   readFeedSetup,
   writeFeedSetup,
   type FeedSetupStep,
@@ -313,7 +317,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
   const stored = useMemo(() => readFeedSetup(), []);
   const [step, setStep] = useState<Step>(startAt ?? 'courses');
   /** Which permission was actually refused, so 68 shows that one card and no other. */
-  const [deniedKind, setDeniedKind] = useState<'mic' | 'photos' | 'location'>('mic');
+  const [deniedKind, setDeniedKind] = useState<'mic' | 'photos' | 'location'>(() => refusedKind());
   const [courses, setCourses] = useState<string[]>(() =>
     stored.courses.length
       ? stored.courses
@@ -457,7 +461,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
   if (step === 'perm-push') {
     return (
       <PermissionHost
-        icon={<Bell size={52} strokeWidth={1.8} aria-hidden="true" />}
+        icon={<BellRing size={52} strokeWidth={1.8} aria-hidden="true" />}
         title="Notifications"
         sub="Class reminders, notices and replies."
         tone="orange"
@@ -569,7 +573,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
   if (step === 'push-off') {
     return (
       <Page>
-        <NavBar onBack={() => setStep('notifs')} />
+        <NavBar />
         <div className="mx-4 mt-2 rounded-[20px] p-4" style={{ background: 'rgba(245,163,0,0.15)' }}>
           <div
             className="flex items-center gap-2 text-sm font-bold"
@@ -604,9 +608,14 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         >
           Settings › GSU Connect › Notifications › Allow Notifications
         </div>
-        <Foot>
-          <Btn onClick={onDone}>Go to my feed</Btn>
-        </Foot>
+        <div className="mt-auto">
+          <TabBar
+            activeTab="pulse"
+            onSelect={() => undefined}
+            onCreate={() => undefined}
+            unreadChats={0}
+          />
+        </div>
       </Page>
     );
   }
@@ -641,7 +650,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
     const current = rows.find((row) => row.kind === deniedKind) ?? rows[0];
     return (
       <Page>
-        <NavBar onBack={() => setStep('notifs')} />
+        <NavBar />
         <div className="mx-5 mt-2 space-y-3">
           {[current].map((row) => (
             <div
@@ -681,9 +690,6 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
             </div>
           ))}
         </div>
-        <Foot>
-          <Btn onClick={onDone}>Continue without them</Btn>
-        </Foot>
       </Page>
     );
   }
@@ -766,7 +772,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
       <Page>
         <div className="mt-10">
           <Hero
-            icon={<Trophy size={52} strokeWidth={1.8} aria-hidden="true" />}
+            icon={<DsConfetti size={52} strokeWidth={1.8} aria-hidden="true" />}
             title="Your feed is ready"
             sub={`${courses.length} course${courses.length === 1 ? '' : 's'} · ${interests.length} interest${
               interests.length === 1 ? '' : 's'
@@ -806,9 +812,6 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         )}
         <Foot>
           <Btn onClick={onDone}>Open my feed</Btn>
-          <Btn tone="plain" onClick={() => setStep('perm-camera')}>
-            Set up permissions
-          </Btn>
         </Foot>
       </Page>
     );
@@ -826,7 +829,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         <StepBar index={3} />
         <div className="mt-6">
           <Hero
-            icon={<Bell size={52} strokeWidth={1.8} aria-hidden="true" />}
+            icon={<BellRing size={52} strokeWidth={1.8} aria-hidden="true" />}
             title="Never miss the good stuff"
             sub="Messages arrive instantly. Everything else is bundled, 3 a day at most. No spam, no fake urgency."
             tone="orange"
@@ -897,8 +900,14 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
               >
                 <UserAvatar name={person.fullName} photoURL={person.photoURL} avatarId={person.avatarId} size="md" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1 text-base font-semibold">
+                  <div className="flex items-center gap-1.5 text-base font-semibold">
                     <span className="truncate">{person.fullName}</span>
+                    <span
+                      className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                      style={{ background: 'var(--brand-soft)', color: 'var(--brand-ink)' }}
+                    >
+                      {(person as { role?: string }).role === 'lecturer' ? 'Staff' : 'Student'}
+                    </span>
                   </div>
                   <div className="truncate text-xs" style={{ color: L2 }}>
                     {person.department}
@@ -1017,12 +1026,9 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
         )}
       </div>
 
-      <div
-        className="mx-5 mt-2 shrink-0 overflow-hidden rounded-[22px]"
-        style={{ background: 'var(--surface)', boxShadow: '0 0 0 0.5px var(--line)' }}
-      >
+      <div className="mx-5 mt-2 shrink-0">
         {knownCodes.length === 0 && (
-          <p className="px-4 py-5 text-sm leading-snug" style={{ color: L2 }}>
+          <p className="px-1 py-5 text-sm leading-snug" style={{ color: L2 }}>
             We don’t hold a register for {currentUser.department || 'your department'} yet. Type the course
             codes you take below — they go straight to your profile.
           </p>
@@ -1039,8 +1045,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
                 haptic('light');
                 toggleCourse(course.code);
               }}
-              className="flex w-full items-center gap-3 px-4 py-1.5 text-left"
-              style={{ borderTop: `0.5px solid ${LINE}` }}
+              className="flex w-full items-center gap-3 px-1 py-2 text-left"
             >
               <span
                 className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-2"
