@@ -943,6 +943,10 @@ for (const width of [375, 320]) {
            alone, because rows 78/82/83/84 build on them inside their own step. */
         await fetch(`${MOCK}/__reset`);
         await fetch(`${MOCK}/__persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ persona: 'student' }) });
+        /* Same reason, different store: row 84 ends by cutting the network, because that is
+           the frame it has to shoot, and every row of a variant rides the same page — so
+           without this the rows after it die on net::ERR_FAILED at page.goto. */
+        await page.context().setOffline(false);
         await STEPS[step](page);
         const file = `${OUT}/${base}-${width}${theme === 'dark' ? '-dark' : ''}.png`;
         await page.screenshot({ path: file });
