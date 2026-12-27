@@ -64,6 +64,7 @@ import { SkeletonRows } from './ui/DataState';
 import { DsArchive, DsBookmark, DsEyeOff, DsFlag, DsHeart, DsLock, DsMessage, DsMore, DsPen, DsPin, DsUpload } from './system/icons';
 import { NotoEmoji } from './ui/NotoEmoji';
 import { CAMPUS_COUNSELLING_LINE, SUPPORT_EMAIL } from '../lib/constants';
+import { shouldReduceMotion } from '../lib/motionPref';
 
 // emoji-allow: user-content — the six reactions students tap, in the design's order.
 const POST_REACTIONS = ['👍', '❤️', '😂', '😮', '🙏', '🔥'];
@@ -228,6 +229,41 @@ async function compressImage(file: File): Promise<File> {
   );
   if (!blob) return file;
   return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+}
+
+/**
+ * Design p.85: "Tap an option → bar fills and percentage counts up."
+ *
+ * The bar already fills on its own width transition; this is the number doing
+ * the same thing over the same 700 ms, easing out the way that transition does.
+ * It has to be a leaf component: the percentages are rendered inside a list, so
+ * the animation's state cannot live in the feed component. A realtime tally
+ * update rolls from the number on screen to the new one rather than replaying
+ * from zero, and either reduced-motion setting prints the settled number.
+ */
+function PollPercentage({ value }: { value: number }) {
+  const [shown, setShown] = useState(() => (shouldReduceMotion() ? value : 0));
+  const from = useRef(0);
+  useEffect(() => {
+    if (shouldReduceMotion()) {
+      from.current = value;
+      setShown(value);
+      return;
+    }
+    let raf = 0;
+    const start = from.current;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / 700);
+      const next = Math.round(start + (value - start) * (1 - Math.pow(1 - t, 3)));
+      from.current = next;
+      setShown(next);
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <span data-testid="poll-pct">{shown}</span>;
 }
 
 const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
@@ -1410,7 +1446,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const handleVote = async (post: CampusConfession, poll: PostPoll, optionIndex: number) => {
     if (shouldShowPollResults(poll) || actionLocks.current.has('vote')) return;
     actionLocks.current.add('vote');
-    haptic('selection');
+    /* Design p.85's note asks for a light tap on the vote; the app was firing the
+       picker-selection texture, which on iOS is a different engine call. */
+    haptic('light');
     setBannerError(null);
     setVotingPollKey(`${post.id}:${optionIndex}`);
     // Optimistic fill so the bar animates immediately; replaced by server tally.
@@ -1514,7 +1552,13 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                     className="absolute inset-y-0 left-0 rounded-[14px] bg-tint-bg transition-[width] duration-700 [transition-timing-function:cubic-bezier(0.2,0.9,0.25,1)] motion-reduce:transition-none"
                     style={{
                       width: `${pct}%`,
-                      background: chosen ? 'var(--tint-bg)' : 'rgba(120,120,128,0.14)',
+                      /* The design's own two fills: the voted option in its soft green, every
+                         other bar in the *stronger* neutral. The literal that was here painted
+                         rgba(120,120,128,0.14) over a bg-fill track of rgba(120,120,128,0.12) —
+                         the same grey at almost the same alpha, so the bar drew at the right
+                         width and was invisible. --fill-2 is the app's token for this surface
+                         and is what the design's `bg-fill2` asks for. */
+                      background: chosen ? 'var(--tint-bg)' : 'var(--fill-2)',
                       boxShadow: chosen ? 'inset 0 0 0 1.5px var(--tint-2)' : 'none',
                     }}
                   />
@@ -1523,7 +1567,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 {showResults ? (
                   <span className="relative flex items-center gap-1 pl-2 font-semibold tabular-nums">
                     {chosen && <Check className="h-4 w-4 text-brand-strong" strokeWidth={3} aria-hidden="true" />}
-                    {pct}%
+                    {/* The accessible name and the pressed state carry the settled number; only the
+                        printed digit rolls, so a screen reader is never read a frame of the count. */}
+                    <PollPercentage value={pct} />%
                   </span>
                 ) : (
                   busy && <span className="relative text-[12px] text-ink-muted">Voting…</span>

@@ -37,6 +37,7 @@ const ROWS = [
   [82, '82-done', 'done'],
   [83, '83-block', 'block'],
   [84, '84-offline', 'offline'],
+  [85, '85-poll-live', 'poll-live'],
   [90, '90-poll-before', 'poll-before'],
   [91, '91-poll-final', 'poll-final'],
   [96, '96-connections-empty', 'connections'],
@@ -683,6 +684,109 @@ const STEPS = {
     if (!last.alert) throw Error('the card did not reopen for the frame');
   },
 
+  /* Design p.85: "Tap an option → bar fills and percentage counts up. Haptic: light."
+     The settled card is row 91's frame, so this row's job is the count itself, which is
+     proven by sampling the printed number while it rolls rather than by shooting it in
+     flight. Reduced motion is switched off for the sampling (the whole harness shoots with
+     it on) and back on before the frame, so the panel still matches the atlas convention. */
+  async 'poll-live'(page) {
+    await home(page);
+    const before = await page.evaluate(() => document.body.innerText);
+    if (/%\s*(Main|LT2|Online)/.test(before) || /75%|25%/.test(before)) {
+      throw Error('the poll printed percentages before the student voted');
+    }
+    const vote = page.getByRole('button', { name: /^Vote for/ }).first();
+    await vote.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await vote.click();
+    /* The number is only mounted once the results appear, so wait for the first sample
+       and then read it every 40 ms for as long as the roll lasts. */
+    await page.waitForSelector('[data-testid="poll-pct"]', { timeout: 4000 });
+    const roll = [];
+    for (let i = 0; i < 30; i += 1) {
+      const v = Number(await page.locator('[data-testid="poll-pct"]').first().textContent());
+      if (!roll.length || roll[roll.length - 1] !== v) roll.push(v);
+      if (v === 75) break;
+      await page.waitForTimeout(40);
+    }
+    if (roll.length < 3) throw Error('percentage did not count up, readings ' + JSON.stringify(roll));
+    if (roll[roll.length - 1] !== 75) throw Error('percentage roll did not reach its value: ' + JSON.stringify(roll));
+    if (roll.some((v, i) => i > 0 && v < roll[i - 1])) throw Error('percentage counted down: ' + JSON.stringify(roll));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(900);
+    const settled = await page.evaluate(() => {
+      const t = document.body.innerText.replace(/\s+/g, ' ');
+      return {
+        text: t,
+        pcts: [...document.querySelectorAll('[data-testid="poll-pct"]')].map((n) => n.textContent),
+        voted: /You voted/.test(t),
+        timeLeft: /\d+d left|\d+h left/.test(t),
+        tick: Boolean(document.querySelector('[aria-pressed="true"] svg.lucide-check, [aria-pressed="true"] svg')),
+        finalRow: [...document.querySelectorAll('button[aria-pressed]')].map((b) => b.getAttribute('aria-label')),
+      };
+    });
+    if (settled.pcts.join('/') !== '75/25/0') throw Error('settled percentages wrong: ' + JSON.stringify(settled.pcts));
+    if (!settled.voted) throw Error('the voted line is missing: ' + settled.text.slice(0, 200));
+    if (!settled.timeLeft) throw Error('the vote closed the poll; design p.85 keeps it open: ' + settled.text.slice(0, 200));
+    if (!settled.tick) throw Error('the chosen option carries no tick');
+    if (!/your vote/.test(settled.finalRow.join(' '))) throw Error('no accessible name marks the voted option');
+    /* Two promises p.85's frame makes that a text-only assertion cannot see: the bar has
+       to be drawn at the option's percentage, and it has to be *visible* against the well
+       it sits in. The literal that was here before this row painted rgba(120,120,128,0.14)
+       on a rgba(120,120,128,0.12) track — the same grey at nearly the same alpha, so every
+       non-voted bar drew at the right width and could not be seen. Both halves are checked
+       on rendered geometry and computed colour now. */
+    const bars = await page.evaluate(() => {
+      const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return null; const p = m[1].split(',').map(Number); return p.length < 4 ? 1 : p[3]; };
+      const rgb = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); return m ? m[1].split(',').slice(0, 3).map(Number) : null; };
+      return [...document.querySelectorAll('button[aria-label*="%"]')].map((b) => {
+        const pct = Number(/(\d+)%/.exec(b.getAttribute('aria-label'))[1]);
+        const fill = b.querySelector('span[aria-hidden=\"true\"]');
+        const fb = fill.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        return {
+          pct,
+          drawn: Math.round((fb.width / rb.width) * 100),
+          fillRgb: rgb(getComputedStyle(fill).backgroundColor),
+          fillAlpha: alpha(getComputedStyle(fill).backgroundColor),
+          trackAlpha: alpha(getComputedStyle(b).backgroundColor),
+        };
+      });
+    });
+    for (const bar of bars) {
+      if (bar.pct > 0 && Math.abs(bar.drawn - bar.pct) > 2) {
+        throw Error('bar drawn at ' + bar.drawn + '% for a ' + bar.pct + '% option: ' + JSON.stringify(bars));
+      }
+      const contrast = Math.abs(bar.fillAlpha - bar.trackAlpha);
+      const differentHue = bar.fillRgb.some((c, i) => Math.abs(c - 120) > 12);
+      if (bar.pct > 0 && contrast < 0.06 && !differentHue) {
+        throw Error('the bar is the same surface as its well, so it cannot be seen: ' + JSON.stringify(bar));
+      }
+    }
+    const still = await fetch(`${MOCK}/rest/v1/poll_votes?select=option_index&user_id=eq.u-me`, { headers: { Prefer: 'return=representation' } });
+    const rows = await still.json();
+    if (!Array.isArray(rows) || !rows.some((r) => r.option_index === 0)) {
+      throw Error('the vote never reached the double: ' + JSON.stringify(rows));
+    }
+    await page.evaluate(() => {
+      const root = [...document.querySelectorAll('*')].find(
+        (n) => n.scrollHeight > n.clientHeight + 200 && n.querySelector('[data-post-card]'));
+      const card = [...document.querySelectorAll('[data-post-card]')].find((n) => n.querySelector('[data-testid="poll-pct"]'));
+      if (root && card) root.scrollTop += card.getBoundingClientRect().top - 76;
+    });
+    await page.waitForTimeout(700);
+    const framed = await page.evaluate(() => {
+      const card = [...document.querySelectorAll('[data-post-card]')].find((n) => n.querySelector('[data-testid="poll-pct"]'));
+      const dock = document.querySelector('.gx-tabbar');
+      if (!card) return 'missing';
+      const r = card.getBoundingClientRect();
+      const d = dock ? dock.getBoundingClientRect().top : window.innerHeight;
+      return r.top >= 0 && r.bottom <= d ? 'in' : `out(${Math.round(r.top)}..${Math.round(r.bottom)}, dock ${Math.round(d)})`;
+    });
+    if (framed !== 'in') throw Error('the poll card is not fully on screen above the dock: ' + framed);
+  },
+
   async 'poll-before'(page) {
     await home(page);
     const vote = page.getByRole('button', { name: /^Vote for/ }).first();
@@ -831,6 +935,14 @@ for (const width of [375, 320]) {
     const { ctx, page } = await session(width, theme);
     for (const [row, base, step] of pick) {
       try {
+        /* One double per variant, so without this the rows are not independent: row 85 casts a
+           poll vote and row 90 then found the poll already voted and timed out looking for a
+           'Vote for' button. The double is restored before every row — every step navigates
+           afterwards (they all begin at home()), so the fresh fixtures are what the row reads.
+           The device-level stores (mute, hidden, outbox) live in localStorage and are left
+           alone, because rows 78/82/83/84 build on them inside their own step. */
+        await fetch(`${MOCK}/__reset`);
+        await fetch(`${MOCK}/__persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ persona: 'student' }) });
         await STEPS[step](page);
         const file = `${OUT}/${base}-${width}${theme === 'dark' ? '-dark' : ''}.png`;
         await page.screenshot({ path: file });
