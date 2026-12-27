@@ -425,7 +425,7 @@ CURATED += [
     ('su-vouch-pick', S5 + '43-su-vouch-pick-sheet.png', 'New',
      "Who can vouch for you, built to design p.43: the search strip, the 'Computer science · verified' head, the six verified classmates at 52 px rows with @handle · level under each name and the Ask pill on the green at every row's right, then 'Share a vouch link instead' in the foot."),
     ('su-under18', S5 + '44-su-under18-sheet.png', 'New',
-     "The under-18 safer defaults, built to design p.44: the blue shield tile at the page's size, 'Safer by default' with its two-line subtitle, then the four protections — Private account, Anonymous posting is off, Messages from your connections, Location sharing off — on the page's hairlines in the light and one #1C1C1E card in the dark. At 320 the list tightens to the pinned Continue."),
+     "The under-18 safer defaults, built to design p.44: the blue shield tile at the page's size, 'Safer by default' with its two-line subtitle, then the four protections — Private account, Anonymous posting is off, Messages from your connections, Location sharing off — on the page's hairlines in the light and one #1C1C1E card in the dark. At 320 the tile, the title and the rows tighten so the last protection clears the pinned Continue by more than a hundred pixels instead of ending under it."),
     ('su-invite', S5 + '45-su-invite-sheet.png', 'New',
      "The invite code, built to design p.45 and shot with the keyboard up: six boxes with G S U 7 K filled and the green ring on the last, the black-on-green VALID badge at the field's right, the Amina Bello · Class rep row, Apply code, and the keyboard with return live. A browser cannot raise the system keyboard, so the frame is the app's own keyboard behind a capture-only ?kb=1 door; nothing else in the flow shows it."),
     ('su-invite-bad', S5 + '46-su-invite-bad-sheet.png', 'New',
@@ -878,7 +878,12 @@ w('''<h2 id="dev">Deviations, and what I changed</h2>
 </tbody></table>
 <p class="note">Nothing on this page is a redesign. Each line is the smallest change that makes the design work.</p>''')
 
-css = '''@page{size:A4;margin:0}
+css = '''/* The page margin lives here, in CSS, and nowhere else. Chromium's printToPDF
+   margins are overridden by @page, so the old `margin:0` here printed every
+   page edge to edge: text sat outside the printable box and a sheet taller
+   than the page ran on top of the next heading. 13 mm top / 12 mm sides /
+   17 mm foot is the box the footer template is drawn into. */
+@page{size:A4;margin:13mm 12mm 17mm}
 *{box-sizing:border-box}table.grid tr{break-inside:avoid}
 body{font:8.6pt/1.35 Roboto,Helvetica,Arial,sans-serif;color:#161b19;margin:0}
 h1{font-size:25pt;line-height:1.06;margin:2pt 0 8pt;font-weight:700;letter-spacing:-.012em}
@@ -912,7 +917,8 @@ tr{break-inside:avoid}thead{display:table-header-group}
 .cmeta{font-size:8.2pt;color:#5b6661}.cmeta b{color:#161b19}
 .cnote{font-size:8.2pt;color:#4a534f;font-style:italic;max-width:168mm;margin-bottom:2pt}
 .grid{table-layout:fixed;width:100%;border-collapse:collapse;margin-top:2pt}
-.grid td{border-bottom:.5pt solid #e6eae8;vertical-align:top;padding:4pt 0 5pt}
+.grid td{border-bottom:.5pt solid #e6eae8;vertical-align:top;padding:4pt 2pt 5pt 0}/* 1.5 pt of right gutter, as on .sp-txt: the last glyph of a wrapped line
+   must not sit on the 12 mm guide. */
 .grid td figcaption{padding-bottom:1pt}
 .grid td.c1{width:34mm}.grid td.c2{width:38mm;padding-left:4mm}.grid td.c3{padding-left:4mm}
 .grid th{border:0}
@@ -921,10 +927,13 @@ figure img{width:34mm;display:block;border-radius:1.6mm;border:.4pt solid #dde2d
 .sheetpair{break-inside:avoid;border-bottom:.5pt solid #e6eae8;padding:4pt 0 5pt}
 .sheetpair .sp-top{display:flex;gap:4mm;align-items:flex-start}
 .sheetpair .sp-top figure img{width:34mm}
-.sheetpair .sp-txt{flex:1}
+.sheetpair .sp-txt{flex:1;/* Chromium's text column ends on the 12 mm guide, and a justified line's
+   last glyph advance can land a fraction of a point past it. The 2 pt
+   gutter keeps every glyph box inside the margin instead of on it. */
+padding-right:2pt}
 figure.sheet{margin-top:3pt}
 figure.sheet img{width:100%;display:block;border-radius:1.6mm;border:.4pt solid #dde2df}
-figure.sheet figcaption{font-size:6.8pt;color:#5b6661;margin-top:2pt;line-height:1.25}
+figure.sheet figcaption{font-size:6.8pt;color:#5b6661;margin-top:2pt;line-height:1.25;padding-right:2pt}
 figcaption{font-size:6.6pt;color:#5b6661;margin-top:1pt;line-height:1.2}
 .ph{width:34mm;aspect-ratio:414/868;border:.6pt dashed #c3cbc7;border-radius:1.8mm;display:flex;align-items:center;justify-content:center;text-align:center;font-size:6.8pt;color:#9aa5a0;padding:3pt;line-height:1.3}
 .ph.flag{border-color:#e0cfa8;color:#8a5a00;background:#fdf8ee}

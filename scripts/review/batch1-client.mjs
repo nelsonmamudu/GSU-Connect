@@ -7,7 +7,12 @@ const visible=node=>!!node&&node.getClientRects().length>0;
 async function until(fn,timeout=25000){const start=performance.now();while(performance.now()-start<timeout){const result=fn();if(result)return result;await sleep(80);}throw Error('Destination did not become available. Reset or inspect the full app.');}
 function exactButton(doc,name){return [...doc.querySelectorAll('button')].find(b=>visible(b)&&(name instanceof RegExp?name.test(b.getAttribute('aria-label')||b.textContent.trim()):(b.getAttribute('aria-label')===name||b.textContent.trim()===name)));}
 async function click(doc,name){const button=await until(()=>exactButton(doc,name));button.click();await sleep(170);}
-async function root(doc,name){const button=await until(()=>[...doc.querySelectorAll('nav[aria-label="Primary navigation"] button')].find(b=>b.getAttribute('aria-label')===name));button.click();await sleep(200);}
+// The source calls its home root "Pulse"; the app ships it as "Home". Map the
+// source's root names onto the labels the app's primary navigation uses, and
+// click the visible bar only — the app keeps a second, inert copy of the dock
+// for its collapse animation, and clicking that one navigates nowhere.
+const ROOT_LABELS={pulse:'Home'};
+async function root(doc,name){const label=ROOT_LABELS[name.toLowerCase()]||name;const button=await until(()=>[...doc.querySelectorAll('nav[aria-label="Primary navigation"] button')].find(b=>visible(b)&&b.getAttribute('aria-label')===label));button.click();await sleep(200);}
 async function loaded(frame,url){await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Frame did not load')),45000);frame.onload=()=>{clearTimeout(timer);resolve();};frame.src=url;});}
 function defaults(){const row=matrix.find(r=>r.reference_state===$('scenario').value),variant=JSON.parse(row.variant);$('theme').value=variant.dark?'dark':'light';$('xl').checked=!!variant.xl;$('mode').value=variant.offline?'offline':variant.data||'normal';}
 async function navigateApp(row,doc){

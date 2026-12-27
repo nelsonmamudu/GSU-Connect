@@ -85,6 +85,8 @@ await p.pdf({
   headerTemplate: '<span></span>',
   footerTemplate:
     '<div style="width:100%;font:8px Roboto,sans-serif;color:#6b7280;padding:0 12mm;display:flex;justify-content:space-between"><span>GSU Connect · design against the app</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
+  /* Kept equal to @page in build.py, which is what Chromium actually honours;
+     this copy is here so the two numbers are read side by side. */
   margin: { top: '13mm', bottom: '17mm', left: '12mm', right: '12mm' },
 });
 await b.close();

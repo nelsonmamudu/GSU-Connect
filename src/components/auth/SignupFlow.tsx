@@ -1698,21 +1698,28 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
 
     /* ---- 44 · the under-18 defaults --------------------------------- */
     case 'under18':
+      /* 320 is the frame where this screen has least room: the tile, the title,
+         the subtitle and four rows above a pinned button. The design's spacing
+         is kept at 375 and up; below that the block tightens so the last row
+         ("Location sharing off") clears the foot with room to spare instead of
+         ending under it, and the whole screen still never scrolls at 640 px. */
       return (
         <Screen onBack={() => go('invite')} foot={<Btn onClick={() => go('invite')}>Continue</Btn>}>
-          <div style={{ paddingTop: 26 }}>
+          <div style={{ paddingTop: narrow ? 8 : 26 }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-              <Tile bg={BLUE}><DsShieldTick size={46} /></Tile>
-              <h1 style={{ ...title(25), marginTop: 26, textAlign: 'center' }}>Safer by default</h1>
-              <p style={{ ...SUB, marginTop: 8, fontSize: 16, lineHeight: '21px', textAlign: 'center', maxWidth: 300 }}>Because you&rsquo;re under 18, we turned on extra protection.</p>
-              <div className="su-list" style={{ marginTop: 22, textAlign: 'left' }}>
+              <Tile bg={BLUE} size={narrow ? 82 : 98} radius={narrow ? 21 : 24}>
+                <DsShieldTick size={narrow ? 40 : 46} />
+              </Tile>
+              <h1 style={{ ...title(narrow ? 22 : 25), marginTop: narrow ? 16 : 26, textAlign: 'center' }}>Safer by default</h1>
+              <p style={{ ...SUB, marginTop: narrow ? 6 : 8, fontSize: narrow ? 15 : 16, lineHeight: narrow ? '20px' : '21px', textAlign: 'center', maxWidth: 300 }}>Because you&rsquo;re under 18, we turned on extra protection.</p>
+              <div className="su-list" style={{ marginTop: narrow ? 12 : 22, textAlign: 'left' }}>
                 {[
                   { icon: <DsLock size={19} />, text: 'Private account' },
                   { icon: <DsBell size={19} />, text: 'Anonymous posting is off' },
                   { icon: <DsChat size={19} />, text: 'Messages from your connections' },
                   { icon: <DsPinOff size={19} />, text: 'Location sharing off' },
                 ].map((row) => (
-                  <div key={row.text} style={{ display: 'flex', alignItems: 'center', gap: 12, paddingInline: 20, paddingBlock: 14 }}>
+                  <div key={row.text} style={{ display: 'flex', alignItems: 'center', gap: 12, paddingInline: 20, paddingBlock: narrow ? 9 : 14 }}>
                     <span style={{ display: 'flex', flexShrink: 0, color: BLUE }}>{row.icon}</span>
                     <span style={{ flex: 1, fontFamily: FONT, fontSize: 15.5, color: INK }}>{row.text}</span>
                     <Check size={17} strokeWidth={3} color={BRAND_TEXT} aria-hidden="true" />
