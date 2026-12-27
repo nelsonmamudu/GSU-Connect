@@ -139,17 +139,9 @@ CURATED = [
     ('home-campus', None, 'New', 'The third tab inside Home is official content: verified notices, class-group updates and deadlines, dressed as content. The app has no such stream — notices live inside the Campus tab, which is the tools dashboard. Two different places, and they must not be merged.'),
     ('home-foryou-anon', 'C-036', 'Rebuild', 'Anonymous posts exist, but not the indigo card, the mask label or the one-in-six rule.'),
     ('home-loading', 'J-031', 'Rebuild', 'A spinner sits in the feed today; the design wants a skeleton in the shape of the content.'),
-    ('home-refresh', None, 'Extend',
-     "The indicator now carries the design's own content: a green GSU mark over 'Updating the gist…' while the reads are out, 'Release to update' at the threshold and 'Pull to update' below it, in place of the chevron. What is not done is where it sits: it is still mounted at the top of the stage, so the frame catches it clipped against the right edge and over the tab row instead of as the design's inline row under the tabs, inside the feed. The captures in this document are the new ones; the row stays open until the indicator is moved into the feed and re-shot."),
     ('home-newposts', None, 'Extend',
      "Already in the app, verified in source rather than shot: PulseView counts posts that arrive while the reader is below the fold and turns the scroll-to-top control into 'N new posts', clearing the count when the top comes back into view. Not captured in this pass because a frame needs new content to arrive mid-session; the difference from the design (a floating pill with the count under the tabs) is stated from the code, not the capture."),
     ('home-reactions', 'C-012', 'Extend', 'Like and unlike exist. The design adds five campus reactions on long-press.'),
-    ('home-like-burst', None, 'Extend',
-     "Partly built this pass. The burst exists in the app — seven particles (three like-pink, two brand-green, two gold) leave the heart on a ring as it lands, driven through the Web Animations API so the stylesheet budget does not move, and honouring prefers-reduced-motion. The capture did not land: the double-tap target selector picked the Create control and opened the camera instead of a post's photo, so there is no frame of the burst. Row not finished."),
-    ('post-menu', '/comparison/design-vs-app/home/app/78-menu-sheet.png', 'Extend',
-     "Shot to design p.78 at both widths and both themes, with Mute in it. The sheet reads Open full post, Share post, Copy link, Mute this person, Not interested, Report post; Mute writes a device-level mute (lib/postMute) that takes that person's posts out of the discovery feed and flips the row to Unmute on the next open, and Not interested still hides one post for the session. Difference kept: the row says 'Mute this person' rather than the design's 'Mute <name>' when the sheet is opened from a Whisper, whose author is not named; on a named post it prints the name. Open: no Block in this sheet (row 83)."),
-    ('post-own-menu', None, 'Extend',
-     "Partly built. A student can now delete their own post — the delete action and its confirm were previously reachable only by a moderator — and the confirm itself is row 98. Not built: Edit, Pin and Turn off comments, so the design's own-post menu is still three rows short, and the capture of the owner's menu did not land (the composer flow the capture drives did not open its field). Row open."),
     ('share-sheet', 'C-015', 'Rebuild', 'Chats first, then WhatsApp, then copy. The app leads with the system sheet.'),
     ('report-reasons', 'C-020', 'Rebuild', 'Same job. The design adds the self-harm short cut.'),
     ('report-selfharm', None, 'New', 'Self-harm continues to “Anything else?” today. The design opens Get help now at once.'),
@@ -502,16 +494,10 @@ CURATED += [
      "The Campus tab exists and renders the stream, and when there is nothing in it it says so — 'Nothing from your offices or classes yet' with a door to the notice board — instead of an empty white page. Open: the design scopes this tab to the student's department and offices; ours is not scoped yet, so a quiet campus looks the same as a campus with nothing for this student. Department scoping is row 104 and it is not built."),
     ('home-loading', S4 + '73-loading-sheet.png', 'Keep',
      "Already in the app: the skeleton card with its grey bars; the capture is the pure loading state — the events read is empty, so no Today card sits beside the skeleton, as the design shows and 'See my posts' underneath, held until the first page lands. Kept because the design asks for the same shape and the app's shimmer already costs nothing new."),
-    ('home-refresh', None, 'Extend',
-     "Already in the app and owned by the primary stage rather than one screen: usePullToRefresh measures the drag only at the very top, rubber-bands it, arms past the threshold and refreshes on release, and the indicator is a 40 px glass pill with a chevron. The capture harness asserts the real element (data-testid=pull-to-refresh, data-state=armed at threshold, opacity 1) but the frame it took does not show the pill, so the visual difference stands unstated as verified: the design draws a spinning GSU mark with the words 'Updating the gist…', the app draws a chevron pill. Not shot, so not claimed as matching."),
     ('home-newposts', None, 'New',
      "Not built. The design's 'New posts' pill at the top of the feed — appears while you are reading, tap to jump — has no equivalent: the feed refetches on pull only, and nothing counts posts that arrived while you scrolled. It is a small piece of work (a cursor and a counter), not a redesign."),
     ('home-reactions', S4 + '76-reactions-sheet.png', 'Extend',
      "Shot to design p.76 at both widths and both themes: reactions are real rows — tapping one writes a reaction and the count moves. The named card carries six (👍 ❤️ 😂 😮 🙏 🔥), the anonymous card the design's own three (🔥 😂 💀), and the strip sits under the card as the design places it. Difference, stated plainly: the design puts five reactions behind a long-press picker that slides under the thumb; the app shows its reactions inline on the card and has no long-press picker, so the gesture the row is drawn for does not exist. Open: no picker, and the reaction sets differ (six named, three anonymous)."),
-    ('home-like-burst', None, 'Extend',
-     "Already in the app, verified in source rather than shot: a double-tap on a post's media likes it and plays DoubleTapHeart, reusing the same gx-heart-pop animation the Moments viewer uses, with the haptic on the gesture. Not captured in this pass, so the burst's timing against the design's particles is unverified; the design's particle spray has no counterpart."),
-    ('post-menu', '/comparison/design-vs-app/home/app/78-menu-sheet.png', 'Extend',
-     "Shot to design p.78: the sheet a tap on ⋯ opens — 'Post options', Confession · 26 Dec, then Open full post, Share post, Copy link, Not interested and Report post, with Report one tap away and Not interested above it as the softer choice. Difference, stated: the design's menu also offers Mute and prints the author's name in the title; the app's title is the post's category and date and there is no Mute. Open: no Mute, no Pin, no Edit/Archive on one's own post (rows 97 and 100)."),
     ('share-sheet', S4 + '79-share-sheet.png', 'Extend',
      "Shot to design p.79: 'Share' opens on the post's title line, the four recent classmates as real targets (2E, SF, IS, FA), then Copy link, Mark for resharing, Save on this device and More…. Difference, stated: the design draws WhatsApp and WhatsApp Status as their own branded rows; the app hands those to the phone's own sheet under 'More…' and does not draw a branded image card. Open: no WhatsApp Status card of the app's own."),
     ('report-reasons', S4 + '80-report-sheet.png', 'Extend',
@@ -548,8 +534,6 @@ CURATED += [
      "Behind the `sponsored_posts` switch, dark at launch. The card component and its data path exist (Chapter 12 built the sponsor card), and the feed will draw it the moment the switch is on; until then For You has no sponsored slot, which is why the design's Mama Put card is absent from the p.69 shots."),
     ('home-empty-following', S4 + '96-connections-empty-sheet.png', 'New',
      "Shot to design p.96: the Connections tab with nobody connected — the two-figure mark, 'No connections yet', the sentence that explains what the tab shows, and Connect people as the door back into Fill my feed. Difference, stated: the design's empty state is drawn inside the feed; the app's is the tab's own frame, with the tabs still in place above it."),
-    ('post-own-menu', None, 'Extend',
-     "Not built for students. Walking every ⋯ on the feed during this pass, none offered Edit, Delete, Archive or Pin: the app shows Delete post only to a moderator (isAdmin), so a student's own post has no menu of its own at all. The design's own-post menu is therefore absent, not merely different. Needed: an owner branch in the post menu with Edit, Pin and Delete, and the ownership check that opens it."),
     ('post-delete-confirm', None, 'Keep',
      "Already in the app, for moderators only: choosing Delete post swaps the menu for the inline confirm ('Delete this post for everyone? This cannot be undone.') with Cancel and a red Delete. A student cannot reach it, because the student's menu has no Delete (row 97), so the design's confirmation is real but unreachable to the person it is drawn for."),
     ('post-recently-deleted', None, 'New',
@@ -627,6 +611,20 @@ SHEET_CAPTION = {
     'su-handle-taken': 'GSU Connect · 33 — design in light and dark, then the real build at 375 and 320, light and dark, opened with ?signup=handle.',
     'su-email': 'GSU Connect · 34 — design in light and dark, then the real build at 375 and 320, light and dark, opened with ?signup=recovery.',
 }
+
+# Chapter 04, one entry per row, added last so there is no stale duplicate
+# anywhere above: an earlier chapter's guess for the same row would otherwise
+# be the text the dict keeps.
+CURATED += [
+    ('home-refresh', None, 'Extend',
+     "The indicator carries the design's own content: a green GSU mark over 'Updating the gist…' while the reads are out, 'Release to update' at the threshold and 'Pull to update' below it, in place of the chevron pill. It renders centred and whole in the captures. What is not done is where it sits: it is mounted at the top of the stage, so it covers the tab row and the moment strip instead of sitting inline under the tabs inside the feed as the design draws it. Row open until it moves."),
+    ('home-like-burst', None, 'Extend',
+     "The burst is in the build: seven particles (three like-pink, two brand-green, two gold) leave the heart on a ring as it lands, driven through the Web Animations API so the stylesheet budget does not move, and honouring prefers-reduced-motion. The capture does not land: the gesture surface is found correctly — data-double-tap-target on the post photo, never the Create control — but neither a mouse pair nor a touch pair completes the double tap in the driven page, so the heart never appears and there is no frame of the burst. Nothing is claimed for this row."),
+    ('post-menu', '/comparison/design-vs-app/home/app/78-menu-sheet.png', 'Extend',
+     "Shot to design p.78 at both widths and both themes, with Mute in it: Open full post, Share post, Copy link, Mute this person, Not interested, Report post. Mute writes a device-level mute (lib/postMute) that takes that person's posts out of the discovery feed and flips the row to Unmute on the next open. Difference kept: the row says 'Mute this person' rather than the design's 'Mute <name>' when the sheet is opened from a Whisper, whose author is not named; on a named post it prints the name. Open: no Block (row 83)."),
+    ('post-own-menu', None, 'Extend',
+     "The owner branch is open: a student can delete their own post — the delete and its inline confirm used to be reachable only by a moderator. Not built: Edit, Pin, Archive and Turn off comments, so the design's own-post menu is still short of what it draws, and the capture of an owner's menu did not land. Row open."),
+]
 
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
 

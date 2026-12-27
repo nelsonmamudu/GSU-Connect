@@ -157,34 +157,44 @@ const STEPS = {
     }
   },
 
-  /* Design p.77: double-tap the photo inside a post card. The card is found by
-     its Like control, not by looking for images — the moment strip and the
-     Create button are images too, and one of them opens the camera. */
+  /* Design p.77: double-tap the photo inside a post card. The surface is the
+     element the gesture hook is attached to (data-double-tap-target), so there
+     is no guessing which image is a post: the moment strip, the Create control
+     and the tab avatars carry no such attribute. */
   async burst(page) {
     await home(page);
-    const target = await page.evaluate(() => {
-      const like = document.querySelector('[aria-label^="Like post"]');
-      if (!like) return null;
-      let card = like.closest('article');
-      let node = like;
-      while (!card && node.parentElement) {
-        node = node.parentElement;
-        const img = node.querySelector('img');
-        if (img && img.getBoundingClientRect().width > 240) { card = node; break; }
+    const box = await page.evaluate(async () => {
+      const surfaces = [...document.querySelectorAll('[data-double-tap-target]')];
+      for (const surface of surfaces) {
+        surface.scrollIntoView({ block: 'center' });
+        await new Promise((r) => setTimeout(r, 400));
+        const rect = surface.getBoundingClientRect();
+        if (rect.width < 240 || rect.height < 140) continue;
+        if (rect.top < 80 || rect.bottom > window.innerHeight - 110) continue;
+        const x = rect.x + rect.width / 2;
+        const y = rect.y + rect.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        return { x, y, inside: Boolean(hit && surface.contains(hit)) };
       }
-      const photo = card?.querySelector('img');
-      if (!photo) return null;
-      const rect = photo.getBoundingClientRect();
-      if (rect.width < 240 || rect.height < 140) return null;
-      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      return null;
     });
-    if (!target) throw Error('no photo inside a post card');
-    await page.mouse.dblclick(target.x, target.y);
-    /* Shoot while the particles are still flying: the burst runs 620 ms and the
-       heart lands over the first 200 of them. */
-    await page.waitForTimeout(160);
-    const flying = await page.evaluate(() => document.querySelectorAll('[data-testid="like-burst-particle"]').length);
-    if (!flying) throw Error('burst did not fire (no particles)');
+    if (!box) throw Error('no post photo surface in the feed');
+    if (!box.inside) throw Error('centre of the photo is covered');
+    await page.waitForTimeout(300);
+    let particles = 0;
+    const seen = [];
+    for (let attempt = 0; attempt < 5 && !particles; attempt += 1) {
+      await page.touchscreen.tap(box.x, box.y);
+      await page.waitForTimeout(90);
+      await page.touchscreen.tap(box.x, box.y);
+      await page.waitForTimeout(130);
+      particles = await page.evaluate(() => document.querySelectorAll('[data-testid="like-burst-particle"]').length);
+      if (!particles) {
+        seen.push(await page.evaluate(() => document.querySelectorAll('[data-testid="double-tap-heart"]').length));
+        await page.waitForTimeout(420);
+      }
+    }
+    if (!particles) throw Error('burst did not fire after 5 pairs; hearts ' + JSON.stringify(seen));
   },
 
   async menu(page) {
