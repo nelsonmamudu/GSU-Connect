@@ -47,6 +47,7 @@ import {
   ageFromDateOfBirth,
   dateOfBirthFromParts,
   INVALID_DOB_MESSAGE,
+  INVITE_CODE_FORMAT_MESSAGE,
   INVITE_CODE_INVALID_MESSAGE,
   INVITE_CODE_PATTERN,
   MIN_SIGNUP_AGE,
@@ -275,6 +276,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [forgotMasked, setForgotMasked] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
   const focusDuplicateIdRef = useRef(false);
+  const focusInviteCodeRef = useRef(false);
 
   // The keyboard squeezing the visible area must never strand the caret below
   // the fold: whenever the visual viewport changes shape, re-scroll the focused
@@ -410,11 +412,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   }, [mode, step]);
 
   useLayoutEffect(() => {
-    if (!focusDuplicateIdRef.current || mode !== 'signup' || step !== 1) return;
-    focusDuplicateIdRef.current = false;
-    const idField = document.getElementById('idNumber');
-    idField?.focus();
-    idField?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (mode !== 'signup' || step !== 1) return;
+    if (focusDuplicateIdRef.current) {
+      focusDuplicateIdRef.current = false;
+      const idField = document.getElementById('idNumber');
+      idField?.focus();
+      idField?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } else if (focusInviteCodeRef.current) {
+      focusInviteCodeRef.current = false;
+      const codeField = document.getElementById('inviteCode');
+      codeField?.focus();
+      codeField?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
   }, [mode, step]);
 
   useLayoutEffect(() => {
@@ -543,7 +552,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     if (!department.trim()) bad.push('department');
     if (!level) bad.push('level');
     if (accountType === 'student' && inviteCode && !INVITE_CODE_PATTERN.test(inviteCode)) {
-      fail(INVITE_CODE_INVALID_MESSAGE, ['inviteCode']);
+      fail(INVITE_CODE_FORMAT_MESSAGE, ['inviteCode']);
       return false;
     }
     if (bad.length) {
@@ -671,6 +680,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         focusDuplicateIdRef.current = true;
         setDuplicateIdError(message);
         setFieldErrors((current) => ({ ...current, idNumber: message }));
+        setStep(1);
+      } else if (message === INVITE_CODE_INVALID_MESSAGE) {
+        focusInviteCodeRef.current = true;
+        setFieldErrors((current) => ({ ...current, inviteCode: message }));
         setStep(1);
       }
     } finally {
@@ -1320,7 +1333,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           val: inviteCode,
                           ac: 'off',
                           err: Boolean(fieldErrors.inviteCode),
-                          onChange: (e) => setInviteCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)),
+                          onChange: (e) => {
+                            setInviteCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8));
+                            setFieldErrors((p) => ({ ...p, inviteCode: undefined }));
+                            setError((current) =>
+                              current === INVITE_CODE_FORMAT_MESSAGE || current === INVITE_CODE_INVALID_MESSAGE
+                                ? null
+                                : current,
+                            );
+                          },
                           inputProps: {
                             minLength: 8,
                             maxLength: 8,
