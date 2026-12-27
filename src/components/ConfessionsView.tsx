@@ -8,13 +8,17 @@ import {listCommentCounts} from '../services/anonymousComments';
 import { ArrowLeft, BarChart3, BellOff, Bookmark, Check, ChevronRight, Eye, EyeOff, Flag, Flame, Ghost, GraduationCap, Heart, LifeBuoy, ImagePlus, Link2, LockKeyhole, MessageCircle, MoreHorizontal, Plus, Send, Share2, ShieldCheck, Sparkles, ThumbsUp, Trash2, X } from 'lucide-react';
 import {
   campusMediaUrlForDisplay,
+  canEditConfession,
   createConfession,
   deleteConfession,
+  editConfession,
+  confessionEditMillisLeft,
   fetchCampusReports,
   fetchConfessionAuthor,
   fetchMyConfessions,
   reportCampusPost,
   reviewCampusPost,
+  setConfessionFlags,
   uploadCampusMedia,
   voteOnPostPoll,
   type CampusReportRow,
@@ -53,7 +57,7 @@ import { enforceAnonSpacing } from '../lib/feedSpacing';
 import { PostShareSheet } from './feed/PostShareSheet';
 import { listPostReplyCounts } from '../services/campusPhase4';
 import { SkeletonRows } from './ui/DataState';
-import { DsHeart, DsMessage, DsMore, DsUpload, DsFlag, DsEyeOff, DsBookmark } from './system/icons';
+import { DsArchive, DsBookmark, DsEyeOff, DsFlag, DsHeart, DsLock, DsMessage, DsMore, DsPen, DsPin, DsUpload } from './system/icons';
 import { NotoEmoji } from './ui/NotoEmoji';
 import { CAMPUS_COUNSELLING_LINE, SUPPORT_EMAIL } from '../lib/constants';
 
@@ -302,6 +306,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const [upvotingId, setUpvotingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  /* Row 97: the post whose owner setting is being written, so the three owner
+     rows cannot be tapped twice while one is in flight. */
+  const [flagsBusyId, setFlagsBusyId] = useState<string | null>(null);
+  /** Row 97's Edit: the composer is open over this post instead of writing a new one. */
+  const [editPostId, setEditPostId] = useState<string | null>(null);
 
   const [mySubmissions, setMySubmissions] = useState<CampusConfession[]>([]);
   const [loadingMine, setLoadingMine] = useState(false);
@@ -579,6 +588,14 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     [mySubmissions]
   );
 
+  /* Archived posts are yours and they are still on the server; they have simply
+     stopped being feed material. My posts keeps them, because that list is the
+     only way back to them until the Archived page (design p.100) exists. */
+  const archivedIds = useMemo(
+    () => new Set(mySubmissions.filter((p) => p.archivedAt).map((p) => p.id)),
+    [mySubmissions]
+  );
+
   const visiblePosts = useMemo(() => {
     const base =
       viewMode === 'mine'
@@ -590,6 +607,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     const q = searchQuery.trim().toLowerCase();
     let filtered = base.filter((c) => {
       if (removedIds.has(c.id)) return false;
+      if (viewMode !== 'mine' && archivedIds.has(c.id)) return false;
       /* A muted person's posts leave the discovery feed, not My posts or the
          reported queue — those are not the place being kept quiet. */
       if (viewMode !== 'mine' && viewMode !== 'reported' && isAuthorMuted(c.authorName, c.authorDepartment)) {
@@ -699,6 +717,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     activeCategory,
     notInterestedIds,
     removedIds,
+    archivedIds,
   ]);
 
   // Once the refreshed feed reflects at least as many votes as a local patch,
@@ -753,6 +772,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     setPollError(null);
     setFormError(null);
     setAudience('everyone');
+    setEditPostId(null);
   };
 
   const handlePickImage = (file: File | null) => {
@@ -806,6 +826,23 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     submitLock.current = true;
     setSubmitting(true);
     try {
+      if (editPostId) {
+        /* Row 97: saving over an existing post. The picture and any poll are not
+           part of an edit — the design says so, and a post other students have
+           already read should not be able to change into a different one. */
+        await editConfession(
+          editPostId,
+          category,
+          bodyText,
+          postAs === 'named' ? audience : 'everyone'
+        );
+        if (!live.current) return;
+        setCreateOpen(false);
+        resetComposer();
+        toast.show('Changes saved.', 'success');
+        loadMySubmissions();
+        return;
+      }
       let mediaUrl: string | null = null;
       // Signed posts only: an upload's address contains the author's account id.
       if (postAs === 'named' && imageFile) {
@@ -979,6 +1016,44 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const handleShare = (post: CampusConfession) => {
     haptic('light');
     setShareTarget(post);
+  };
+
+  /* ---- Owner settings on your own post (design p.97) -----------------------
+   * Pin, archive and comments-off are three columns on the row, and the only
+   * read that carries them is `my_confessions` — a reader is not told how your
+   * own post is arranged. So the menu asks the server for the saved value and
+   * re-reads it after a write: the tick a row shows is the row's own state, not
+   * something this render remembered. */
+  const ownerCopyOf = useCallback(
+    (postId: string) => mySubmissions.find((p) => p.id === postId) || null,
+    [mySubmissions]
+  );
+
+  const handleOwnerFlag = async (
+    postId: string,
+    flags: { pinned?: boolean; archived?: boolean; commentsLocked?: boolean },
+    doneNote: string
+  ) => {
+    if (!myPostIds.has(postId) || actionLocks.current.has('flags')) return;
+    actionLocks.current.add('flags');
+    setMenuError(null);
+    setFlagsBusyId(postId);
+    try {
+      await setConfessionFlags(postId, flags);
+      if (!live.current) return;
+      await loadMySubmissions();
+      if (!live.current) return;
+      setMenuPost(null);
+      setConfirmDeleteId(null);
+      showToastNote(doneNote);
+    } catch (err) {
+      if (live.current) {
+        setMenuError(requestErrorText(err, 'Could not save that change on this post.'));
+      }
+    } finally {
+      actionLocks.current.delete('flags');
+      if (live.current) setFlagsBusyId(null);
+    }
   };
 
   /* ---- Zip long-press / right-click post menu ------------------------------
@@ -1482,6 +1557,17 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               </div>
               <p className="mt-0.5 truncate text-[13px] text-ink-2">
                 <span className="text-ink/80">{deptLabel}</span> · {formatShortTime(post.createdAt)}
+                {/* Both markers are author-only. The three flags live on
+                    my_confessions, not on the public read (row 101), so a reader
+                    finds the comments closed by trying to write; the author is
+                    told here, and needs to be — an archived card is only reachable
+                    again through My posts, so it has to look archived. */}
+                {isMine && ownerCopyOf(post.id)?.commentsLocked && (
+                  <span className="ml-1 font-semibold">· comments off</span>
+                )}
+                {isMine && ownerCopyOf(post.id)?.archivedAt && (
+                  <span className="ml-1 font-semibold">· archived</span>
+                )}
               </p>
             </div>
             {menuButton}
@@ -1697,6 +1783,20 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   · {post.status === 'hidden' ? 'under review' : post.status}
                 </span>
               )}
+              {/* The lock line, on the only card that is told about it. Readers
+                  find comments closed when they try to write; the design shows
+                  that line on every copy of the post, which needs the flag on the
+                  public read — row 101. */}
+              {isMine && ownerCopyOf(post.id)?.commentsLocked && (
+                <span className="ml-1 font-semibold">· comments off</span>
+              )}
+              {/* Same reason as the lock line: the archive flag is on
+                  my_confessions, not on the public read (row 101), so only the
+                  author can be told. It matters here because My posts is the way
+                  back — an archived card has to look archived. */}
+              {isMine && ownerCopyOf(post.id)?.archivedAt && (
+                <span className="ml-1 font-semibold">· archived</span>
+              )}
             </p>
           </div>
           {menuButton}
@@ -1863,6 +1963,18 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     setCreateOpen(true);
   };
 
+  /** Row 97's Edit: the same composer, holding the post's own words. */
+  const openEditor = (post: CampusConfession) => {
+    haptic('light');
+    resetComposer();
+    setEditPostId(post.id);
+    setText(post.text);
+    setCategory(post.category);
+    setAudience(post.audience || 'everyone');
+    setPostAs(post.postAs === 'anonymous' ? 'anonymous' : 'named');
+    setCreateOpen(true);
+  };
+
   const handledIntentIdRef = useRef(0);
   useEffect(() => {
     if (!composeIntent || composeIntent.id === handledIntentIdRef.current) return;
@@ -1876,14 +1988,24 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   // Pulse rooms lock the identity (For you / My dept = signed, Whispers =
   // anonymous), so Create → Whisper can never present named-post copy.
   const firstName = shortName(currentUser.fullName, 'you');
+  /* The composer doubles as row 97's Edit sheet. Everything below follows
+     `editPostId`, so one sheet renders both jobs and the labels never claim a
+     new post while saving an old one. */
+  const editing = Boolean(editPostId);
+  const editingPost = editing
+    ? [...confessions, ...mySubmissions].find((p) => p.id === editPostId) || null
+    : null;
+  const editHoursLeft = editingPost
+    ? Math.max(0, Math.ceil(confessionEditMillisLeft(editingPost) / 3600000))
+    : 0;
   const composerCopy =
     postAs === 'anonymous'
       ? {
-          title: 'New whisper',
+          title: editing ? 'Edit whisper' : 'New whisper',
           subtitle:
             'Anonymous to students. Authorized moderators can identify authors through a recorded serious-safety lookup. Posts vanish from the feed after 7 days.',
           placeholder: 'Whisper something honest. No names, harassment, or personal details…',
-          submit: 'Post',
+          submit: editing ? 'Save' : 'Post',
         }
       : pollOpen
         ? {
@@ -1893,12 +2015,19 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             submit: 'Post poll',
           }
         : {
-            title: 'New post',
-            subtitle: `Signed as ${currentUser.fullName} · ${currentUser.department || 'GSU'}. Stays on Pulse and on your profile.`,
+            title: editing ? 'Edit post' : 'New post',
+            subtitle: editing
+              ? `Editing closes 24 hours after you posted — about ${editHoursLeft} to go on this one. The picture and any poll stay as they are.`
+              : `Signed as ${currentUser.fullName} · ${currentUser.department || 'GSU'}. Stays on Pulse and on your profile.`,
             placeholder: "What's happening on campus?",
-            submit: 'Post',
+            submit: editing ? 'Save' : 'Post',
           };
-  const composerMaxLength = postAs === 'anonymous' ? 200 : 280;
+  // An edit must be able to hold what the post already says, so the composer's
+  // ceiling rises to the stored length instead of truncating the student's own
+  // words the moment the sheet opens.
+  const composerMaxLength = editing
+    ? Math.max(postAs === 'anonymous' ? 200 : 280, editingPost?.text.length ?? 0)
+    : postAs === 'anonymous' ? 200 : 280;
 
   const viewSegments: { key: ConfessionViewMode; label: string }[] = [
     { key: 'feed', label: 'Feed' },
@@ -2132,16 +2261,21 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           {renderFeedSlot(1)}
         </div>
       )}
-      {viewMode !== 'feed' ? null : visiblePosts.length > 0 && (
+      {/* My posts and Reported are lists too. The original gate returned null for
+          both, which made the segments dead ends — the empty state could render,
+          but the posts themselves never could, so "undo an archive" (row 97) and
+          the moderation queue had nothing to act on. The Pulse inserts only belong
+          to the discovery feed, hence the slot calls stay behind viewMode. */}
+      {visiblePosts.length > 0 && (
         <div data-pulse-feed={fullBleedFeed ? 'rows' : undefined} className={fullBleedFeed ? '-mx-4' : 'space-y-3'}>
-          {renderFeedSlot(-1)}
+          {viewMode === 'feed' && renderFeedSlot(-1)}
           {visiblePosts.map((post, index) => (
             <React.Fragment key={post.id}>
               {renderPost(post)}
-              {renderFeedSlot(index)}
+              {viewMode === 'feed' && renderFeedSlot(index)}
             </React.Fragment>
           ))}
-          {visiblePosts.length < 2 && renderFeedSlot(1)}
+          {viewMode === 'feed' && visiblePosts.length < 2 && renderFeedSlot(1)}
         </div>
       )}
 
@@ -2200,7 +2334,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             disabled={submitting || (!text.trim() && !(pollOpen && postAs === 'named'))}
             className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:bg-fill disabled:text-ink-3"
           >
-            {submitting ? 'Posting…' : composerCopy.submit}
+            {submitting ? (editing ? 'Saving…' : 'Posting…') : composerCopy.submit}
           </button>
         }
       >
@@ -2238,7 +2372,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                       : 'Posting to your class · shown first to your class, still readable in your department'}
                 </p>
               </div>
-              {room === 'all' && (
+              {room === 'all' && !editing && (
                 <button
                   type="button"
                   aria-label="Switch to anonymous whisper"
@@ -2411,7 +2545,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           )}
           {(postAs === 'named' || room === 'all') && (
             <div className="flex flex-wrap items-center gap-2">
-              {postAs === 'named' && (
+              {postAs === 'named' && !editing && (
                 <button
                   type="button"
                   onClick={() => imageInputRef.current?.click()}
@@ -2425,7 +2559,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   Photo
                 </button>
               )}
-              {postAs === 'named' && (
+              {postAs === 'named' && !editing && (
                 <button
                   type="button"
                   onClick={() => {
@@ -2442,7 +2576,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   Poll
                 </button>
               )}
-              {room === 'all' && postAs === 'anonymous' && (
+              {room === 'all' && postAs === 'anonymous' && !editing && (
                 <button
                   type="button"
                   onClick={() => setPostAs('named')}
@@ -2757,7 +2891,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         subtitle={menuPost ? `${menuPost.category} · ${formatShortTime(menuPost.createdAt)}` : undefined}
       >
         {menuPost && (
-          <fieldset disabled={Boolean(deletingId) || Boolean(revealingAuthorId)} className="min-w-0 space-y-1.5 border-0 p-0">
+          /* One owner write at a time: while a flag is going in, the whole sheet
+             waits, so two taps cannot race the same row. */
+          <fieldset disabled={Boolean(deletingId) || Boolean(revealingAuthorId) || Boolean(flagsBusyId)} className="min-w-0 space-y-1.5 border-0 p-0">
             <legend className="sr-only">Post actions</legend>
             {menuError && <p role="alert" className="rounded-[14px] bg-danger-bg p-3 text-[14px] text-danger">{menuError}</p>}
             {menuPost.status === 'approved' && (
@@ -2809,7 +2945,100 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               </span>
               <span className="text-sm font-semibold text-ink">Copy link</span>
             </button>
+            {/* Row 97 — the design's own-post menu. Report, Mute and Not
+                interested drop out (you do not report yourself, and hiding your
+                own post from your own feed is not what that row is for) and the
+                owner's four rows take their place, in the design's order. Each
+                one writes to the row on the server and the labels come back from
+                the re-read, so a tick is a saved state and not a memory. */}
+            {myPostIds.has(menuPost.id) && (() => {
+              const mine = ownerCopyOf(menuPost.id);
+              const archived = Boolean(mine?.archivedAt);
+              const pinned = Boolean(mine?.pinnedAt);
+              const commentsOff = Boolean(mine?.commentsLocked);
+              const busy = flagsBusyId === menuPost.id;
+              return (
+                <>
+                  {canEditConfession(menuPost) && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setMenuPost(null);
+                        openEditor(menuPost);
+                      }}
+                      className="gx-row disabled:opacity-50"
+                    >
+                      <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                        <DsPen size={16} />
+                      </span>
+                      <span className="text-sm font-semibold text-ink">Edit post</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void handleOwnerFlag(
+                        menuPost.id,
+                        { archived: !archived },
+                        archived
+                          ? 'Post is back in the feed.'
+                          : 'Archived. It is out of the feed and stays under My posts.'
+                      )
+                    }
+                    className="gx-row disabled:opacity-50"
+                  >
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                      <DsArchive size={16} />
+                    </span>
+                    <span className="text-sm font-semibold text-ink">
+                      {archived ? 'Unarchive post' : 'Archive post'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void handleOwnerFlag(
+                        menuPost.id,
+                        { commentsLocked: !commentsOff },
+                        commentsOff ? 'Comments are open again.' : 'Comments are closed on this post.'
+                      )
+                    }
+                    className="gx-row disabled:opacity-50"
+                  >
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                      {commentsOff ? <DsMessage size={16} /> : <DsLock size={16} />}
+                    </span>
+                    <span className="text-sm font-semibold text-ink">
+                      {commentsOff ? 'Turn on comments' : 'Turn off comments'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void handleOwnerFlag(
+                        menuPost.id,
+                        { pinned: !pinned },
+                        pinned ? 'Unpinned from your profile.' : 'Pinned to your profile.'
+                      )
+                    }
+                    className="gx-row disabled:opacity-50"
+                  >
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                      <DsPin size={16} filled={pinned} />
+                    </span>
+                    <span className="text-sm font-semibold text-ink">
+                      {pinned ? 'Unpin from profile' : 'Pin to profile'}
+                    </span>
+                  </button>
+                </>
+              );
+            })()}
             {/* Mute the person (design p.78): their posts leave the feed on this
+
                 phone until the same row is tapped again. Above Not interested
                 because it is about a person, not a post, and the row says which
                 of the two it is doing. */}
@@ -2836,7 +3065,10 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               );
             })()}
             {/* Not interested: hides the post from discovery for this session.
-                Placed above Report because it is the softer, reversible choice. */}
+                Placed above Report because it is the softer, reversible choice.
+                Not offered on your own post — that row is a signal to the
+                discovery feed, and this is the menu the design draws instead. */}
+            {!myPostIds.has(menuPost.id) && (
             <button
               type="button"
               onClick={() => {
@@ -2858,6 +3090,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               </span>
               <span className="text-sm font-semibold text-ink">Not interested</span>
             </button>
+            )}
             {!myPostIds.has(menuPost.id) && (
               <button
                 type="button"

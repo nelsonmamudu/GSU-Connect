@@ -397,12 +397,8 @@ CURATED += [
      "Behind the `sponsored_posts` switch, dark at launch. The card component and its data path exist (Chapter 12 built the sponsor card), and the feed will draw it the moment the switch is on; until then For You has no sponsored slot, which is why the design's Mama Put card is absent from the p.69 shots."),
     ('home-empty-following', S4 + '96-connections-empty-sheet.png', 'New',
      "Shot to design p.96: the Connections tab with nobody connected — the two-figure mark, 'No connections yet', the sentence that explains what the tab shows, and Connect people as the door back into Fill my feed. Difference, stated: the design's empty state is drawn inside the feed; the app's is the tab's own frame, with the tabs still in place above it."),
-    ('post-delete-confirm', None, 'Keep',
-     "Already in the app, for moderators only: choosing Delete post swaps the menu for the inline confirm ('Delete this post for everyone? This cannot be undone.') with Cancel and a red Delete. A student cannot reach it, because the student's menu has no Delete (row 97), so the design's confirmation is real but unreachable to the person it is drawn for."),
     ('post-recently-deleted', None, 'New',
      "Not built. No undo strip after deleting, no five-second window. The delete is immediate and the row is gone; the design's 'Post deleted · Undo' is a toast the app does not have."),
-    ('post-archived', None, 'New',
-     "Not built. No archive flag on a confession and no 'Archived' state on the card, so hiding your own post from the feed is not a thing the app can do without deleting it."),
     ('post-states', None, 'Extend',
      "Partly there: the card already changes for pending, hidden and deleted posts, and the copy differs in each. Open: the design collects those states onto one page as a reference; the app spreads them across the feed, so there is no single place to see them and this chapter captured none of them."),
     ('post-hidden', S4 + '102-hidden-sheet.png', 'Extend',
@@ -434,6 +430,8 @@ SHEET_CAPTION = {
     'home-campus': 'Chapter 04 · 72 — Campus with nothing in it, which is the honest state of an unscoped campus feed.',
     'home-loading': 'Chapter 04 · 73 — the skeleton, held until the first page lands.',
     'post-menu': 'Chapter 04 · 78 — the anchored menu a 430 ms press opens, at both widths and both themes.',
+    'post-own-menu': 'Chapter 04 · 97 — the menu on a post you wrote, with the four owner rows the design asks for, at both widths and both themes.',
+    'post-delete-confirm': 'Chapter 04 · 98 — the owner\'s delete, and the confirm that follows it, in all four states.',
     'report-reasons': 'Chapter 04 · 80 — the report sheet over the feed, reasons and all.',
     'home-empty-following': 'Chapter 04 · 96 — Connections with nobody in it yet, and the door back into setup.',
     'feed-ends': 'Chapter 04 · 109 — the end of the feed, in all four states.',
@@ -481,8 +479,6 @@ SHEET_CAPTION = {
 CURATED += [
     ('post-menu', '/comparison/design-vs-app/home/app/78-menu-sheet.png', 'Extend',
      "Shot to design p.78 at both widths and both themes, with Mute in it: Open full post, Share post, Copy link, Mute this person, Not interested, Report post. Mute writes a device-level mute (lib/postMute) that takes that person's posts out of the discovery feed and flips the row to Unmute on the next open. Difference kept: the row says 'Mute this person' rather than the design's 'Mute <name>' when the sheet is opened from a Whisper, whose author is not named; on a named post it prints the name. Open: no Block (row 83)."),
-    ('post-own-menu', None, 'Extend',
-     "The owner branch is open: a student can delete their own post — the delete and its inline confirm used to be reachable only by a moderator. Not built: Edit, Pin, Archive and Turn off comments, so the design's own-post menu is still short of what it draws, and the capture of an owner's menu did not land. Row open."),
 ]
 
 CURATED += [
@@ -495,6 +491,17 @@ CURATED += [
 CURATED += [
     ('report-selfharm', '/comparison/design-vs-app/home/app/81-selfharm-sheet.png', 'New',
      "Built to design p.81 at both widths and both themes: choosing Self-harm in the report sheet does not go on to the details step. The sheet retitles itself 'Get help now' and puts the card first — the mark in its red disc, 'You're not alone', the sentence about someone who may hurt themselves, the way to reach someone, then 'Anything else? Continue with the report', which is the design's Continue and the only route from here to Send. Differences, stated: the design's card offers a 'Call campus counselling' button; the app names the unit and its hours instead, because the atlas publishes no number and inventing an emergency line would be worse than showing hours. CAMPUS_COUNSELLING_LINE in lib/constants is where the real number goes, and the call button appears on its own the day it is set. The mark is the app icon set's lifebuoy, not the atlas heart-handshake, which that set does not carry."),
+]
+
+# Rows 97 and 98, and the archived-post row that row 97 changed: written last so
+# these are the notes the dict keeps.
+CURATED += [
+    ('post-own-menu', S4 + '97-own-menu-sheet.png', 'Extend',
+     "Shot to design p.97 at both widths and both themes, on a post the signed-in student wrote: Open post & comments, Share post, Copy link, Edit post, Archive post, Turn off comments, Pin to profile, Delete post. Report, Mute and Not interested leave, because those are things you do to someone else's post. All four owner rows the design draws are now built and each writes its own column on the row, then the sheet re-reads it — so a menu reopened after Archive says Unarchive post, and a card whose comments are closed carries a 'comments off' line, only if the server agreed. What made this row possible is ownership: a confession exposes no author id to a reader, so the menu asks `my_confessions`, and the double now derives `author_id` on insert the way the database does. Differences, stated: the design's sheet is five rows and ours is eight, because the app keeps Share and Copy link on your own post, and ours closes on the backdrop or the cross instead of a Cancel row; Edit is offered only inside the 24 hours the design gives it, and the edit screen itself is row 128. Pin leads the profile's Posts list until that pinned slot exists, which is row 101. Two things the pass had to correct: the live `confessions_status_check` admits only pending, approved and rejected, so the migration's guard refuses every status write from an author instead of permitting a move to `deleted` that the database would reject anyway — a delete is a delete; and the guard is mirrored in the local double, which now also refuses an author write to somebody else's row, so these flags are proven against the same rule the migration states. Open: the flags travel on `my_confessions` only, so a stranger's copy of the card shows no pin or lock line — that is row 101 — and migration 20261343, which adds the three columns, has not been applied to any environment."),
+    ('post-delete-confirm', S4 + '98-delete-confirm-sheet.png', 'Extend',
+     "Shot to design p.98 at both widths and both themes, and now reachable by the person the design draws it for: Delete post in the owner's menu swaps that row for the inline confirm — 'Delete this post for everyone? This cannot be undone.' with Cancel and a red Delete — and Delete really takes the row. Differences, stated: the design's confirm is an alert over the feed and offers a third button, 'Archive instead', and it promises 30 days in Recently deleted; ours sits inside the menu that opened it, offers Archive as its own row one tap above rather than as an escape hatch at the last moment, and deletes for good, because there is no Recently deleted page to restore from (row 99) and promising one would be a lie. At 320 the sheet is taller than the screen, so this frame is shot scrolled to the confirm, which is how a student reaches it. Cancel goes back to the menu rather than closing it, and the row stays on the server. What actually happens on Delete was read out of the live project: `confessions delete` is `is_approved() and (author_id = auth.uid() or is_admin() or is_founder())`, where `is_approved()` is about the caller's account and not the post, so an author may delete their own post whatever its review status is, and the write is a real DELETE — after it the row is gone from `confessions` and from `my_confessions`, and a reload does not bring it back. Nothing is marked deleted and no undo toast is offered, which is the honest version of the copy on the screen."),
+    ('post-archived', None, 'New',
+     "Partly there after row 97: the owner's menu has Archive post, the flag is a column on the row, and an archived post leaves the discovery feed and the profile's Posts list at once while staying under My posts, where the card reads 'archived' and the menu row has become Unarchive post. Getting there exposed a bug worth recording: the feed rendered its list only in Feed mode, so My posts and Reported showed nothing at all — an archive would have been one-way. Both segments list their posts now. Not built: the Archived page the design draws — no filter, no list, no restore row — so today the only way back out of an archive is the same menu on a post that is still in My posts."),
 ]
 
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}

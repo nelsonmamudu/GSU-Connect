@@ -797,6 +797,9 @@ interface ConfessionRow {
   poll_question?: string | null;
   poll_options?: unknown;
   poll_ends_at?: string | null;
+  pinned_at?: string | null;
+  archived_at?: string | null;
+  comments_locked?: boolean | null;
 }
 
 interface CallRow {
@@ -1427,6 +1430,11 @@ function mapConfessionRow(
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(meta?.updatedAt || row.created_at),
     expiresAt: toAppTimestamp(row.expires_at),
+    /* Only `my_confessions` answers these, so on a reader's copy of the same
+       post they stay at their neutral values. */
+    pinnedAt: toAppTimestamp(row.pinned_at ?? null),
+    archivedAt: toAppTimestamp(row.archived_at ?? null),
+    commentsLocked: row.comments_locked === true,
   };
 }
 
@@ -5258,6 +5266,90 @@ export async function deleteConfession(confessionId: string): Promise<void> {
   if (!Array.isArray(data) || data.length !== 1) {
     throw new Error('This post was not deleted. It may already be gone, or you may not have permission.');
   }
+  emitTableSync('confessions');
+}
+
+/**
+ * The author's own three settings on one of their posts (Chapter 04 row 97,
+ * migration 20261343): pinned to their profile, archived out of the feed, and
+ * whether strangers may still reply.
+ *
+ * Column authority, not row authority, keeps this safe. A policy cannot stop an
+ * author who owns the row from also writing `status`, so the migration puts a
+ * trigger on `confessions` that refuses every other column and every status
+ * write from a caller who is not a moderator: `confessions_status_check` admits
+ * pending, approved and rejected, so an author who wants a post gone deletes the
+ * row (see `deleteConfession`) rather than demoting it. The
+ * write asks for the id back for the same reason `deleteConfession` does: RLS
+ * answers a filtered update with no error and no rows.
+ */
+export async function setConfessionFlags(
+  confessionId: string,
+  flags: { pinned?: boolean; archived?: boolean; commentsLocked?: boolean }
+): Promise<void> {
+  if (!confessionId) throw new Error('Post not found.');
+  const patch: Record<string, unknown> = {};
+  if (flags.pinned !== undefined) {
+    patch.pinned_at = flags.pinned ? new Date().toISOString() : null;
+  }
+  if (flags.archived !== undefined) {
+    patch.archived_at = flags.archived ? new Date().toISOString() : null;
+  }
+  if (flags.commentsLocked !== undefined) {
+    patch.comments_locked = flags.commentsLocked;
+  }
+  if (Object.keys(patch).length === 0) return;
+  const { data, error } = await supabase
+    .from('confessions')
+    .update(patch)
+    .eq('id', confessionId)
+    .select('id');
+  if (error) throw new Error(error.message);
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error('That change did not save. Check that this is your own post.');
+  }
+  emitTableSync('confessions');
+}
+
+/** How long an author may still change a post's own words (row 97's Edit). */
+export const POST_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Milliseconds left in the edit window; 0 once it has passed. */
+export function confessionEditMillisLeft(post: Pick<CampusConfession, 'createdAt'>): number {
+  const created = toAppTimestamp(post.createdAt as unknown as string | null);
+  if (!created) return 0;
+  return Math.max(0, POST_EDIT_WINDOW_MS - (Date.now() - created.toMillis()));
+}
+
+/** True while the author is inside the edit window. The server enforces the
+    same 24 hours; this only decides whether the menu offers the row. */
+export function canEditConfession(post: Pick<CampusConfession, 'createdAt'>): boolean {
+  return confessionEditMillisLeft(post) > 0;
+}
+
+/**
+ * Rewrite an approved post's words, category and audience in place (Chapter 04
+ * row 97's Edit). The picture stays: swapping media on a post that others have
+ * already screenshotted is a different job from correcting what you wrote.
+ * `updated_at` rides inside the content envelope, which is where the "Edited"
+ * label on the card reads it from.
+ */
+export async function editConfession(
+  confessionId: string,
+  category: ConfessionCategory,
+  rawText: string,
+  audience: PostAudience = 'everyone'
+): Promise<void> {
+  if (!confessionId) throw new Error('Post not found.');
+  const text = clampStr(rawText.trim(), 800);
+  if (text.length < 4) throw new Error('Write a little more before saving.');
+  const { error } = await supabase
+    .from('confessions')
+    .update({
+      content: encodeEnvelope({ __gsu: 1, category, text, updatedAt: new Date().toISOString(), ...(audience !== 'everyone' ? { audience } : {}) }),
+    })
+    .eq('id', confessionId);
+  if (error) throw new Error(error.message);
   emitTableSync('confessions');
 }
 

@@ -331,6 +331,17 @@ export const DsLock = makeIcon(
   </>,
 );
 
+/** Archive: a lid with the box under it, and the two lines a stored post folds
+    into (Chapter 04 row 97). */
+export const DsArchive = makeIcon(
+  'archive',
+  <>
+    <rect x="3.5" y="4" width="17" height="4.5" rx="1.5" />
+    <path d="M5.5 8.5v9a2.5 2.5 0 0 0 2.5 2.5h8a2.5 2.5 0 0 0 2.5-2.5v-9" />
+    <path d="M10 12h4" />
+  </>,
+);
+
 export const DsCalendar = makeIcon(
   'calendar',
   <>

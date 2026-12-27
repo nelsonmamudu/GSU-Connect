@@ -728,6 +728,12 @@ export interface CampusConfession {
   updatedAt?: Timestamp | null;
   /** Feed posts leave the feed after 7 days but stay on the author's profile. */
   expiresAt?: Timestamp | null;
+  /** Owner settings (migration 20261343). They travel on `my_confessions` only:
+      a reader is not told that the post they are looking at is pinned or has
+      comments off, because the flag itself is not secret but who set it is. */
+  pinnedAt?: Timestamp | null;
+  archivedAt?: Timestamp | null;
+  commentsLocked?: boolean;
 }
 
 export interface Moment {

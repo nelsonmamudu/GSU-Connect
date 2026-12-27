@@ -119,6 +119,14 @@ async function closeSheet(page) {
   await page.waitForTimeout(400);
 }
 
+/** The rows of the sheet that is open, in the order they are drawn. */
+async function sheetRows(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('.gx-row')]
+      .map((b) => (b.innerText || '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean));
+}
+
 const STEPS = {
   /* The pull indicator only exists mid-gesture, so the gesture is dispatched as
      real touch input through CDP — the compositor path a finger takes, not a
@@ -259,29 +267,54 @@ const STEPS = {
     await page.waitForTimeout(1600);
   },
 
-  /* A student's own post is a post they wrote, so the row writes one: the
-     composer publishes it for real through the double, it lands in the feed as
-     mine, and the menu on it is the owner's menu. */
+  /* Design p.97: the menu on a post you wrote yourself. The double's fixture p3
+     is an approved named post by the signed-in student, which is exactly the
+     case the app could not see before: ownership comes from `my_confessions`,
+     not from anything on the feed row. The step asserts the owner's rows are the
+     ones on screen, so a menu that fell back to the reader's version fails the
+     row instead of shipping a copy of row 78. */
   async 'own-menu'(page) {
     await home(page);
-    const compose = page.getByRole('button', { name: /^Create$/ }).first();
-    await compose.click();
+    const card = page.locator('[data-post-card="p3"]').first();
+    if (!(await card.count())) throw Error('own post p3 is not in the feed');
+    await card.scrollIntoViewIfNeeded();
+    await card.getByRole('button', { name: 'Options for this post' }).first().click();
     await page.waitForTimeout(900);
-    const box = page.getByRole('textbox').first();
-    await box.fill('Field trip roster for ENV 204 is up. Meet at the gate at 7.');
-    const post = page.getByRole('button', { name: /^(Post|Publish|Share)$/ }).first();
-    await post.click();
-    await page.waitForTimeout(2600);
-    const buttons = page.getByRole('button', { name: /^Options for this post$/ });
-    const count = await buttons.count();
-    for (let i = 0; i < count; i += 1) {
-      await buttons.nth(i).click();
-      await page.waitForTimeout(600);
-      if (await page.getByRole('button', { name: /^Delete post$/ }).first().isVisible().catch(() => false)) return;
-      await page.keyboard.press('Escape').catch(() => {});
-      await page.waitForTimeout(300);
+    const rows = await sheetRows(page);
+    for (const want of ['Edit post', 'Archive post', 'Turn off comments', 'Pin to profile', 'Delete post']) {
+      if (!rows.includes(want)) throw Error(`owner row missing: ${want} — sheet ${JSON.stringify(rows)}`);
     }
-    throw Error('own-post menu not found after posting');
+    if (rows.some((r) => r === 'Report post' || r.startsWith('Mute') || r === 'Not interested')) {
+      throw Error('reader rows leaked into the owner menu — ' + JSON.stringify(rows));
+    }
+  },
+
+  /* Design p.98: the same sheet a moment later, after Delete post is tapped. The
+     confirm is inline in the sheet rather than a second alert, so the menu the
+     student was reading stays behind it. */
+  async 'delete-confirm'(page) {
+    await STEPS['own-menu'](page);
+    await page.getByRole('button', { name: /^Delete post$/ }).first().click();
+    await page.waitForTimeout(700);
+    /* The confirm lives under the eight rows, and at 320 the sheet is taller than
+       the screen, so the frame is shot the way a student reaches it: scrolled to
+       the end. At 375 nothing overflows and the scroll is a no-op. */
+    await page.evaluate(() => {
+      const boxes = [...document.querySelectorAll('*')].filter((el) =>
+        el.scrollHeight > el.clientHeight + 8 &&
+        /auto|scroll/.test(getComputedStyle(el).overflowY) &&
+        el.querySelector('.gx-row'));
+      const el = boxes[boxes.length - 1];
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+    await page.waitForTimeout(400);
+    const inFrame = await page.evaluate(() => {
+      const said = /Delete this post for everyone\?/.test(document.body.innerText);
+      const btn = [...document.querySelectorAll('button')].find((b) => (b.textContent || '').trim() === 'Delete');
+      const r = btn && btn.getBoundingClientRect();
+      return Boolean(said && r && r.bottom <= window.innerHeight && r.top >= 0);
+    });
+    if (!inFrame) throw Error('inline delete confirm not fully in frame');
   },
 
   async hidden(page) {

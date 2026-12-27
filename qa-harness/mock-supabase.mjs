@@ -423,12 +423,59 @@ const SNAKE_CASE_TABLES = {
 };
 const tableStore = (table) => ARRAY_TABLES[table] ?? SNAKE_CASE_TABLES[table];
 
+/**
+ * Mirrors migration 20261343's `confessions_owner_column_guard()`.
+ *
+ * The double has no roles per row and no auth.uid(), so the persona stands in
+ * for the moderator check and every other writer is treated as the post's
+ * author — which is the only writer the app's own menu offers. The point of
+ * putting this here rather than letting PATCH write anything is that row 97's
+ * capture then proves the rule as well as the control: an owner write that the
+ * migration would refuse fails in the harness too.
+ */
+const OWNER_COLUMNS = ['pinned_at', 'archived_at', 'comments_locked', 'poll_results_rule', 'updated_at'];
+function guardConfessionPatch(patch, targets) {
+  if (['founder', 'admin'].includes(persona)) return null;
+  const rows = [...(targets || [])];
+  for (const key of Object.keys(patch)) {
+    if (key === 'status' || key === 'content') continue;
+    if (!OWNER_COLUMNS.includes(key)) {
+      return `confessions: an author may change only pin, archive, comments, poll-results, and the post body for 24 hours (${key})`;
+    }
+  }
+  for (const row of rows) {
+    // The row policy, not just the column list: 20261343's policy is
+    // `author_id = auth.uid()`, and the double's only signed identity is u-me.
+    // A write to somebody else's post is filtered to zero rows in production,
+    // so it has to fail here too or row 97 proves nothing about ownership.
+    if (row.author_id && row.author_id !== 'u-me') {
+      return 'confessions: this post belongs to another student (row policy)';
+    }
+    if (patch.status !== undefined && patch.status !== row.status) {
+      return 'confessions: an author may not change a post status';
+    }
+    if (patch.content !== undefined && patch.content !== row.content) {
+      const age = Date.now() - Date.parse(String(row.created_at || ''));
+      if (!Number.isFinite(age) || age > 24 * 60 * 60 * 1000) {
+        return 'confessions: an author may edit a post only for 24 hours after writing it';
+      }
+    }
+  }
+  return null;
+}
+
 function handleMutation(table, body, method, url) {
   const rows = body ? (Array.isArray(body) ? body : [body]) : [];
   const store = tableStore(table);
   if (method === 'PATCH' || method === 'PUT') {
     if (!store) return [];
     const patch = rows[0] ?? {};
+    if (table === 'confessions') {
+      const rejection = guardConfessionPatch(patch, applyQuery(store, url));
+      // The caller turns this sentinel into a 42501, so a capture that tries to
+      // write a column the migration refuses sees the same answer here.
+      if (rejection) return { __mockError: rejection };
+    }
     const targets = new Set(applyQuery(store, url));
     const patched = [];
     for (const row of store) if (targets.has(row)) { Object.assign(row, patch); patched.push(row); }
@@ -441,7 +488,18 @@ function handleMutation(table, body, method, url) {
     return null;
   }
   if (table === 'confessions') {
-    const row = { created_at: new Date().toISOString(), ...rows[0] };
+    // The database derives author_id from the session in a BEFORE INSERT
+    // trigger (20261244), and the client never sends it. Do the same, or the
+    // writer's own post is invisible to my_confessions and the app cannot tell
+    // an owner menu from a reader menu.
+    const row = {
+      created_at: new Date().toISOString(),
+      author_id: 'u-me',
+      pinned_at: null,
+      archived_at: null,
+      comments_locked: false,
+      ...rows[0],
+    };
     confessions.unshift(row);
     return row;
   }
@@ -755,6 +813,10 @@ const server = createServer(async (req, res) => {
         const pid = body?.p_post;
         const text = String(body?.p_body ?? '').trim();
         const post = confessions.find((c) => c.id === pid);
+        // 20261343 section 3: the flag is checked on the insert path only, so an
+        // archived post still reads its replies and a locked post keeps the
+        // replies it already has while refusing new ones.
+        if (post?.comments_locked) return json(res, 403, { message: 'Comments are off on this post', code: '42501' });
         if (!post || post.post_as !== 'named' || text.length < 1 || text.length > 500) {
           return json(res, 400, { message: 'Reply must be 1–500 characters on a named post.' });
         }
@@ -781,6 +843,33 @@ const server = createServer(async (req, res) => {
           liked: idx < 0,
           like_count: postReplyLikes.filter((l) => l.reply_id === rid).length,
         }]);
+      }
+      /* Mirrors public.my_confessions() as migration 20261244 defines it: the
+         caller's own rows, columns in the same order, plus the three owner flags
+         20261343 adds. This is the only place the app learns which feed posts it
+         owns — confessions exposes no author id to readers. */
+      if (name === 'my_confessions') {
+        return json(res, 200, confessions
+          .filter((c) => c.author_id === 'u-me')
+          .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+          .map((c) => ({
+            id: c.id,
+            content: c.content,
+            status: c.status,
+            created_at: c.created_at,
+            post_as: c.post_as ?? null,
+            author_name: c.author_name ?? null,
+            author_department: c.author_department ?? null,
+            media_url: c.media_url ?? null,
+            media_type: c.media_type ?? null,
+            expires_at: c.expires_at ?? null,
+            poll_question: c.poll_question ?? null,
+            poll_options: c.poll_options ?? null,
+            poll_ends_at: c.poll_ends_at ?? null,
+            pinned_at: c.pinned_at ?? null,
+            archived_at: c.archived_at ?? null,
+            comments_locked: c.comments_locked ?? false,
+          })));
       }
       if (name === 'my_event_rsvps') {
         return json(res, 200, eventRsvps.filter((r) => r.user_id === 'u-me').map((r) => ({ event_id: r.event_id })));
@@ -892,6 +981,11 @@ const server = createServer(async (req, res) => {
     }
     const single = (req.headers.accept || '').includes('vnd.pgrst.object');
     const result = handleMutation(table, body, req.method, url);
+    if (result && result.__mockError) {
+      // PostgREST renders a raised 42501 as HTTP 403 with the SQLSTATE in the
+      // body, which is what supabase-js hands back as error.code.
+      return json(res, 403, { message: result.__mockError, code: '42501', hint: 'mirrors 20261343' });
+    }
     return json(res, req.method === 'POST' ? 201 : 200, single ? result : Array.isArray(result) ? result : [result].filter(Boolean));
   }
 
