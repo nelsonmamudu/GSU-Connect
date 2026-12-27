@@ -209,6 +209,10 @@ const statuses = [
 ];
 
 const momentsList = [
+  /* DEC-06 (Door Book): the student's own live Moment is what the head ring of the rail
+     opens, and `fetchMoments` is newest-first — without a row authored by the signed-in
+     account there is no own moment to open and the row cannot be shown at all. */
+  { id: 'mom-0', author_id: 'u-me', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-2.webm`, poster_url: null, duration_seconds: 6, created_at: iso(8), expires_at: day(1) },
   { id: 'mom-1', author_id: 'u-ibrahim', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-1.webm`, poster_url: null, duration_seconds: 6, created_at: iso(20), expires_at: day(1) },
   { id: 'mom-2', author_id: 'u-fatima', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-2.webm`, poster_url: null, duration_seconds: 6, created_at: iso(65), expires_at: day(1) },
   /* The design's rail carries four classmates beside your own ring (69–73). */

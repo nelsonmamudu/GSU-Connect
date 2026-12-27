@@ -328,7 +328,10 @@ export const TabBar: React.FC<TabBarProps> = ({
           <nav
             ref={navRef}
             style={{
-              width: minimised ? 'min(268px, calc(100vw - 56px))' : 'calc(100% - 28px)',
+              /* Row 84's open bug, now fixed in system.css: the collapsed dock carries
+                 two controls — the tab you are on and Create — so it measures both. It
+                 used to be the width of the whole bar with one button in it. */
+              width: minimised ? '138px' : 'calc(100% - 28px)',
               transition: 'width 540ms var(--spring), height 450ms var(--spring), bottom 450ms var(--spring)',
             }}
             onPointerDown={startThumbDrag}
@@ -437,7 +440,11 @@ export const TabBar: React.FC<TabBarProps> = ({
                     if (!active) haptic('light');
                     onSelect(item.id);
                   }}
-                  className={`gx-press relative z-10 flex min-h-[46px] min-w-[44px] flex-col items-center justify-center gap-[3px] rounded-[28px] transition-colors ${focusRing} ${
+                  /* Row 84's dock bug: the collapsed bar keeps exactly two controls —
+                     where you are, and Create — so the inactive tabs hide themselves
+                     here instead of by a :not(...) rule that could not tell Create
+                     apart from a tab. */
+                  className={`gx-press relative z-10 flex min-h-[46px] min-w-[44px] flex-col items-center justify-center gap-[3px] rounded-[28px] transition-colors ${minimised && !active ? 'hidden' : ''} ${focusRing} ${
                     active ? 'text-brand' : 'text-ink-2 hover:text-ink'
                   }`}
                 >

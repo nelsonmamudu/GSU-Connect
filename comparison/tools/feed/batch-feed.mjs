@@ -38,6 +38,7 @@ const ROWS = [
   [83, '83-block', 'block'],
   [84, '84-offline', 'offline'],
   [85, '85-poll-live', 'poll-live'],
+  [110, '110-order', 'order'],
   [90, '90-poll-before', 'poll-before'],
   [91, '91-poll-final', 'poll-final'],
   [96, '96-connections-empty', 'connections'],
@@ -417,7 +418,107 @@ const STEPS = {
      the browser's network, so navigator.onLine flips and every request genuinely fails.
      Nothing about this row is a fixture — the banner, the queued like, the queued post and
      the send on reconnect are all driven through the UI and then read back from the double. */
+  /* P#110 `feed-order`: the added control the Book draws at the right end of Home's tab
+     strip, and the sheet it opens. The frame is the sheet, because that is the screen the
+     design draws; the chip's own geometry is asserted first, so a Home whose control is
+     missing, mis-sized or overflowing cannot pass. */
+  async order(page) {
+    await home(page);
+    const strip = await page.evaluate(() => {
+      const bar = document.querySelector('[role="tablist"][aria-label="Home sections"]');
+      const chip = document.querySelector('[data-testid="feed-order-chip"]');
+      if (!bar || !chip) return { error: 'no tab strip or no chip' };
+      const box = (el) => {
+        const b = el.getBoundingClientRect();
+        return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right) };
+      };
+      const tabs = [...bar.querySelectorAll('[role="tab"]')].map((t) => ({ label: t.innerText.trim(), ...box(t) }));
+      /* A card body, not the feed container: the shell wraps the stream in its own
+         full-bleed elements and [data-post-card] is not on every card in every view. */
+      const card = document.querySelector('[data-post-card]');
+      return {
+        tabs,
+        chip: box(chip),
+        pill: box(chip.firstElementChild),
+        text: chip.innerText.replace(/\s+/g, ' ').trim(),
+        aria: chip.getAttribute('aria-label'),
+        wide: window.innerWidth > 350,
+        cardRight: card ? Math.round(card.getBoundingClientRect().right) : null,
+        barRight: Math.round(bar.getBoundingClientRect().right),
+        barPad: parseFloat(getComputedStyle(bar).paddingRight) || 0,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    if (strip.error) throw Error(strip.error);
+    if (strip.tabs.length !== 3) throw Error('home lost its three tabs: ' + JSON.stringify(strip.tabs));
+    const gap = strip.tabs[1].x - (strip.tabs[0].x + strip.tabs[0].w);
+    if (Math.abs(gap - 24) > 2) throw Error(String.raw`tab gap is not the Book's 24 px: ${gap}`);
+    if (!(strip.tabs[0].x < strip.tabs[1].x && strip.tabs[1].x < strip.tabs[2].x)) {
+      throw Error('tabs are not left-aligned in order: ' + JSON.stringify(strip.tabs.map((t) => t.x)));
+    }
+    /* DEC-13: the labelled 72x30 pill the Book measures, or — where the strip cannot hold a
+       word and the tab that follows it — the same pill with the word dropped and 44 px of
+       square kept. Narrow is not "wrapped" and not "cut". */
+    if (strip.wide) {
+      if (Math.abs(strip.pill.w - 72) > 1 || Math.abs(strip.pill.h - 30) > 1) {
+        throw Error('the chip is not the 72x30 pill the Book measures: ' + JSON.stringify(strip.pill));
+      }
+      if (!/^(Top|Newest)$/.test(strip.text)) throw Error('the wide chip must print the current choice: ' + JSON.stringify(strip.text));
+    } else {
+      if (Math.abs(strip.pill.w - 44) > 1 || Math.abs(strip.pill.h - 30) > 1) {
+        throw Error('the narrow chip is not the 44x30 square DEC-13 asks for: ' + JSON.stringify(strip.pill));
+      }
+      if (!/Feed order: (Top|Newest)/.test(strip.aria || '')) {
+        throw Error('the narrow chip dropped its accessible name: ' + JSON.stringify(strip.aria));
+      }
+    }
+    if (Math.abs(strip.chip.h - 44) > 1) throw Error('the chip hit box is not 44 tall: ' + strip.chip.h);
+    /* The chip shares the strip's content edge, which is how the design places it: the tab bar
+       carries the shell gutter as padding and the pill ends on it. Measured against the bar's
+       own box rather than a card, because the top card of For You is a full-bleed Moment. */
+    const edge = strip.barRight - strip.barPad;
+    if (Math.abs(edge - strip.pill.right) > 2) {
+      throw Error('the chip is not on the strip content edge (edge ' + edge + ', pill ' + strip.pill.right + ')');
+    }
+    if (strip.overflow > 0) throw Error('the strip overflows the viewport by ' + strip.overflow + ' px');
+
+    await page.locator('[data-testid="feed-order-chip"]').click();
+    await page.waitForTimeout(1100);
+    const sheet = await page.evaluate(() => {
+      const dlg = [...document.querySelectorAll('[role="dialog"]')].find((d) => /Order posts by/.test(d.innerText || ''));
+      if (!dlg) return { error: 'the sheet did not open' };
+      const rows = [...dlg.querySelectorAll('[role="radio"]')].map((r) => {
+        const b = r.getBoundingClientRect();
+        const tile = r.firstElementChild.getBoundingClientRect();
+        return { text: r.innerText.replace(/\s+/g, ' ').trim(), checked: r.getAttribute('aria-checked'), h: Math.round(b.height), tile: Math.round(tile.width) };
+      });
+      const third = [...dlg.querySelectorAll('button')].find((b) => /Choose what my feed shows/.test(b.innerText));
+      const b = dlg.getBoundingClientRect();
+      return { rows, third: third ? third.innerText.trim() : null, h: Math.round(b.height), vh: window.innerHeight };
+    });
+    if (sheet.error) throw Error(sheet.error);
+    if (sheet.rows.length !== 2) throw Error('the order sheet must hold exactly two orders: ' + JSON.stringify(sheet.rows));
+    if (!/Top/.test(sheet.rows[0].text) || sheet.rows[0].checked !== 'true') {
+      throw Error('Top is not the default the Book asks for: ' + JSON.stringify(sheet.rows[0]));
+    }
+    if (!/Newest/.test(sheet.rows[1].text) || !/Latest posts first/.test(sheet.rows[1].text)) {
+      throw Error('the Newest row is not the design: ' + JSON.stringify(sheet.rows[1]));
+    }
+    if (!/Choose what my feed shows/.test(sheet.third || '')) throw Error('the third row is missing');
+    if (sheet.h > sheet.vh * 0.9 + 1) throw Error('the sheet is taller than 90 % of the viewport (DEC-13)');
+    if (Math.abs(sheet.rows[0].tile - 44) > 2) throw Error('the order tiles are not the design 46px squares: ' + sheet.rows[0].tile);
+    /* The frame the row is about: the sheet open over the feed it reorders. */
+    await page.waitForTimeout(400);
+  },
+
   async offline(page) {
+    await home(page);
+    /* The control P#110 adds now decides which post sits under this banner, and on this data
+       the "Top" post is a file card 616 px tall — too tall for the banner, that card and the
+       queued line to share an 844 px viewport. The Book's own p.84 frame has a short post in
+       that place, so the device is set to "Newest" for this row (a real per-device choice, not
+       a rig: see src/lib/feedOrder.ts) and the row's note names it. Row 110 shoots the default. */
+    await page.evaluate(() => localStorage.setItem('gsu:feed-order', 'newest'));
     await home(page);
     const mock = process.env.MOCK_URL || 'http://127.0.0.1:54321';
     const MARKER = 'Offline harness draft, sent when the network returns';
@@ -437,10 +538,10 @@ const STEPS = {
        and then drops the network — otherwise this would be measuring chunk fetching, not
        the queue. */
     const openComposer = async () => {
-      /* The tab dock minimises on scroll-down and a minimised dock hides Create (the
-         `data-minimised` rule in shell/TabBar.tsx), so the feed goes back to the top first.
-         A locator that is display:none waits out its timeout, which is exactly the failure
-         this step hit the first time it tried to queue a second post. */
+      /* The tab dock minimises on scroll-down. It used to hide Create along with the other
+         tabs (the old `data-minimised` rule in styles/system.css), which is the bug row 84's
+         note recorded; that is fixed this pass. The feed still goes back to the top before
+         the composer opens, because the design's frame is a feed seen from its head. */
       await page.evaluate(() => {
         const root = [...document.querySelectorAll('*')].find(
           (n) => n.scrollHeight > n.clientHeight + 200 && n.querySelector('[data-post-card]'));
@@ -526,6 +627,132 @@ const STEPS = {
     const leftover = await page.evaluate(() => JSON.parse(localStorage.getItem('gsu:post-outbox') || '{}'));
     if (Object.keys(leftover).length) throw Error('the queue was not emptied after a successful send: ' + JSON.stringify(leftover));
 
+    /* U-020 (The Door Book, 07-not-designed.md): "Queue max 50 actions or 24 h. Over that:
+       msg-not-sent for chats, a banner for posts. Never drop silently." Row 84 shipped a cap
+       of 40 and no age limit; the Book's number is 50, and the age limit is the half that
+       decides what the feed has to say. Both halves are tested against the real store here,
+       because a banner that only exists in a code comment is not a banner. The store is
+       seeded through localStorage and then announced with a real `storage` event — the path a
+       second tab takes — because the module caches what it has already read. */
+    const uid = Object.keys(queuedLike || {})[0] || 'u-me';
+    const AGED = 'Offline harness draft from yesterday';
+    const seedOutbox = async (items) => {
+      await page.evaluate(([u, list]) => {
+        localStorage.setItem('gsu:post-outbox', JSON.stringify({ [u]: { items: list, expired: [] } }));
+        window.dispatchEvent(new StorageEvent('storage', { key: 'gsu:post-outbox' }));
+      }, [uid, items]);
+      await page.waitForTimeout(700);
+    };
+    await page.context().setOffline(true);
+    await page.waitForTimeout(700);
+    await seedOutbox([{
+      kind: 'post', id: 'p-aged-1', at: Date.now() - 25 * 60 * 60 * 1000,
+      draft: { category: 'Campus Gist', text: AGED, postAs: 'named', audience: 'everyone', poll: null },
+    }]);
+    const expiredLine = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="outbox-expired"]');
+      if (!el) return null;
+      return { text: el.textContent.replace(/\s+/g, ' ').trim(), button: Boolean(el.querySelector('button')) };
+    });
+    if (!expiredLine || !/waited a full day and was not sent/.test(expiredLine.text)) {
+      throw Error('a day-old queued post was not announced by a banner: ' + JSON.stringify(expiredLine));
+    }
+    if (!expiredLine.button) throw Error('the expired banner offers no way to get the words back');
+    /* Back on line: the run must skip the retired draft, not replay it. */
+    await page.context().setOffline(false);
+    await page.waitForTimeout(2200);
+    const afterAged = await rows('confessions?select=id,content');
+    if (Array.isArray(afterAged) && afterAged.some((r) => String(r.content || '').includes(AGED))) {
+      throw Error('the 24-hour limit did not hold: a day-old draft was replayed to the server');
+    }
+    const stillShown = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="outbox-expired"]');
+      return el ? el.textContent.replace(/\s+/g, ' ').trim() : null;
+    });
+    if (!stillShown) throw Error('the expired draft vanished from the banner after the flush');
+    /* The banner's action is the "never drop silently" half: the student's own words come
+       back into the composer instead of being thrown away behind the queue. */
+    await page.locator('[data-testid="outbox-expired"] button').click();
+    await page.waitForTimeout(1400);
+    const backInComposer = await page.evaluate(() => {
+      const el = document.querySelector('textarea[aria-label="Post text"]');
+      return el ? el.value : null;
+    });
+    if (!backInComposer || !backInComposer.includes(AGED)) {
+      throw Error('"Write it again" did not hand the draft back: ' + JSON.stringify(backInComposer));
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(900);
+
+    /* The 50-action ceiling, seeded rather than tapped out — fifty real taps would be the
+       same assertion with more minutes on the clock. Past the ceiling neither a post nor a
+       like may be accepted, and neither may be taken quietly. */
+    await seedOutbox(Array.from({ length: 50 }, (_, i) => ({
+      kind: 'like', id: `l-seed-${i}`, at: Date.now() - (i + 1) * 60000, postId: `seed-post-${i}`, wanted: true,
+    })));
+    await page.context().setOffline(true);
+    await page.waitForTimeout(900);
+    const fullCard = page.locator('[data-post-card="p3"]').first();
+    await fullCard.scrollIntoViewIfNeeded().catch(() => {});
+    const fullLike = fullCard.getByRole('button', { name: /^Like post/ }).first();
+    const pressedBefore = await fullLike.getAttribute('aria-pressed').catch(() => null);
+    await fullLike.click().catch(() => {});
+    await page.waitForTimeout(900);
+    const pressedAfter = await fullLike.getAttribute('aria-pressed').catch(() => null);
+    const fullBanner = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="banner-error"]');
+      return el ? el.textContent.replace(/\s+/g, ' ').trim() : null;
+    });
+    if (pressedBefore !== pressedAfter) {
+      throw Error('a full queue still moved the card: an optimistic like that can never be sent');
+    }
+    if (!fullBanner || !/50 actions/.test(fullBanner)) {
+      throw Error('a full queue did not say so on the like path: ' + JSON.stringify(fullBanner));
+    }
+    await page.evaluate(() => {
+      const root = [...document.querySelectorAll('*')].find(
+        (n) => n.scrollHeight > n.clientHeight + 200 && n.querySelector('[data-post-card]'));
+      if (root) root.scrollTop = 0;
+      window.scrollTo(0, 0);
+    });
+    await page.waitForTimeout(700);
+    await page.locator('.gx-tabbar [aria-label="Create"]').first().click();
+    await page.waitForTimeout(1200);
+    await page.locator('button[aria-label="Post"]').first().click();
+    await page.waitForTimeout(1100);
+    await page.locator('textarea[aria-label="Post text"]').fill(MARKER + ' past the ceiling');
+    await page.locator('button[form="campus-composer"][type=submit]').click();
+    await page.waitForTimeout(1200);
+    const refusal = await page.evaluate(() => {
+      const el = document.querySelector('[role="alert"]');
+      return el ? el.textContent.replace(/\s+/g, ' ').trim() : null;
+    });
+    if (!refusal || !/50 actions/.test(refusal)) {
+      throw Error('the composer accepted work past the 50-action ceiling: ' + JSON.stringify(refusal));
+    }
+    const queuedPast = await page.evaluate(() => JSON.parse(localStorage.getItem('gsu:post-outbox') || '{}'));
+    if (!Object.values(queuedPast).some((q) => (q.items || []).length === 50)) {
+      throw Error('the queue grew past 50: ' + JSON.stringify(Object.keys(queuedPast)));
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+    /* Both banners these checks raised are transient, and design p.84's frame does not contain
+       an error strip — the student dismisses it. Dismissing is asserted rather than assumed,
+       because a refusal the student cannot get rid of is a second bug, and because the frame
+       below has to be the frame the design drew. */
+    await page.locator('[data-testid="banner-error"] [aria-label="Dismiss error"]').click();
+    await page.waitForTimeout(700);
+    if (await page.evaluate(() => Boolean(document.querySelector('[data-testid="banner-error"]')))) {
+      throw Error('the queue-full banner cannot be dismissed');
+    }
+    /* The module cached the seeded queue; clearing localStorage alone would leave the ceiling
+       in place, so the same `storage` event that filled it is used to empty it. */
+    await page.evaluate(() => {
+      localStorage.removeItem('gsu:post-outbox');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'gsu:post-outbox' }));
+    });
+    await page.waitForTimeout(500);
+
     /* The frame the row is about: offline again, with something genuinely waiting. */
     await page.context().setOffline(true);
     await page.waitForTimeout(800);
@@ -535,7 +762,16 @@ const STEPS = {
     await page.waitForTimeout(1400);
     const again = await queueLine();
     if (!again || !/1 post waiting to send/.test(again.text)) {
-      throw Error('second offline pass did not queue a post: ' + JSON.stringify(again));
+      const why = await page.evaluate(() => ({
+        onLine: navigator.onLine,
+        raw: localStorage.getItem('gsu:post-outbox'),
+        toasts: [...document.querySelectorAll('[role="status"]')].map((n) => n.textContent.replace(/\s+/g, ' ').trim()),
+        alerts: [...document.querySelectorAll('[role="alert"]')].map((n) => n.textContent.replace(/\s+/g, ' ').trim()),
+        expired: Boolean(document.querySelector('[data-testid="outbox-expired"]')),
+        sheet: Boolean(document.querySelector('textarea[aria-label="Post text"]')),
+      }));
+      throw Error('second offline pass did not queue a post: ' + JSON.stringify(again) + ' | ' + JSON.stringify(why) + ' | rows=' +
+        JSON.stringify((await rows('confessions?select=id,content')).filter((r) => String(r.content || '').includes('second pass')).map((r) => r.id)));
     }
     /* Settle the frame. The design draws the banner, a post and the queued line in one
        screen, so the shot has to hold all three, and the app's own success toast must be
@@ -549,7 +785,12 @@ const STEPS = {
       const line = document.querySelector('[data-testid="outbox-line"]');
       if (!root || !banner || !line) return { ok: false, root: !!root, banner: !!banner, line: !!line };
       const before = root.scrollTop;
-      root.scrollTop = Math.max(0, before + banner.getBoundingClientRect().top - 76);
+      /* The header and the tab strip are sticky, so a fixed 76 px clearance used to slide the
+         first line of the offline banner under the strip. The clearance is measured off the
+         strip's own bottom edge instead, which is the rule the rest of the sheet follows. */
+      const strip = document.querySelector('[role="tablist"][aria-label="Home sections"]');
+      const head = Math.round(strip ? strip.getBoundingClientRect().bottom + 12 : 76);
+      root.scrollTop = Math.max(0, before + banner.getBoundingClientRect().top - head);
       /* The bottom dock is an overlay, so a row can be inside the viewport and still be
          unreadable underneath it. Nudge until the queued line clears the dock. */
       const dock = document.querySelector('.gx-tabbar');
@@ -561,8 +802,17 @@ const STEPS = {
          the viewport is the design's size, and where it is not, keep the banner (the state
          the row is named after) on screen and let the line fall below the fold. */
       const canHoldBoth = window.innerHeight >= 800;
-      if (canHoldBoth && (lb.bottom > dockTop - 8 || lb.top < 0)) {
-        root.scrollTop += lb.bottom - (dockTop - 24);
+      if (canHoldBoth && lb.bottom > dockTop - 8) {
+        /* Only ever scroll DOWN, to lift a line that is hiding under the dock. Scrolling up to
+           chase a 24 px clearance is what used to push the banner off the head of the frame —
+           the banner is the state this row is named after, so it holds its place and the line
+           keeps its clearance or loses a few pixels of it. */
+        const overflow = lb.bottom - (dockTop - 8);
+        root.scrollTop += overflow;
+        const stillBanner = banner.getBoundingClientRect().top;
+        if (stillBanner < 0) {
+          root.scrollTop = Math.max(0, root.scrollTop + stillBanner);
+        }
       }
       return { ok: true, before, after: root.scrollTop, dockTop: Math.round(dockTop), canHoldBoth };
     });
@@ -591,8 +841,31 @@ const STEPS = {
         toast: /Saved on this phone/.test(document.body.innerText),
       };
     }, framed.canHoldBoth);
-    if (seen.banner !== 'in') throw Error('offline frame lost the banner: ' + JSON.stringify(seen));
-    if (seen.holdBoth && (seen.line !== 'in' || seen.lineAboveDock !== 'clear')) {
+    if (seen.banner !== 'in' || (seen.holdBoth && seen.lineAboveDock !== 'clear')) {
+      const between = await page.evaluate(() => {
+        const banner = document.querySelector('[data-testid="offline-banner"]');
+        const line = document.querySelector('[data-testid="outbox-line"]');
+        if (!banner || !line) return 'gone';
+        const list = banner.closest('[class*="space-y"], main, div');
+        const bt = banner.getBoundingClientRect().bottom;
+        const lt = line.getBoundingClientRect().top;
+        const filler = [...document.querySelectorAll('[data-post-card], .glass, [data-testid]')]
+          .map((n) => { const r = n.getBoundingClientRect(); return { id: n.getAttribute('data-testid') || n.getAttribute('data-post-card') || n.tagName.toLowerCase(), top: Math.round(r.top), h: Math.round(r.height) }; })
+          .filter((n) => n.top > bt && n.top < lt && n.h > 8).slice(0, 6);
+        const card = document.querySelector('[data-post-card="p1"]');
+        return {
+          filler,
+          card: card ? {
+            text: card.innerText.replace(/\s+/g, ' ').slice(0, 160),
+            img: card.querySelectorAll('img').length,
+            media: card.querySelectorAll('video,canvas,svg').length,
+            h: Math.round(card.getBoundingClientRect().height),
+          } : 'gone',
+        };
+      });
+      throw Error('offline frame lost the banner: ' + JSON.stringify(seen) + ' | ' + JSON.stringify(between));
+    }
+    if (seen.holdBoth && seen.line !== 'in') {
       throw Error('offline frame does not hold the banner and the queued line: ' + JSON.stringify(seen));
     }
     if (!seen.holdBoth && seen.line !== 'missing') {
@@ -930,8 +1203,11 @@ const STEPS = {
   },
 };
 
-for (const width of [375, 320]) {
-  for (const theme of ['light', 'dark']) {
+/* A pass that only needs one variant should not have to sit through four. */
+const widths = (process.env.WIDTHS || '375,320').split(',').map((n) => Number(n.trim()));
+const themes = (process.env.THEMES || 'light,dark').split(',').map((t) => t.trim());
+for (const width of widths) {
+  for (const theme of themes) {
     const { ctx, page } = await session(width, theme);
     for (const [row, base, step] of pick) {
       try {
@@ -965,7 +1241,7 @@ for (const width of [375, 320]) {
         }
         console.log('shot row', row, base, width, theme);
       } catch (error) {
-        console.error(`✗ row ${row} ${base} ${width} ${theme}: ${String(error).split('\n')[0].slice(0, 120)}`);
+        console.error(`✗ row ${row} ${base} ${width} ${theme}: ${String(error).split('\n')[0].slice(0, 600)}`);
         process.exitCode = 4;
         await closeSheet(page);
       }

@@ -73,7 +73,8 @@ import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { haptic } from '../lib/haptics';
 import { isAuthorMuted, muteAuthor, muteKeyFor, readMutedAuthors, subscribeMutedAuthors, unmuteAuthor } from '../lib/postMute';
-import { flushOutbox, isFlushing, outboxCounts, outboxIsFull, queueLike, queuePost, readOutbox, subscribeOutbox } from '../lib/postOutbox';
+import { useFeedOrder } from '../lib/feedOrder';
+import { expiredOutboxCounts, flushOutbox, isFlushing, outboxCounts, outboxIsFull, OUTBOX_MAX_ITEMS, queueLike, queuePost, readOutbox, subscribeOutbox, takeExpiredPostDraft } from '../lib/postOutbox';
 import type { OutboxCounts } from '../lib/postOutbox';
 import { formatCompactCount, readPostReactions, readSavedPostIds } from '../lib/postEngagement';
 import {
@@ -325,7 +326,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   }, [composeIntent, intentMatchesRoom]);
   const [viewMode, setViewMode] = useState<ConfessionViewMode>('feed');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'newest' | 'top'>('newest');
+  /* The Door Book's feed order (P#110): the chip on Home's tab strip and the one in
+     this room's own header write the same per-device choice. Default Top. */
+  const [sortBy, setSortBy] = useFeedOrder();
   const [activeCategory, setActiveCategory] = useState<'All' | ConfessionCategory>('All');
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -388,8 +391,16 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
      design's note asks for ("a clock glyph, then a tick on sync"). */
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
   const [outbox, setOutbox] = useState<OutboxCounts>({ posts: 0, likes: 0 });
+  /* U-020: drafts the 24-hour limit took out of the queue. They were not sent and they
+     were not thrown away — the banner below counts them and hands the words back. */
+  const [outboxLost, setOutboxLost] = useState<OutboxCounts>({ posts: 0, likes: 0 });
   const [outboxSent, setOutboxSent] = useState<OutboxCounts | null>(null);
   const outboxTickTimer = useRef<number | null>(null);
+  /** Both halves of the U-020 queue: what is waiting, and what the day limit retired. */
+  const syncOutbox = useCallback((uid: string) => {
+    setOutbox(outboxCounts(uid));
+    setOutboxLost(expiredOutboxCounts(uid));
+  }, []);
 
   /* Muted people, by what the card prints (lib/postMute). Read once and bumped
      by the store so the menu and the feed can never disagree. */
@@ -929,7 +940,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         return;
       }
       if (outboxIsFull(currentUser.uid)) {
-        setFormError('Your queue is full (40 actions). Reconnect to send what is waiting before writing more.');
+        setFormError(`Your queue holds ${OUTBOX_MAX_ITEMS} actions for a day, and it is full. Reconnect to send what is waiting before writing more.`);
         return;
       }
       if (queuePost(currentUser.uid, {
@@ -941,7 +952,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       })) {
         setCreateOpen(false);
         resetComposer();
-        setOutbox(outboxCounts(currentUser.uid));
+        syncOutbox(currentUser.uid);
         toast.show('Saved on this phone. It sends when your connection is back.', 'success');
       } else {
         setFormError('Could not save your post on this phone. Try again when you are online.');
@@ -1022,7 +1033,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         })),
     });
     if (!live.current) return;
-    setOutbox(outboxCounts(uid));
+    syncOutbox(uid);
     if (sent.posts || sent.likes) {
       setOutboxSent(sent);
       if (outboxTickTimer.current) window.clearTimeout(outboxTickTimer.current);
@@ -1048,7 +1059,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     };
   }, [flushQueue]);
 
-  useEffect(() => subscribeOutbox(() => setOutbox(outboxCounts(currentUser.uid))), [currentUser.uid]);
+  useEffect(() => subscribeOutbox(() => syncOutbox(currentUser.uid)), [currentUser.uid, syncOutbox]);
 
   /* A queue left by an earlier session goes out as soon as the feed opens with a
      connection, not whenever the next 'online' event happens to fire. */
@@ -1067,13 +1078,44 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const queueOfflineLike = (post: CampusConfession): boolean => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       const wanted = !post.upvotedByMe;
+      /* U-020 says a queue that is full must not swallow the tap. Cancelling a like that
+         is already waiting is always allowed — that entry leaves the queue — but asking
+         for a new one when the 50 actions are used up is refused out loud, and the card
+         stays where it is rather than showing a like that will never be sent. */
+      const already = readOutbox(currentUser.uid).some((it) => it.kind === 'like' && it.postId === post.id);
+      if (!already && outboxIsFull(currentUser.uid)) {
+        setBannerError(`Your queue holds ${OUTBOX_MAX_ITEMS} actions for a day, and it is full. Reconnect before liking more.`);
+        syncOutbox(currentUser.uid);
+        return true;
+      }
       queueLike(currentUser.uid, post.id, wanted);
       onPostUpvoteChange?.(post.id, wanted, Math.max(0, post.upvoteCount + (wanted ? 1 : -1)));
-      setOutbox(outboxCounts(currentUser.uid));
+      syncOutbox(currentUser.uid);
       haptic('light');
       return true;
     }
     return false;
+  };
+
+  /** U-020's other half: a draft the day limit retired is handed back, not lost. The
+   *  banner's only action puts the words in the composer, where the student can send them
+   *  for real. */
+  const restoreExpiredDraft = () => {
+    const draft = takeExpiredPostDraft(currentUser.uid);
+    syncOutbox(currentUser.uid);
+    if (!draft) return;
+    haptic('light');
+    resetComposer();
+    setText(draft.text);
+    setCategory(draft.category as ConfessionCategory);
+    setPostAs(draft.postAs);
+    setAudience((draft.audience || 'everyone') as PostAudience);
+    if (draft.poll) {
+      setPollOpen(true);
+      setPollQuestion(draft.poll.question);
+      setPollOptions(draft.poll.options);
+    }
+    setCreateOpen(true);
   };
 
   const handleReport = async () => {
@@ -2396,6 +2438,40 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         </div>
       )}
 
+      {outboxLost.posts > 0 && (
+        <div
+          role="status"
+          data-testid="outbox-expired"
+          className="flex items-center gap-2 rounded-[14px] bg-fill px-3 py-2.5 text-[14px] font-semibold text-ink"
+        >
+          <Clock className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
+          <span className="flex-1">
+            {outboxLost.posts === 1 ? '1 post waited a full day and was not sent.' : `${outboxLost.posts} posts waited a full day and were not sent.`}
+          </span>
+          <button
+            type="button"
+            onClick={restoreExpiredDraft}
+            className="shrink-0 rounded-full bg-brand-fill px-3 py-1.5 text-[13px] font-bold text-on-brand"
+          >
+            Write it again
+          </button>
+        </div>
+      )}
+
+      {outboxLost.likes > 0 && (
+        <div
+          role="status"
+          data-testid="outbox-expired-likes"
+          className="flex items-center gap-2 px-1 py-1 text-[12px] font-medium text-ink-2"
+        >
+          <span>
+            {outboxLost.likes === 1
+              ? '1 like waited a day and was not sent.'
+              : `${outboxLost.likes} likes waited a day and were not sent.`}
+          </span>
+        </div>
+      )}
+
       {bannerNote && (
         <div className="flex items-center justify-between gap-2 rounded-[16px] border border-success-line bg-brand-subtle px-3.5 py-2.5 text-[13px] font-medium text-brand-ink">
           <span>{bannerNote}</span>
@@ -2432,7 +2508,10 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       )}
 
       {bannerError && (
-        <div className="flex items-center justify-between gap-2 rounded-[16px] border border-danger-line bg-danger-bg px-4 py-3 text-[13px] text-danger">
+        <div
+          data-testid="banner-error"
+          className="flex items-center justify-between gap-2 rounded-[16px] border border-danger-line bg-danger-bg px-4 py-3 text-[13px] text-danger"
+        >
           <span>{bannerError}</span>
           <button
             type="button"
@@ -2508,7 +2587,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             {viewMode === 'feed' && (
               <button
                 type="button"
-                onClick={() => setSortBy((cur) => (cur === 'newest' ? 'top' : 'newest'))}
+                onClick={() => setSortBy(sortBy === 'newest' ? 'top' : 'newest')}
                 className="gx-chip gx-press ml-auto inline-flex min-h-[44px] items-center gap-1.5 px-3.5 text-[12px] font-semibold text-ink-soft"
               >
                 <Flame className={`h-3.5 w-3.5 ${sortBy === 'top' ? 'text-warn' : ''}`} aria-hidden="true" />

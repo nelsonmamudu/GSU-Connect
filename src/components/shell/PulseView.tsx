@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BellOff, Users } from 'lucide-react';
+import { BellOff, ChevronDown, Clock, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
 import {
   DsArrowUp as ArrowUp,
   DsCheck as Check,
@@ -23,6 +23,8 @@ import HomeCampusStream from './HomeCampusStream';
 import { TodayCard } from './TodayCard';
 import { UserAvatar } from '../UserAvatar';
 import { focusRing } from '../ui/styles';
+import { GlassSheet } from '../ui/Glass';
+import { feedOrderLabel, useFeedOrder, useFeedOrderLabel } from '../../lib/feedOrder';
 import { countArrivedSince } from '../../lib/feedFreshness';
 import { MomentsStrip } from '../MomentsStrip';
 import { ConfessionsView } from '../ConfessionsView';
@@ -172,6 +174,15 @@ export const PulseView: React.FC<PulseViewProps> = ({
   /** Design 67: the “notifications are off” banner lives on Home. */
   const [pushBanner, setPushBanner] = useState(() => shouldShowPushBanner(currentPushState()));
   const [showScrollTop, setShowScrollTop] = useState(false);
+  /* The Door Book's added control #1 (P#110 `feed-order`): a sort chip at the right end
+     of Home's tab strip, on For You only, opening a sheet that chooses the order.
+     Default Top, remembered per device (lib/feedOrder). */
+  const [feedOrder, setFeedOrder] = useFeedOrder();
+  const [feedOrderOpen, setFeedOrderOpen] = useState(false);
+  /** DEC-13: at 320 the chip is icon-only (44 px). A media query, not a Tailwind
+   *  variant — the stylesheet is at its cap and this state is already known to the
+   *  browser (lib/feedOrder). */
+  const feedOrderWide = useFeedOrderLabel();
   /**
    * How many posts arrived while the student was reading further down.
    *
@@ -421,39 +432,138 @@ export const PulseView: React.FC<PulseViewProps> = ({
       <div
         role="tablist"
         aria-label="Home sections"
-        className="sticky top-[calc(48px+env(safe-area-inset-top,0px))] z-20 -mx-4 flex border-b border-line bg-bar px-4"
+        className="sticky top-[calc(48px+env(safe-area-inset-top,0px))] z-20 -mx-4 flex items-center border-b border-line bg-bar px-4"
         style={{ backdropFilter: 'blur(20px) saturate(180%)', WebkitBackdropFilter: 'blur(20px) saturate(180%)' }}
       >
-        {HOME_TABS.map((tab) => {
-          const active = segment === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => {
-                if (active) return;
-                haptic('selection');
-                setSegment(tab.key);
-              }}
-              className={`gx-press relative flex-1 whitespace-nowrap pb-2.5 pt-1.5 text-center text-[15px] font-semibold transition-colors ${focusRing} ${
-                active ? 'text-ink' : 'text-ink-2'
+        {/* Control #1 changes the strip itself: the three tabs stop being evenly spaced
+            and sit left-aligned 24 px apart, with the rule under the label rather than
+            under the cell — the chip needs the right-hand end. */}
+        <div className="flex min-w-0 items-center gap-6">
+          {HOME_TABS.map((tab) => {
+            const active = segment === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  if (active) return;
+                  haptic('selection');
+                  setSegment(tab.key);
+                }}
+                className={`gx-press relative flex h-11 items-end whitespace-nowrap pb-1.5 text-[15px] font-semibold transition-colors ${focusRing} ${
+                  active ? 'text-ink' : 'text-ink-2'
+                }`}
+              >
+                {tab.label}
+                {active && (
+                  <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-brand" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {/* For You only (15-door-controls.md #1): a 72x30 pill with a 14 px chevron after
+            the word that is already chosen, in a 44 px-tall hit box, its right edge on the
+            feed card's edge (the Book measures 22 in on a 390 page with a 20 margin; this
+            Home keeps its own 16 px margin, so the alignment — not the number — carries);
+            at 320 the word drops and the pill stays 44 px (DEC-13). */}
+        {segment === 'for-you' && (
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              setFeedOrderOpen(true);
+            }}
+            aria-haspopup="dialog"
+            aria-expanded={feedOrderOpen}
+            aria-label={`Feed order: ${feedOrderLabel(feedOrder)}`}
+            data-testid="feed-order-chip"
+            className={`gx-press hit-44 ml-auto flex shrink-0 items-center ${focusRing}`}
+            style={{ height: 44 }}
+          >
+            <span
+              className={`inline-flex items-center justify-center rounded-full bg-fill text-[13px] font-semibold text-ink ${
+                feedOrderWide ? 'gap-1 px-3' : 'gap-0 px-0'
               }`}
+              style={{ height: 30, width: feedOrderWide ? 72 : 44 }}
             >
-              {tab.label}
-              {active && (
-                <span aria-hidden="true" className="absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-brand" />
-              )}
-            </button>
-          );
-        })}
+              {feedOrderWide && feedOrderLabel(feedOrder)}
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </span>
+          </button>
+        )}
         {segment === 'whispers' && (
           <span className="mb-px shrink-0 self-center rounded-full bg-fill px-2.5 py-1 text-[12px] font-semibold text-ink">
             Anonymous
           </span>
         )}
       </div>
+
+      {/* P#110 `feed-order`: the sheet the chip opens. Two real orders — the feed's own
+          score, and latest-first — and the Book's third row, which goes to the app's real
+          "choose what my feed shows" screen (the one-time Fill my feed picker), because
+          `settings-anon-feed`, the screen the Book names, is not built. */}
+      <GlassSheet open={feedOrderOpen} onClose={() => setFeedOrderOpen(false)} title="Order posts by" chromeless>
+        {/* Measured on the Book's own frame (390): a 28 px centred title, two 84 px rows
+            with a 46 px rounded tile, a 20 px label over a 15 px grey line, a hairline
+            between them, and the chosen row marked by a green check at the trailing edge.
+            "What matters to you first" is not printed: our Top is the feed's own like and
+            reply score, and the app does not rank a student by what matters to them. */}
+        <div className="t-t1 pb-4 pt-1 text-center text-ink">Order posts by</div>
+        <div role="radiogroup" aria-label="Order posts by">
+          {([
+            { key: 'top', icon: Sparkles, title: 'Top', sub: 'Most liked and discussed', tone: 'bg-brand-fill text-on-brand' },
+            { key: 'newest', icon: Clock, title: 'Newest', sub: 'Latest posts first', tone: 'bg-sky-fill text-on-brand' },
+          ] as const).map(({ key, icon: Icon, title, sub, tone }, i) => {
+            const chosen = feedOrder === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={chosen}
+                onClick={() => {
+                  haptic('light');
+                  setFeedOrder(key);
+                  setFeedOrderOpen(false);
+                }}
+                style={{ minHeight: 84 }}
+                className={`gx-row t-t3 text-ink ${i === 1 ? 'border-t border-line' : ''}`}
+              >
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tone}`}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="t-t3 block font-medium">{title}</span>
+                  <span className="t-sub block font-normal text-ink-2">{sub}</span>
+                </span>
+                {chosen && <Check className="h-7 w-7 shrink-0 text-brand" aria-hidden="true" />}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              setFeedOrderOpen(false);
+              setSetupStart(feedSetupEntry() ?? 'courses');
+            }}
+            style={{ minHeight: 84 }}
+            className="gx-row t-t3 mt-5 text-ink"
+          >
+            <span
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-on-brand"
+              style={{ background: 'var(--indigo)' }}
+            >
+              <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="t-t3 min-w-0 flex-1 font-medium">Choose what my feed shows</span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-ink-2" aria-hidden="true" />
+          </button>
+        </div>
+      </GlassSheet>
 
       {/* Design p.74: the pull row lives here, in the feed under the tabs, and
           pushes the moments down instead of floating over them. */}

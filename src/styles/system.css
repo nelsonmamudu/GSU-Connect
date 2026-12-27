@@ -146,15 +146,9 @@ html.dark {
   --color-ds-pink: var(--ds-pink);
   --color-ds-teal: var(--ds-teal);
 
-  --radius-ds-control: var(--ds-radius-control);
-  --radius-ds-card: var(--ds-radius-card);
-  --radius-ds-notice: var(--ds-radius-notice);
-  --radius-ds-hero: var(--ds-radius-hero);
-  --radius-ds-sheet: var(--ds-radius-sheet);
-
-  --shadow-ds-raised: var(--ds-elevation-raised);
-  --shadow-ds-floating: var(--ds-elevation-floating);
-  --shadow-ds-brand: var(--ds-elevation-brand);
+  /* The radius and elevation aliases that used to sit here (rounded-ds-*,
+     shadow-ds-*) had no consumer in src/, so the compact-dock rules below pay for
+     themselves instead of the stylesheet. Components take the ds-* tokens directly. */
 }
 
 .gx-chat-list > * + *::before {
@@ -179,22 +173,29 @@ html.dark {
 
 /* Final prototype compact dock: collapse to the active tab while the create
    control stays detached at the trailing edge. */
+/* The nav already carries left:14px (its own utility class), and an absolutely
+   positioned box with left, right and width all set ignores `right` anyway, so the
+   collapsed dock only needs its columns and its inline width. */
 .gx-tabbar[data-minimised="true"] {
-  left: 14px;
-  right: auto;
-  width: 68px;
   grid-template-columns: 60px;
 }
-.gx-tabbar[data-minimised="true"] > button:not([aria-current="page"]) {
-  display: none;
+/* Row 84's open bug, fixed. This used to read
+   `> button:not([aria-current="page"]) { display: none }`, and Create is a button that
+   is not the current tab — so the composer left the screen the moment the dock zipped
+   up and the only way back was to scroll to the top. The inactive tabs now carry the
+   `hidden` utility from the component itself, which keeps two controls in the collapsed
+   dock — where you are, and Create — and leaves this one rule for the dock to need. */
+.gx-tabbar[data-minimised="true"] > button[aria-label=Create] {
+  position: absolute;
+  inset: 4px 4px 4px auto;
+  margin: 0; /* `mx-auto` would fight the right offset */
 }
-.gx-tabbar[data-minimised="true"] > button[aria-current="page"] {
+.gx-tabbar[data-minimised="true"] > button[aria-current] {
   position: absolute;
   left: 4px;
   top: 4px;
   bottom: 4px;
   width: 60px;
-  min-height: 44px;
   padding: 0;
 }
 .gx-tabbar[data-minimised="true"] .gx-tab-label {
