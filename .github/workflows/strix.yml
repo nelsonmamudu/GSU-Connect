@@ -53,9 +53,11 @@ jobs:
         run: |
           # Strix expects <provider>/<model>. OpenRouter's free router model id
           # is "openrouter/free", so its Strix name is "openrouter/openrouter/free".
-          if [ "$STRIX_LLM" = "openrouter/free" ]; then
-            export STRIX_LLM="openrouter/openrouter/free"
+          model="$(printf '%s' "$STRIX_LLM" | tr -d '[:space:]')"
+          if [ "$model" = "openrouter/free" ]; then
+            model="openrouter/openrouter/free"
           fi
+          export STRIX_LLM="$model"
           strix -n -t ./ --scan-mode quick --fail-on high --max-budget 2
 
       - name: Upload Strix report
