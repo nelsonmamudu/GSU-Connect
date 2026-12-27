@@ -157,22 +157,34 @@ const STEPS = {
     }
   },
 
-  /* Design p.77: double-tap the photo of a post that has one, and shoot while
-     the particles are still flying (they run 620 ms from the tap). */
+  /* Design p.77: double-tap the photo inside a post card. The card is found by
+     its Like control, not by looking for images — the moment strip and the
+     Create button are images too, and one of them opens the camera. */
   async burst(page) {
     await home(page);
-    /* The first wide photo inside the feed, not a control: the moment strip and
-       the Create button are images too, and one of them opens the camera. */
     const target = await page.evaluate(() => {
-      const candidates = [...document.querySelectorAll('main img, img')]
-        .map((img) => ({ img, rect: img.getBoundingClientRect() }))
-        .filter(({ rect }) => rect.width > 260 && rect.height > 160 && rect.top > 120 && rect.top < 700);
-      const best = candidates[0];
-      return best ? { x: best.rect.x + best.rect.width / 2, y: best.rect.y + best.rect.height / 2 } : null;
+      const like = document.querySelector('[aria-label^="Like post"]');
+      if (!like) return null;
+      let card = like.closest('article');
+      let node = like;
+      while (!card && node.parentElement) {
+        node = node.parentElement;
+        const img = node.querySelector('img');
+        if (img && img.getBoundingClientRect().width > 240) { card = node; break; }
+      }
+      const photo = card?.querySelector('img');
+      if (!photo) return null;
+      const rect = photo.getBoundingClientRect();
+      if (rect.width < 240 || rect.height < 140) return null;
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     });
-    if (!target) throw Error('no photo in the feed');
+    if (!target) throw Error('no photo inside a post card');
     await page.mouse.dblclick(target.x, target.y);
-    await page.waitForTimeout(200);
+    /* Shoot while the particles are still flying: the burst runs 620 ms and the
+       heart lands over the first 200 of them. */
+    await page.waitForTimeout(160);
+    const flying = await page.evaluate(() => document.querySelectorAll('[data-testid="like-burst-particle"]').length);
+    if (!flying) throw Error('burst did not fire (no particles)');
   },
 
   async menu(page) {
@@ -216,28 +228,29 @@ const STEPS = {
     await page.waitForTimeout(1600);
   },
 
-  /* My own post's menu is the one that offers Edit and Delete; a classmate's
-     offers Report and Not interested. Walk the options buttons until that menu
-     is the one on screen, so the row can never be shot as someone else's. */
+  /* A student's own post is a post they wrote, so the row writes one: the
+     composer publishes it for real through the double, it lands in the feed as
+     mine, and the menu on it is the owner's menu. */
   async 'own-menu'(page) {
     await home(page);
+    const compose = page.getByRole('button', { name: /^Create$/ }).first();
+    await compose.click();
+    await page.waitForTimeout(900);
+    const box = page.getByRole('textbox').first();
+    await box.fill('Field trip roster for ENV 204 is up. Meet at the gate at 7.');
+    const post = page.getByRole('button', { name: /^(Post|Publish|Share)$/ }).first();
+    await post.click();
+    await page.waitForTimeout(2600);
     const buttons = page.getByRole('button', { name: /^Options for this post$/ });
     const count = await buttons.count();
     for (let i = 0; i < count; i += 1) {
       await buttons.nth(i).click();
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(600);
       if (await page.getByRole('button', { name: /^Delete post$/ }).first().isVisible().catch(() => false)) return;
       await page.keyboard.press('Escape').catch(() => {});
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(300);
     }
-    throw Error('no own-post menu on this feed');
-  },
-
-  async 'delete-confirm'(page) {
-    await STEPS['own-menu'](page);
-    const del = page.getByRole('button', { name: /^Delete post$|^Delete$/ }).filter({ visible: true }).first();
-    await del.click();
-    await page.waitForTimeout(900);
+    throw Error('own-post menu not found after posting');
   },
 
   async hidden(page) {
