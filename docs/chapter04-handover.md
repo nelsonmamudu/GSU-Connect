@@ -1,19 +1,26 @@
 # Chapter 04 handover — read this first
 
-Written at the end of the pass that finished row 81. Everything below was true at
-commit **`be5fe176`** on branch **`arena/60864f85-gsu-connect`**.
+Written at the end of the pass that finished row 81, and corrected at the end of the
+pass that finished row 84. The row lists below are current as of **`3c4f536`**, but the
+work does **not** live on `arena/60864f85-gsu-connect`: that branch still sits at
+`24a164db`, the commit this branch was cut from. Everything since row 81 is on
+**`arena/4b90f860-gsu-connect`**, which is the branch to read, push and hand over.
 
 ---
 
 ## 0. The one-paragraph version
 
 Chapter 04 of the design-vs-app atlas is rows 69–113. Rows 1–73 of the whole atlas
-were signed off earlier. In Chapter 04, rows **69–80, 90, 91, 96, 74, 77 and 81 are
-built, shot and curated**; row **97 is half-built** (owner delete only); rows **82,
-83, 84, 75, 85, 86, 87, 88, 89, 92, 93, 94, 95 are not built**; row **68 is parked
-and must not be touched**. Five migrations exist for the schema-dependent rows and
-are **not applied anywhere**. The PDF is 294 pages and is updated in place in the
-repo and on Drive.
+were signed off earlier. In Chapter 04, rows **69–84, 90, 91, 96, 97, 98 and 99 are built,
+shot and curated** — 97/98/99 are the owner menu, the soft delete and Recently deleted,
+and 84 is the offline feed that queues likes and posts and drains them on reconnect.
+Rows **75, 85, 86, 87, 88, 89, 92, 93, 94, 95 are not built**; row **68 is parked and
+must not be touched**. Ten migrations now sit behind these rows (20261342 through
+20261347 among them) and **none of them is applied to any environment** — the live
+project's `confessions` table still lacks the 20261343 columns and `blocked_students`
+does not exist there, so every row that needs them is verified against
+`qa-harness/mock-supabase.mjs` and a PGlite replay, not against the project. The PDF is
+**299 pages / 872 figures** and is updated in place in the repo and on Drive.
 
 ---
 
@@ -22,11 +29,12 @@ repo and on Drive.
 | | |
 |---|---|
 | Repo | `/home/user/GSU-Connect` (`nelsonmamudu/GSU-Connect`) |
-| Branch | `arena/60864f85-gsu-connect` (do not rename, do not create others) |
-| Head | `be5fe176` — "Row 81 finished: a self-harm report opens help before it asks for a report" |
-| Base of branch | `fe937763c0586367807362ef202daac485fb45a1` |
+| Branch | **`arena/4b90f860-gsu-connect`** — the branch this session works on; do not rename it, and do not push chapter work to `arena/60864f85-gsu-connect` |
+| Head | `3c4f536` — "Design p.84 (Home · Offline): queue likes and posts, then send them" |
+| Base of branch | `24a164dba68796927909d2b0f703d2243e74e45f` (the tip of `arena/60864f85-gsu-connect`) |
 | Working tree | clean at time of writing |
-| Recent commits | `be5fe176` (81) → `899e867f` (74, 77) → `f3c97a82` (notes) → `a1292e4e` → `f02feefe` → `2d0951a4` |
+| Recent commits | `3c4f536` (84) → `6a0d4a3` (82) → `c161da5` (83) → `6db3c18` (81, 98, 99) → `91ad6c6` (97, 98) → `24a164d` (handover) |
+| Why the work moved off the base branch | `arena/60864f85-gsu-connect` was left at `24a164db` when this session cut its own branch at the start of the row-81 pass, and every commit since has gone to `arena/4b90f860-gsu-connect`. The earlier claim that the work was pushed to the base branch was wrong — GitHub showed nothing there. |
 
 All work happens on this branch. One commit per pass, then stop. No merges.
 
@@ -49,28 +57,50 @@ All work happens on this branch. One commit per pass, then stop. No merges.
 | 79 | Share sheet | `share-sheet` |
 | 80 | Report reasons | `report-reasons` |
 | 81 | Self-harm → "Get help now" card | `report-selfharm` |
+| 82 | Report submitted sheet | `report-done` |
+| 83 | Block confirm (and the profile unblock path) | `block-confirm` |
+| 84 | Offline home: queued like and queued post, sent on reconnect | `home-offline` |
 | 90 | Poll before a vote | `poll-before` |
 | 91 | Poll after voting | `poll-final` |
 | 96 | Connections empty | `home-empty-following` |
+| 97 | Owner's post menu (edit, archive, comments off, pin, delete) | `post-own-menu` |
+| 98 | Delete confirm, as a soft delete with "Archive instead" | `post-delete-confirm` |
+| 99 | Settings › Recently deleted, with Restore | `post-recently-deleted` |
 | 102 / 109 / 113 | hidden post, end of feed, post detail | (Chapter 04 block) |
 
 ### Half-built
-- **97 · own-post menu.** The owner branch is open: a student can delete their own
-  post (`isAdmin || myPostIds.has(menuPost.id)` in `ConfessionsView.tsx`). The
-  design's other rows — **Edit, Pin or Archive, Turn off comments** — are not
-  built, and there is **no capture** of an owner menu. Delete needs an own post to
-  open from; `mySubmissions` is the only source of ownership and
-  `CampusConfession` deliberately carries **no author uid**, so an approved post
-  by the signed-in student is not detectable as "mine".
-- **98 · delete confirm** — exists for moderators; unreachable for students until
-  97 is finished. Next pass after 97.
+- **100 · Archived page.** Row 97 gave the owner menu its Archive row and the flag is a
+  column, so an archived post really leaves the feed and the profile; the design's
+  Archived *page* (filter, list, restore row) is not built, so the only way back out of
+  an archive is the same menu on a post still under My posts.
+- **101 · post states.** Pin and comments-off write their columns and the card reads the
+  flag back, but the pinned slot on the profile's Posts list is not built, and the flags
+  travel on `my_confessions` only, so a stranger's copy of a card shows neither.
 
 ### Not built (each needs the work, and each row's note currently says so honestly)
-82 report submitted · 83 block confirm + blocked list + feed filter · 84 offline
-strip · 75 new-posts pill · 85 poll showing results while open · 86 multi-photo ·
+75 new-posts pill · 85 poll showing results while open · 86 multi-photo ·
 87 video · 88 voice + text · 89 card family · 92 reshare sheet · 93 quote post ·
 94 reshared post · 95 sponsored (behind a launch switch: build it, capture with the
-switch on in a dev run, and name the switch in the row).
+switch on in a dev run, and name the switch in the row). Handover order from here:
+**85, then 92/93/94, then 86/87/88, then 89, then 95.**
+
+### What row 84 left open
+- The queue lives in `src/lib/postOutbox.ts` and is drained only while the app is open:
+  there is no service worker and no Background Sync (`src/lib/push.ts` registers only
+  `/firebase-messaging-sw.js`, which never reads the store). Closing the tab keeps the
+  queue; clearing site data or changing phones loses it.
+- The design's sentence "Likes and posts queue and send automatically" is therefore true
+  on a per-visit basis, not per-device. Row note says so.
+- Photo posts are refused offline with their own copy instead of queued, because a `File`
+  cannot survive a reload.
+- **A shell bug the capture found and did not fix:** in `src/styles/system.css`,
+  `.gx-tabbar[data-minimised="true"] > button:not([aria-current="page"]) { display: none }`
+  also hides Create — measured, forced attribute, `display: none`, 0 × 0 — so a student who
+  scrolls the feed down has no composer until they scroll up. The rule is in the branch's
+  base commit `24a164db`, p.84 draws the full dock, and no design frame in this chapter
+  draws the compact dock, so it needs its own row against the dock's screen rather than a
+  silent restyle here. The capture steps return to the top before opening the composer, and
+  say so in a comment.
 
 ### Parked
 - **Row 68** (permission-denied set) — do not touch.
@@ -163,10 +193,11 @@ The PDF is **updated in place**; never create a new Drive file.
 |---|---|
 | File id | `1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS` |
 | Name | `design-vs-app.pdf` |
-| Version at handover | **194** |
-| Size | 53,005,706 bytes |
-| md5 | `5048ba0fc6cd8e738aaccc832ac92b40` |
-| Pages | 294 |
+| Version at this correction | **203** |
+| Size | 64,009,508 bytes |
+| md5 | `21f739ff3f73eb0f9f042e0f6fe5dbaf` |
+| Pages | 299 (872 figures) |
+| Last content update | `2026-12-27T14:15:11Z`, the row 84 build |
 
 Upload with the Drive `update_file` tool: `upload_type: resumable`,
 `content_mime_type: application/pdf`, `file_path` pointing at the repo copy.
@@ -185,6 +216,7 @@ The repo copy and the Drive copy must have the same md5 — check after upload.
 | `src/components/feed/DoubleTapHeart.tsx` | the heart and its seven WAAPI particles |
 | `src/lib/useDoubleTap.ts` | 320 ms tap pairing, `onDoubleTap` **and** `onSingleTap` |
 | `src/lib/postMute.ts` | device-level mute store (`gsu:muted-authors`) |
+| `src/lib/postOutbox.ts` | the offline write queue (`gsu:post-outbox`): like intents, post drafts, 40-item cap, drained by injected functions |
 | `src/lib/constants.ts` | `SUPPORT_EMAIL`, `CAMPUS_COUNSELLING_LINE` (deliberately empty) |
 | `comparison/tools/feed/batch-feed.mjs` | per-row capture driver + `ROWS` map + step functions |
 | `comparison/design-vs-app/build.py` | **the notes** (CURATED lists) and the HTML build |
