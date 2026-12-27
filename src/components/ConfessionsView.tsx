@@ -872,8 +872,18 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     };
   }, [visiblePosts, postMedia]);
 
+  /* "Add your own words" is row 93: the same composer the Create button opens, carrying the
+     post being quoted. It is deliberately not a second composer — a forked one would have
+     to re-learn the identity lock, the audience picker, the length ceilings, the offline
+     queue and the media rules this one already enforces, and the book's own sentence is "a
+     normal composer with the original post embedded below". `quoteTarget` is what makes it
+     a quote instead of a new post: the submit path writes a reshare row carrying the
+     original's id, and the embed below the words has no way to be taken out (P#093: "the
+     original's author can't be tagged out"). */
+  const [quoteTarget, setQuoteTarget] = useState<CampusConfession | null>(null);
   const resetComposer = () => {
     setText('');
+    setQuoteTarget(null);
     setImageFile(null);
     setImagePreview(null);
     setPollOpen(false);
@@ -954,6 +964,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         postAs,
         audience: postAs === 'named' ? audience : 'everyone',
         poll: pollDraft ? { question: pollDraft.question, options: pollDraft.options } : null,
+        parentId: quoteTarget ? quoteTarget.id : null,
       })) {
         setCreateOpen(false);
         resetComposer();
@@ -992,12 +1003,24 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         mediaUrl = await uploadCampusMedia(compressed, 'image', currentUser.uid);
       }
       if (!live.current) return;
-      await createConfession(currentUser, category, bodyText, postAs, mediaUrl, pollDraft, audience);
+      /* Quoting goes down the reshare path, not the new-post one: the row that is written
+         carries `parent_confession_id`, which is the only thing that makes row 94's card,
+         the count and the "can't be tagged out" rule exist. The picture and the poll are
+         not part of a quote — the frame the student is adding words to already has its own
+         media, and a reshare that also carried a second photo would be a different post. */
+      const quoted = quoteTarget;
+      if (quoted) {
+        await createResharePost(currentUser, quoted.id, bodyText, category, audience);
+      } else {
+        await createConfession(currentUser, category, bodyText, postAs, mediaUrl, pollDraft, audience);
+      }
       if (!live.current) return;
       setCreateOpen(false);
       resetComposer();
       toast.show(
-        postAs === 'anonymous'
+        quoted
+          ? 'Reshared to your profile'
+          : postAs === 'anonymous'
           ? 'Whisper posted. It leaves the feed after 7 days.'
           : pollDraft
             ? 'Poll is live. One vote per student, counted for everyone.'
@@ -1021,8 +1044,20 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     const waiting = outboxCounts(uid);
     if (!waiting.posts && !waiting.likes) return;
     const { sent, failed } = await flushOutbox(uid, {
-      post: (draft) => import('../services/supabaseService').then(({ createConfession }) =>
-        createConfession(
+      post: async (draft): Promise<unknown> => {
+        const svc = await import('../services/supabaseService');
+        /* A queued quote goes down the reshare path, so the post that finally reaches the
+           server still carries the original it was written over. */
+        if (draft.parentId) {
+          return svc.createResharePost(
+            currentUser,
+            draft.parentId,
+            draft.text,
+            draft.category as ConfessionCategory,
+            (draft.audience || 'everyone') as PostAudience,
+          );
+        }
+        return svc.createConfession(
           currentUser,
           draft.category as ConfessionCategory,
           draft.text,
@@ -1030,7 +1065,8 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           null,
           draft.poll ? { question: draft.poll.question, options: draft.poll.options } : null,
           (draft.audience || 'everyone') as PostAudience,
-        )),
+        );
+      },
       like: (postId) => import('../services/supabaseService').then(({ toggleConfessionUpvote }) =>
         toggleConfessionUpvote(postId).then((res) => {
           if (live.current) onPostUpvoteChange?.(postId, res.upvoted, res.upvoteCount);
@@ -1378,18 +1414,23 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     }
   };
 
-  /* "Add your own words" is a destination (P#093), not an action: it closes this sheet and
-     opens the composer, as a named post in the original's category. The original is not
-     embedded below the words yet — that is row 93's screen, and until it exists this row
-     ships the route into it rather than a half-built version of somebody else's frame. */
   const quoteThis = (post: CampusConfession) => {
     haptic('light');
     setReshareFor(null);
     resetComposer();
+    setQuoteTarget(post);
     setPostAs('named');
     setCategory(post.category);
+    setAudience(post.audience || 'everyone');
     setCreateOpen(true);
   };
+  /* The quote lives in this list, or it is gone. A reshare stores only the parent's id, so
+     an original that has been deleted, expired or filtered out of the read arrives as
+     nothing — which is the state P#093 and P#094 both draw a sentence for. */
+  const findOriginal = useCallback(
+    (id: string) => [...confessions, ...mySubmissions].find((p) => p.id === id) || null,
+    [confessions, mySubmissions]
+  );
 
   /* ---- Owner settings on your own post (design p.97) -----------------------
    * Pin, archive and comments-off are three columns on the row, and the only
@@ -1743,6 +1784,19 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     );
   };
 
+/** The single place the app decides an author may wear a role badge: an approved role,
+   *  named and deputed exactly once. `renderPost` and row 93's embedded original both read
+   *  this, so a quote can never disagree with the card it is quoting. */
+  const roleForPost = useCallback(
+    (post: CampusConfession) => {
+      const candidates = post.authorName && post.authorDepartment
+        ? approvedRolesByNameAndDept.get(`${post.authorName.trim().toLocaleLowerCase()}\u0000${post.authorDepartment.trim().toLocaleLowerCase()}`) || []
+        : [];
+      return candidates.length === 1 ? candidates[0].role : null;
+    },
+    [approvedRolesByNameAndDept]
+  );
+
   const renderPost = (post: CampusConfession, options: { detail?: boolean } = {}) => {
     const upvoteCount = post.upvoteCount || 0;
     const hasUpvoted = Boolean(post.upvotedByMe);
@@ -1767,10 +1821,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     const hue = whisperHue(post.id);
     const daysLeft = whisperDaysLeft(post);
     const deptLabel = post.authorDepartment || post.category;
-    const authorRoleCandidates = post.authorName && post.authorDepartment
-      ? approvedRolesByNameAndDept.get(`${post.authorName.trim().toLocaleLowerCase()}\u0000${post.authorDepartment.trim().toLocaleLowerCase()}`) || []
-      : [];
-    const authorRole = authorRoleCandidates.length === 1 ? authorRoleCandidates[0].role : null;
+    const authorRole = roleForPost(post);
 
     const menuButton = (
       <button
@@ -2478,7 +2529,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             submit: 'Post poll',
           }
         : {
-            title: editing ? 'Edit post' : 'New post',
+            title: editing ? 'Edit post' : quoteTarget ? 'Reshare' : 'New post',
             subtitle: editing
               ? `Editing closes 24 hours after you posted — about ${editHoursLeft} to go on this one. The picture and any poll stay as they are.`
               : `Signed as ${currentUser.fullName} · ${currentUser.department || 'GSU'}. Stays on Pulse and on your profile.`,
@@ -2912,7 +2963,12 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                       : 'Posting to your class · shown first to your class, still readable in your department'}
                 </p>
               </div>
-              {room === 'all' && !editing && (
+              {/* A quote is published as the person who shared it — that is the whole of
+                  P#094's "Ibrahim Musa reshared" line — so the way out of that identity is
+                  taken away with it. Left in, "Whisper instead" would silently turn a quote
+                  into a post that is no longer attributed to anybody, and the reshare path
+                  ignores `postAs` entirely. P#093's own frame draws no such control. */}
+              {room === 'all' && !editing && !quoteTarget && (
                 <button
                   type="button"
                   aria-label="Switch to anonymous whisper"
@@ -3056,6 +3112,50 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             {text.length}/{composerMaxLength}
           </p>
 
+          {/* Row 093 · the original embedded below the words. Design p.93 draws a card with
+              a hairline edge, the author's face, their name and the post's own words. It is
+              NOT removable: "the original's author can't be tagged out" is the frame's
+              sentence, so unlike the picture below there is no way to take it back off it — a quote that could
+              lose its source is just a post with extra steps. When the original is no longer
+              in anything the reader can be given, the box says so in the frame's words
+              instead of showing an empty shell. */}
+          {quoteTarget && (() => {
+            const original = findOriginal(quoteTarget.id);
+            return (
+              <div
+                data-testid="quote-original"
+                className="overflow-hidden rounded-[22px] bg-surface px-4 py-3.5 ring-[0.5px] ring-line"
+              >
+                {original ? (
+                  <>
+                    <div className="flex items-center gap-2.5">
+                      <UserAvatar
+                        name={original.authorName || 'GSU Student'}
+                        size="sm"
+                        roundedClass="rounded-full"
+                        fallbackClassName={avatarGradientClass(original.authorName || original.id)}
+                      />
+                      <p className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-ink">
+                        {original.authorName || 'GSU Student'}
+                      </p>
+                      {/* The panel puts a verified mark beside the original's name; the app's
+                          equivalent is the same role badge the card itself wears, derived by
+                          the same function so the two can never disagree. */}
+                      {roleForPost(original) && (
+                        <RoleBadge role={roleForPost(original)!} showStudent compact />
+                      )}
+                    </div>
+                    <p className="mt-2 line-clamp-4 whitespace-pre-wrap break-words text-[15px] leading-snug text-ink">
+                      {original.text}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-[15px] font-medium text-ink-2">Post unavailable</p>
+                )}
+              </div>
+            );
+          })()}
+
           {postAs === 'named' && imagePreview && (
             <div className="relative">
               <img
@@ -3085,7 +3185,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           )}
           {(postAs === 'named' || room === 'all') && (
             <div className="flex flex-wrap items-center gap-2">
-              {postAs === 'named' && !editing && (
+              {/* Same reason for the picture and the poll: the submit path for a quote
+                  writes words over a post and nothing else, so offering a photo here would
+                  let a student attach one and then lose it. The original keeps its own
+                  media — that is what "the original untouched" means in P#094. */}
+              {postAs === 'named' && !editing && !quoteTarget && (
                 <button
                   type="button"
                   onClick={() => imageInputRef.current?.click()}
@@ -3099,7 +3203,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   Photo
                 </button>
               )}
-              {postAs === 'named' && !editing && (
+              {postAs === 'named' && !editing && !quoteTarget && (
                 <button
                   type="button"
                   onClick={() => {

@@ -39,6 +39,7 @@ const ROWS = [
   [84, '84-offline', 'offline'],
   [85, '85-poll-live', 'poll-live'],
   [92, '92-reshare', 'reshare'],
+  [93, '93-quote', 'quote'],
   [110, '110-order', 'order'],
   [90, '90-poll-before', 'poll-before'],
   [91, '91-poll-final', 'poll-final'],
@@ -139,6 +140,84 @@ const STEPS = {
      the app draws it: three rows, the server's count on the first. Everything the row
      promises is done in front of the camera BEFORE the frame is shot, so the frame is not
      staged — a reshare is written, counted, undone, and the fixture is left as it was. */
+  async quote(page) {
+    /* Row 93 · the composer holding the post being quoted (Door Book P#093, design p.93).
+       The frame is the app's own composer with the original embedded below the words, and
+       the whole path is proven before the picture is taken: quote, publish, read the row
+       back off the server, remove it, then do it again and leave the sheet open. */
+    const typed = 'This is exactly how the whole class feels right now.';
+    const reshares = async () => (await (await fetch(
+      `${MOCK}/rest/v1/confessions?select=id,content&parent_confession_id=eq.p1`))).json();
+    await home(page);
+    const start = (await reshares()).length;
+    const card = page.locator('[data-post-card="p1"]').first();
+    if (!(await card.count())) throw Error('named post p1 is not in the feed');
+
+    const intoQuoteSheet = async () => {
+      await card.scrollIntoViewIfNeeded();
+      await card.getByRole('button', { name: /^Reshare this post/ }).first().click();
+      await page.waitForSelector('[data-testid="reshare-sheet"]', { timeout: 8000 });
+      await page.getByTestId('reshare-quote').click();
+      await page.waitForTimeout(1200);
+      const box = page.getByTestId('quote-original');
+      if (!(await box.count())) throw Error('the composer opened without the embedded original');
+      await box.scrollIntoViewIfNeeded();
+      await box.getByText('CSC 205 past questions').first().waitFor({ timeout: 6000 });
+      return box;
+    };
+
+    await intoQuoteSheet();
+    const head = await page.evaluate(() => {
+      const t = document.body.innerText.replace(/\s+/g, ' ');
+      return {
+        /* The design's header word, and the original's author, both on screen. */
+        title: /Reshare/.test(t),
+        author: /Ibrahim Sani/.test(t),
+        /* "The original's author can't be tagged out": nothing on the embed may remove it,
+           unlike the picture below it, which has its own ✕. */
+          removable: document.querySelectorAll('[data-testid="quote-original"] button').length,
+      };
+    });
+    if (!head.title) throw Error('the composer does not say what it is for (no "Reshare")');
+    if (!head.author) throw Error('the embedded original does not name its author');
+    if (head.removable > 0) throw Error('the embedded original can be tagged out — the design forbids it');
+    /* What the quote sheet may NOT offer, each one measured in the DOM rather than
+       asserted from the code: no way out of the identity the frame is built on, no picture
+       or poll the submit path would throw away, and — because P#093 says the audience
+       picker works like any post — the picker really is still there. */
+    const affordances = await page.evaluate(() => {
+      const names = [...document.querySelectorAll('button')].map((b) => `${b.getAttribute('aria-label') || ''}|${(b.textContent || '').trim()}`);
+      return {
+        whisper: names.some((n) => /Switch to anonymous whisper/.test(n)),
+        photo: names.some((n) => /Add a picture/.test(n)),
+        poll: names.some((n) => /Add a live poll|Remove poll/.test(n)),
+        audience: Boolean(document.querySelector('[aria-label="Post audience"]')),
+      };
+    });
+    if (affordances.whisper) throw Error('a quote can still be turned into a whisper');
+    if (affordances.photo || affordances.poll) throw Error('the quote offers media the submit path discards');
+    if (!affordances.audience) throw Error('P#093 says the audience picker works like any post; it is not on screen');
+
+    await page.getByLabel('Post text').fill(typed);
+    await page.waitForTimeout(300);
+    await page.getByRole('button', { name: /^Post$/ }).last().click();
+    await page.waitForTimeout(2200);
+    const made = await reshares();
+    if (made.length !== start + 1) throw Error(`the quote wrote ${made.length - start} rows, expected 1`);
+    const carrier = made.find((r) => String(r.content || '').includes(typed.slice(0, 24)));
+    if (!carrier) throw Error('the reshare row does not carry the student\'s own words');
+    if (!(await page.getByText('Reshared to your profile').first().isVisible().catch(() => false))) {
+      throw Error('the quote printed no toast');
+    }
+    /* Put the fixture back the way it was found, then re-enter the state the frame shows. */
+    await fetch(`${MOCK}/rest/v1/confessions?id=eq.${carrier.id}`, { method: 'DELETE' });
+    await home(page);
+    await intoQuoteSheet();
+    await page.getByLabel('Post text').fill(typed);
+    await page.waitForTimeout(600);
+    await page.getByTestId('quote-original').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+  },
   async reshare(page) {
     /* Row 92 · the reshare sheet (Door Book P#092, design p.92, atlas `reshare-sheet`).
        The frame is the sheet as the app draws it: the panel's three rows. Everything the

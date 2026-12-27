@@ -43,6 +43,10 @@ export interface QueuedPostDraft {
   postAs: 'anonymous' | 'named';
   audience?: string;
   poll?: { question: string; options: string[] } | null;
+  /** Row 93: a queued quote must still be a QUOTE when it is finally sent. The queue is
+   *  the one place a draft can silently become a different post, so the parent travels in
+   *  the draft rather than being left behind in a sheet that has already closed. */
+  parentId?: string | null;
 }
 
 export interface QueuedPost {

@@ -5114,6 +5114,7 @@ export async function createResharePost(
   parentId: string,
   quoteText: string,
   category: ConfessionCategory,
+  audience: PostAudience = 'everyone',
 ): Promise<{ id: string }> {
   const text = clampStr(quoteText.trim(), 800);
   const id = crypto.randomUUID();
@@ -5136,7 +5137,7 @@ export async function createResharePost(
     media_url: null,
     media_type: null,
     expires_at: null,
-    audience: 'everyone',
+    audience,
     parent_confession_id: parentId,
   });
   if (error) throw new Error(error.message);
