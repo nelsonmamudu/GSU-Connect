@@ -1,0 +1,278 @@
+/**
+ * Chapter 04 · rows 74–113 — the feed's gestures, sheets and post states, shot
+ * from the running app against the local Supabase double.
+ *
+ *   node comparison/tools/feed/batch-feed.mjs 78 79 80
+ *   node comparison/tools/feed/batch-feed.mjs all
+ *
+ * Every row names the interaction that opens its state, so no row can be shot
+ * as another row's screen: the menu is opened by the menu button, the share
+ * sheet by Share post, the report reasons by Report post, the poll's finished
+ * state by casting the vote in front of the camera. Each row is written at 375
+ * and 320, light and dark, into comparison/design-vs-app/home/app/.
+ *
+ * The session is signed in once per width and theme; the one-time recovery
+ * banner and push preprompt are answered the way a student who said "Later"
+ * would, and the fill-my-feed flow is marked finished, because a bare reload
+ * otherwise reopens the course picker instead of Home.
+ */
+import { createHash } from 'node:crypto';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chromium, launchOptions, REPO } from '../signup/chromium.mjs';
+
+const OUT = process.env.OUT || '/tmp/ck/feed';
+const BASE = process.env.BASE || 'http://127.0.0.1:3020/';
+const MOCK = process.env.MOCK_URL || 'http://127.0.0.1:54321';
+
+/** row, capture base name, interaction */
+const ROWS = [
+  [74, '74-refresh', 'refresh'],
+  [76, '76-reactions', 'reactions'],
+  [78, '78-menu', 'menu'],
+  [79, '79-share', 'share'],
+  [80, '80-report', 'report'],
+  [90, '90-poll-before', 'poll-before'],
+  [91, '91-poll-final', 'poll-final'],
+  [96, '96-connections-empty', 'connections'],
+  [97, '97-own-menu', 'own-menu'],
+  [98, '98-delete-confirm', 'delete-confirm'],
+  [102, '102-hidden', 'hidden'],
+  [109, '109-ends', 'ends'],
+  [113, '113-detail', 'detail'],
+];
+
+const wanted = process.argv.slice(2);
+const pick = wanted.length === 0 || wanted[0] === 'all' ? ROWS : ROWS.filter((r) => wanted.includes(String(r[0])));
+if (!pick.length) {
+  console.error('no rows matched');
+  process.exit(1);
+}
+
+mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch(launchOptions());
+const hashes = new Map();
+
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+
+async function session(width, theme) {
+  const height = width <= 320 ? 640 : 844;
+  const ctx = await browser.newContext({
+    viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    colorScheme: theme, reducedMotion: 'reduce',
+    permissions: ['camera', 'microphone', 'clipboard-read', 'clipboard-write'],
+  });
+  await ctx.addInitScript((t) => {
+    try {
+      localStorage.setItem('gsu_theme', t);
+      localStorage.setItem('gsu_recovery_verify_dismissed_until', String(Date.now() + 7 * 864e5));
+      localStorage.setItem('gsu:push-preprompt', JSON.stringify({ dismissals: 2, lastDismissedAt: Date.now(), turnedOn: true, settingsOffered: true }));
+      const raw = JSON.parse(localStorage.getItem('gsu:feed-setup') || '{}');
+      raw.done = true;
+      raw.courses = raw.courses || [];
+      raw.interests = raw.interests || [];
+      raw.hostel = raw.hostel || '';
+      raw.connections = raw.connections || [];
+      localStorage.setItem('gsu:feed-setup', JSON.stringify(raw));
+    } catch {}
+  }, theme);
+  await ctx.route('**/rest/v1/rpc/has_accepted_current_policy', (r) => r.fulfill({ json: true, headers: cors }));
+  await ctx.route('**/rest/v1/rpc/accept_current_policy', (r) => r.fulfill({ json: null, headers: cors }));
+  /* Reset the double before every pass: a vote cast in the 375 session would
+     otherwise leave the poll showing results, and rows 90/91 need the poll both
+     before and after the vote. */
+  await fetch(`${MOCK}/__reset`);
+  await fetch(`${MOCK}/__persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ persona: 'student' }) });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(9000);
+  await page.goto(`${BASE}?auth`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Sign in', exact: true }).first().click();
+  await page.locator('#idNumber').fill('UG25/QAT/9101');
+  await page.locator('#password').fill('Campus123');
+  await page.locator('form button[type=submit]').click();
+  await page.locator('.gx-tabbar').first().waitFor({ timeout: 30000 }).catch(() => {});
+  const gate = page.getByText('Terms and Privacy Policy').first();
+  if (await gate.isVisible({ timeout: 6000 }).catch(() => false)) {
+    for (const box of await page.locator('input[type=checkbox], [role=checkbox]').all()) await box.check().catch(() => {});
+    await page.getByRole('button', { name: 'Continue', exact: true }).first().click().catch(() => {});
+    await page.waitForTimeout(1800);
+  }
+  for (const label of ['Later', 'Not now', 'Dismiss']) {
+    const b = page.getByRole('button', { name: label, exact: true }).filter({ visible: true }).first();
+    if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(250); }
+  }
+  return { ctx, page };
+}
+
+async function home(page) {
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(2600);
+}
+
+/** Close whatever sheet is open without navigating. */
+async function closeSheet(page) {
+  await page.keyboard.press('Escape').catch(() => {});
+  const back = page.getByRole('button', { name: /^Close|^Back/ }).filter({ visible: true }).first();
+  if (await back.isVisible().catch(() => false)) await back.click().catch(() => {});
+  await page.waitForTimeout(400);
+}
+
+const STEPS = {
+  /* The pull indicator only exists mid-gesture, so the gesture is dispatched as
+     real touch input through CDP — the compositor path a finger takes, not a
+     synthetic event React might never see. The frame is the indicator after
+     release, which is the state the design draws ("Updating the gist…"). */
+  async refresh(page) {
+    await home(page);
+    const cdp = await page.context().newCDPSession(page);
+    const point = (y) => [{ x: 180, y, radiusX: 12, radiusY: 12, force: 1, id: 1 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(180) });
+    for (let y = 180; y <= 360; y += 15) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(y) });
+      await page.waitForTimeout(16);
+    }
+    /* Shoot at threshold, before release: that is the frame the indicator is in
+       while a finger is still down. The state is asserted, so a pull that never
+       registered fails the row instead of shipping a plain Home frame. */
+    const state = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="pull-to-refresh"]');
+      return el ? { state: el.dataset.state, armed: el.dataset.armed, opacity: getComputedStyle(el).opacity } : null;
+    });
+    if (!state || state.opacity === '0') throw Error(`pull indicator missing (${JSON.stringify(state)})`);
+  },
+
+  /* The app's reactions are the six named / three anonymous chips on the card;
+     the design draws the same reactions behind a long-press picker. */
+  async reactions(page) {
+    await home(page);
+    const card = page.getByRole('button', { name: /^React with/ }).first();
+    await card.scrollIntoViewIfNeeded();
+    /* Put the reaction row in the middle of the frame instead of under the
+       dock, which is where scrollIntoViewIfNeeded parks it. */
+    const box = await card.boundingBox();
+    if (box) {
+      await page.evaluate((y) => window.scrollBy(0, y), box.y - 380);
+      await page.waitForTimeout(700);
+    }
+  },
+
+  async menu(page) {
+    await home(page);
+    await page.getByRole('button', { name: 'Options for this post' }).first().click();
+    await page.waitForTimeout(900);
+  },
+
+  async share(page) {
+    await home(page);
+    await page.getByRole('button', { name: 'Share post' }).first().click();
+    await page.waitForTimeout(1000);
+  },
+
+  async report(page) {
+    await home(page);
+    await page.getByRole('button', { name: 'Options for this post' }).first().click();
+    await page.waitForTimeout(700);
+    await page.getByRole('button', { name: /^Report post$/ }).first().click();
+    await page.waitForTimeout(1000);
+  },
+
+  async 'poll-before'(page) {
+    await home(page);
+    const vote = page.getByRole('button', { name: /^Vote for/ }).first();
+    await vote.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+  },
+
+  async 'poll-final'(page) {
+    await home(page);
+    const vote = page.getByRole('button', { name: /^Vote for/ }).first();
+    await vote.scrollIntoViewIfNeeded();
+    await vote.click();
+    await page.waitForTimeout(2600);
+  },
+
+  async connections(page) {
+    await home(page);
+    await page.getByRole('tab', { name: 'Connections' }).first().click();
+    await page.waitForTimeout(1600);
+  },
+
+  /* My own post's menu is the one that offers Edit and Delete; a classmate's
+     offers Report and Not interested. Walk the options buttons until that menu
+     is the one on screen, so the row can never be shot as someone else's. */
+  async 'own-menu'(page) {
+    await home(page);
+    const buttons = page.getByRole('button', { name: /^Options for this post$/ });
+    const count = await buttons.count();
+    for (let i = 0; i < count; i += 1) {
+      await buttons.nth(i).click();
+      await page.waitForTimeout(700);
+      if (await page.getByRole('button', { name: /^Delete post$/ }).first().isVisible().catch(() => false)) return;
+      await page.keyboard.press('Escape').catch(() => {});
+      await page.waitForTimeout(400);
+    }
+    throw Error('no own-post menu on this feed');
+  },
+
+  async 'delete-confirm'(page) {
+    await STEPS['own-menu'](page);
+    const del = page.getByRole('button', { name: /^Delete post$|^Delete$/ }).filter({ visible: true }).first();
+    await del.click();
+    await page.waitForTimeout(900);
+  },
+
+  async hidden(page) {
+    await home(page);
+    await page.getByRole('button', { name: 'Options for this post' }).first().click();
+    await page.waitForTimeout(700);
+    await page.getByRole('button', { name: /^Not interested$/ }).first().click();
+    await page.waitForTimeout(1500);
+  },
+
+  async ends(page) {
+    await home(page);
+    await page.mouse.wheel(0, 14000);
+    await page.waitForTimeout(2600);
+  },
+
+  async detail(page) {
+    await home(page);
+    await page.getByRole('button', { name: /^Open post by|^Open this anonymous post/ }).first().click();
+    await page.waitForTimeout(1800);
+  },
+};
+
+for (const width of [375, 320]) {
+  for (const theme of ['light', 'dark']) {
+    const { ctx, page } = await session(width, theme);
+    for (const [row, base, step] of pick) {
+      try {
+        await STEPS[step](page);
+        const file = `${OUT}/${base}-${width}${theme === 'dark' ? '-dark' : ''}.png`;
+        await page.screenshot({ path: file });
+        execFileSync('python3', [
+          `${REPO}/comparison/tools/signup/png-tag.py`, file,
+          `Capture-Theme=${theme}`, `Capture-Width=${width}`, `Capture-Row=${row}`, `Capture-Step=${step}`,
+        ]);
+        copyFileSync(file, `${REPO}/comparison/design-vs-app/home/app/${base}-${width}${theme === 'dark' ? '-dark' : ''}.png`);
+        if (width === 375 && theme === 'light') {
+          const sha = createHash('sha256').update(readFileSync(file)).digest('hex');
+          if (hashes.has(sha)) {
+            console.error(`✗ rows ${hashes.get(sha)} and ${row} are byte-identical (${base})`);
+            process.exit(2);
+          }
+          hashes.set(sha, row);
+        }
+        console.log('shot row', row, base, width, theme);
+      } catch (error) {
+        console.error(`✗ row ${row} ${base} ${width} ${theme}: ${String(error).split('\n')[0].slice(0, 120)}`);
+        process.exitCode = 4;
+        await closeSheet(page);
+      }
+    }
+    await ctx.close();
+  }
+}
+
+console.log(`✓ ${pick.length} rows, ${hashes.size} distinct 375-light captures`);
+await browser.close();
