@@ -9,13 +9,15 @@ export interface PullToRefreshIndicatorProps {
 }
 
 /**
- * Design p.74: the GSU mark over the words "Updating the gist…".
+ * Design p.74: the small green GSU mark with "Updating the gist…" beside it,
+ * inline in the feed under the tab row.
  *
- * The mark spins while the reads are out and the line sits beside it, so a pull
- * that is still under the finger reads as a springy chip and a released one
- * reads as the app going to get the gist. The copy comes from the design's own
- * frame; the words change with the state so a screen reader hears the same
- * thing the screen shows.
+ * It is a row, not a floating chip: it sits in the flow where the design puts
+ * it, pushes the moments and the feed down while it is out, and never covers
+ * the tabs. Below the threshold it reads "Pull to update", at the threshold
+ * "Release to update", and once the reads are out the mark turns while the line
+ * says "Updating the gist…". A screen reader hears the same words the screen
+ * shows.
  */
 export const PullToRefreshIndicator: React.FC<PullToRefreshIndicatorProps> = ({
   distance,
@@ -24,10 +26,7 @@ export const PullToRefreshIndicator: React.FC<PullToRefreshIndicatorProps> = ({
   tilt,
 }) => {
   const visible = refreshing || distance > 0;
-  const progress = Math.min(1.15, distance / 90);
-  const translateY = refreshing ? 44 : Math.min(distance * 0.5, 74) + 4;
-  const scale = refreshing ? 1 : 0.6 + 0.4 * progress;
-  const rotation = refreshing ? 0 : tilt;
+  const progress = Math.min(1, distance / 90);
   const label = refreshing ? 'Updating the gist…' : armed ? 'Release to update' : 'Pull to update';
 
   return (
@@ -36,22 +35,21 @@ export const PullToRefreshIndicator: React.FC<PullToRefreshIndicatorProps> = ({
       data-testid="pull-to-refresh"
       data-armed={armed ? 'true' : 'false'}
       data-state={refreshing ? 'refreshing' : armed ? 'armed' : 'pulling'}
-      className="glass pointer-events-none absolute inset-x-0 top-0 z-30 mx-auto flex w-max items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-brand shadow-float"
+      className="pointer-events-none flex items-center justify-center gap-2 overflow-hidden text-brand-ink"
       style={{
+        height: refreshing ? 34 : Math.round(34 * progress),
         opacity: refreshing ? 1 : progress,
-        transform: `translateY(${translateY}px) scale(${scale}) rotate(${rotation}deg)`,
-        transition: distance === 0 || refreshing
-          ? 'transform 560ms var(--spring), opacity 300ms ease-out'
-          : 'none',
+        transition: refreshing ? 'height 220ms ease-out, opacity 220ms ease-out' : 'none',
       }}
     >
       <span
-        className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-brand-on ${refreshing ? 'gx-spin' : ''}`}
+        className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px] bg-brand text-brand-on ${refreshing ? 'gx-spin' : ''}`}
         aria-hidden="true"
+        style={{ transform: refreshing ? undefined : `rotate(${Math.round(tilt)}deg)` }}
       >
-        <BrandMark size={18} />
+        <BrandMark size={14} />
       </span>
-      <span className="whitespace-nowrap text-[12.5px] font-semibold">{label}</span>
+      <span className="whitespace-nowrap text-[13px] font-semibold">{label}</span>
       <span className="sr-only" aria-live="polite">{label}</span>
     </div>
   );

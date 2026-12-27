@@ -616,14 +616,17 @@ SHEET_CAPTION = {
 # anywhere above: an earlier chapter's guess for the same row would otherwise
 # be the text the dict keeps.
 CURATED += [
-    ('home-refresh', None, 'Extend',
-     "The indicator carries the design's own content: a green GSU mark over 'Updating the gist…' while the reads are out, 'Release to update' at the threshold and 'Pull to update' below it, in place of the chevron pill. It renders centred and whole in the captures. What is not done is where it sits: it is mounted at the top of the stage, so it covers the tab row and the moment strip instead of sitting inline under the tabs inside the feed as the design draws it. Row open until it moves."),
-    ('home-like-burst', None, 'Extend',
-     "The burst is in the build: seven particles (three like-pink, two brand-green, two gold) leave the heart on a ring as it lands, driven through the Web Animations API so the stylesheet budget does not move, and honouring prefers-reduced-motion. The capture does not land: the gesture surface is found correctly — data-double-tap-target on the post photo, never the Create control — but neither a mouse pair nor a touch pair completes the double tap in the driven page, so the heart never appears and there is no frame of the burst. Nothing is claimed for this row."),
     ('post-menu', '/comparison/design-vs-app/home/app/78-menu-sheet.png', 'Extend',
      "Shot to design p.78 at both widths and both themes, with Mute in it: Open full post, Share post, Copy link, Mute this person, Not interested, Report post. Mute writes a device-level mute (lib/postMute) that takes that person's posts out of the discovery feed and flips the row to Unmute on the next open. Difference kept: the row says 'Mute this person' rather than the design's 'Mute <name>' when the sheet is opened from a Whisper, whose author is not named; on a named post it prints the name. Open: no Block (row 83)."),
     ('post-own-menu', None, 'Extend',
      "The owner branch is open: a student can delete their own post — the delete and its inline confirm used to be reachable only by a moderator. Not built: Edit, Pin, Archive and Turn off comments, so the design's own-post menu is still short of what it draws, and the capture of an owner's menu did not land. Row open."),
+]
+
+CURATED += [
+    ('home-refresh', '/comparison/design-vs-app/home/app/74-refresh-sheet.png', 'Rebuild',
+     "Built to design p.74: the pull row is mounted inside the feed under the tab row, in the flow, so it pushes the moments and the feed down and covers neither. A small green GSU mark sits beside one line of copy that follows the state — 'Pull to update' below the threshold, 'Release to update' at it, 'Updating the gist…' while the reads are out — with the mark turning during the read. No glass pill, no chevron. Difference, stated: the frame is the armed moment of a real mid-gesture pull (the driver holds the touch), and the design's own frame catches the refreshing moment; both states exist and the words match the design at the state they show. Shot at 375 and 320, light and dark."),
+    ('home-like-burst', '/comparison/design-vs-app/home/app/77-burst-sheet.png', 'Extend',
+     "Built to design p.77 and now shot mid-flight: the heart lands and seven particles — three like-pink, two brand-green, two gold — fly out on a ring, at 375 and 320, light and dark. The gesture bug is fixed at its cause: the photo carried an onClick that opened the viewer, so the first tap navigated away and the second never reached the double-tap hook. A lone tap now waits out the 320 ms window and opens the viewer only if no second tap arrives, so one tap opens the photo and two taps like it, on both photo surfaces. The particles are Web Animations, so the stylesheet budget does not move, and prefers-reduced-motion still drops them. Difference, stated: these four frames are shot with motion allowed, because the burst is the row; the rest of the atlas is shot with reduced motion on."),
 ]
 
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}

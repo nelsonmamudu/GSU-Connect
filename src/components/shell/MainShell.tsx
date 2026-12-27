@@ -2698,12 +2698,6 @@ export function MainShell() {
           }}
           {...pullToRefresh.bind}
         >
-          <PullToRefreshIndicator
-            distance={pullToRefresh.distance}
-            armed={pullToRefresh.armed}
-            refreshing={pullToRefresh.refreshing}
-            tilt={pullToRefresh.tilt}
-          />
           {stageTab ? (
             <>
               {stageTab === 'pulse' ? (
@@ -2996,6 +2990,12 @@ export function MainShell() {
             >
               <React.Suspense fallback={<ShellSkeleton label="Loading Pulse…" />}>
                 <LazyPulseView
+                  refreshIndicator={<PullToRefreshIndicator
+                    distance={pullToRefresh.distance}
+                    armed={pullToRefresh.armed}
+                    refreshing={pullToRefresh.refreshing}
+                    tilt={pullToRefresh.tilt}
+                  />}
                   currentUser={currentUser}
                   // The resolved list, so a direct chat reaches the share
                   // sheet's 'send to' rail with the peer's name rather than

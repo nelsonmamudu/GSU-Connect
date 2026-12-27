@@ -920,6 +920,15 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       if (!target) return;
       void handleUpvote(target);
     },
+    /* One tap on a photo opens it, two taps like it — the way X does it. The
+       viewer waits out the double-tap window, so the first tap of a pair no
+       longer navigates and eats the gesture. */
+    onSingleTap: (postId) => {
+      if (!postId) return;
+      const src = postMedia[postId];
+      if (!src) return;
+      setZoomMedia({ src, alt: 'Photo attached to this post', originRect: null });
+    },
   });
 
   const handleUpvote = async (post: CampusConfession) => {
@@ -1555,13 +1564,6 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               ref={doubleTap.surfaceRef}
               onPointerOver={doubleTap.onSurfacePointerDown}
               onPointerDown={doubleTap.onSurfacePointerDown}
-              onClick={(e) => {
-                setZoomMedia({
-                  src: postMedia[post.id],
-                  alt: 'Photo attached to this post',
-                  originRect: e.currentTarget.getBoundingClientRect(),
-                });
-              }}
               data-double-tap-target={post.id}
             >
               <DataSaverImg

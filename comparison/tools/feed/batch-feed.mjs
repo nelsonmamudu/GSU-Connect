@@ -163,6 +163,9 @@ const STEPS = {
      and the tab avatars carry no such attribute. */
   async burst(page) {
     await home(page);
+    /* The harness shoots with reduced motion on so nothing lands mid-animation.
+       This row is the animation, so motion is allowed for its frames only. */
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const box = await page.evaluate(async () => {
       const surfaces = [...document.querySelectorAll('[data-double-tap-target]')];
       for (const surface of surfaces) {

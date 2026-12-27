@@ -77,6 +77,8 @@ interface PulseViewProps {
     poll?: boolean;
   } | null;
   momentAddNonce: number;
+  /** The pull-to-refresh row, rendered inline under the tabs (design p.74). */
+  refreshIndicator?: React.ReactNode;
   onOpenChat: (chatId: string) => void;
   onOpenNotice: (noticeId: string | null) => void;
   onOpenCalendar: () => void;
@@ -113,6 +115,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
   onLoadMoreConfessions,
   composeIntent,
   momentAddNonce,
+  refreshIndicator,
   onOpenChat,
   onOpenNotice,
   onOpenCalendar,
@@ -451,6 +454,10 @@ export const PulseView: React.FC<PulseViewProps> = ({
           </span>
         )}
       </div>
+
+      {/* Design p.74: the pull row lives here, in the feed under the tabs, and
+          pushes the moments down instead of floating over them. */}
+      {refreshIndicator}
 
       {/* Design 72 draws Campus as a notice board: no moment rail above it. */}
       {segment !== 'whispers' && segment !== 'campus' && (
