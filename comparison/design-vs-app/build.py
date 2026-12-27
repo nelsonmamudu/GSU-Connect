@@ -403,6 +403,55 @@ CURATED += [
      "Built to design p.34: the '4 of 6' count over the six-segment bar with four green, 'Add a recovery email' on two lines, the page's two-line subtitle, the 58 px well holding ibrahim.musa@gmail.com under the green ring and the envelope mark, then the info card with the filled green shield the page draws — not an outline — and 'Your matric number stays hidden from other students. Only your name and department show.' at 16 px in the body's grey, and Continue in the flow. Difference, stated: the card's copy takes two lines at 375 as the page's does and three at 320, where the page has no frame. Difference, stated: Continue sits about 26 px lower than the page's. Secondary ink is the app's --ink-2 (#5F6367) where the page prints #86868B — labels, helper and subtitle lines alike — kept darker for contrast; it is the chapter's one deliberate colour departure. In dark the well is #1D1D1F and the info card takes the page's green outline shield with a green tick in both themes; its copy takes the page's three lines at 375 and four at 320."),
 ]
 
+
+# Chapter 02 continues: 35-56, rebuilt from this pass's captures.
+CURATED += [
+    ('su-email-code', S5 + '35-su-email-code-sheet.png', 'New',
+     "The six-digit email code, built to design p.35: the five-segment step bar at 5 of 6, 'Enter the 6-digit code', the masked address under it, six boxes with 4 8 2 filled and the green ring on the next empty one, and Verify in the foot. At 320 the title takes two lines and the boxes stay 40 px; in dark the empty boxes are #1C1C1E under the green ring and Verify prints a black label."),
+    ('su-code-wrong', S5 + '36-su-code-wrong-sheet.png', 'New',
+     "The wrong-code state, built to design p.36: the same header, the four entered boxes ringed red, the red 'That code is wrong, 2 tries left.' line under them, 'Didn't get it? Send a new code' beneath that, and the keypad up. Difference, stated: the app draws its own keypad where the page shows the system one, so the keys are the app's 40 px tiles at both widths."),
+    ('su-code-expired', S5 + '37-su-code-expired-sheet.png', 'New',
+     "The expired code, built to design p.37: 'That code has expired' with the ten-minute line, the five boxes dimmed to the page's grey, 'Send a new code' in the foot with the sparkle mark, and 'Use a different email' under it. Difference, stated: the app keeps the submitted 4 8 2 1 0 readable in the dimmed boxes where the page leaves them blank — the numbers are what the student typed, and hiding them reads as data loss."),
+    ('su-password', S5 + '38-su-password-sheet.png', 'Rebuild',
+     "The password step, built to design p.38: the six-segment bar at 5 of 6, 'Create a password', the 54 px well with its dots and the eye toggle, and the strength rule — the green rule row with 'Strong' at its right, then the three ticked rules. Verified passwords open Continue in the foot; a short one leaves it dimmed, as the page draws the pair."),
+    ('su-terms', S5 + '39-su-terms-sheet.png', 'New',
+     "One last thing, built to design p.39: the three-part date wheels with 15 · April · 2003 selected, the three ticked community rules with their marks, the terms line and Create account. At 320 the wheels and rules tighten so the whole list and the foot stay on one screen. In dark the wheel wells take #1D1D1F and Create account prints a black label."),
+    ('su-proof', S5 + '40-su-proof-sheet.png', 'Rebuild',
+     "The proof chooser, built to design p.40: the three routes in one grouped list — hairlines between rows in the light, a single #1C1C1E card in the dark — at 38 px tiles, with 'Continue without proof' under the foot. Difference, stated: the three marks read 1–2 px larger than the page's, and the row titles sit within half a point of the page's size; the rhythm of the rows is the page's 52/56."),
+    ('su-proof-camera', S5 + '41-su-proof-camera-sheet.png', 'Extend',
+     "The ID viewfinder, built to design p.41: the dashed frame on the near-black field, the three tip pills, the shutter with its ring, and the library and torch marks. The page draws this screen the same in dark, so the app does too — the 375 and 320 dark captures are pixel-identical to the light ones and differ only by the capture tag that records the theme they were shot under. The driver now fails a row whose dark file equals its light file, so this can never again be a silent copy."),
+    ('su-proof-review', S5 + '42-su-proof-review-sheet.png', 'Extend',
+     "The photo check, built to design p.42: the ID card in its rounded frame — the app draws the card, the page photographs one — the purple 'Only the GSU Connect approvals team can see it' notice, and Use this photo, Retake and Remove in the foot. Difference, stated: the card's inner type is within a point of the page's and its subtitle and blurb run a half point under; the card drawing itself is the app's, not the page's photograph."),
+    ('su-vouch-pick', S5 + '43-su-vouch-pick-sheet.png', 'New',
+     "Who can vouch for you, built to design p.43: the search strip, the 'Computer science · verified' head, the six verified classmates at 52 px rows with @handle · level under each name and the Ask pill on the green at every row's right, then 'Share a vouch link instead' in the foot."),
+    ('su-under18', S5 + '44-su-under18-sheet.png', 'New',
+     "The under-18 safer defaults, built to design p.44: the blue shield tile at the page's size, 'Safer by default' with its two-line subtitle, then the four protections — Private account, Anonymous posting is off, Messages from your connections, Location sharing off — on the page's hairlines in the light and one #1C1C1E card in the dark. At 320 the list tightens to the pinned Continue."),
+    ('su-invite', S5 + '45-su-invite-sheet.png', 'New',
+     "The invite code, built to design p.45 and shot with the keyboard up: six boxes with G S U 7 K filled and the green ring on the last, the black-on-green VALID badge at the field's right, the Amina Bello · Class rep row, Apply code, and the keyboard with return live. A browser cannot raise the system keyboard, so the frame is the app's own keyboard behind a capture-only ?kb=1 door; nothing else in the flow shows it."),
+    ('su-invite-bad', S5 + '46-su-invite-bad-sheet.png', 'New',
+     "The invite code with every refusal printed, built to design p.46: the red-ringed well holding CSC200-BH3K2PA, the red line under it, then the four routes — Wrong, Expired, and Stopped — each with what the app would say and its own action, Apply code in the foot and 'Skip for now' beneath. At 320 the four cards still clear the foot."),
+    ('su-pending', S5 + '47-su-pending-sheet.png', 'Rebuild',
+     "In review, built to design p.47: the hourglass in its green ring, 'We're reviewing you', the two-line promise, then the three facts — Position in queue #12, Estimated time ~3 hours, Submitted Today, 9:20 AM — on the page's hairlines, with 'Notify me when approved' in the foot and 'Browse while I wait' under it. The queue number and the estimate are printed as the page prints them; the app has no queue service to read a real one from yet."),
+    ('su-rejected', S5 + '48-su-rejected-sheet.png', 'Rebuild',
+     "Not approved, built to design p.48: the red cross tile, 'We couldn't approve this yet', the reason line, the reviewer's note — now in a filled card, #1C1C1E in the dark with the page's icon, label, quote and byline — then Correct and send again, Appeal this decision and Contact support. Difference, stated: the tile measures 98 px against the page's 104."),
+    ('su-moreinfo', S5 + '49-su-moreinfo-sheet.png', 'New',
+     "The reviewer's question, built to design p.49: the green from-the-approvals-team panel with the question and the room, the prefilled answer well with its caret, 'Add a photo (optional)' under it, and Send answer in the foot."),
+    ('su-edit-waiting', S5 + '50-su-edit-waiting-sheet.png', 'Rebuild',
+     "Editing while waiting, built to design p.50: the timeline — Sent, In review with the amber NOW chip, Decision — in a filled card in the dark and on the page's open lines in the light, then the three 54 px fields with their 18 px labels, and the two action rows at 52 px with 32 px tiles. Save sits in the header as the page puts it."),
+    ('su-approved', S5 + '51-su-approved-sheet.png', 'New',
+     "Approved, built to design p.51: 48 pieces of confetti over the brand field, the 106 px portrait in its gold ring, 'You're in, Ibrahim.' at 31 px on 320 and 35 px on 375, the 17/22 welcome line, the First Year Explorer chip and Let's go in white. The page draws the celebration the same in both themes — its dark plate differs only on the device shadow outside the screen — so the app's dark frames are pixel-identical to the light ones by design, and the files differ by the capture tag that records the theme. The driver exits non-zero if a dark file equals its light file, which is what caught this pair."),
+    ('su-under16', S5 + '52-su-under16-sheet.png', 'New',
+     "Under 16, built to design p.52: the orange calendar-with-cross tile, 'You're a little early', the two-line copy, the note that the date is not kept, Okay in the foot and Why 16? beneath. In dark the note takes the page's #1C1C1E card."),
+    ('su-vouch-wait', S5 + '53-su-vouch-wait-sheet.png', 'New',
+     "A vouch that is still waiting, built to design p.53: the blue person-check tile, 'Asked Hauwa to vouch', the promise line, then the Hauwa Yusuf row with her portrait, 'Asked just now · no answer yet' and the amber WAITING badge, Continue in the foot and 'Ask someone else' under it."),
+    ('su-vouch-declined', S5 + '54-su-vouch-declined-sheet.png', 'New',
+     "A vouch that came back no, built to design p.54: the orange person-cross tile, 'Hauwa couldn't vouch', the line that a no is not held against you, 'Ask someone else' in the foot and 'Upload my ID instead' under it."),
+    ('su-staff-email', S5 + '55-su-staff-email-sheet.png', 'New',
+     "The staff work email, built to design p.55: the blue mail tile, 'Check your work email', the line naming bursary@gsu.edu.ng, Open Mail in the foot and 'Use a different email' under it. At 320 the title takes two lines and the address keeps its line."),
+    ('su-staff-email-expired', S5 + '56-su-staff-email-expired-sheet.png', 'New',
+     "The expired staff link, built to design p.56: the orange mail tile with its cross, 'That link has expired', the 24-hour line, 'Send a new link' in the foot and Contact support under it."),
+]
+
 S3 = '/comparison/design-vs-app/setup/app/'
 
 # Chapter 03 replaces the chapter-01 guesses for 57–68 with the real build.

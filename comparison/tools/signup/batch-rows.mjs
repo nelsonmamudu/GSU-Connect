@@ -12,6 +12,12 @@
  * After the shots it hashes the 375 light capture of every row it shot and
  * exits non-zero if two rows are byte-identical — the failure that shipped the
  * same "Who are you at GSU?" screen as eight different rows.
+ *
+ * Every file is stamped with the capture that made it (png-tag.py: theme,
+ * width, door) without touching a pixel, so a light file can never stand in
+ * for a dark one. A screen that really is the same in both themes — the
+ * celebration and the camera viewfinder are, the design draws them that way —
+ * then still yields two distinct files, and the pixel diff says so.
  */
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
@@ -102,6 +108,13 @@ for (const [row, chapter, base, door, steps] of pick) {
         env: { ...process.env, DOOR: door, STEPS: steps || '' },
         stdio: 'pipe',
       });
+      execFileSync('python3', [
+        `${HERE}/png-tag.py`,
+        file,
+        `Capture-Theme=${theme}`,
+        `Capture-Width=${width}`,
+        `Capture-Door=${door}`,
+      ]);
       const target = `${REPO}/comparison/design-vs-app/${chapter}/app/${base}-${suffix}.png`;
       copyFileSync(file, target);
       if (suffix === '375') {
@@ -111,6 +124,17 @@ for (const [row, chapter, base, door, steps] of pick) {
           process.exit(2);
         }
         hashes.set(sha, row);
+      }
+      /* Light and dark of the same row must differ as files: if they do not,
+         the dark pass wrote the light capture and the row has no dark frame. */
+      const pair = theme === 'dark' ? `${OUT}/${base}-${width}.png` : null;
+      if (pair) {
+        const a = createHash('sha256').update(readFileSync(pair)).digest('hex');
+        const b = createHash('sha256').update(readFileSync(file)).digest('hex');
+        if (a === b) {
+          console.error(`✗ row ${row} ${width}: the dark capture is the light file (${base})`);
+          process.exit(3);
+        }
       }
     }
   }

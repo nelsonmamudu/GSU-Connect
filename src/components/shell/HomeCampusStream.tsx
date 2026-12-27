@@ -7,6 +7,7 @@ import {
 import {
   ANNOUNCEMENT_AUDIENCE_LABELS,
   formatShortTime,
+  toMillis,
   type Announcement,
   type ChatThread,
 } from '../../types';
@@ -63,9 +64,18 @@ const HomeCampusStream: React.FC<HomeCampusStreamProps> = ({
   const top = official[0] ?? announcements[0] ?? null;
   /* The board the design draws: one pinned notice, then what is due — the live
      class update, and the notice that expires soonest. */
+  /* `expiresAt` is an AppTimestamp, not a date string: reading it through
+     Date/String() yields Invalid Date and the card printed "Closes in NaN days".
+     toMillis() is the one conversion the app uses for these columns. */
+  const dueAt = (notice: Announcement | null | undefined) =>
+    notice?.expiresAt ? toMillis(notice.expiresAt, Number.NaN) : Number.NaN;
   const soonest = announcements
     .filter((notice) => notice.id !== top?.id && notice.expiresAt)
-    .sort((a, b) => new Date(String(a.expiresAt)).getTime() - new Date(String(b.expiresAt)).getTime())[0];
+    .sort((a, b) => {
+      const am = dueAt(a);
+      const bm = dueAt(b);
+      return (Number.isFinite(am) ? am : Infinity) - (Number.isFinite(bm) ? bm : Infinity);
+    })[0];
 
   if (!announcements.length && !updates.length) {
     return (
@@ -78,8 +88,9 @@ const HomeCampusStream: React.FC<HomeCampusStreamProps> = ({
     );
   }
 
-  const daysLeft = soonest?.expiresAt
-    ? Math.max(0, Math.ceil((new Date(String(soonest.expiresAt)).getTime() - Date.now()) / 86400000))
+  const dueMs = dueAt(soonest);
+  const daysLeft = Number.isFinite(dueMs)
+    ? Math.max(0, Math.ceil((dueMs - Date.now()) / 86400000))
     : null;
 
   return (
@@ -186,7 +197,13 @@ const HomeCampusStream: React.FC<HomeCampusStreamProps> = ({
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[15px] font-semibold text-ink">Deadline · {soonest.title}</span>
             <span className="mt-0.5 block truncate text-[13px] text-ink-2">
-              {daysLeft === null ? 'Closes soon' : daysLeft === 0 ? 'Closes today' : `Closes in ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`}
+              {/* No readable expiry, no number: the row states that it closes
+                  soon rather than inventing a count of days. */}
+              {daysLeft === null
+                ? 'Closes soon'
+                : daysLeft === 0
+                  ? 'Closes today'
+                  : `Closes in ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`}
             </span>
           </span>
           <ChevronRight className="h-[18px] w-[18px] shrink-0 text-ink-3" aria-hidden="true" />
