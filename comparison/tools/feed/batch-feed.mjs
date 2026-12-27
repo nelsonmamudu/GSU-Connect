@@ -34,6 +34,7 @@ const ROWS = [
   [79, '79-share', 'share'],
   [80, '80-report', 'report'],
   [81, '81-selfharm', 'selfharm'],
+  [82, '82-done', 'done'],
   [83, '83-block', 'block'],
   [90, '90-poll-before', 'poll-before'],
   [91, '91-poll-final', 'poll-final'],
@@ -278,6 +279,138 @@ const STEPS = {
      proves the post left the feed and the profile array changed, and puts the
      fixture back so the frame is shot with the card over a feed that still holds
      every other row. */
+  /* Design p.82 'Report submitted': the sheet that closes a report, with the two
+     follow-ups on the same person. Two reports are really sent, because the shape of
+     the sheet is the claim — a Whisper has no author the app is allowed to know, so its
+     sheet is Done only, and a named post's sheet carries Mute and Block. The frame is
+     then shot on a DIFFERENT author (Yusuf, on the poll card) so a hardcoded name in the
+     markup could not pass. */
+  async done(page) {
+    const sendReport = async (postId, reason) => {
+      await home(page);
+      const card = page.locator(`[data-post-card="${postId}"]`).first();
+      if (!(await card.count())) throw Error(`post ${postId} is not in the feed to report`);
+      await card.scrollIntoViewIfNeeded();
+      await card.getByRole('button', { name: 'Options for this post' }).first().click();
+      await page.waitForTimeout(800);
+      await page.getByRole('button', { name: /^Report post$/ }).first().click();
+      await page.waitForTimeout(900);
+      await page.getByRole('button', { name: new RegExp('^' + reason) }).first().click();
+      await page.waitForTimeout(700);
+      await page.getByRole('button', { name: /^Send report$/ }).first().click();
+      await page.waitForSelector('text=Thanks for looking out', { timeout: 6000 }).catch(() => undefined);
+      await page.waitForTimeout(600);
+      return page.evaluate(() => {
+        const t = document.body.innerText.replace(/\s+/g, ' ');
+        const shown = (n) => Boolean(n.getBoundingClientRect().height);
+        const names = [...document.querySelectorAll('button')].filter(shown)
+          .map((b) => (b.textContent || '').replace(/\s+/g, ' ').trim());
+        const done = [...document.querySelectorAll('button')].find(
+          (b) => shown(b) && (b.textContent || '').trim() === 'Done');
+        const col = done ? done.parentElement?.parentElement : null;
+        return {
+          heading: /Thanks for looking out/.test(t),
+          copy: /Student moderators will review this within 24 hours/.test(t) &&
+            /update in Notifications/.test(t),
+          follow: names.filter((n2) => /^(Mute|Block|Unmute) /.test(n2)),
+          done: Boolean(done),
+          /* the design draws a filled brand button, and the mark is an icon, not a letter */
+          doneFilled: Boolean(done && /text-on-brand/.test(done.className) && /brand-fill/.test(done.className)),
+          mark: Boolean(col && col.querySelector('svg')),
+          /* the toast this sheet replaces must not also fire */
+          toast: /Report sent/.test(t),
+          /* p.82 draws no grabber: the sheet's first mark is the shield, and the
+             heading sits on one line. */
+          /* the design's Btn is 52px tall with a 20px icon; the frame is the spec, so the
+             row fails if the sheet ships the app's smaller 48px button idiom. */
+          btnHeights: [...document.querySelectorAll('button')]
+            .filter((b) => /^(Mute|Block|Unmute) |^Done$/.test((b.textContent || '').trim()) && b.getBoundingClientRect().height)
+            .map((b) => Math.round(b.getBoundingClientRect().height)),
+          iconInButtons: [...document.querySelectorAll('button')]
+            .filter((b) => /^(Mute|Block|Unmute) /.test((b.textContent || '').trim()) && b.getBoundingClientRect().height)
+            .every((b) => Boolean(b.querySelector('svg'))),
+          grabber: Boolean([...document.querySelectorAll('span[aria-hidden="true"]')].find(
+            (n) => /w-\[38px\]/.test(n.className) && n.getBoundingClientRect().height)),
+          headingLines: (() => {
+            const h = [...document.querySelectorAll('h3')].find((n) => /^Thanks for looking out$/.test((n.textContent || '').trim()));
+            if (!h) return null;
+            return Math.round(h.getBoundingClientRect().height / (24 * 1.2));
+          })(),
+        };
+      });
+    };
+
+    const w = await sendReport('w1', 'Harassment or bullying');
+    if (!w.heading || !w.copy || !w.done || w.mark !== true) {
+      throw Error('report sheet is not the design p.82 frame: ' + JSON.stringify(w));
+    }
+    /* The design draws one frame at ~390, where its 24px heading is a single line. At
+       320 the same 24px heading legitimately wraps, so only the grabber rule is absolute. */
+    if (w.grabber || w.btnHeights.some((h) => h < 52) || !w.iconInButtons) {
+      throw Error('sheet buttons are not the design p.82 buttons: ' + JSON.stringify(w));
+    }
+    if (w.grabber || (page.viewportSize().width >= 375 && w.headingLines !== 1)) {
+      throw Error('p.82 draws no grabber and one heading line at the design width: ' + JSON.stringify(w));
+    }
+    if (w.follow.length) throw Error('a Whisper offered a follow-up with no author to follow: ' + JSON.stringify(w));
+    await page.getByRole('button', { name: 'Done', exact: true }).first().click();
+    await page.waitForTimeout(900);
+    if (await page.locator('text=Thanks for looking out').count()) {
+      throw Error('Done did not close the report sheet');
+    }
+
+    const n = await sendReport('p1', 'Harassment or bullying');
+    if (!n.follow.includes('Mute Ibrahim Sani') || !n.follow.includes('Block Ibrahim Sani')) {
+      throw Error('a named post\'s sheet is missing its follow-ups: ' + JSON.stringify(n));
+    }
+    if (n.toast) throw Error('the report toast fired as well as the sheet that replaces it');
+    /* Mute has to be the real mute, not a label: the author's posts leave the feed on
+       this phone and come back. (The first pass of this step caught the memo that builds
+       the feed never depending on the mute store, so the label flipped, the toast fired
+       and both posts stayed.) */
+    const feedNow = () => page.evaluate(() =>
+      [...document.querySelectorAll('[data-post-card]')].map((n) => n.getAttribute('data-post-card')));
+    const beforeMute = await feedNow(page);
+    await page.getByRole('button', { name: /^Mute Ibrahim Sani$/ }).first().click();
+    await page.waitForTimeout(1400);
+    const afterMute = await feedNow(page);
+    const label = await page.evaluate(() => [...document.querySelectorAll('button')]
+      .filter((b) => b.getBoundingClientRect().height)
+      .map((b) => (b.textContent || '').replace(/\s+/g, ' ').trim())
+      .filter((t) => /^(Mute|Unmute|Block) /.test(t)));
+    if (afterMute.includes('p1') || afterMute.includes('44444444-4444-4444-8444-444444444444')) {
+      throw Error(`mute left the author's posts in the feed (${beforeMute.length} -> ${afterMute.length}): ${JSON.stringify(afterMute)}`);
+    }
+    if (!label.includes('Unmute Ibrahim Sani')) throw Error('mute did not flip its own label: ' + JSON.stringify(label));
+    await page.getByRole('button', { name: /^Unmute Ibrahim Sani$/ }).first().click();
+    await page.waitForTimeout(1400);
+    const afterUnmute = await feedNow(page);
+    if (!afterUnmute.includes('p1') || !afterUnmute.includes('44444444-4444-4444-8444-444444444444')) {
+      throw Error('unmute did not bring the posts back: ' + JSON.stringify(afterUnmute));
+    }
+    /* The design's arrow from here is p.83's card, so the button has to reach it. */
+    await page.getByRole('button', { name: /^Block Ibrahim Sani$/ }).first().click();
+    await page.waitForSelector('[role="alertdialog"]', { timeout: 4000 }).catch(() => undefined);
+    const asked = await page.evaluate(() => {
+      const el = document.querySelector('[role="alertdialog"]');
+      return el ? (el.querySelector('h2')?.textContent || '').trim() : null;
+    });
+    if (asked !== 'Block Ibrahim Sani?') {
+      throw Error('Block on the report sheet does not open p.83: ' + JSON.stringify(asked));
+    }
+    await page.locator('[role="alertdialog"]').getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.waitForTimeout(700);
+    if (await page.locator('[role="alertdialog"]').count()) throw Error('Cancel left the block card open');
+
+    const frame = await sendReport('p2', 'Spam or scam');
+    if (frame.grabber || frame.btnHeights.some((h) => h < 52) || !frame.iconInButtons ||
+        (page.viewportSize().width >= 375 && frame.headingLines !== 1) ||
+        !frame.heading || !frame.copy || !frame.done ||
+        !frame.follow.includes('Mute Yusuf Adamu') || !frame.follow.includes('Block Yusuf Adamu')) {
+      throw Error('p.82 frame not reached on the named poll post: ' + JSON.stringify(frame));
+    }
+  },
+
   async block(page) {
     /* A Whisper is not somebody the app is allowed to know: 20261347 hands out the
        author's key only on a named post, so the whisper's menu must offer Mute and

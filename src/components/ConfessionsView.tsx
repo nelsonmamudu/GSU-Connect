@@ -337,6 +337,12 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
   const [reporting, setReporting] = useState(false);
   const [reportedIds, setReportedIds] = useState<Record<string, true>>({});
+  /* Design p.82 'Report submitted': the sheet that closes the loop instead of a
+     toast — what happens next, then the two follow-ups on the same person. It holds
+     the reported post rather than a boolean because those follow-ups need it: Mute
+     works on the name+department pair (`lib/postMute`) and Block needs the account
+     key from 20261347, which a Whisper does not have. */
+  const [reportDone, setReportDone] = useState<CampusConfession | null>(null);
   const [menuError, setMenuError] = useState<string | null>(null);
   /* Muted people, by what the card prints (lib/postMute). Read once and bumped
      by the store so the menu and the feed can never disagree. */
@@ -754,6 +760,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     removedIds,
     archivedIds,
     blockedIds,
+    /* The mute test below reads localStorage through `isAuthorMuted`, so the array is the
+       only thing that tells this memo the store moved. Without it Mute updated the label
+       and the toast and left both posts on screen — which is what row 82's probe caught:
+       the feed only re-filtered once something unrelated happened to change a dep. */
+    mutedAuthors,
   ]);
 
   // Once the refreshed feed reflects at least as many votes as a local patch,
@@ -913,11 +924,16 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     setReporting(true);
     setBannerError(null);
     try {
-      await reportCampusPost(reportTarget.id, reportReason);
+      const sent = reportTarget;
+      await reportCampusPost(sent.id, reportReason);
       if (!live.current) return;
-      setReportedIds((prev) => ({ ...prev, [reportTarget.id]: true }));
+      setReportedIds((prev) => ({ ...prev, [sent.id]: true }));
       setReportTarget(null);
-      toast.show('Report sent. A moderator will look at it.', 'success');
+      setReportConfirm(false);
+      /* The 'Report sent. A moderator will look at it.' toast this used to show is
+         the same sentence the design puts on a sheet, with the follow-ups beside it,
+         so the sheet replaces it rather than stacking on top of it. */
+      setReportDone(sent);
     } catch (err) {
       if (live.current) setReportError('Could not send report. Please try again.');
     } finally {
@@ -3485,6 +3501,88 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             </p>
           </div>
         )}
+      </GlassSheet>
+
+      {/* Design p.82 — 'Report submitted', drawn as the frame has it: no sheet chrome,
+          a soft green shield, the loop closed in one sentence, then Mute and Block for
+          the same person and a filled Done. Block is here because row 83 built it: the
+          design's arrow goes from this sheet to p.83's card, and the card opens over the
+          feed exactly as it does from the post menu. Two sentences of this copy are the
+          design's promise rather than the app's behaviour, and they are left as drawn:
+          reports go to the admin queue today (no student-moderator role exists in the
+          app's roles), and nothing writes a notification when a report is resolved, so
+          'You'll get an update in Notifications' will not happen. Both are stated in the
+          row note instead of being quietly rewritten here. */}
+      <GlassSheet
+        open={Boolean(reportDone)}
+        onClose={() => setReportDone(null)}
+        /* p.82 draws no grabber and no title bar (`grabber={false}` in the frame), so
+           this is `bare` rather than the `chromeless` p.81 needed — the heading below is
+           the sheet's only title, and it stays as the dialog's accessible name. */
+        bare
+        title="Thanks for looking out"
+      >
+        {reportDone && (() => {
+          const name = reportDone.authorName || 'this person';
+          const muted = mutedAuthors.includes(muteKeyFor(reportDone.authorName || '', reportDone.authorDepartment));
+          const followable = !myPostIds.has(reportDone.id) && reportDone.postAs === 'named';
+          /* -mx-5/px-6: the sheet body already carries 20px of the design's 24, so this
+             column cancels it and sets the frame's own inset — otherwise the 24px heading
+             wraps to two lines here and sits on one line in p.82. */
+          return (
+            <div className="-mx-5 px-6 pb-1 pt-10 text-center">
+              <div className="mx-auto grid h-[72px] w-[72px] place-items-center rounded-full bg-brand-soft text-brand">
+                <ShieldCheck className="h-[38px] w-[38px]" aria-hidden="true" />
+              </div>
+              <h3 className="mt-4 text-[24px] font-bold tracking-[-0.02em] text-ink">Thanks for looking out</h3>
+              <p className="mt-1.5 text-[15px] leading-snug text-ink-2">
+                Student moderators will review this within 24 hours. You’ll get an update in Notifications.
+              </p>
+              <div className="mt-6 space-y-2.5">
+                {followable && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (muted) unmuteAuthor(reportDone.authorName, reportDone.authorDepartment);
+                      else muteAuthor(reportDone.authorName, reportDone.authorDepartment);
+                      haptic('light');
+                      toast.show(muted ? `Unmuted ${name}.` : `Muted ${name}. Their posts are hidden on this phone.`, 'success');
+                    }}
+                    className="gx-press flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-fill px-6 text-[17px] font-semibold text-ink"
+                  >
+                    <BellOff className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
+                    {muted ? `Unmute ${name}` : `Mute ${name}`}
+                  </button>
+                )}
+                {followable && reportDone.authorId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptic('light');
+                      const post = reportDone;
+                      setReportDone(null);
+                      setBlockTarget(post);
+                    }}
+                    className="gx-press flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-fill px-6 text-[17px] font-semibold text-danger"
+                  >
+                    <Ban className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
+                    Block {name}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic('light');
+                    setReportDone(null);
+                  }}
+                  className="gx-press flex min-h-[52px] w-full items-center justify-center rounded-full bg-brand-fill px-6 text-[17px] font-semibold text-on-brand"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          );
+        })()}
       </GlassSheet>
 
       <PostShareSheet
