@@ -1,3 +1,6 @@
+# Runs Strix, an AI security scanner, on each pull request and on manual dispatch.
+# It fails when the scan finds a critical or high finding (exit 2), or when the
+# scan itself cannot run (exit 1). It passes when nothing at or above high is found.
 name: Strix security scan
 
 on:
@@ -40,16 +43,20 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: |
           curl -fsSL https://strix.ai/install | VERSION=1.8.1 bash
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.strix/bin" >> "$GITHUB_PATH"
 
       - name: Run Strix quick scan
         if: steps.secrets.outputs.ready == 'true'
         env:
           STRIX_LLM: ${{ secrets.STRIX_LLM }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          LLM_API_BASE: https://api.inferway.ai/v1
-          STRIX_API_TYPE: chat_completions
-        run: strix -n -t ./ --scan-mode quick --fail-on high --max-budget 2
+        run: |
+          # Strix expects <provider>/<model>. OpenRouter's free router model id
+          # is "openrouter/free", so its Strix name is "openrouter/openrouter/free".
+          if [ "$STRIX_LLM" = "openrouter/free" ]; then
+            export STRIX_LLM="openrouter/openrouter/free"
+          fi
+          strix -n -t ./ --scan-mode quick --fail-on high --max-budget 2
 
       - name: Upload Strix report
         if: always() && steps.secrets.outputs.ready == 'true'
