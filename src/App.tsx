@@ -2,7 +2,7 @@ import { useConversationListState, clearConversationReminder, isConversationHidd
 import { BootScreen } from './components/ui/BootScreen';
 import type { CreateAction } from './components/CreateSheet';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
-import { lazyChunk } from './lib/lazyChunk';
+import { lazyChunk, retryFailedChunks } from './lib/lazyChunk';
 import { pullToRefreshEnabled, usePullToRefresh } from './lib/usePullToRefresh';
 import { PullToRefreshIndicator } from './components/ui/PullToRefreshIndicator';
 import { useEngagement, useLeaderboard } from './lib/campusEngagement';
@@ -191,19 +191,38 @@ interface ErrorBoundaryState {
   message: string;
 }
 
-class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryState> {
+export class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryState> {
   state: ErrorBoundaryState = { hasError: false, message: '' };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { hasError: true, message: error.message };
   }
 
+  componentDidMount() {
+    window.addEventListener('popstate', this.handleBack);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('popstate', this.handleBack);
+  }
+
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('GSU Connect ErrorBoundary:', error, info);
     // A render crash is the one that blanks the app: report it, then let the
-    // recovery screen below offer a reload.
+    // recovery screen below offer a retry.
     reportCrash('render', error);
   }
+
+  /** Retry the failed lazy import (when there is one) and render the app again. */
+  private retry = () => {
+    retryFailedChunks();
+    this.setState({ hasError: false, message: '' });
+  };
+
+  /** Browser Back must leave an error screen for a working screen, never stay stuck. */
+  private handleBack = () => {
+    if (this.state.hasError) this.retry();
+  };
 
   render() {
     if (this.state.hasError) {
@@ -215,14 +234,14 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
                 detail (it is reported to the crash log, never shown here). */}
             <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
               This screen hit an unexpected problem. Your account and data are
-              safe — reload the app to continue.
+              safe — try again, or go back to the previous screen.
             </p>
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={this.retry}
               className="min-h-[44px] px-5 rounded-xl bg-brand text-on-brand text-sm font-semibold cursor-pointer"
             >
-              Reload App
+              Retry
             </button>
           </div>
         </div>
