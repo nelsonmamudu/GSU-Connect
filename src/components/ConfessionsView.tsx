@@ -5,34 +5,7 @@ import { useDoubleTap } from '../lib/useDoubleTap';
 import { DataSaverImg } from './DataSaverImg';
 import { HeroZoomViewer } from './ui/HeroZoomViewer';
 import {listCommentCounts} from '../services/anonymousComments';
-import {
-  ArrowLeft,
-  BarChart3,
-  Bookmark,
-  Check,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Flag,
-  Flame,
-  Ghost,
-  GraduationCap,
-  BellOff,
-  Heart,
-  ImagePlus,
-  Link2,
-  LockKeyhole,
-  MessageCircle,
-  MoreHorizontal,
-  Plus,
-  Send,
-  Share2,
-  ShieldCheck,
-  Sparkles,
-  ThumbsUp,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, BarChart3, BellOff, Bookmark, Check, ChevronRight, Eye, EyeOff, Flag, Flame, Ghost, GraduationCap, Heart, LifeBuoy, ImagePlus, Link2, LockKeyhole, MessageCircle, MoreHorizontal, Plus, Send, Share2, ShieldCheck, Sparkles, ThumbsUp, Trash2, X } from 'lucide-react';
 import {
   campusMediaUrlForDisplay,
   createConfession,
@@ -82,6 +55,7 @@ import { listPostReplyCounts } from '../services/campusPhase4';
 import { SkeletonRows } from './ui/DataState';
 import { DsHeart, DsMessage, DsMore, DsUpload, DsFlag, DsEyeOff, DsBookmark } from './system/icons';
 import { NotoEmoji } from './ui/NotoEmoji';
+import { CAMPUS_COUNSELLING_LINE, SUPPORT_EMAIL } from '../lib/constants';
 
 // emoji-allow: user-content — the six reactions students tap, in the design's order.
 const POST_REACTIONS = ['👍', '❤️', '😂', '😮', '🙏', '🔥'];
@@ -173,7 +147,10 @@ interface ConfessionsViewProps {
 
 type ConfessionViewMode = 'feed' | 'reported' | 'mine';
 
+const SELF_HARM_REASON = 'Self-harm or suicide';
+
 const REPORT_REASONS = [
+  SELF_HARM_REASON,
   'Harassment or bullying',
   'Hate or discrimination',
   'Impersonation',
@@ -341,6 +318,8 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const [reportTarget, setReportTarget] = useState<CampusConfession | null>(null);
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
   const [reportConfirm, setReportConfirm] = useState(false);
+  /** Design p.81: self-harm opens help first, and the report waits behind it. */
+  const [reportHelp, setReportHelp] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
   const [reporting, setReporting] = useState(false);
@@ -3032,8 +3011,10 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           setReportTarget(null);
           setReportConfirm(false);
         }}
-        title="Report"
-        subtitle="Reports are private. Admins review them and may contact you."
+        title={reportHelp ? 'Get help now' : 'Report'}
+        subtitle={reportHelp
+          ? 'Talk to someone first. The report can wait.'
+          : 'Reports are private. Admins review them and may contact you.'}
         footer={reportConfirm ? (
           <div className="flex gap-2">
             <button
@@ -3060,7 +3041,55 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         ) : undefined}
       >
         {reportError && <p role="alert" className="mb-3 rounded-[14px] bg-danger-bg p-3 text-[14px] text-danger">{reportError}</p>}
-        {!reportConfirm ? (
+        {reportHelp ? (
+          /* Design p.81, the help card: the words first, the report behind it. */
+          <div className="pt-1 text-center">
+            <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-danger-bg text-danger">
+              <LifeBuoy className="h-7 w-7" aria-hidden="true" />
+            </div>
+            <h3 className="mt-3 text-[22px] font-bold tracking-[-0.02em] text-ink">You’re not alone</h3>
+            <p className="mx-auto mt-1 max-w-xs text-[15px] leading-snug text-ink-2">
+              If this post is about someone who may hurt themselves, or it is about you, help is available right now.
+            </p>
+            <div className="mt-4 space-y-2 text-left">
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('I need help now')}`;
+                }}
+                className="gx-press flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-semibold text-brand-on"
+              >
+                Get help now
+              </button>
+              {CAMPUS_COUNSELLING_LINE ? (
+                <a
+                  href={`tel:${CAMPUS_COUNSELLING_LINE.replace(/\s+/g, '')}`}
+                  className="gx-press flex min-h-[48px] w-full flex-col items-center justify-center rounded-full bg-fill text-[15px] font-semibold text-ink"
+                >
+                  Call campus counselling
+                  <span className="text-[12px] font-medium text-ink-2">Mon–Fri · 8 AM – 6 PM</span>
+                </a>
+              ) : (
+                <div className="rounded-[18px] bg-fill px-4 py-3 text-center">
+                  <p className="text-[14px] font-semibold text-ink">Counselling unit · Mon–Fri, 8 AM – 6 PM</p>
+                  <p className="text-[12px] text-ink-2">The line is not published in the app yet. The student affairs desk can call them for you.</p>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('selection');
+                  setReportHelp(false);
+                  setReportConfirm(true);
+                }}
+                className="gx-press flex min-h-[44px] w-full items-center justify-center rounded-full text-[15px] font-semibold text-ink-2"
+              >
+                Anything else? Continue with the report
+              </button>
+            </div>
+          </div>
+        ) : !reportConfirm ? (
           <ListGroup plain label="Report reason">
             {REPORT_REASONS.map((reason) => (
               <button
@@ -3070,7 +3099,10 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 onClick={() => {
                   haptic('selection');
                   setReportReason(reason);
-                  setReportConfirm(true);
+                  /* Design p.81: a self-harm report does not go on to "Anything
+                     else?" first. Help opens, and the report waits behind it. */
+                  if (reason === SELF_HARM_REASON) setReportHelp(true);
+                  else setReportConfirm(true);
                 }}
                 className="gx-list-row cursor-pointer text-left"
                 style={{ '--row-sep-left': '16px' } as React.CSSProperties}

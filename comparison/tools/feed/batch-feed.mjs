@@ -33,6 +33,7 @@ const ROWS = [
   [78, '78-menu', 'menu'],
   [79, '79-share', 'share'],
   [80, '80-report', 'report'],
+  [81, '81-selfharm', 'selfharm'],
   [90, '90-poll-before', 'poll-before'],
   [91, '91-poll-final', 'poll-final'],
   [96, '96-connections-empty', 'connections'],
@@ -218,6 +219,23 @@ const STEPS = {
     await page.waitForTimeout(700);
     await page.getByRole('button', { name: /^Report post$/ }).first().click();
     await page.waitForTimeout(1000);
+  },
+
+  /* Design p.81: the report sheet's self-harm branch. Choosing it opens the
+     help card first — the report waits behind "Anything else?". */
+  async selfharm(page) {
+    await home(page);
+    await page.getByRole('button', { name: 'Options for this post' }).first().click();
+    await page.waitForTimeout(700);
+    await page.getByRole('button', { name: /^Report post$/ }).first().click();
+    await page.waitForTimeout(900);
+    await page.getByRole('button', { name: /^Self-harm or suicide/ }).first().click();
+    await page.waitForTimeout(700);
+    const card = page.getByRole('heading', { name: /You’re not alone/ }).first();
+    if (!(await card.isVisible().catch(() => false))) {
+      const seen = await page.evaluate(() => document.body.innerText.slice(0, 400));
+      throw Error('help card missing; sheet reads: ' + seen.replace(/\s+/g, ' ').slice(0, 200));
+    }
   },
 
   async 'poll-before'(page) {
