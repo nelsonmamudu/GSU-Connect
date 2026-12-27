@@ -215,7 +215,15 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
      profile's pinned slot itself is built (row 101). `sort` is stable, so the
      rest keep the newest-first order the read returns. */
   const namedPosts = myPosts
-    .filter((p) => p.postAs !== 'anonymous' && p.category !== 'Confession' && !p.archivedAt)
+    .filter(
+      (p) =>
+        p.postAs !== 'anonymous' &&
+        p.category !== 'Confession' &&
+        !p.archivedAt &&
+        // A deleted post is not on your profile either — it waits in Recently
+        // deleted (design p.99) and comes back only if you restore it.
+        !p.deletedAt,
+    )
     .sort((a, b) => Number(Boolean(b.pinnedAt)) - Number(Boolean(a.pinnedAt)));
   const savedIds = readSavedPostIds(currentUser.uid);
   void savedVersion;

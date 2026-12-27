@@ -36,11 +36,14 @@ import {
 import { APP_VERSION } from '../lib/appVersion';
 import {
   changeOwnPassword,
+  fetchMyConfessions,
   fetchMyDataExport,
   fetchMyRecoveryStatus,
   fetchOwnRecoveryEmail,
   isReauthRequired,
+  recentlyDeletedDaysLeft,
   requestOwnAccountDeletion,
+  restoreConfession,
   requestRecoveryEmailVerification,
   signOutUser,
   toggleBlockUser,
@@ -205,6 +208,28 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       .catch(() => { if (alive) setMutedLoadError(true); });
     return () => { alive = false; };
   }, [page, currentUser.uid]);
+  /* Recently deleted (design p.99). `fetchMyConfessions` is the one read that
+     still returns a deleted post — 20261343 keeps deleted_at rows in
+     my_confessions() for exactly this screen, while can_read_confession() hides
+     them from every other reader — so the list filters them back out of the
+     author's own posts and shows only what is waiting. */
+  const [deletedPosts, setDeletedPosts] = useState<CampusConfession[] | null>(null);
+  const [deletedLoadError, setDeletedLoadError] = useState(false);
+  const [restoreBusyId, setRestoreBusyId] = useState<string | null>(null);
+  const restoreLock = useRef(false);
+  const [deletedRetry, setDeletedRetry] = useState(0);
+  useEffect(() => {
+    if (page !== 'deleted') return;
+    let alive = true;
+    fetchMyConfessions()
+      .then((rows) => {
+        if (!alive) return;
+        setDeletedPosts(rows.filter((row) => row.deletedAt).sort((a, b) => (b.deletedAt?.toMillis?.() ?? 0) - (a.deletedAt?.toMillis?.() ?? 0)));
+        setDeletedLoadError(false);
+      })
+      .catch(() => { if (alive) setDeletedLoadError(true); });
+    return () => { alive = false; };
+  }, [page, currentUser.uid, deletedRetry]);
   const [notifRetry, setNotifRetry] = useState(0);
   const [notifLoadError, setNotifLoadError] = useState(false);
   const toast = useToast();
@@ -783,6 +808,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       { title: 'Appearance', subtitle: 'Theme, glass and text size', icon: Sparkles, color: '#0A7A4F', destination: 'settings/appearance' },
       { title: 'Language', subtitle: 'English', icon: Globe, color: '#AF52DE', destination: 'settings/language' },
       { title: 'Saved messages', icon: Bookmark, color: '#FF9500', destination: 'settings/saved' },
+      { title: 'Recently deleted', subtitle: '30 days to restore', icon: Trash2, color: '#FF3B30', destination: 'settings/deleted' },
       { title: 'Data & storage', subtitle: 'Export or delete your data', icon: Download, color: '#8E8E93', destination: 'settings/data' },
     ] as const;
     const aboutRows = [
@@ -1694,6 +1720,78 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             );
           })}
         </ListGroup>
+      );
+  } else if (page === 'deleted') {
+    body =
+      deletedLoadError ? (
+        <StateBlock
+          kind="error"
+          icon={Trash2}
+          title="Could not load deleted posts"
+          body="Check your connection and try again. Nothing was deleted or restored."
+          actionLabel="Try again"
+          onAction={() => {
+            setDeletedLoadError(false);
+            setDeletedPosts(null);
+            setDeletedRetry((n) => n + 1);
+          }}
+        />
+      ) : deletedPosts === null ? (
+        <StateBlock kind="empty" icon={Trash2} title="Loading deleted posts" body="Please wait a moment." />
+      ) : deletedPosts.length === 0 ? (
+        <StateBlock
+          kind="empty"
+          icon={Trash2}
+          title="Nothing deleted recently"
+          body="Posts you delete wait here for 30 days before they are gone for good. Only you can see them."
+        />
+      ) : (
+        <div className="pt-1">
+          <p className="mb-3 text-[13px] leading-snug text-ink-2">
+            Posts are kept here for 30 days, then deleted for good. Only you can see this.
+          </p>
+          {actionError && (
+            <p role="alert" className="mb-3 rounded-[14px] bg-danger-bg p-3 text-[13px] text-danger">
+              {actionError}
+            </p>
+          )}
+          <ListGroup plain>
+            {deletedPosts.map((post) => {
+              const days = recentlyDeletedDaysLeft(post.deletedAt);
+              return (
+                <ListRow
+                  key={post.id}
+                  wrap
+                  title={post.text}
+                  subtitle={`${days} ${days === 1 ? 'day' : 'days'} left · ${post.category}`}
+                  trailing={
+                    <Button
+                      variant="gray"
+                      size="sm"
+                      disabled={restoreBusyId !== null}
+                      onClick={() => {
+                        if (restoreLock.current) return;
+                        restoreLock.current = true;
+                        setActionError(null);
+                        setRestoreBusyId(post.id);
+                        void restoreConfession(post.id)
+                          .then(() => {
+                            if (!live.current) return;
+                            setDeletedPosts((prev) => (prev ?? []).filter((row) => row.id !== post.id));
+                            showSavedToast('Post restored.');
+                          })
+                          .catch(() => { if (live.current) setActionError('Could not restore this post. It may have been deleted for good.'); })
+                          .finally(() => { restoreLock.current = false; if (live.current) setRestoreBusyId(null); });
+                      }}
+                    >
+                      {restoreBusyId === post.id ? 'Restoring…' : 'Restore'}
+                    </Button>
+                  }
+                />
+              );
+            })}
+          </ListGroup>
+        </div>
       );
   } else if (page === 'saved') {
     body = (

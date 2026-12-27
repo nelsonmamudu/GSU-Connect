@@ -5,7 +5,7 @@ import { useDoubleTap } from '../lib/useDoubleTap';
 import { DataSaverImg } from './DataSaverImg';
 import { HeroZoomViewer } from './ui/HeroZoomViewer';
 import {listCommentCounts} from '../services/anonymousComments';
-import { ArrowLeft, BarChart3, BellOff, Bookmark, Check, ChevronRight, Eye, EyeOff, Flag, Flame, Ghost, GraduationCap, Heart, LifeBuoy, ImagePlus, Link2, LockKeyhole, MessageCircle, MoreHorizontal, Plus, Send, Share2, ShieldCheck, Sparkles, ThumbsUp, Trash2, X } from 'lucide-react';
+import { ArrowLeft, BarChart3, BellOff, Bookmark, Check, ChevronRight, Eye, EyeOff, Flag, Flame, Ghost, GraduationCap, HandHeart, Heart, LifeBuoy, ImagePlus, Link2, LockKeyhole, MessageCircle, MoreHorizontal, Phone, Plus, Send, Share2, ShieldCheck, Sparkles, ThumbsUp, Trash2, X } from 'lucide-react';
 import {
   campusMediaUrlForDisplay,
   canEditConfession,
@@ -33,6 +33,7 @@ import {
   PostAudience,
   formatShortTime,
   isAdminUser,
+  toAppTimestamp,
 } from '../types';
 import {
   POLL_MAX_OPTIONS,
@@ -607,6 +608,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     const q = searchQuery.trim().toLowerCase();
     let filtered = base.filter((c) => {
       if (removedIds.has(c.id)) return false;
+      /* A deleted post is on no list but one. `my_confessions` still returns it,
+         because Recently deleted needs it, and design p.98 is explicit that it
+         "disappears from everyone's feed now" — so the filter runs in every view
+         mode, including the author's own. */
+      if (c.deletedAt) return false;
       if (viewMode !== 'mine' && archivedIds.has(c.id)) return false;
       /* A muted person's posts leave the discovery feed, not My posts or the
          reported queue — those are not the place being kept quiet. */
@@ -995,8 +1001,16 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     try {
       await deleteConfession(postId);
       if (!live.current) return;
+      /* The row is not gone, it is hidden: stamp the same flag the server set so
+         Recently deleted can list it immediately instead of waiting for a re-read,
+         and tell the student where it went — design p.98's own toast copy. */
       setRemovedIds(prev => new Set(prev).add(postId));
-      setMySubmissions((prev) => prev.filter((item) => item.id !== postId));
+      setMySubmissions((prev) =>
+        prev.map((item) =>
+          item.id === postId ? { ...item, deletedAt: toAppTimestamp(new Date()) } : item,
+        ),
+      );
+      showToastNote('Moved to Recently deleted');
       setConfirmDeleteId(null);
       setMenuPost(null);
       setAnchoredPost(null);
@@ -1055,6 +1069,58 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       if (live.current) setFlagsBusyId(null);
     }
   };
+
+  /* Row 98's confirm, in one function so the anchored long-press menu and the
+   * options sheet cannot drift apart. The copy is design p.98's own, and it is
+   * true now that the delete is soft: 20261343 stamps deleted_at, the read gate
+   * hides the post from every reader, and Recently deleted holds it for 30 days
+   * with a Restore (row 99). `Archive instead` sits beside Delete because the
+   * frame draws it there — the gentler choice is offered at the moment of
+   * decision, not buried under the fold.
+   *
+   * One deliberate difference: the atlas note says Delete goes "back to profile",
+   * which is how the design's tap map describes landing on the Recently deleted
+   * screen. Moving someone to their own profile because they deleted a post is not
+   * a thing an app should do to them; this keeps the student where they were and
+   * puts the destination in the toast instead. */
+  const renderDeleteConfirm = (
+    postId: string,
+    onCancel: () => void,
+    boxClass?: string,
+  ) => (
+    <div className={`space-y-2 ${boxClass ?? 'px-4 py-3'}`}>
+      <p className="text-[14.5px] font-bold leading-tight text-ink">Delete this post?</p>
+      <p className="text-[12.5px] leading-snug text-ink-2">
+        It will be removed for everyone. You can restore it from Recently deleted for 30 days.
+      </p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={Boolean(deletingId) || Boolean(flagsBusyId)}
+          onClick={() => void handleOwnerFlag(postId, { archived: true }, 'Archived instead of deleted')}
+          className="gx-chip min-h-[44px] flex-1 text-xs font-semibold text-ink-soft"
+        >
+          Archive instead
+        </button>
+        <button
+          type="button"
+          disabled={deletingId === postId}
+          onClick={() => void handleDelete(postId)}
+          className="min-h-[44px] flex-1 rounded-full bg-danger text-xs font-semibold text-danger-on disabled:opacity-60"
+        >
+          {deletingId === postId ? 'Deleting…' : 'Delete'}
+        </button>
+      </div>
+      <button
+        type="button"
+        disabled={Boolean(deletingId)}
+        onClick={onCancel}
+        className="gx-press min-h-[44px] w-full text-[13px] font-semibold text-ink-2"
+      >
+        Cancel
+      </button>
+    </div>
+  );
 
   /* ---- Zip long-press / right-click post menu ------------------------------
    * A press that rests for ~430ms (or a right-click) on a feed card opens the
@@ -2838,29 +2904,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               )}
               {(isAdmin || myPostIds.has(anchoredPost.id)) &&
                 (anchoredDeleteConfirm ? (
-                  <div className="space-y-2 px-4 py-3">
-                    <p className="text-[12.5px] font-medium text-danger">
-                      Delete this post for everyone? This cannot be undone.
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        disabled={Boolean(deletingId)}
-                        onClick={() => setAnchoredDeleteConfirm(false)}
-                        className="gx-chip min-h-[44px] flex-1 text-xs font-semibold text-ink-soft"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        disabled={deletingId === anchoredPost.id}
-                        onClick={() => void handleDelete(anchoredPost.id)}
-                        className="min-h-[44px] flex-1 rounded-full bg-danger text-xs font-semibold text-danger-on disabled:opacity-60"
-                      >
-                        {deletingId === anchoredPost.id ? 'Deleting…' : 'Delete'}
-                      </button>
-                    </div>
-                  </div>
+                  renderDeleteConfirm(anchoredPost.id, () => setAnchoredDeleteConfirm(false))
                 ) : (
                   <button
                     type="button"
@@ -3144,29 +3188,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             )}
             {(isAdmin || myPostIds.has(menuPost.id)) &&
               (confirmDeleteId === menuPost.id ? (
-                <div className="space-y-2 rounded-[16px] border border-danger-line bg-danger-bg/60 p-3">
-                  <p className="text-[12.5px] font-medium text-danger">
-                    Delete this post for everyone? This cannot be undone.
-                  </p>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={Boolean(deletingId)}
-                      onClick={() => !actionLocks.current.has('delete') && setConfirmDeleteId(null)}
-                      className="gx-chip min-h-[44px] flex-1 text-xs font-semibold text-ink-soft"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      disabled={deletingId === menuPost.id}
-                      onClick={() => void handleDelete(menuPost.id)}
-                      className="min-h-[44px] flex-1 rounded-full bg-danger text-xs font-semibold text-danger-on"
-                    >
-                      {deletingId === menuPost.id ? 'Deleting…' : 'Delete'}
-                    </button>
-                  </div>
-                </div>
+                renderDeleteConfirm(
+                  menuPost.id,
+                  () => !actionLocks.current.has('delete') && setConfirmDeleteId(null),
+                  'rounded-[16px] border border-danger-line bg-danger-bg/60 p-3',
+                )
               ) : (
                 <button
                   type="button"
@@ -3244,9 +3270,16 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           setReportTarget(null);
           setReportConfirm(false);
         }}
-        title={reportHelp ? 'Get help now' : 'Report'}
+        /* Design p.81 draws the help card with no sheet chrome at all: the
+           grabber, then the card's own heading. The invented title/subtitle pair
+           that used to sit here ('Get help now' / 'Talk to someone first. The
+           report can wait.') is not in the frame, so the help step is chromeless
+           and the sheet's title is the card's heading, kept as the accessible
+           name. The reasons step keeps the normal header. */
+        chromeless={reportHelp}
+        title={reportHelp ? 'You’re not alone' : 'Report'}
         subtitle={reportHelp
-          ? 'Talk to someone first. The report can wait.'
+          ? undefined
           : 'Reports are private. Admins review them and may contact you.'}
         footer={reportConfirm ? (
           <div className="flex gap-2">
@@ -3275,14 +3308,19 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       >
         {reportError && <p role="alert" className="mb-3 rounded-[14px] bg-danger-bg p-3 text-[14px] text-danger">{reportError}</p>}
         {reportHelp ? (
-          /* Design p.81, the help card: the words first, the report behind it. */
+          /* Design p.81, drawn as it sits in the frame: the heart mark, the words,
+             then the three actions — a filled green button with the lifebuoy, a
+             grey call row with the handset, and the report behind them as plain
+             green text. The counselling number in CAMPUS_COUNSELLING_LINE is a
+             PLACEHOLDER (08000000000) until the unit publishes its line; the row
+             is built and captured against it because the design draws the row. */
           <div className="pt-1 text-center">
             <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-danger-bg text-danger">
-              <LifeBuoy className="h-7 w-7" aria-hidden="true" />
+              <HandHeart className="h-7 w-7" aria-hidden="true" />
             </div>
             <h3 className="mt-3 text-[22px] font-bold tracking-[-0.02em] text-ink">You’re not alone</h3>
             <p className="mx-auto mt-1 max-w-xs text-[15px] leading-snug text-ink-2">
-              If this post is about someone who may hurt themselves, or it is about you, help is available right now.
+              If this post is about someone who may hurt themselves, or it’s about you, help is available right now.
             </p>
             <div className="mt-4 space-y-2 text-left">
               <button
@@ -3291,24 +3329,18 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   haptic('light');
                   window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('I need help now')}`;
                 }}
-                className="gx-press flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-semibold text-brand-on"
+                className="gx-press flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-brand-fill text-[15px] font-semibold text-on-brand"
               >
+                <LifeBuoy className="h-[18px] w-[18px]" aria-hidden="true" />
                 Get help now
               </button>
-              {CAMPUS_COUNSELLING_LINE ? (
-                <a
-                  href={`tel:${CAMPUS_COUNSELLING_LINE.replace(/\s+/g, '')}`}
-                  className="gx-press flex min-h-[48px] w-full flex-col items-center justify-center rounded-full bg-fill text-[15px] font-semibold text-ink"
-                >
-                  Call campus counselling
-                  <span className="text-[12px] font-medium text-ink-2">Mon–Fri · 8 AM – 6 PM</span>
-                </a>
-              ) : (
-                <div className="rounded-[18px] bg-fill px-4 py-3 text-center">
-                  <p className="text-[14px] font-semibold text-ink">Counselling unit · Mon–Fri, 8 AM – 6 PM</p>
-                  <p className="text-[12px] text-ink-2">The line is not published in the app yet. The student affairs desk can call them for you.</p>
-                </div>
-              )}
+              <a
+                href={`tel:${CAMPUS_COUNSELLING_LINE.replace(/\s+/g, '')}`}
+                className="gx-press flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-fill text-[15px] font-semibold text-ink"
+              >
+                <Phone className="h-[18px] w-[18px]" aria-hidden="true" />
+                Call campus counselling
+              </a>
               <button
                 type="button"
                 onClick={() => {
@@ -3316,9 +3348,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   setReportHelp(false);
                   setReportConfirm(true);
                 }}
-                className="gx-press flex min-h-[44px] w-full items-center justify-center rounded-full text-[15px] font-semibold text-ink-2"
+                className="gx-press flex min-h-[44px] w-full items-center justify-center rounded-full text-[15px] font-semibold text-brand-fill"
               >
-                Anything else? Continue with the report
+                Continue with the report
               </button>
             </div>
           </div>

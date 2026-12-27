@@ -11,12 +11,16 @@ export const SUPPORT_EMAIL = 'support@gsuconnect.com';
 export const SUPPORT_MAILTO = `mailto:${SUPPORT_EMAIL}`;
 
 /**
- * The counselling unit's phone number, for the "Get help now" card on the
- * self-harm branch of the report sheet (design p.81).
+ * The counselling unit's phone number, for the "Call campus counselling" row on
+ * the help card that a self-harm report opens (design p.81).
  *
- * Deliberately empty: the atlas names the hours (Mon–Fri, 8 AM – 6 PM) but no
- * number, and an emergency line is not something to invent. Until the unit
- * publishes one and it is set here, the card shows the hours and drops the call
- * button rather than dialling a number that may not answer.
+ * ⚠ PLACEHOLDER — 08000000000 is not a GSU number and nobody answers it. The
+ * atlas names the hours (Mon–Fri, 8 AM – 6 PM) but never a number, so this
+ * string exists to stand in for the real line while the row is built and
+ * captured; it must be replaced with the published counselling number before
+ * launch. It is one edit in one place for exactly that reason.
+ *
+ * `tel:` needs the bare digits, so the value is stored bare and the UI may
+ * format it for display separately.
  */
-export const CAMPUS_COUNSELLING_LINE: string = '';
+export const CAMPUS_COUNSELLING_LINE: string = '08000000000';

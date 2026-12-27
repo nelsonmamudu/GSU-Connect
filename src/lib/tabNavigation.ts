@@ -28,6 +28,9 @@ export type SettingsSubpage =
   | 'blocked'
   | 'muted'
   | 'saved'
+  /* Design p.99. Reached from Settings, because that is where the design puts the
+     back label, and it is the only screen that lists a soft-deleted post. */
+  | 'deleted'
   | 'help'
   | 'about';
 

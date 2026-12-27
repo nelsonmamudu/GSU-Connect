@@ -131,6 +131,14 @@ interface GlassSheetProps {
    * as the accessible name.
    */
   bare?: boolean;
+  /**
+   * Keep the grabber, drop the title line. `bare` also removes the grabber, which
+   * is right for a screen the caller frames itself and wrong for a sheet the
+   * design draws as a plain card with no title bar — the help card on design
+   * p.81, whose heading is part of the card, not sheet chrome. The title is still
+   * the dialog's accessible name.
+   */
+  chromeless?: boolean;
 }
 
 interface DragState {
@@ -155,6 +163,7 @@ export function GlassSheet({
   morphOrigin = 'bottom',
   closePosition = 'right',
   bare = false,
+  chromeless = false,
 }: GlassSheetProps) {
   const reduce = usePrefersReducedMotion();
   const titleId = useId();
@@ -345,6 +354,12 @@ export function GlassSheet({
           <div className="flex justify-center pb-1 pt-2.5">
             <span aria-hidden="true" className="h-[5px] w-[38px] rounded-full bg-ink-3/35" />
           </div>
+          {chromeless ? (
+            <h2 id={titleId} className="sr-only">
+              {title}
+            </h2>
+          ) : (
+          <>
           <div className={`flex items-start justify-between gap-3 px-5 pt-1 ${compactHeader ? 'pb-0' : 'pb-3'}`}>
             {closePosition === 'left' ? (
               <>
@@ -397,6 +412,8 @@ export function GlassSheet({
             )}
           </div>
           {subtitle && <p className="-mt-1 break-words px-5 pb-3 text-[15px] leading-snug text-ink-2">{subtitle}</p>}
+          </>
+          )}
         </div>
         )}
 

@@ -734,6 +734,12 @@ export interface CampusConfession {
   pinnedAt?: Timestamp | null;
   archivedAt?: Timestamp | null;
   commentsLocked?: boolean;
+  /** Soft delete (row 98). Set on the row, not the status: 20261343's
+      `confessions_status_check` has no deleted value, and a post can be deleted
+      while it is still pending review. */
+  deletedAt?: Timestamp | null;
+  /** The account that deleted it, derived by the trigger from auth.uid(). */
+  deletedBy?: string | null;
 }
 
 export interface Moment {

@@ -39,6 +39,7 @@ const ROWS = [
   [96, '96-connections-empty', 'connections'],
   [97, '97-own-menu', 'own-menu'],
   [98, '98-delete-confirm', 'delete-confirm'],
+  [99, '99-recently-deleted', 'recently-deleted'],
   [102, '102-hidden', 'hidden'],
   [109, '109-ends', 'ends'],
   [113, '113-detail', 'detail'],
@@ -238,11 +239,35 @@ const STEPS = {
     await page.getByRole('button', { name: /^Report post$/ }).first().click();
     await page.waitForTimeout(900);
     await page.getByRole('button', { name: /^Self-harm or suicide/ }).first().click();
-    await page.waitForTimeout(700);
-    const card = page.getByRole('heading', { name: /You’re not alone/ }).first();
-    if (!(await card.isVisible().catch(() => false))) {
-      const seen = await page.evaluate(() => document.body.innerText.slice(0, 400));
-      throw Error('help card missing; sheet reads: ' + seen.replace(/\s+/g, ' ').slice(0, 200));
+    await page.waitForTimeout(900);
+    /* The frame is checked against design p.81 rather than against the app's own
+       memory: the card's heading and copy, the lifebuoy inside the green button,
+       the handset inside the grey call row, the call row dialling the constant,
+       and the report left behind as plain text. The title/subtitle pair the sheet
+       used to invent ('Get help now' / 'Talk to someone first. The report can
+       wait.') is not in the design, so its presence fails the row. */
+    const card = await page.evaluate(() => {
+      const t = document.body.innerText.replace(/\s+/g, ' ');
+      const byText = (sel, re) => [...document.querySelectorAll(sel)].find((n) => re.test((n.textContent || '').trim()));
+      const help = byText('button', /^Get help now$/);
+      const call = byText('a', /^Call campus counselling$/);
+      const cont = byText('button', /^Continue with the report$/);
+      return {
+        heading: /You’re not alone/.test(t),
+        copy: /help is available right now/.test(t),
+        invented: /Talk to someone first/.test(t),
+        helpIcon: Boolean(help && help.querySelector('svg')),
+        callIcon: Boolean(call && call.querySelector('svg')),
+        callHref: call ? call.getAttribute('href') : null,
+        cont: Boolean(cont),
+      };
+    });
+    if (card.invented) throw Error('the help sheet still carries a title the design does not draw');
+    if (!card.heading || !card.copy || !card.helpIcon || !card.callIcon || !card.cont) {
+      throw Error('help card does not match design p.81: ' + JSON.stringify(card));
+    }
+    if (card.callHref !== 'tel:08000000000') {
+      throw Error('call row does not dial CAMPUS_COUNSELLING_LINE: ' + String(card.callHref));
     }
   },
 
@@ -309,12 +334,63 @@ const STEPS = {
     });
     await page.waitForTimeout(400);
     const inFrame = await page.evaluate(() => {
-      const said = /Delete this post for everyone\?/.test(document.body.innerText);
-      const btn = [...document.querySelectorAll('button')].find((b) => (b.textContent || '').trim() === 'Delete');
-      const r = btn && btn.getBoundingClientRect();
-      return Boolean(said && r && r.bottom <= window.innerHeight && r.top >= 0);
+      const t = document.body.innerText.replace(/\s+/g, ' ');
+      const names = [...document.querySelectorAll('button')].map((b) => (b.textContent || '').trim());
+      const btn = names.find((n) => n === 'Delete');
+      const r = [...document.querySelectorAll('button')].find((b) => (b.textContent || '').trim() === 'Delete')?.getBoundingClientRect();
+      return {
+        asked: /Delete this post\?/.test(t),
+        /* The promise the design prints and the Terms keep: 30 days in Recently
+           deleted, which is now literally true because the delete is soft. */
+        promises: /restore it from Recently deleted for 30 days/.test(t),
+        gentler: names.includes('Archive instead'),
+        del: Boolean(btn),
+        cancel: names.includes('Cancel'),
+        inView: Boolean(r && r.bottom <= window.innerHeight && r.top >= 0),
+      };
     });
-    if (!inFrame) throw Error('inline delete confirm not fully in frame');
+    const missing = Object.entries(inFrame).filter(([, v]) => !v).map(([k]) => k);
+    if (missing.length) throw Error('delete confirm is not design p.98 yet, missing: ' + missing.join(', '));
+  },
+
+  /* Design p.99: Settings › Recently deleted. The post is deleted through the
+     menu in this same pass, so the screen is shot with a row that is really
+     waiting there, and it is put back afterwards so the rows that run after this
+     one in the same session still find their post in the feed. */
+  async 'recently-deleted'(page) {
+    await home(page);
+    const card = page.locator('[data-post-card="p3"]').first();
+    if (!(await card.count())) throw Error('own post p3 is not in the feed');
+    await card.scrollIntoViewIfNeeded();
+    await card.getByRole('button', { name: 'Options for this post' }).first().click();
+    await page.waitForTimeout(800);
+    await page.getByRole('button', { name: /^Delete post$/ }).first().click();
+    await page.waitForTimeout(800);
+    await page.getByRole('button', { name: /^Delete$/ }).last().click();
+    await page.waitForTimeout(2000);
+    if (await page.locator('[data-post-card="p3"]').count()) {
+      throw Error('the deleted post is still in the feed');
+    }
+    await page.locator('[aria-label^="Open your profile"]').first().click();
+    await page.waitForTimeout(1600);
+    await page.getByRole('button', { name: /^Settings$/ }).first().click();
+    await page.waitForTimeout(1800);
+    await page.getByRole('button', { name: /Recently deleted/ }).first().click();
+    await page.waitForTimeout(2000);
+    const seen = await page.evaluate(() => {
+      const t = document.body.innerText.replace(/\s+/g, ' ');
+      return {
+        promise: /kept here for 30 days, then deleted for good/.test(t),
+        countdown: /(\d+) days? left/.test(t),
+        row: /Big thank you to Dr\. Mshelia/.test(t),
+        restore: [...document.querySelectorAll('button')].some((b) => (b.textContent || '').trim() === 'Restore'),
+      };
+    });
+    const absent = Object.entries(seen).filter(([, v]) => !v).map(([k]) => k);
+    if (absent.length) throw Error('Recently deleted is not design p.99 yet, missing: ' + absent.join(', '));
+    await fetch(`${MOCK}/rest/v1/confessions?id=eq.p3`, {
+      method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ deleted_at: null, deleted_by: null }),
+    });
   },
 
   async hidden(page) {

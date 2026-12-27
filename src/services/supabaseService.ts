@@ -800,6 +800,8 @@ interface ConfessionRow {
   pinned_at?: string | null;
   archived_at?: string | null;
   comments_locked?: boolean | null;
+  deleted_at?: string | null;
+  deleted_by?: string | null;
 }
 
 interface CallRow {
@@ -1435,6 +1437,8 @@ function mapConfessionRow(
     pinnedAt: toAppTimestamp(row.pinned_at ?? null),
     archivedAt: toAppTimestamp(row.archived_at ?? null),
     commentsLocked: row.comments_locked === true,
+    deletedAt: toAppTimestamp(row.deleted_at ?? null),
+    deletedBy: row.deleted_by ?? null,
   };
 }
 
@@ -5252,14 +5256,31 @@ export async function toggleConfessionUpvote(
   };
 }
 
+/** How long a deleted post waits in Recently deleted (design p.98, p.99). */
+export const RECENTLY_DELETED_DAYS = 30;
+
+/**
+ * Delete a post (Chapter 04 row 98). This is a SOFT delete: design p.98 promises
+ * "you can restore it from Recently deleted for 30 days" and p.99 draws that list,
+ * so the app stamps `deleted_at` instead of dropping the row.
+ *
+ * Hiding is the database's job, not the caller's: 20261343 adds
+ * `and c.deleted_at is null` to the public-reader branch of
+ * `can_read_confession()`, which is what the `confessions read` policy runs, so the
+ * post leaves every reader's feed, search and deep link at the moment this write
+ * lands — including readers who already have the feed open. `deleted_by` is not
+ * sent: the migration's trigger overwrites that column with auth.uid() on any
+ * change to deleted_at, so a client cannot name somebody else as the one who
+ * deleted it.
+ *
+ * As with every own-row write, RLS filters a no-permission update to zero rows
+ * without raising an error, so the id is asked for back and counted.
+ */
 export async function deleteConfession(confessionId: string): Promise<void> {
   if (!confessionId) throw new Error('Post not found.');
-  // Supabase deliberately returns no error when RLS filters a DELETE down to
-  // zero rows. Request the deleted id so the client can distinguish success
-  // from "not yours / already gone" instead of silently removing it locally.
   const { data, error } = await supabase
     .from('confessions')
-    .delete()
+    .update({ deleted_at: new Date().toISOString() })
     .eq('id', confessionId)
     .select('id');
   if (error) throw new Error(error.message);
@@ -5267,6 +5288,38 @@ export async function deleteConfession(confessionId: string): Promise<void> {
     throw new Error('This post was not deleted. It may already be gone, or you may not have permission.');
   }
   emitTableSync('confessions');
+}
+
+/**
+ * Put a deleted post back (design p.99's Restore). Clears both columns: the post is
+ * live again and the record of who deleted it goes with the deletion. Comments and
+ * likes were never touched by the delete, so restoring needs no re-count — that is
+ * what makes the design's promise true rather than a redraw.
+ */
+export async function restoreConfession(confessionId: string): Promise<void> {
+  if (!confessionId) throw new Error('Post not found.');
+  const { data, error } = await supabase
+    .from('confessions')
+    .update({ deleted_at: null, deleted_by: null })
+    .eq('id', confessionId)
+    .select('id');
+  if (error) throw new Error(error.message);
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error('That post could not be restored. It may have been deleted for good.');
+  }
+  emitTableSync('confessions');
+}
+
+/**
+ * Days a deleted post has left, counting up from the stamp (design p.99 prints
+ * "26 days left"). Clamped: a row the prune job has not reached yet must never
+ * print a negative countdown, and a missing stamp is not a deleted post at all.
+ */
+export function recentlyDeletedDaysLeft(deletedAt: AppTimestamp | string | null | undefined): number {
+  const millis = typeof deletedAt === 'string' ? Date.parse(deletedAt) : (deletedAt?.toMillis?.() ?? NaN);
+  if (!Number.isFinite(millis)) return RECENTLY_DELETED_DAYS;
+  const elapsedDays = Math.floor((Date.now() - millis) / 86400000);
+  return Math.max(0, RECENTLY_DELETED_DAYS - elapsedDays);
 }
 
 /**

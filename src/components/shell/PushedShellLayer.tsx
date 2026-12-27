@@ -28,6 +28,9 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   blocked: 'Blocked people',
   muted: 'Muted people',
   saved: 'Saved',
+  /* Design p.99's own title, and the back label above it reads "Settings", which is
+     where the row that opens this lives. */
+  deleted: 'Recently deleted',
   help: 'Help & FAQ',
   about: 'About',
 };

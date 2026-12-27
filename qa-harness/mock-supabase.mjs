@@ -433,14 +433,15 @@ const tableStore = (table) => ARRAY_TABLES[table] ?? SNAKE_CASE_TABLES[table];
  * capture then proves the rule as well as the control: an owner write that the
  * migration would refuse fails in the harness too.
  */
-const OWNER_COLUMNS = ['pinned_at', 'archived_at', 'comments_locked', 'poll_results_rule', 'updated_at'];
+const OWNER_COLUMNS = ['pinned_at', 'archived_at', 'comments_locked', 'poll_results_rule',
+  'deleted_at', 'deleted_by', 'updated_at'];
 function guardConfessionPatch(patch, targets) {
   if (['founder', 'admin'].includes(persona)) return null;
   const rows = [...(targets || [])];
   for (const key of Object.keys(patch)) {
     if (key === 'status' || key === 'content') continue;
     if (!OWNER_COLUMNS.includes(key)) {
-      return `confessions: an author may change only pin, archive, comments, poll-results, and the post body for 24 hours (${key})`;
+      return `confessions: an author may change only pin, archive, comments, poll-results, delete, and the post body for 24 hours (${key})`;
     }
   }
   for (const row of rows) {
@@ -453,6 +454,15 @@ function guardConfessionPatch(patch, targets) {
     }
     if (patch.status !== undefined && patch.status !== row.status) {
       return 'confessions: an author may not change a post status';
+    }
+    /* 20261343's trigger OVERWRITES deleted_by with auth.uid() on every change to
+       deleted_at — the column is a record, not a claim the client gets to make.
+       The double has one signed identity, so it stamps u-me and clears it on a
+       restore. Whatever a caller put in deleted_by is dropped, which is exactly
+       what the trigger does. */
+    if (patch.deleted_at !== undefined && patch.deleted_at !== row.deleted_at) {
+      row.deleted_by = patch.deleted_at ? 'u-me' : null;
+      delete patch.deleted_by;
     }
     if (patch.content !== undefined && patch.content !== row.content) {
       const age = Date.now() - Date.parse(String(row.created_at || ''));
@@ -498,6 +508,8 @@ function handleMutation(table, body, method, url) {
       pinned_at: null,
       archived_at: null,
       comments_locked: false,
+      deleted_at: null,
+      deleted_by: null,
       ...rows[0],
     };
     confessions.unshift(row);
@@ -869,6 +881,8 @@ const server = createServer(async (req, res) => {
             pinned_at: c.pinned_at ?? null,
             archived_at: c.archived_at ?? null,
             comments_locked: c.comments_locked ?? false,
+            deleted_at: c.deleted_at ?? null,
+            deleted_by: c.deleted_by ?? null,
           })));
       }
       if (name === 'my_event_rsvps') {
@@ -976,6 +990,16 @@ const server = createServer(async (req, res) => {
       if (table === 'chats') {
         if (FAIL_CHATS) return json(res, 500, { message: 'injected chat load failure (MOCK_FAIL_CHATS)' });
         if (SLOW_CHATS_MS > 0) await new Promise((resolve) => setTimeout(resolve, SLOW_CHATS_MS));
+      }
+      /* 20261343 adds `and c.deleted_at is null` AHEAD of the three branches of
+         can_read_confession(), which is what `confessions read` runs on, so a GET on
+         this table returns no soft-deleted post for anyone — including the author,
+         whose own feed is a feed and who must not keep seeing a post they deleted.
+         The author's read of their own rows is the my_confessions RPC above, which
+         does return deleted rows: Recently deleted (row 99) is the one screen that
+         has to see them. */
+      if (table === 'confessions') {
+        return json(res, 200, applyQuery(source().filter((c) => !c.deleted_at), url));
       }
       return json(res, 200, applyQuery(source(), url));
     }
