@@ -202,11 +202,11 @@ The PDF is **updated in place**; never create a new Drive file.
 |---|---|
 | File id | `1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS` |
 | Name | `design-vs-app.pdf` |
-| Version at this correction | **204** |
-| Size | 64,738,881 bytes |
-| md5 | `211fe6b5e169916726c2243491ebde8e` |
+| Version at this correction | **206** |
+| Size | 64,730,907 bytes |
+| md5 | `8040501fc27bc01d8dd477fbe73e5d35` |
 | Pages | 299 (873 figures) |
-| Last content update | `2026-12-27T14:41:54Z`, the row 85 build |
+| Last content update | `2026-12-27T15:04:06Z`, after the whole feed batch was re-run |
 
 Upload with the Drive `update_file` tool: `upload_type: resumable`,
 `content_mime_type: application/pdf`, `file_path` pointing at the repo copy.
