@@ -17,6 +17,7 @@ import {
   Flame,
   Ghost,
   GraduationCap,
+  BellOff,
   Heart,
   ImagePlus,
   Link2,
@@ -88,6 +89,7 @@ import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { haptic } from '../lib/haptics';
+import { isAuthorMuted, muteAuthor, muteKeyFor, readMutedAuthors, subscribeMutedAuthors, unmuteAuthor } from '../lib/postMute';
 import { formatCompactCount, readPostReactions, readSavedPostIds } from '../lib/postEngagement';
 import {
   fetchPostReactionCounts,
@@ -344,6 +346,10 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const [reporting, setReporting] = useState(false);
   const [reportedIds, setReportedIds] = useState<Record<string, true>>({});
   const [menuError, setMenuError] = useState<string | null>(null);
+  /* Muted people, by what the card prints (lib/postMute). Read once and bumped
+     by the store so the menu and the feed can never disagree. */
+  const [mutedAuthors, setMutedAuthors] = useState<string[]>(() => readMutedAuthors());
+  useEffect(() => subscribeMutedAuthors(() => setMutedAuthors(readMutedAuthors())), []);
   const [menuPost, setMenuPost] = useState<CampusConfession | null>(null);
   /** Zip long-press / right-click menu: the card it opened from (the anchor)
    *  plus the post, kept apart so closing never re-anchors mid-exit. */
@@ -605,6 +611,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     const q = searchQuery.trim().toLowerCase();
     let filtered = base.filter((c) => {
       if (removedIds.has(c.id)) return false;
+      /* A muted person's posts leave the discovery feed, not My posts or the
+         reported queue — those are not the place being kept quiet. */
+      if (viewMode !== 'mine' && viewMode !== 'reported' && isAuthorMuted(c.authorName, c.authorDepartment)) {
+        return false;
+      }
       // Hidden anywhere the student chose to stop seeing it, but still visible
       // under My posts and Reported — those are not the discovery feed.
       if (
@@ -2817,6 +2828,32 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               </span>
               <span className="text-sm font-semibold text-ink">Copy link</span>
             </button>
+            {/* Mute the person (design p.78): their posts leave the feed on this
+                phone until the same row is tapped again. Above Not interested
+                because it is about a person, not a post, and the row says which
+                of the two it is doing. */}
+            {!myPostIds.has(menuPost.id) && (() => {
+              const muted = mutedAuthors.includes(muteKeyFor(menuPost.authorName || '', menuPost.authorDepartment));
+              const name = menuPost.authorName || 'this person';
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (muted) unmuteAuthor(menuPost.authorName, menuPost.authorDepartment);
+                    else muteAuthor(menuPost.authorName, menuPost.authorDepartment);
+                    haptic('light');
+                    setMenuPost(null);
+                    toast.show(muted ? `Unmuted ${name}.` : `Muted ${name}. Their posts are hidden on this phone.`, 'success');
+                  }}
+                  className="gx-row"
+                >
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                    <BellOff className="h-4 w-4" />
+                  </span>
+                  <span className="text-sm font-semibold text-ink">{muted ? `Unmute ${name}` : `Mute ${name}`}</span>
+                </button>
+              );
+            })()}
             {/* Not interested: hides the post from discovery for this session.
                 Placed above Report because it is the softer, reversible choice. */}
             <button
@@ -2891,7 +2928,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 </button>
               </>
             )}
-            {isAdmin &&
+            {(isAdmin || myPostIds.has(menuPost.id)) &&
               (confirmDeleteId === menuPost.id ? (
                 <div className="space-y-2 rounded-[16px] border border-danger-line bg-danger-bg/60 p-3">
                   <p className="text-[12.5px] font-medium text-danger">

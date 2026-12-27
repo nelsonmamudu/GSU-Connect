@@ -29,6 +29,7 @@ const MOCK = process.env.MOCK_URL || 'http://127.0.0.1:54321';
 const ROWS = [
   [74, '74-refresh', 'refresh'],
   [76, '76-reactions', 'reactions'],
+  [77, '77-burst', 'burst'],
   [78, '78-menu', 'menu'],
   [79, '79-share', 'share'],
   [80, '80-report', 'report'],
@@ -154,6 +155,24 @@ const STEPS = {
       await page.evaluate((y) => window.scrollBy(0, y), box.y - 380);
       await page.waitForTimeout(700);
     }
+  },
+
+  /* Design p.77: double-tap the photo of a post that has one, and shoot while
+     the particles are still flying (they run 620 ms from the tap). */
+  async burst(page) {
+    await home(page);
+    /* The first wide photo inside the feed, not a control: the moment strip and
+       the Create button are images too, and one of them opens the camera. */
+    const target = await page.evaluate(() => {
+      const candidates = [...document.querySelectorAll('main img, img')]
+        .map((img) => ({ img, rect: img.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.width > 260 && rect.height > 160 && rect.top > 120 && rect.top < 700);
+      const best = candidates[0];
+      return best ? { x: best.rect.x + best.rect.width / 2, y: best.rect.y + best.rect.height / 2 } : null;
+    });
+    if (!target) throw Error('no photo in the feed');
+    await page.mouse.dblclick(target.x, target.y);
+    await page.waitForTimeout(200);
   },
 
   async menu(page) {
