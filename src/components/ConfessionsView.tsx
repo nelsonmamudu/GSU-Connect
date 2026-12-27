@@ -5,7 +5,7 @@ import { useDoubleTap } from '../lib/useDoubleTap';
 import { DataSaverImg } from './DataSaverImg';
 import { HeroZoomViewer } from './ui/HeroZoomViewer';
 import {listCommentCounts} from '../services/anonymousComments';
-import { ArrowLeft, BarChart3, Ban, BellOff, Bookmark, Check, ChevronRight, Eye, EyeOff, Flag, Flame, Ghost, GraduationCap, HandHeart, Heart, LifeBuoy, ImagePlus, Link2, LockKeyhole, MessageCircle, MoreHorizontal, Phone, Plus, Send, Share2, ShieldCheck, Sparkles, ThumbsUp, Trash2, X } from 'lucide-react';
+import { ArrowLeft, BarChart3, Ban, BellOff, Bookmark, Check, ChevronRight, Clock, Eye, EyeOff, Flag, Flame, Ghost, GraduationCap, HandHeart, Heart, LifeBuoy, ImagePlus, Link2, LockKeyhole, MessageCircle, MoreHorizontal, Phone, Plus, Send, Share2, ShieldCheck, Sparkles, ThumbsUp, Trash2, WifiOff, X } from 'lucide-react';
 import {
   campusMediaUrlForDisplay,
   canEditConfession,
@@ -72,6 +72,8 @@ import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { haptic } from '../lib/haptics';
 import { isAuthorMuted, muteAuthor, muteKeyFor, readMutedAuthors, subscribeMutedAuthors, unmuteAuthor } from '../lib/postMute';
+import { flushOutbox, isFlushing, outboxCounts, outboxIsFull, queueLike, queuePost, readOutbox, subscribeOutbox } from '../lib/postOutbox';
+import type { OutboxCounts } from '../lib/postOutbox';
 import { formatCompactCount, readPostReactions, readSavedPostIds } from '../lib/postEngagement';
 import {
   fetchPostReactionCounts,
@@ -344,6 +346,15 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
      key from 20261347, which a Whisper does not have. */
   const [reportDone, setReportDone] = useState<CampusConfession | null>(null);
   const [menuError, setMenuError] = useState<string | null>(null);
+  /* Row 84 (design p.84 'Home · Offline'): the phone's own connection, so the offline
+     banner is a state the app is really in rather than a frame it imitates, and the queue
+     the banner promises. `outbox` mirrors lib/postOutbox; `outboxSent` is the tick the
+     design's note asks for ("a clock glyph, then a tick on sync"). */
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+  const [outbox, setOutbox] = useState<OutboxCounts>({ posts: 0, likes: 0 });
+  const [outboxSent, setOutboxSent] = useState<OutboxCounts | null>(null);
+  const outboxTickTimer = useRef<number | null>(null);
+
   /* Muted people, by what the card prints (lib/postMute). Read once and bumped
      by the store so the menu and the feed can never disagree. */
   const [mutedAuthors, setMutedAuthors] = useState<string[]>(() => readMutedAuthors());
@@ -870,6 +881,38 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       return;
     }
 
+    /* Design p.84: writing on dead wifi is what the queue exists for, so the post is
+       accepted rather than refused. Two cases are NOT queued, and both say so instead of
+       quietly losing something: an EDIT (the 24-hour window and the server's own guard make
+       a replayed edit a different promise) and a post with a PICTURE (an upload cannot wait
+       in localStorage, and a draft that arrives without its photo is worse than a clear
+       refusal telling the student to drop the picture). */
+    if (typeof navigator !== 'undefined' && navigator.onLine === false && !editPostId) {
+      if (imageFile) {
+        setFormError('You are offline. Your text can wait for the network; the picture cannot. Remove it to queue the post.');
+        return;
+      }
+      if (outboxIsFull(currentUser.uid)) {
+        setFormError('Your queue is full (40 actions). Reconnect to send what is waiting before writing more.');
+        return;
+      }
+      if (queuePost(currentUser.uid, {
+        category,
+        text: bodyText,
+        postAs,
+        audience: postAs === 'named' ? audience : 'everyone',
+        poll: pollDraft ? { question: pollDraft.question, options: pollDraft.options } : null,
+      })) {
+        setCreateOpen(false);
+        resetComposer();
+        setOutbox(outboxCounts(currentUser.uid));
+        toast.show('Saved on this phone. It sends when your connection is back.', 'success');
+      } else {
+        setFormError('Could not save your post on this phone. Try again when you are online.');
+      }
+      return;
+    }
+
     submitLock.current = true;
     setSubmitting(true);
     try {
@@ -916,6 +959,85 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       submitLock.current = false;
       if (live.current) setSubmitting(false);
     }
+  };
+
+  /* Send whatever the outbox is holding, through the same service functions the online
+     paths use, so a queued like and a live like cannot end up with different rules. */
+  const flushQueue = useCallback(async () => {
+    const uid = currentUser.uid;
+    if (!uid || isFlushing(uid)) return;
+    const waiting = outboxCounts(uid);
+    if (!waiting.posts && !waiting.likes) return;
+    const { sent, failed } = await flushOutbox(uid, {
+      post: (draft) => import('../services/supabaseService').then(({ createConfession }) =>
+        createConfession(
+          currentUser,
+          draft.category as ConfessionCategory,
+          draft.text,
+          draft.postAs,
+          null,
+          draft.poll ? { question: draft.poll.question, options: draft.poll.options } : null,
+          (draft.audience || 'everyone') as PostAudience,
+        )),
+      like: (postId) => import('../services/supabaseService').then(({ toggleConfessionUpvote }) =>
+        toggleConfessionUpvote(postId).then((res) => {
+          if (live.current) onPostUpvoteChange?.(postId, res.upvoted, res.upvoteCount);
+          return res;
+        })),
+    });
+    if (!live.current) return;
+    setOutbox(outboxCounts(uid));
+    if (sent.posts || sent.likes) {
+      setOutboxSent(sent);
+      if (outboxTickTimer.current) window.clearTimeout(outboxTickTimer.current);
+      outboxTickTimer.current = window.setTimeout(() => {
+        outboxTickTimer.current = null;
+        if (live.current) setOutboxSent(null);
+      }, 6000);
+    }
+    if (failed) {
+      // Still connected-but-broken: say so rather than leaving a silent clock.
+      setBannerError('Some actions could not be sent yet. They stay queued on this phone.');
+    }
+  }, [currentUser, onPostUpvoteChange]);
+
+  useEffect(() => {
+    const up = () => { setOnline(true); void flushQueue(); };
+    const down = () => setOnline(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => {
+      window.removeEventListener('online', up);
+      window.removeEventListener('offline', down);
+    };
+  }, [flushQueue]);
+
+  useEffect(() => subscribeOutbox(() => setOutbox(outboxCounts(currentUser.uid))), [currentUser.uid]);
+
+  /* A queue left by an earlier session goes out as soon as the feed opens with a
+     connection, not whenever the next 'online' event happens to fire. */
+  useEffect(() => {
+    if (online && readOutbox(currentUser.uid).length) void flushQueue();
+    return () => {
+      if (outboxTickTimer.current) window.clearTimeout(outboxTickTimer.current);
+      outboxTickTimer.current = null;
+    };
+  }, [online, currentUser.uid, flushQueue]);
+
+  /** Design p.84: an offline like is queued, not refused. Returns true when the tap was
+   *  answered without a request, so the caller skips its network path. The card moves now
+   *  and the intent waits — `lib/postOutbox` keeps one entry per post, because
+   *  `toggle_confession_upvote` is a toggle and replaying a stack of taps would undo itself. */
+  const queueOfflineLike = (post: CampusConfession): boolean => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      const wanted = !post.upvotedByMe;
+      queueLike(currentUser.uid, post.id, wanted);
+      onPostUpvoteChange?.(post.id, wanted, Math.max(0, post.upvoteCount + (wanted ? 1 : -1)));
+      setOutbox(outboxCounts(currentUser.uid));
+      haptic('light');
+      return true;
+    }
+    return false;
   };
 
   const handleReport = async () => {
@@ -1001,6 +1123,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
   const handleUpvote = async (post: CampusConfession) => {
     if (post.status !== 'approved' || actionLocks.current.has('like')) return;
+    if (queueOfflineLike(post)) return;
     actionLocks.current.add('like');
     setBannerError(null);
     setUpvotingId(post.id);
@@ -2210,6 +2333,23 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         </div>
       )}
 
+      {/* Design p.84's offline banner, at the design's metrics (rounded-[14px], 14px
+          semibold, a 17px WifiOff, the fill background) rather than the app's error-banner
+          skin, because this one is a calm state and not an alarm. The sentence is the
+          frame's, and all three clauses are now true: the list on screen is the one the
+          app already fetched, a like tap is queued by `queueOfflineLike`, and the line
+          under the first post counts what is waiting. */}
+      {!online && viewMode === 'feed' && (
+        <div
+          role="status"
+          data-testid="offline-banner"
+          className="flex items-center gap-2 rounded-[14px] bg-fill px-3 py-2.5 text-[14px] font-semibold text-ink"
+        >
+          <WifiOff className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
+          <span className="flex-1">You’re offline. Showing saved posts. Likes will send later.</span>
+        </div>
+      )}
+
       {bannerNote && (
         <div className="flex items-center justify-between gap-2 rounded-[16px] border border-success-line bg-brand-subtle px-3.5 py-2.5 text-[13px] font-medium text-brand-ink">
           <span>{bannerNote}</span>
@@ -2410,6 +2550,29 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           {visiblePosts.map((post, index) => (
             <React.Fragment key={post.id}>
               {renderPost(post)}
+              {/* Design p.84's queued-actions line, under the first post exactly where the
+                  frame puts it: a clock while it waits, then the tick the design's note asks
+                  for, held six seconds after the send. It counts POSTS, as the frame words it
+                  — queued likes are covered by the banner's own sentence, because inventing a
+                  second line the design does not draw would be a different screen. */}
+              {index === 0 && viewMode === 'feed' && (outbox.posts > 0 || (outboxSent && outboxSent.posts > 0)) && (
+                <div
+                  data-testid="outbox-line"
+                  className="flex items-center gap-2 px-4 py-2 text-[13px] text-ink-2"
+                >
+                  {outbox.posts > 0 ? (
+                    <>
+                      <Clock className="h-[14px] w-[14px] shrink-0" aria-hidden="true" />
+                      <span>{outbox.posts} {outbox.posts === 1 ? 'post' : 'posts'} waiting to send</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="h-[14px] w-[14px] shrink-0 text-brand" aria-hidden="true" />
+                      <span>{outboxSent && outboxSent.posts === 1 ? 'Post sent' : `${outboxSent?.posts} posts sent`}</span>
+                    </>
+                  )}
+                </div>
+              )}
               {viewMode === 'feed' && renderFeedSlot(index)}
             </React.Fragment>
           ))}

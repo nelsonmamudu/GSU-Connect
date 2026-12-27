@@ -36,6 +36,7 @@ const ROWS = [
   [81, '81-selfharm', 'selfharm'],
   [82, '82-done', 'done'],
   [83, '83-block', 'block'],
+  [84, '84-offline', 'offline'],
   [90, '90-poll-before', 'poll-before'],
   [91, '91-poll-final', 'poll-final'],
   [96, '96-connections-empty', 'connections'],
@@ -409,6 +410,195 @@ const STEPS = {
         !frame.follow.includes('Mute Yusuf Adamu') || !frame.follow.includes('Block Yusuf Adamu')) {
       throw Error('p.82 frame not reached on the named poll post: ' + JSON.stringify(frame));
     }
+  },
+
+  /* Design p.84 'Home · Offline'. The offline is real: Playwright's setOffline blocks
+     the browser's network, so navigator.onLine flips and every request genuinely fails.
+     Nothing about this row is a fixture — the banner, the queued like, the queued post and
+     the send on reconnect are all driven through the UI and then read back from the double. */
+  async offline(page) {
+    await home(page);
+    const mock = process.env.MOCK_URL || 'http://127.0.0.1:54321';
+    const MARKER = 'Offline harness draft, sent when the network returns';
+    const rows = async (path) => {
+      const res = await fetch(`${mock}/rest/v1/${path}`, { headers: { Accept: 'application/json' } });
+      return res.json();
+    };
+    const feedIds = () => page.evaluate(() =>
+      [...document.querySelectorAll('[data-post-card]')].map((n) => n.getAttribute('data-post-card')));
+    const queueLine = () => page.evaluate(() => {
+      const el = document.querySelector('[data-testid="outbox-line"]');
+      if (!el) return null;
+      return { text: el.textContent.replace(/\s+/g, ' ').trim(), icon: Boolean(el.querySelector('svg')) };
+    });
+    /* The Create sheet is a lazily fetched chunk (lib/lazyChunk). A phone that lost
+       signal mid-session already downloaded it, so the step warms it while still online
+       and then drops the network — otherwise this would be measuring chunk fetching, not
+       the queue. */
+    const openComposer = async () => {
+      /* The tab dock minimises on scroll-down and a minimised dock hides Create (the
+         `data-minimised` rule in shell/TabBar.tsx), so the feed goes back to the top first.
+         A locator that is display:none waits out its timeout, which is exactly the failure
+         this step hit the first time it tried to queue a second post. */
+      await page.evaluate(() => {
+        const root = [...document.querySelectorAll('*')].find(
+          (n) => n.scrollHeight > n.clientHeight + 200 && n.querySelector('[data-post-card]'));
+        if (root) root.scrollTop = 0;
+        window.scrollTo(0, 0);
+      });
+      await page.waitForTimeout(700);
+      await page.locator('.gx-tabbar [aria-label="Create"]').first().click();
+      await page.waitForTimeout(1100);
+      await page.locator('button[aria-label="Post"]').first().click();
+      await page.waitForTimeout(1100);
+    };
+    await page.locator('.gx-tabbar [aria-label="Create"]').first().click();
+    await page.waitForTimeout(1100);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+
+    await page.context().setOffline(true);
+    await page.waitForTimeout(900);
+    const banner = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="offline-banner"]');
+      if (!el) return null;
+      const box = el.getBoundingClientRect();
+      return {
+        text: el.textContent.replace(/\s+/g, ' ').trim(),
+        icon: Boolean(el.querySelector('svg')),
+        w: Math.round(box.width),
+        h: Math.round(box.height),
+      };
+    });
+    if (!banner) throw Error('no offline banner drawn while the browser is offline');
+    if (!/^You’re offline\. Showing saved posts\. Likes will send later\.$/.test(banner.text)) {
+      throw Error('offline banner copy is not design p.84: ' + JSON.stringify(banner));
+    }
+    if (!banner.icon || banner.h < 34 || banner.w < 280) {
+      throw Error('offline banner is not the design row: ' + JSON.stringify(banner));
+    }
+    const cached = await feedIds(page);
+    if (cached.length < 3) throw Error('the cached feed went away when the network did: ' + JSON.stringify(cached));
+
+    /* A like tapped offline must be queued and shown, and must NOT reach the database. */
+    const p1 = page.locator('[data-post-card="p1"]').first();
+    await p1.scrollIntoViewIfNeeded();
+    await p1.getByRole('button', { name: /^Like post/ }).first().click();
+    await page.waitForTimeout(900);
+    const pressed = await p1.getByRole('button', { name: /^(Un)?like post/i }).first().getAttribute('aria-pressed');
+    const queuedLike = await page.evaluate(() => JSON.parse(localStorage.getItem('gsu:post-outbox') || '{}'));
+    if (pressed !== 'true') throw Error('an offline like did not move the card');
+    if (!JSON.stringify(queuedLike).includes('like')) throw Error('an offline like was not queued: ' + JSON.stringify(queuedLike));
+    /* `confession_upvotes` keys on confession_id, not post_id. A first draft of these two
+       reads asked for the wrong column, which made the offline check pass vacuously and the
+       reconnect check fail — the shape of the answer, not just its length, is asserted now. */
+    const earlyUps = await rows('confession_upvotes?confession_id=eq.p1&select=user_id');
+    if (!Array.isArray(earlyUps)) throw Error('the double did not answer the upvote read: ' + JSON.stringify(earlyUps));
+    if (earlyUps.length) throw Error('the queued like reached the database while offline');
+
+    /* A post written offline is accepted, not refused, and the design's line appears. */
+    await openComposer(page);
+    await page.locator('textarea[aria-label="Post text"]').fill(MARKER);
+    await page.locator('button[form="campus-composer"][type=submit]').click();
+    await page.waitForTimeout(1400);
+    const line = await queueLine();
+    if (!line || !/1 post waiting to send/.test(line.text) || !line.icon) {
+      throw Error('the queued-actions line is not design p.84: ' + JSON.stringify(line));
+    }
+    if ((await rows('confessions?select=id')).some((r) => r.id && String(r.id).includes('offline'))) {
+      throw Error('the queued post reached the database while offline');
+    }
+
+    /* Back on line: the queue drains on its own, the clock becomes the tick, and both
+       writes land without another tap. This is the part a static frame cannot show. */
+    await page.context().setOffline(false);
+    await page.waitForTimeout(2600);
+    const tick = await queueLine();
+    if (!tick || !/sent/i.test(tick.text)) throw Error('reconnect did not produce the tick state: ' + JSON.stringify(tick));
+    const posts = await rows('confessions?select=id,content');
+    const sent = Array.isArray(posts) && posts.some((r) => String(r.content || '').includes(MARKER));
+    const ups = await rows('confession_upvotes?confession_id=eq.p1&select=user_id');
+    if (!sent) throw Error('the queued post never reached the database after reconnect');
+    if (!Array.isArray(ups) || !ups.some((u) => u.user_id === 'u-me')) {
+      throw Error('the queued like never reached the database after reconnect: ' + JSON.stringify(ups));
+    }
+    const leftover = await page.evaluate(() => JSON.parse(localStorage.getItem('gsu:post-outbox') || '{}'));
+    if (Object.keys(leftover).length) throw Error('the queue was not emptied after a successful send: ' + JSON.stringify(leftover));
+
+    /* The frame the row is about: offline again, with something genuinely waiting. */
+    await page.context().setOffline(true);
+    await page.waitForTimeout(800);
+    await openComposer(page);
+    await page.locator('textarea[aria-label="Post text"]').fill(MARKER + ' (second pass).');
+    await page.locator('button[form="campus-composer"][type=submit]').click();
+    await page.waitForTimeout(1400);
+    const again = await queueLine();
+    if (!again || !/1 post waiting to send/.test(again.text)) {
+      throw Error('second offline pass did not queue a post: ' + JSON.stringify(again));
+    }
+    /* Settle the frame. The design draws the banner, a post and the queued line in one
+       screen, so the shot has to hold all three, and the app's own success toast must be
+       gone — it is a transient, and a frame with a toast floating over the header is not
+       the screen p.84 is comparing against. */
+    await page.waitForTimeout(4800);
+    const framed = await page.evaluate(() => {
+      const root = [...document.querySelectorAll('*')].find(
+        (n) => n.scrollHeight > n.clientHeight + 200 && n.querySelector('[data-post-card]'));
+      const banner = document.querySelector('[data-testid="offline-banner"]');
+      const line = document.querySelector('[data-testid="outbox-line"]');
+      if (!root || !banner || !line) return { ok: false, root: !!root, banner: !!banner, line: !!line };
+      const before = root.scrollTop;
+      root.scrollTop = Math.max(0, before + banner.getBoundingClientRect().top - 76);
+      /* The bottom dock is an overlay, so a row can be inside the viewport and still be
+         unreadable underneath it. Nudge until the queued line clears the dock. */
+      const dock = document.querySelector('.gx-tabbar');
+      const dockTop = dock ? dock.getBoundingClientRect().top : window.innerHeight;
+      const lb = line.getBoundingClientRect();
+      /* The design's frame holds the banner, a post and the queued line at once, and at
+         390x844 the app can too. At 320x640 the notice card alone is taller than the room
+         left between them, so the two demands fight: honour the design's own geometry where
+         the viewport is the design's size, and where it is not, keep the banner (the state
+         the row is named after) on screen and let the line fall below the fold. */
+      const canHoldBoth = window.innerHeight >= 800;
+      if (canHoldBoth && (lb.bottom > dockTop - 8 || lb.top < 0)) {
+        root.scrollTop += lb.bottom - (dockTop - 24);
+      }
+      return { ok: true, before, after: root.scrollTop, dockTop: Math.round(dockTop), canHoldBoth };
+    });
+    if (!framed.ok) throw Error('frame elements missing before the shot: ' + JSON.stringify(framed));
+    await page.waitForTimeout(700);
+    const seen = await page.evaluate((canHoldBoth) => {
+      const inView = (sel) => {
+        const n = document.querySelector(sel);
+        if (!n) return 'missing';
+        const r = n.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= window.innerHeight ? 'in' : `out(${Math.round(r.top)}..${Math.round(r.bottom)}/${window.innerHeight})`;
+      };
+      return {
+        holdBoth: canHoldBoth,
+        banner: inView('[data-testid="offline-banner"]'),
+        lineAboveDock: (() => {
+          const l = document.querySelector('[data-testid="outbox-line"]');
+          const d = document.querySelector('.gx-tabbar');
+          if (!l || !d) return 'missing';
+          return l.getBoundingClientRect().bottom <= d.getBoundingClientRect().top ? 'clear' : 'under dock';
+        })(),
+        /* The system OfflinePill stands down on Home (design p.84 puts the sentence in the
+           feed), so exactly one offline message may be on this screen. */
+        pill: Boolean([...document.querySelectorAll('.glass')].find((n) => /showing saved content/.test(n.textContent || '') && n.getBoundingClientRect().height)),
+        line: inView('[data-testid="outbox-line"]'),
+        toast: /Saved on this phone/.test(document.body.innerText),
+      };
+    }, framed.canHoldBoth);
+    if (seen.banner !== 'in') throw Error('offline frame lost the banner: ' + JSON.stringify(seen));
+    if (seen.holdBoth && (seen.line !== 'in' || seen.lineAboveDock !== 'clear')) {
+      throw Error('offline frame does not hold the banner and the queued line: ' + JSON.stringify(seen));
+    }
+    if (!seen.holdBoth && seen.line !== 'missing') {
+      console.log('   84 note: at this viewport the queued line is', seen.line, '(see the row note)');
+    }
+    if (seen.toast) throw Error('the queue toast was still on screen when the frame was shot');
+    if (seen.pill) throw Error('the system offline pill is stacked on top of the feed banner');
   },
 
   async block(page) {

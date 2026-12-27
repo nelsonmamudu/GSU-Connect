@@ -3255,7 +3255,11 @@ export function MainShell() {
 
       </div>
 
-      {!isOnline && <OfflinePill />}
+      {/* Design p.84 draws the offline sentence INSIDE the feed, and Home now renders it
+          there. The system pill therefore stands down on Home rather than announcing the
+          same state twice on one screen — every other tab keeps it, because for those the
+          pill is the only offline signal the app has. */}
+      {!isOnline && activePrimaryTab !== 'pulse' && <OfflinePill />}
 
       <TabBar
         activeTab={activePrimaryTab}
