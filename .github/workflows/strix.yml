@@ -18,7 +18,9 @@ concurrency:
 jobs:
   strix:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # The free Malibu model is slow, so allow a long scan. GitHub killed the
+    # first full run at 40 minutes with conclusion cancelled.
+    timeout-minutes: 120
     steps:
       - name: Check for the Strix model key
         id: secrets
@@ -46,6 +48,7 @@ jobs:
 
       - name: Run Strix quick scan
         if: steps.secrets.outputs.ready == 'true'
+        timeout-minutes: 115
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           # Malibu speaks the OpenAI API at https://api.malibu.tech/v1 and serves
