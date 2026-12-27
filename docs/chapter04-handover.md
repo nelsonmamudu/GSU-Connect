@@ -11,11 +11,11 @@ work does **not** live on `arena/60864f85-gsu-connect`: that branch still sits a
 ## 0. The one-paragraph version
 
 Chapter 04 of the design-vs-app atlas is rows 69–113. Rows 1–73 of the whole atlas
-were signed off earlier. In Chapter 04, rows **69–84, 90, 91, 96, 97, 98 and 99 are built,
+were signed off earlier. In Chapter 04, rows **69–85, 90, 91, 96, 97, 98 and 99 are built,
 shot and curated** — 97/98/99 are the owner menu, the soft delete and Recently deleted,
-and 84 is the offline feed that queues likes and posts and drains them on reconnect.
-Rows **75, 85, 86, 87, 88, 89, 92, 93, 94, 95 are not built**; row **68 is parked and
-must not be touched**. Ten migrations now sit behind these rows (20261342 through
+84 is the offline feed that queues likes and posts and drains them on reconnect, and 85
+is the poll whose percentage counts up. Rows **75, 86, 87, 88, 89, 92, 93, 94, 95 are not
+built**; row **68 is parked and must not be touched**. Ten migrations now sit behind these rows (20261342 through
 20261347 among them) and **none of them is applied to any environment** — the live
 project's `confessions` table still lacks the 20261343 columns and `blocked_students`
 does not exist there, so every row that needs them is verified against
@@ -30,10 +30,10 @@ does not exist there, so every row that needs them is verified against
 |---|---|
 | Repo | `/home/user/GSU-Connect` (`nelsonmamudu/GSU-Connect`) |
 | Branch | **`arena/4b90f860-gsu-connect`** — the branch this session works on; do not rename it, and do not push chapter work to `arena/60864f85-gsu-connect` |
-| Head | `3c4f536` — "Design p.84 (Home · Offline): queue likes and posts, then send them" |
+| Head | `b1dc555` — "Design p.85: the poll percentage counts up, and the bars become visible" |
 | Base of branch | `24a164dba68796927909d2b0f703d2243e74e45f` (the tip of `arena/60864f85-gsu-connect`) |
 | Working tree | clean at time of writing |
-| Recent commits | `3c4f536` (84) → `6a0d4a3` (82) → `c161da5` (83) → `6db3c18` (81, 98, 99) → `91ad6c6` (97, 98) → `24a164d` (handover) |
+| Recent commits | `b1dc555` (85) → `d42ecbe` (handover) → `3c4f536` (84) → `6a0d4a3` (82) → `c161da5` (83) → `6db3c18` (81, 98, 99) → `91ad6c6` (97, 98) → `24a164d` (handover) |
 | Why the work moved off the base branch | `arena/60864f85-gsu-connect` was left at `24a164db` when this session cut its own branch at the start of the row-81 pass, and every commit since has gone to `arena/4b90f860-gsu-connect`. The earlier claim that the work was pushed to the base branch was wrong — GitHub showed nothing there. |
 
 All work happens on this branch. One commit per pass, then stop. No merges.
@@ -83,6 +83,15 @@ All work happens on this branch. One commit per pass, then stop. No merges.
 94 reshared post · 95 sponsored (behind a launch switch: build it, capture with the
 switch on in a dev run, and name the switch in the row). Handover order from here:
 **85, then 92/93/94, then 86/87/88, then 89, then 95.**
+
+### What row 85 left open
+- Rows 90 and 91 were re-shot after the bar fix; if a later pass touches the poll again, all
+  three rows move together — it is one component in three states, not three screens.
+- The app prints no percentage before the vote, so p.85's frame is only reachable after the
+  tap. That is row 90's rule and the row note says so; nothing in the design lets a viewer
+  see results without voting (p.90's own note says the bars appear "only after it ends").
+- The capture's count-up sampling needs motion allowed for those frames only
+  (`page.emulateMedia({ reducedMotion: 'no-preference' })`), the same exception row 77 has.
 
 ### What row 84 left open
 - The queue lives in `src/lib/postOutbox.ts` and is drained only while the app is open:
@@ -193,11 +202,11 @@ The PDF is **updated in place**; never create a new Drive file.
 |---|---|
 | File id | `1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS` |
 | Name | `design-vs-app.pdf` |
-| Version at this correction | **203** |
-| Size | 64,009,508 bytes |
-| md5 | `21f739ff3f73eb0f9f042e0f6fe5dbaf` |
-| Pages | 299 (872 figures) |
-| Last content update | `2026-12-27T14:15:11Z`, the row 84 build |
+| Version at this correction | to be confirmed by the row 85 upload |
+| Size | 64,738,881 bytes |
+| md5 | `211fe6b5e169916726c2243491ebde8e` |
+| Pages | 299 (873 figures) |
+| Last content update | the row 85 build |
 
 Upload with the Drive `update_file` tool: `upload_type: resumable`,
 `content_mime_type: application/pdf`, `file_path` pointing at the repo copy.
@@ -218,7 +227,7 @@ The repo copy and the Drive copy must have the same md5 — check after upload.
 | `src/lib/postMute.ts` | device-level mute store (`gsu:muted-authors`) |
 | `src/lib/postOutbox.ts` | the offline write queue (`gsu:post-outbox`): like intents, post drafts, 40-item cap, drained by injected functions |
 | `src/lib/constants.ts` | `SUPPORT_EMAIL`, `CAMPUS_COUNSELLING_LINE` (deliberately empty) |
-| `comparison/tools/feed/batch-feed.mjs` | per-row capture driver + `ROWS` map + step functions |
+| `comparison/tools/feed/batch-feed.mjs` | per-row capture driver + `ROWS` map + step functions; the double is reset **before every row** (rows 85/90/91 share one page per viewport, and a cast poll vote leaked) |
 | `comparison/design-vs-app/build.py` | **the notes** (CURATED lists) and the HTML build |
 | `comparison/design-vs-app/home/app/*.png` | app captures + sheets |
 | `comparison/design-vs-app/home/design/*.png` | rendered design panels |
