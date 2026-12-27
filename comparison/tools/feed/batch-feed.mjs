@@ -38,6 +38,7 @@ const ROWS = [
   [83, '83-block', 'block'],
   [84, '84-offline', 'offline'],
   [85, '85-poll-live', 'poll-live'],
+  [92, '92-reshare', 'reshare'],
   [110, '110-order', 'order'],
   [90, '90-poll-before', 'poll-before'],
   [91, '91-poll-final', 'poll-final'],
@@ -134,6 +135,93 @@ async function sheetRows(page) {
 }
 
 const STEPS = {
+  /* Row 92 · the reshare sheet (Door Book P#092, design p.341). The frame is the sheet as
+     the app draws it: three rows, the server's count on the first. Everything the row
+     promises is done in front of the camera BEFORE the frame is shot, so the frame is not
+     staged — a reshare is written, counted, undone, and the fixture is left as it was. */
+  async reshare(page) {
+    /* Row 92 · the reshare sheet (Door Book P#092, design p.92, atlas `reshare-sheet`).
+       The frame is the sheet as the app draws it: the panel's three rows. Everything the
+       row promises is exercised in front of the camera BEFORE the frame is shot, so the
+       picture is not staged and the fixture is left exactly as it was found. */
+    const rows = async () => (await (await fetch(`${MOCK}/rest/v1/confessions?select=id&parent_confession_id=eq.p1`)).json()).length;
+    /* The count lives on the card's own action, because that is where the design puts it
+       (P#092: "Reshare -> toast 'Reshared to your profile', count +1"). */
+    const cardCount = async () => {
+      const b = page.locator('[data-post-card="p1"] button[aria-label^="Reshare this post"]').first();
+      return (await b.isVisible().catch(() => false)) ? (await b.textContent())?.trim() ?? '' : null;
+    };
+    const openSheet = async (times) => {
+      const card = page.locator('[data-post-card="p1"]').first();
+      await card.getByRole('button', { name: new RegExp(`^Reshare this post, reshared ${times} times$`) }).first().click();
+      await page.waitForSelector('[data-testid="reshare-sheet"]', { timeout: 8000 });
+      await page.waitForTimeout(400);
+      return card;
+    };
+    await home(page);
+    const start = await rows();
+    if (start !== 2) throw Error(`fixture: expected 2 reshares of p1, found ${start}`);
+    if ((await cardCount()) !== '2') throw Error(`the card prints the reshare count as "${await cardCount()}", expected 2`);
+    let card = page.locator('[data-post-card="p1"]').first();
+    await card.scrollIntoViewIfNeeded();
+    card = await openSheet(2);
+    const seen = await page.evaluate(() => {
+      const sheet = document.querySelector('[data-testid="reshare-sheet"]');
+      return [...(sheet ? sheet.querySelectorAll('button[data-action-id]') : [])]
+        .map((b) => (b.textContent || '').replace(/\s+/g, ' ').trim());
+    });
+    /* The panel's own copy, in the panel's own order. Spans concatenate without a space in
+       textContent, so the expectation is written the way the DOM yields it. */
+    const wanted = ['ReshareShows on your profile and to your connections',
+      'Add your own wordsQuote this post', 'Share to...'];
+    if (JSON.stringify(seen) !== JSON.stringify(wanted)) {
+      throw Error('sheet rows are not the design\'s: ' + JSON.stringify(seen));
+    }
+    /* Reshare, and watch the promise: one row on the server with the original's id, the
+       toast the book names, and the card's count moving by one. */
+    await page.getByTestId('reshare-go').click();
+    await page.waitForTimeout(1800);
+    const made = await rows();
+    if (made !== 3) throw Error(`Reshare wrote ${made - start} rows, expected 1`);
+    const toasted = await page.getByText('Reshared to your profile').first().isVisible().catch(() => false);
+    if (!toasted) throw Error('the reshare printed no toast');
+    if ((await cardCount()) !== '3') throw Error(`the count did not move: ${await cardCount()}`);
+    /* Reopen: the FIRST row must now be Undo, because the server says this reader has a
+       reshare of this post — which is also what makes it survive a reload. */
+    await card.scrollIntoViewIfNeeded();
+    await openSheet(3);
+    const undoLabel = (await page.getByTestId('reshare-undo').textContent() || '').replace(/\s+/g, ' ').trim();
+    if (!/^Undo reshareRemoves it from your profile$/.test(undoLabel)) {
+      throw Error('the reshared state did not change the first row: ' + undoLabel);
+    }
+    if (await page.getByTestId('reshare-go').count()) throw Error('Reshare and Undo are both offered at once');
+    await page.getByTestId('reshare-undo').click();
+    await page.waitForTimeout(1800);
+    const after = await rows();
+    if (after !== 2) throw Error(`Undo left ${after} rows on the server, expected 2`);
+    const removed = await page.getByText('Reshare removed').first().isVisible().catch(() => false);
+    if (!removed) throw Error('the undo printed no toast');
+    /* "Add your own words" is a destination, so it must leave this sheet and open the
+       composer — and open it as a NAMED post, because a reshare is published as the person
+       who shared it. Asserted here, built in full by row 93. */
+    await card.scrollIntoViewIfNeeded();
+    await openSheet(2);
+    await page.getByTestId('reshare-quote').click();
+    await page.waitForTimeout(1400);
+    const composed = await page.evaluate(() => {
+      const t = document.body.innerText.replace(/\s+/g, ' ');
+      return /New post/.test(t) && /Signed as /.test(t);
+    });
+    if (!composed) throw Error('the quote row did not open the composer as a named post');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+    /* Now the frame. The undo's toast is allowed to expire first — the design draws no
+       toast on this frame, and shooting through your own notification would be a staged
+       picture of a screen that is not the design's. */
+    await page.waitForTimeout(2800);
+    await card.scrollIntoViewIfNeeded();
+    await openSheet(2);
+  },
   /* The pull indicator only exists mid-gesture, so the gesture is dispatched as
      real touch input through CDP — the compositor path a finger takes, not a
      synthetic event React might never see. The frame is the indicator after

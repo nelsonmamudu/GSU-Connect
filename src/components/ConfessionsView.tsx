@@ -16,6 +16,9 @@ import {
   fetchCampusReports,
   fetchConfessionAuthor,
   fetchMyConfessions,
+  createResharePost,
+  fetchReshareSummaries,
+  undoResharePost,
   reportCampusPost,
   reviewCampusPost,
   setConfessionFlags,
@@ -24,6 +27,7 @@ import {
   voteOnPostPoll,
   type CampusReportRow,
   type ConfessionSafetyReason,
+  type ReshareSummary,
 } from '../services/supabaseService';
 import {
   AppUser,
@@ -59,6 +63,7 @@ import { IconTile } from './ui/IconTile';
 import { PostActionsBar } from './feed/PostActionsBar';
 import { enforceAnonSpacing } from '../lib/feedSpacing';
 import { PostShareSheet } from './feed/PostShareSheet';
+import ReshareSheet from './feed/ReshareSheet';
 import { listPostReplyCounts } from '../services/campusPhase4';
 import { SkeletonRows } from './ui/DataState';
 import { DsArchive, DsBookmark, DsEyeOff, DsFlag, DsHeart, DsLock, DsMessage, DsMore, DsPen, DsPin, DsUpload } from './system/icons';
@@ -1279,6 +1284,113 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     setShareTarget(post);
   };
 
+  /* ---- Reshare (row 92, The Door Book P#092) --------------------------------
+   * The two-arrow button on a card used to be a bookmark: `usePostEngagement`
+   * kept a per-device "reposted" flag, printed a tick, and told nobody. The
+   * frame's sheet asks how the post should reach *other people* — reshare it,
+   * quote it, or send it somewhere — and the first two write a row into
+   * `confessions` whose `parent_confession_id` points at the original.
+   *
+   * Counts come from one request for the whole feed (`fetchReshareSummaries`)
+   * rather than one per card. `mine` is what decides whether the sheet's first
+   * row says Reshare or Undo reshare, and it is a server answer, so a second
+   * device sees the same thing.
+   */
+  const [reshares, setReshares] = useState<Map<string, ReshareSummary>>(new Map());
+  const [reshareFor, setReshareFor] = useState<CampusConfession | null>(null);
+  const [reshareBusy, setReshareBusy] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const map = await fetchReshareSummaries(currentUser.uid);
+        if (alive) setReshares(map);
+      } catch {
+        /* An unmigrated project, or an offline phone: no counts, and the sheet
+           still offers its rows — the write says so out loud if it fails. */
+      }
+    })();
+    return () => { alive = false; };
+  }, [currentUser.uid, confessions.length, mySubmissions.length]);
+
+  /* A whisper is not reshared. Publishing somebody else's anonymous post onto
+     your own profile attributes it to you, which is the one thing the frame's
+     "Shows on your profile and to your connections" promises — and PostShareSheet
+     already refuses attributed reposts of whispers for the same reason. Anonymous
+     cards keep the device-local mark instead; see the row note. */
+  const canReshare = (post: CampusConfession) =>
+    post.status === 'approved' && post.postAs !== 'anonymous' && !post.parentId;
+
+  const openReshare = (post: CampusConfession) => {
+    haptic('light');
+    setReshareFor(post);
+  };
+
+  const reshareThis = async () => {
+    const post = reshareFor;
+    if (!post || reshareBusy) return;
+    setReshareBusy(true);
+    try {
+      const { id } = await createResharePost(currentUser, post.id, '', post.category);
+      if (!live.current) return;
+      setReshares((prev) => {
+        const next = new Map(prev);
+        const cur = next.get(post.id) || { count: 0, mine: null };
+        next.set(post.id, { count: cur.count + 1, mine: id });
+        return next;
+      });
+      setReshareFor(null);
+      showToastNote('Reshared to your profile');
+    } catch (error) {
+      if (live.current) {
+        const reason = error instanceof Error ? error.message : String(error);
+        showToastNote(
+          /parent_confession_id|does not exist|column/i.test(reason)
+            ? 'Resharing is not available on this server yet.'
+            : 'Could not reshare. Please try again.'
+        );
+      }
+    } finally {
+      if (live.current) setReshareBusy(false);
+    }
+  };
+
+  const undoReshareThis = async () => {
+    const post = reshareFor;
+    const mine = post ? reshares.get(post.id)?.mine : null;
+    if (!post || !mine || reshareBusy) return;
+    setReshareBusy(true);
+    try {
+      await undoResharePost(mine);
+      if (!live.current) return;
+      setReshares((prev) => {
+        const next = new Map(prev);
+        const cur = next.get(post.id) || { count: 0, mine: null };
+        next.set(post.id, { count: Math.max(0, cur.count - 1), mine: null });
+        return next;
+      });
+      setReshareFor(null);
+      showToastNote('Reshare removed');
+    } catch {
+      if (live.current) showToastNote('Could not undo the reshare. Please try again.');
+    } finally {
+      if (live.current) setReshareBusy(false);
+    }
+  };
+
+  /* "Add your own words" is a destination (P#093), not an action: it closes this sheet and
+     opens the composer, as a named post in the original's category. The original is not
+     embedded below the words yet — that is row 93's screen, and until it exists this row
+     ships the route into it rather than a half-built version of somebody else's frame. */
+  const quoteThis = (post: CampusConfession) => {
+    haptic('light');
+    setReshareFor(null);
+    resetComposer();
+    setPostAs('named');
+    setCategory(post.category);
+    setCreateOpen(true);
+  };
+
   /* ---- Owner settings on your own post (design p.97) -----------------------
    * Pin, archive and comments-off are three columns on the row, and the only
    * read that carries them is `my_confessions` — a reader is not told how your
@@ -2005,6 +2117,8 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               onToggleLike={() => void handleUpvote(post)}
               onOpenReplies={() => openPostDetail(post.id)}
               onShare={() => void handleShare(post)}
+              onReshare={canReshare(post) ? () => openReshare(post) : undefined}
+              reshareCount={reshares.get(post.id)?.count ?? 0}
               onToast={showToastNote}
               zipPulse
             />
@@ -3872,6 +3986,22 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           );
         })()}
       </GlassSheet>
+
+      <ReshareSheet
+        open={Boolean(reshareFor)}
+        reshareCount={reshareFor ? reshares.get(reshareFor.id)?.count ?? 0 : 0}
+        mineId={reshareFor ? reshares.get(reshareFor.id)?.mine ?? null : null}
+        busy={reshareBusy}
+        onClose={() => setReshareFor(null)}
+        onReshare={() => void reshareThis()}
+        onUndo={() => void undoReshareThis()}
+        onQuote={() => reshareFor && quoteThis(reshareFor)}
+        onSend={() => {
+          const post = reshareFor;
+          setReshareFor(null);
+          if (post) handleShare(post);
+        }}
+      />
 
       <PostShareSheet
         post={shareTarget}

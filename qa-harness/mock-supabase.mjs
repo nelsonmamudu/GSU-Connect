@@ -188,6 +188,14 @@ const confessions = [
   { id: '44444444-4444-4444-8444-444444444444', content: envelope('Lecture Hall', 'Lab report template is up in Materials. Deadline is Friday 4pm — please do not leave it for Thursday night.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(220), expires_at: null, media_url: null, media_type: null },
   { id: 'w1', content: envelope('Confession', 'The canteen jollof has changed hands. Verdict: better rice, worse stew.'), status: 'approved', post_as: 'anonymous', author_id: 'u-halima', author_name: null, author_department: null, created_at: iso(25), expires_at: day(7) },
   { id: 'w2', content: envelope('Lecture Hall', 'LT2 air conditioning is finally working. Miracles do happen.'), status: 'approved', post_as: 'anonymous', author_id: 'u-ibrahim', author_name: null, author_department: null, created_at: iso(90), expires_at: day(7) },
+  /* Rows 92/93/94. A reshare is a confession that carries another one — the shape
+     migration 20261344 describes. Yusuf's has no words of his own (a plain reshare, whose
+     carries a line of its own so that until rows 93 and 94 draw the reshaped card it still
+     reads as an ordinary post rather than a blank one. Neither is the signed-in student's,
+     so row 92's sheet opens on Reshare; the capture reaches "Undo reshare" by resharing in
+     front of the camera and then undoing it. */
+  { id: 'rs1', content: envelope('Lecture Hall', 'Worth reading before the exam, the 2019 paper is in here too.'), status: 'approved', post_as: 'named', author_id: 'u-yusuf', author_name: 'Yusuf Adamu', author_department: 'Environmental Management', created_at: iso(48), expires_at: null, media_url: null, media_type: null, parent_confession_id: 'p1' },
+  { id: 'rs2', content: envelope('Lecture Hall', 'Third years, do this before you sit the exam.'), status: 'approved', post_as: 'named', author_id: 'u-halima', author_name: 'Halima Garba', author_department: 'Mass Communication', created_at: iso(31), expires_at: null, media_url: null, media_type: null, parent_confession_id: 'p1' },
 ];
 
 const confessionUpvotes = [
@@ -294,6 +302,17 @@ function applyQuery(rows, url) {
     } else if (op === 'is') {
       if (value === 'null') out = out.filter((r) => r[rawKey] === null || r[rawKey] === undefined);
       else out = out.filter((r) => r[rawKey] === true);
+    } else if (op === 'not') {
+      /* `parent_confession_id=not.is.null` is how the reshare read asks for the reshares
+         only, so it has to mean what PostgREST means: negating the operator after it. */
+      const [sub, ...rest] = value.split('.');
+      const v = rest.join('.');
+      if (sub === 'is') {
+        out = out.filter((r) => (v === 'null'
+          ? r[rawKey] !== null && r[rawKey] !== undefined
+          : r[rawKey] !== (v === 'true')));
+      } else if (sub === 'eq') out = out.filter((r) => String(r[rawKey] ?? '') !== v);
+      else if (sub === 'neq') out = out.filter((r) => String(r[rawKey] ?? '') === v);
     } else if (op === 'gt') out = out.filter((r) => eq(r) > value);
     else if (op === 'gte') out = out.filter((r) => eq(r) >= value);
     else if (op === 'lt') out = out.filter((r) => eq(r) < value);
@@ -522,6 +541,7 @@ function handleMutation(table, body, method, url) {
       comments_locked: false,
       deleted_at: null,
       deleted_by: null,
+      parent_confession_id: null,
       ...rows[0],
     };
     confessions.unshift(row);

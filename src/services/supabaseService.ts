@@ -133,7 +133,7 @@ const OWN_PROFILE_COLUMNS =
 // database hands out the author's key when and only when the post was published
 // named, which is what row 83's Block needs and nothing more.
 const PUBLIC_CONFESSION_COLUMNS =
-  'id, content, status, created_at, post_as, author_name, author_department, named_author_id, media_url, media_type, expires_at, poll_question, poll_options, poll_ends_at';
+  'id, content, status, created_at, post_as, author_name, author_department, named_author_id, parent_confession_id, media_url, media_type, expires_at, poll_question, poll_options, poll_ends_at';
 
 /* 20261347 is not applied on every project this code runs against, and a select
    that names a column the database does not have fails the whole request — which
@@ -142,10 +142,22 @@ const PUBLIC_CONFESSION_COLUMNS =
    asks again without it. The fallback costs exactly one thing: rows arrive with no
    author key, so the feed offers no Block (the menu keeps Mute), which is the true
    state of a project that has not run the migration yet rather than a broken one. */
-const PUBLIC_CONFESSION_COLUMNS_UNMIGRATED = PUBLIC_CONFESSION_COLUMNS.replace(', named_author_id', '');
+/* The two columns this branch adds and that an older project does not have. A select
+   naming a column the database lacks fails the WHOLE request, so a read that is refused
+   for one of them is retried without it and the feature it feeds simply is not offered —
+   which is the true state of a project that has not run the migration. */
+const OPTIONAL_CONFESSION_COLUMNS = ['named_author_id', 'parent_confession_id'];
 
-function missingNamedAuthor(error: { message?: string } | null | undefined): boolean {
-  return /named_author_id/i.test(error?.message || '');
+function dropMissingSelectColumn(
+  select: string,
+  error: { message?: string } | null | undefined,
+): string | null {
+  const msg = error?.message || '';
+  let next = select;
+  for (const col of OPTIONAL_CONFESSION_COLUMNS) {
+    if (new RegExp(col, 'i').test(msg)) next = next.replace(`, ${col}`, '');
+  }
+  return next === select ? null : next;
 }
 
 const USERS_PAGE_SIZE = 30;
@@ -808,6 +820,7 @@ interface ConfessionRow {
   author_name?: string | null;
   author_department?: string | null;
   named_author_id?: string | null;
+  parent_confession_id?: string | null;
   media_url?: string | null;
   media_type?: string | null;
   expires_at?: string | null;
@@ -1443,6 +1456,9 @@ function mapConfessionRow(
     /* The column is already NULL on an anonymous row by construction; the guard
        here is so a payload that disagrees cannot name a Whisper's author. */
     authorId: row.post_as === 'named' ? row.named_author_id ?? null : null,
+    /* Rows 93/94: a quote or a plain reshare is a confession that carries the post it
+       reproduces. Absent on an unmigrated project, where nothing renders as a reshare. */
+    parentId: row.parent_confession_id ?? null,
     poll,
     upvoteCount: upvote?.count ?? 0,
     upvotedByMe: upvote?.mine ?? false,
@@ -5071,6 +5087,115 @@ export async function uploadCampusMedia(
   return stored.stored;
 }
 
+/* ------------------------------------------------------------------ reshare
+ * Rows 92, 93 and 94 (The Door Book, chapters/04-home.md). The two-arrows button on a
+ * card does not open Share — it asks how: reshare as it is, add your own words, or send
+ * it somewhere else. Both of the first two write a REAL post whose
+ * `parent_confession_id` (migration 20261344) points at the post it carries, so the
+ * reshare appears on the resharer's profile, reaches their connections, and disappears
+ * when the original is deleted rather than surviving as a frozen copy.
+ *
+ * A reshare is always published as the person who shared it. The frame's whole point is
+ * the line "Ibrahim Musa reshared" above the original, and an anonymous reshare has no
+ * such line to draw — which is also what PostShareSheet already says about whispers
+ * ("never leave Pulse as attributed reposts").
+ */
+export interface ReshareSummary {
+  /** How many reshares this reader's own read can see. Not a server-side tally: it is
+   *  the count of rows the policy handed over, which is the honest number to print. */
+  count: number;
+  /** The reader's own reshare of that post, if they have one. Undo needs the row id,
+   *  and the sheet's first row changes to "Undo reshare" because of it. */
+  mine: string | null;
+}
+
+export async function createResharePost(
+  author: AppUser,
+  parentId: string,
+  quoteText: string,
+  category: ConfessionCategory,
+): Promise<{ id: string }> {
+  const text = clampStr(quoteText.trim(), 800);
+  const id = crypto.randomUUID();
+  const nowIso = new Date().toISOString();
+  const content = encodeEnvelope({
+    __gsu: 1,
+    category,
+    // A plain reshare has no words of its own. The envelope keeps the empty string so a
+    // reader decodes a post with nothing in it rather than a malformed row.
+    text,
+    updatedAt: nowIso,
+  });
+  const { error } = await supabase.from('confessions').insert({
+    id,
+    content,
+    status: 'approved',
+    created_at: nowIso,
+    post_as: 'named',
+    author_name: clampStr(author.fullName, 80),
+    media_url: null,
+    media_type: null,
+    expires_at: null,
+    audience: 'everyone',
+    parent_confession_id: parentId,
+  });
+  if (error) throw new Error(error.message);
+  emitTableSync('confessions');
+  return { id };
+}
+
+/**
+ * Take the reader's own reshare back off the wall. A HARD delete, deliberately: the soft
+ * path (`deleteConfession`, 20261343) exists so a post's comments and likes survive in
+ * Recently deleted for thirty days, and a plain reshare has no words, no comments and
+ * nothing to restore — leaving one in Recently deleted would be a row of blank paper
+ * labelled as somebody's lost post. `confessions delete` (20261126102053) already lets an
+ * author delete their own row, and a reshare is an ordinary row the reader authored.
+ */
+export async function undoResharePost(reshareId: string): Promise<void> {
+  const { error } = await supabase.from('confessions').delete().eq('id', reshareId);
+  if (error) throw new Error(error.message);
+  emitTableSync('confessions');
+}
+
+/**
+ * Every reshare the current reader may see, grouped by the post it carries, in ONE
+ * request. The feed's cards ask for their reshare counts off this map rather than
+ * issuing a read per card — forty cards would be forty round trips on campus wifi.
+ *
+ * A project that has not run 20261344 answers this with "column ... does not exist";
+ * the map comes back empty, no card prints a count and the sheet's Reshare row refuses
+ * with its own sentence. That is the true state of an unmigrated project, and it is the
+ * reason the read is wrapped rather than folded into the feed query, where a missing
+ * column would take the whole feed down.
+ */
+export async function fetchReshareSummaries(
+  viewerId: string,
+): Promise<Map<string, ReshareSummary>> {
+  const out = new Map<string, ReshareSummary>();
+  if (!viewerId) return out;
+  const { data, error } = await supabase
+    .from('confessions')
+    .select('id, parent_confession_id, named_author_id, status')
+    .not('parent_confession_id', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(1000);
+  if (error) return out;
+  for (const row of (data || []) as Array<{
+    id: string;
+    parent_confession_id?: string | null;
+    named_author_id?: string | null;
+  }>) {
+    const parent = row.parent_confession_id;
+    if (!parent) continue;
+    const current = out.get(parent) || { count: 0, mine: null };
+    current.count += 1;
+    if (!current.mine && row.named_author_id && row.named_author_id === viewerId) current.mine = row.id;
+    out.set(parent, current);
+  }
+  return out;
+}
+
 export async function reportCampusPost(postId: string, reason: string): Promise<void> {
   const { error } = await supabase.rpc('report_confession', {
     p_post: postId,
@@ -5180,7 +5305,10 @@ export async function fetchConfessionById(confessionId: string): Promise<CampusC
     return { data: (res.data ?? null) as ConfessionRow | null, error: res.error };
   };
   let read = await one(PUBLIC_CONFESSION_COLUMNS);
-  if (read.error && missingNamedAuthor(read.error)) read = await one(PUBLIC_CONFESSION_COLUMNS_UNMIGRATED);
+  if (read.error) {
+    const alt = dropMissingSelectColumn(PUBLIC_CONFESSION_COLUMNS, read.error);
+    if (alt) read = await one(alt);
+  }
   const { data, error } = read;
   if (error) throw new Error(error.message);
   if (!data) return null;
@@ -6249,7 +6377,10 @@ export function subscribeToWorkspaceData(
       return { data: (res.data ?? null) as ConfessionRow[] | null, error: res.error };
     };
     let read = await page(PUBLIC_CONFESSION_COLUMNS);
-    if (read.error && missingNamedAuthor(read.error)) read = await page(PUBLIC_CONFESSION_COLUMNS_UNMIGRATED);
+    if (read.error) {
+      const alt = dropMissingSelectColumn(PUBLIC_CONFESSION_COLUMNS, read.error);
+      if (alt) read = await page(alt);
+    }
     const { data, error } = read;
     if (!active) return;
     if (error) {
@@ -6556,7 +6687,10 @@ export function subscribeToWorkspaceData(
         return { data: (res.data ?? null) as ConfessionRow[] | null, error: res.error };
       };
       let read = await next(PUBLIC_CONFESSION_COLUMNS);
-      if (read.error && missingNamedAuthor(read.error)) read = await next(PUBLIC_CONFESSION_COLUMNS_UNMIGRATED);
+      if (read.error) {
+        const alt = dropMissingSelectColumn(PUBLIC_CONFESSION_COLUMNS, read.error);
+        if (alt) read = await next(alt);
+      }
       const { data, error } = read;
       if (error) throw new Error(error.message);
       if (!active || !Array.isArray(data)) return;

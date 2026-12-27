@@ -19,6 +19,15 @@ interface PostActionsBarProps {
   onToggleLike: () => void;
   onOpenReplies?: () => void;
   onShare: () => void;
+  /**
+   * Rows 92/94 (The Door Book P#092): when set, the two-arrow button stops being a
+   * device-local bookmark and opens the reshare sheet instead. Every feed surface passes
+   * this; surfaces that predate it (the hot tab's zip cards) keep the old behaviour until
+   * they are re-worked, which is why it is optional rather than a rewrite of the store.
+   */
+  onReshare?: () => void;
+  /** Server-backed count of reshares of this post that this reader can see. */
+  reshareCount?: number;
   onToast?: (message: string) => void;
   /** Whispers hide reply counts while anonymous comments are launch-locked. */
   showReplies?: boolean;
@@ -46,6 +55,8 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
   onToggleLike,
   onOpenReplies,
   onShare,
+  onReshare,
+  reshareCount = 0,
   onToast,
   showReplies = true,
   zeroReplyLabel,
@@ -160,10 +171,25 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
 
         <button
           type="button"
-          aria-label={reposted ? 'Remove reshare mark on this device' : 'Mark for resharing on this device'}
-          aria-pressed={reposted}
+          /* Two different jobs, and the button says which one it is doing. With a sheet
+             to open it is row 92's reshare affordance; without one it is still the
+             device-local mark, and its label must not promise a reshare it cannot make. */
+          aria-label={
+            onReshare
+              ? reshareCount > 0
+                ? `Reshare this post, reshared ${reshareCount} times`
+                : 'Reshare or quote this post'
+              : reposted
+                ? 'Remove reshare mark on this device'
+                : 'Mark for resharing on this device'
+          }
+          aria-pressed={onReshare ? undefined : reposted}
           onClick={() => {
             haptic('light');
+            if (onReshare) {
+              onReshare();
+              return;
+            }
             try {
               const next = toggleRepost();
               onToast?.(next ? 'Marked for resharing on this device. Use Share to send it.' : 'Reshare mark removed');
@@ -172,6 +198,7 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
           className={`${pill} hit-44 ${markTone}`}
         >
           <Repeat2 className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
+          {onReshare && reshareCount > 0 ? <span>{formatCompactCount(reshareCount)}</span> : null}
         </button>
       </div>
 

@@ -725,6 +725,9 @@ export interface CampusConfession {
       20261347 derives this from `post_as` inside the row. Block (design p.83)
       needs it: without a key there is no person to block, only a name. */
   authorId?: string | null;
+  /** Rows 93/94 (migration 20261344): the post this one reproduces — a quote with
+      `text` as the student's own words, or a plain reshare with an empty `text`. */
+  parentId?: string | null;
   /** Server-backed poll (20261244) with per-option tallies and own vote. */
   poll?: import('./lib/postPolls').PostPoll | null;
   moderatedBy?: string;
