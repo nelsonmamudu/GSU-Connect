@@ -129,8 +129,24 @@ const OWN_PROFILE_COLUMNS =
 
 // Deliberately excludes author_id: anonymous whispers must never ship their
 // author key to other clients. author_department is NULL on anonymous rows.
+// `named_author_id` (20261347) is the one identity a reader may have: the
+// database hands out the author's key when and only when the post was published
+// named, which is what row 83's Block needs and nothing more.
 const PUBLIC_CONFESSION_COLUMNS =
-  'id, content, status, created_at, post_as, author_name, author_department, media_url, media_type, expires_at, poll_question, poll_options, poll_ends_at';
+  'id, content, status, created_at, post_as, author_name, author_department, named_author_id, media_url, media_type, expires_at, poll_question, poll_options, poll_ends_at';
+
+/* 20261347 is not applied on every project this code runs against, and a select
+   that names a column the database does not have fails the whole request — which
+   would take the feed down to gain a Block row. So each confessions read asks for
+   the full list, and if the server answers that `named_author_id` is missing it
+   asks again without it. The fallback costs exactly one thing: rows arrive with no
+   author key, so the feed offers no Block (the menu keeps Mute), which is the true
+   state of a project that has not run the migration yet rather than a broken one. */
+const PUBLIC_CONFESSION_COLUMNS_UNMIGRATED = PUBLIC_CONFESSION_COLUMNS.replace(', named_author_id', '');
+
+function missingNamedAuthor(error: { message?: string } | null | undefined): boolean {
+  return /named_author_id/i.test(error?.message || '');
+}
 
 const USERS_PAGE_SIZE = 30;
 const PENDING_PAGE_SIZE = 50;
@@ -791,6 +807,7 @@ interface ConfessionRow {
   post_as?: string | null;
   author_name?: string | null;
   author_department?: string | null;
+  named_author_id?: string | null;
   media_url?: string | null;
   media_type?: string | null;
   expires_at?: string | null;
@@ -1423,6 +1440,9 @@ function mapConfessionRow(
     audience: meta?.audience === 'dept' || meta?.audience === 'class' ? meta.audience : 'everyone',
     authorName: row.post_as === 'named' ? row.author_name ?? null : null,
     authorDepartment: row.post_as === 'named' ? row.author_department ?? null : null,
+    /* The column is already NULL on an anonymous row by construction; the guard
+       here is so a payload that disagrees cannot name a Whisper's author. */
+    authorId: row.post_as === 'named' ? row.named_author_id ?? null : null,
     poll,
     upvoteCount: upvote?.count ?? 0,
     upvotedByMe: upvote?.mine ?? false,
@@ -5151,11 +5171,17 @@ export async function deleteMoment(momentId: string): Promise<void> {
 /** Single post read for the pushed Post screen when opened from a shared ?post= link. */
 export async function fetchConfessionById(confessionId: string): Promise<CampusConfession | null> {
   if (!confessionId) return null;
-  const { data, error } = await supabase
-    .from('confessions')
-    .select(PUBLIC_CONFESSION_COLUMNS)
-    .eq('id', confessionId)
-    .maybeSingle();
+  const one = async (columns: string) => {
+    const res = await supabase
+      .from('confessions')
+      .select(columns)
+      .eq('id', confessionId)
+      .maybeSingle();
+    return { data: (res.data ?? null) as ConfessionRow | null, error: res.error };
+  };
+  let read = await one(PUBLIC_CONFESSION_COLUMNS);
+  if (read.error && missingNamedAuthor(read.error)) read = await one(PUBLIC_CONFESSION_COLUMNS_UNMIGRATED);
+  const { data, error } = read;
   if (error) throw new Error(error.message);
   if (!data) return null;
   const [mapped] = await mapConfessionRowsWithUpvotes([data as ConfessionRow]);
@@ -6213,12 +6239,18 @@ export function subscribeToWorkspaceData(
   };
 
   const refreshConfessions = async () => {
-    const { data, error } = await supabase
-      .from('confessions')
-      .select(PUBLIC_CONFESSION_COLUMNS)
-      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
-      .order('created_at', { ascending: false })
-      .limit(CONFESSIONS_PAGE_SIZE);
+    const page = async (columns: string) => {
+      const res = await supabase
+        .from('confessions')
+        .select(columns)
+        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+        .order('created_at', { ascending: false })
+        .limit(CONFESSIONS_PAGE_SIZE);
+      return { data: (res.data ?? null) as ConfessionRow[] | null, error: res.error };
+    };
+    let read = await page(PUBLIC_CONFESSION_COLUMNS);
+    if (read.error && missingNamedAuthor(read.error)) read = await page(PUBLIC_CONFESSION_COLUMNS_UNMIGRATED);
+    const { data, error } = read;
     if (!active) return;
     if (error) {
       reportError(`Unable to load confessions: ${error.message}`, 'confessions');
@@ -6514,12 +6546,18 @@ export function subscribeToWorkspaceData(
 
     if (key === 'hasMoreConfessions' && LAUNCH_SCOPE.anonymousFeed) {
       const from = currentConfessionRows.length;
-      const { data, error } = await supabase
-        .from('confessions')
-        .select(PUBLIC_CONFESSION_COLUMNS)
-        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
-        .order('created_at', { ascending: false })
-        .range(from, from + CONFESSIONS_PAGE_SIZE - 1);
+      const next = async (columns: string) => {
+        const res = await supabase
+          .from('confessions')
+          .select(columns)
+          .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+          .order('created_at', { ascending: false })
+          .range(from, from + CONFESSIONS_PAGE_SIZE - 1);
+        return { data: (res.data ?? null) as ConfessionRow[] | null, error: res.error };
+      };
+      let read = await next(PUBLIC_CONFESSION_COLUMNS);
+      if (read.error && missingNamedAuthor(read.error)) read = await next(PUBLIC_CONFESSION_COLUMNS_UNMIGRATED);
+      const { data, error } = read;
       if (error) throw new Error(error.message);
       if (!active || !Array.isArray(data)) return;
       const rows = data as ConfessionRow[];

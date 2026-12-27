@@ -160,6 +160,18 @@ create trigger confessions_owner_column_guard
   for each row
   execute function public.confessions_owner_column_guard();
 
+-- A function created without a revoke gets its ACL from PUBLIC, so leaving this
+-- one alone would publish a client-callable route into the moderator branch of
+-- the guard — a caller could run the body on arguments of its own choosing even
+-- though the trigger is what actually needs it. The grant check treats an empty
+-- ACL as everyone-execute, and 20261225 is the precedent for what that costs. No
+-- role that the API hands out needs EXECUTE here: the trigger fires with the
+-- table owner's rights, a premise this repository proves in
+-- supabase/tests/function-grants.mjs rather than assuming, and
+-- 20261244's prepare_confession_insert is locked down the same way.
+revoke all on function public.confessions_owner_column_guard() from public, anon, authenticated;
+grant execute on function public.confessions_owner_column_guard() to postgres, service_role;
+
 create index if not exists confessions_pinned_idx
   on public.confessions (pinned_at desc nulls last)
   where pinned_at is not null;

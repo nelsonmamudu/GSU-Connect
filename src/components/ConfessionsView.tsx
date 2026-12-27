@@ -5,7 +5,7 @@ import { useDoubleTap } from '../lib/useDoubleTap';
 import { DataSaverImg } from './DataSaverImg';
 import { HeroZoomViewer } from './ui/HeroZoomViewer';
 import {listCommentCounts} from '../services/anonymousComments';
-import { ArrowLeft, BarChart3, BellOff, Bookmark, Check, ChevronRight, Eye, EyeOff, Flag, Flame, Ghost, GraduationCap, HandHeart, Heart, LifeBuoy, ImagePlus, Link2, LockKeyhole, MessageCircle, MoreHorizontal, Phone, Plus, Send, Share2, ShieldCheck, Sparkles, ThumbsUp, Trash2, X } from 'lucide-react';
+import { ArrowLeft, BarChart3, Ban, BellOff, Bookmark, Check, ChevronRight, Eye, EyeOff, Flag, Flame, Ghost, GraduationCap, HandHeart, Heart, LifeBuoy, ImagePlus, Link2, LockKeyhole, MessageCircle, MoreHorizontal, Phone, Plus, Send, Share2, ShieldCheck, Sparkles, ThumbsUp, Trash2, X } from 'lucide-react';
 import {
   campusMediaUrlForDisplay,
   canEditConfession,
@@ -19,6 +19,7 @@ import {
   reportCampusPost,
   reviewCampusPost,
   setConfessionFlags,
+  toggleBlockUser,
   uploadCampusMedia,
   voteOnPostPoll,
   type CampusReportRow,
@@ -46,7 +47,9 @@ import {
   validatePollDraft,
   type PostPoll,
 } from '../lib/postPolls';
-import { GlassSheet } from './ui/Glass';
+import { GlassSheet, useSheetOpen } from './ui/Glass';
+import { OverlayPortal } from './ui/OverlayPortal';
+import { useDialogFocus } from '../lib/dialogFocus';
 import { AnchoredActions } from './ui/AnchoredActions';
 import { Chip } from './ui/Chip';
 import { SheetPicker } from './ui/SheetPicker';
@@ -339,6 +342,21 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
      by the store so the menu and the feed can never disagree. */
   const [mutedAuthors, setMutedAuthors] = useState<string[]>(() => readMutedAuthors());
   useEffect(() => subscribeMutedAuthors(() => setMutedAuthors(readMutedAuthors())), []);
+  /* Blocked people (design p.83). `profiles.blocked_users` is the app's one block
+     store — it is what 20261118's messaging gate reads in both directions, so a
+     person blocked from the feed is blocked from messages by the same write, and
+     Settings › Blocked people lists the same rows. Held locally and re-seated from
+     props, so blocking from a card takes the post out of the feed without a reload
+     and a block made on their profile still arrives. */
+  const [blockedIds, setBlockedIds] = useState<string[]>(() => currentUser.blockedUsers ?? []);
+  useEffect(() => { setBlockedIds(currentUser.blockedUsers ?? []); }, [currentUser.blockedUsers]);
+  /** The post whose author is being blocked; the alert (p.83) is open while set. */
+  const [blockTarget, setBlockTarget] = useState<CampusConfession | null>(null);
+  const [blockingBusy, setBlockingBusy] = useState(false);
+  const blockLock = useRef(false);
+  const blockAlertRef = useRef<HTMLDivElement | null>(null);
+  useSheetOpen(Boolean(blockTarget), () => setBlockTarget(null), blockAlertRef);
+  useDialogFocus(Boolean(blockTarget), blockAlertRef);
   const [menuPost, setMenuPost] = useState<CampusConfession | null>(null);
   /** Zip long-press / right-click menu: the card it opened from (the anchor)
    *  plus the post, kept apart so closing never re-anchors mid-exit. */
@@ -619,6 +637,17 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       if (viewMode !== 'mine' && viewMode !== 'reported' && isAuthorMuted(c.authorName, c.authorDepartment)) {
         return false;
       }
+      /* A blocked person's post is gone, not demoted — that is the sentence on
+         p.83's card. The reported queue keeps it, because a moderator blocking
+         someone must not empty their own review list. */
+      if (
+        viewMode !== 'mine' &&
+        viewMode !== 'reported' &&
+        c.authorId &&
+        blockedIds.includes(c.authorId)
+      ) {
+        return false;
+      }
       // Hidden anywhere the student chose to stop seeing it, but still visible
       // under My posts and Reported — those are not the discovery feed.
       if (
@@ -724,6 +753,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     notInterestedIds,
     removedIds,
     archivedIds,
+    blockedIds,
   ]);
 
   // Once the refreshed feed reflects at least as many votes as a local patch,
@@ -1042,6 +1072,32 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     (postId: string) => mySubmissions.find((p) => p.id === postId) || null,
     [mySubmissions]
   );
+
+  /* Block, or undo it. One write to the profile array (services toggleBlockUser),
+     which is also what stops a DM: 20261118's messaging gate reads the array on
+     both sides, so the feed and the chats tab cannot disagree about who is blocked.
+     The alert only ever calls this with shouldBlock = true; unblocking is a tap on
+     the menu row, the same way Mute works. */
+  const applyBlock = async (post: CampusConfession, shouldBlock: boolean) => {
+    const id = post.authorId;
+    if (!id || blockLock.current) return;
+    blockLock.current = true;
+    setBlockingBusy(true);
+    try {
+      const next = await toggleBlockUser(currentUser.uid, blockedIds, id, shouldBlock);
+      if (!live.current) return;
+      setBlockedIds(next);
+      setBlockTarget(null);
+      showToastNote(shouldBlock
+        ? `Blocked ${post.authorName || 'them'}. Their posts are hidden and they cannot message you.`
+        : `${post.authorName || 'They'} unblocked.`);
+    } catch (error) {
+      if (live.current) showToastNote(requestErrorText(error, 'Could not update the block. Please try again.'));
+    } finally {
+      blockLock.current = false;
+      setBlockingBusy(false);
+    }
+  };
 
   const handleOwnerFlag = async (
     postId: string,
@@ -3108,6 +3164,36 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 </button>
               );
             })()}
+            {/* Block the person (design p.78 → p.83). Offered only where the post
+                actually carries an account to block, which after 20261347 means a
+                named post: a Whisper has no readable author key by design, and the
+                row above is the tool for that. Opening it replaces the menu with the
+                design's alert rather than confirming in place the way Delete does,
+                because p.83 draws a card over the feed and this decision ends the
+                menu's business anyway. */}
+            {!myPostIds.has(menuPost.id) && menuPost.authorId && (() => {
+              const blocked = blockedIds.includes(menuPost.authorId as string);
+              const name = menuPost.authorName || 'this person';
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic('warning');
+                    if (blocked) { void applyBlock(menuPost, false); return; }
+                    setMenuPost(null);
+                    setBlockTarget(menuPost);
+                  }}
+                  className="gx-row"
+                >
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-coral-soft text-danger">
+                    <Ban className="h-4 w-4" />
+                  </span>
+                  <span className="text-sm font-semibold text-ink">
+                    {blocked ? `Unblock ${name}` : `Block ${name}`}
+                  </span>
+                </button>
+              );
+            })()}
             {/* Not interested: hides the post from discovery for this session.
                 Placed above Report because it is the softer, reversible choice.
                 Not offered on your own post — that row is a signal to the
@@ -3408,6 +3494,63 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         onClose={() => setShareTarget(null)}
         onToast={showToastNote}
       />
+
+      {blockTarget && (
+        /* Design p.83: a card over the feed, one sentence of consequences, and two
+           buttons divided by a hairline — Cancel in the brand tone, Block in red.
+           The app's alert skin (auth-flow's gate-confirm pair, the one the sign-out
+           confirm already uses) at the design's 290 px, with the bar laid out in a
+           row instead of stacked. Nothing new is drawn and no stylesheet changes.
+           Portaled to the body like every other full-screen overlay: inside a tab
+           panel the feed's ancestor transform captures `position: fixed`, and the
+           card lands at the bottom of the SCROLLED feed instead of the middle of the
+           screen — which it did at 320 until this wrapper went in. */
+        <OverlayPortal>
+        <div
+          className="gate-confirm-scrim"
+          onClick={() => setBlockTarget(null)}
+        >
+          <div
+            ref={blockAlertRef}
+            tabIndex={-1}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="block-confirm-title"
+            onClick={(event) => event.stopPropagation()}
+            className="gate-confirm-alert"
+            style={{ outline: 'none', width: 290 }}
+          >
+            <div className="at">
+              <h2 id="block-confirm-title" className="t-head" style={{ margin: 0 }}>
+                Block {blockTarget.authorName || 'this person'}?
+              </h2>
+              <p className="l2 t-sub" style={{ margin: '6px 0 0' }}>
+                They won’t be able to message you or see your posts. They aren’t told.
+              </p>
+            </div>
+            <div className="ab" style={{ flexDirection: 'row' }}>
+              {/* target-allow: the app's alert bar (.gate-confirm-alert .ab button) is 48px tall */}
+              <button
+                type="button"
+                style={{ borderRight: '0.5px solid var(--sep)' }}
+                onClick={() => setBlockTarget(null)}
+              >
+                Cancel
+              </button>
+              {/* target-allow: the app's alert bar (.gate-confirm-alert .ab button) is 48px tall */}
+              <button
+                type="button"
+                className="d"
+                disabled={blockingBusy}
+                onClick={() => void applyBlock(blockTarget, true)}
+              >
+                {blockingBusy ? 'Blocking…' : 'Block'}
+              </button>
+            </div>
+          </div>
+        </div>
+        </OverlayPortal>
+      )}
 
       <HeroZoomViewer
         target={zoomMedia}

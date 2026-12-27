@@ -718,6 +718,13 @@ export interface CampusConfession {
   authorName?: string | null;
   /** Stamped from profiles on named posts only; always null on whispers. */
   authorDepartment?: string | null;
+  /** The author's account key, present only on a post published as named — and
+      only for readers of the public feed read. `author_id` itself is never
+      selected (an anonymous row still carries one: the column is filled at insert
+      for every post and anonymity is a property of what is shown), so
+      20261347 derives this from `post_as` inside the row. Block (design p.83)
+      needs it: without a key there is no person to block, only a name. */
+  authorId?: string | null;
   /** Server-backed poll (20261244) with per-option tallies and own vote. */
   poll?: import('./lib/postPolls').PostPoll | null;
   moderatedBy?: string;

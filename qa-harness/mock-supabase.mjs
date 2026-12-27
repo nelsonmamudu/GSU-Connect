@@ -408,6 +408,14 @@ const personalSchedule = [
 ];
 
 /** Mutations the UI performs during a tour: keep them in memory. */
+/* 20261347: `named_author_id` is a stored generated column — the author's key on
+   a post published named, NULL on a whisper. The double mirrors it on read rather
+   than storing it, so no fixture can drift from the rule: an anonymous row keeps
+   its author_id (the live table's does too) and ships nothing. */
+const namedAuthorId = (c) => (c && c.post_as === 'named' ? c.author_id ?? null : null);
+
+const NO_NAMED_AUTHOR = process.env.MOCK_NO_NAMED_AUTHOR === '1';
+
 const ARRAY_TABLES = { messages, chats, chatMembers, announcements, events, resources, confessions, reports, notifications, people, profiles: people, public_profiles: people, confessionUpvotes, pollVotes, postReplies, postReplyLikes, eventRsvps, personalSchedule };
 // handleMutation is called with the snake_case REST table name; the in-memory
 // stores are camelCase variables, so bridge the two or writes to multiword
@@ -859,7 +867,8 @@ const server = createServer(async (req, res) => {
       /* Mirrors public.my_confessions() as migration 20261244 defines it: the
          caller's own rows, columns in the same order, plus the three owner flags
          20261343 adds. This is the only place the app learns which feed posts it
-         owns — confessions exposes no author id to readers. */
+         owns — a reader gets no author id, only `named_author_id` (20261347), the
+         key the row itself hands out when it was published as named. */
       if (name === 'my_confessions') {
         return json(res, 200, confessions
           .filter((c) => c.author_id === 'u-me')
@@ -872,6 +881,7 @@ const server = createServer(async (req, res) => {
             post_as: c.post_as ?? null,
             author_name: c.author_name ?? null,
             author_department: c.author_department ?? null,
+            named_author_id: namedAuthorId(c),
             media_url: c.media_url ?? null,
             media_type: c.media_type ?? null,
             expires_at: c.expires_at ?? null,
@@ -998,8 +1008,23 @@ const server = createServer(async (req, res) => {
          The author's read of their own rows is the my_confessions RPC above, which
          does return deleted rows: Recently deleted (row 99) is the one screen that
          has to see them. */
+      /* MOCK_NO_NAMED_AUTHOR simulates the project before 20261347 is applied:
+         PostgREST answers a select that names a missing column with 42703, which is
+         what the feed's fallback in supabaseService is written against. */
+      if (table === 'confessions' && NO_NAMED_AUTHOR && String(url.searchParams.get('select') || '').includes('named_author_id')) {
+        return json(res, 400, {
+          code: '42703',
+          message: 'column confessions.named_author_id does not exist',
+          details: null, hint: null,
+        });
+      }
       if (table === 'confessions') {
-        return json(res, 200, applyQuery(source().filter((c) => !c.deleted_at), url));
+        return json(res, 200, applyQuery(
+          source()
+            .filter((c) => !c.deleted_at)
+            .map((c) => (NO_NAMED_AUTHOR ? { ...c } : { ...c, named_author_id: namedAuthorId(c) })),
+          url
+        ));
       }
       return json(res, 200, applyQuery(source(), url));
     }

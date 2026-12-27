@@ -34,6 +34,7 @@ const ROWS = [
   [79, '79-share', 'share'],
   [80, '80-report', 'report'],
   [81, '81-selfharm', 'selfharm'],
+  [83, '83-block', 'block'],
   [90, '90-poll-before', 'poll-before'],
   [91, '91-poll-final', 'poll-final'],
   [96, '96-connections-empty', 'connections'],
@@ -269,6 +270,94 @@ const STEPS = {
     if (card.callHref !== 'tel:08000000000') {
       throw Error('call row does not dial CAMPUS_COUNSELLING_LINE: ' + String(card.callHref));
     }
+  },
+
+  /* Design p.83: the block card. Reached from p.78's menu on a post that carries an
+     account to block — after 20261347 that means a named post, and a Whisper's menu
+     must NOT offer it, which the step asserts too. The step then blocks for real,
+     proves the post left the feed and the profile array changed, and puts the
+     fixture back so the frame is shot with the card over a feed that still holds
+     every other row. */
+  async block(page) {
+    /* A Whisper is not somebody the app is allowed to know: 20261347 hands out the
+       author's key only on a named post, so the whisper's menu must offer Mute and
+       must not offer Block. Checked first, so the row that follows is on screen. */
+    await home(page);
+    const whisper = page.locator('[data-post-card="w1"]').first();
+    if (!(await whisper.count())) throw Error('whisper w1 is not in the feed');
+    await whisper.scrollIntoViewIfNeeded();
+    await whisper.getByRole('button', { name: 'Options for this post' }).first().click();
+    await page.waitForTimeout(800);
+    const wRows = await page.evaluate(() =>
+      [...document.querySelectorAll('.gx-row')].map((n) => n.textContent.trim()));
+    if (!wRows.some((t) => /^Mute /.test(t)) || wRows.some((t) => /^Block /.test(t))) {
+      throw Error('a whisper must offer Mute and must not offer Block: ' + JSON.stringify(wRows));
+    }
+    await closeSheet(page);
+
+    const cardFor = async () => {
+      await home(page);
+      const card = page.locator('[data-post-card="p1"]').first();
+      if (!(await card.count())) throw Error('named post p1 is not in the feed to block from');
+      await card.scrollIntoViewIfNeeded();
+      await card.getByRole('button', { name: 'Options for this post' }).first().click();
+      await page.waitForTimeout(800);
+      const rows = await page.evaluate(() =>
+        [...document.querySelectorAll('.gx-row')].map((n) => n.textContent.trim()));
+      if (!rows.some((t) => /^Block Ibrahim Sani$/.test(t))) {
+        throw Error('no Block row on a named post: ' + JSON.stringify(rows));
+      }
+      await page.getByRole('button', { name: /^Block Ibrahim Sani$/ }).first().click();
+      /* The tap can land while the sheet above is still closing, in which case the
+         row is gone by the time the mouse comes up. Wait for the card, and if it
+         never came, tap the row again rather than shooting a frame of the feed. */
+      await page.waitForSelector('[role="alertdialog"]', { timeout: 3000 }).catch(() => undefined);
+      if (!(await page.locator('[role="alertdialog"]').count())) {
+        await page.getByRole('button', { name: /^Block Ibrahim Sani$/ }).first().click().catch(() => {});
+        await page.waitForSelector('[role="alertdialog"]', { timeout: 4000 }).catch(() => undefined);
+      }
+      await page.waitForTimeout(500);
+      return page.evaluate(() => {
+        const el = document.querySelector('[role="alertdialog"]');
+        if (!el) return { alert: false };
+        const names = [...el.querySelectorAll('button')].map((b) => (b.textContent || '').trim());
+        const box = el.getBoundingClientRect();
+        return {
+          alert: true,
+          asked: /^Block Ibrahim Sani\?$/.test((el.querySelector('h2')?.textContent || '').trim()),
+          copy: /won.t be able to message you or see your posts/.test(el.textContent || '') &&
+            /aren.t told/.test(el.textContent || ''),
+          cancel: names.includes('Cancel'),
+          block: names.includes('Block'),
+          centred: Math.abs(box.left + box.width / 2 - window.innerWidth / 2) < 8 &&
+            Math.abs(box.top + box.height / 2 - window.innerHeight / 2) < 8,
+          width: Math.round(box.width),
+        };
+      });
+    };
+
+    const first = await cardFor(page);
+    if (!first.alert || !first.asked || !first.copy || !first.cancel || !first.block) {
+      throw Error('block card is not design p.83 yet: ' + JSON.stringify(first));
+    }
+    if (first.width !== 290) throw Error('p.83 draws a 290px card, got ' + first.width);
+    if (!first.centred) throw Error('the card is not centred over the feed as p.83 draws it');
+
+    /* The consequence, on the server rather than in the copy. */
+    await page.locator('[role="alertdialog"]').getByRole('button', { name: 'Block', exact: true }).first().click();
+    await page.waitForTimeout(1800);
+    if (await page.locator('[data-post-card="p1"]').count()) throw Error('the blocked author\'s post is still in the feed');
+    const stored = await fetch(`${MOCK}/rest/v1/profiles?id=eq.u-me&select=blocked_users`).then((r) => r.json());
+    const list = Array.isArray(stored) && stored[0] ? stored[0].blocked_users : null;
+    if (!Array.isArray(list) || !list.includes('u-ibrahim')) {
+      throw Error('block did not reach profiles.blocked_users: ' + JSON.stringify(list));
+    }
+    await fetch(`${MOCK}/rest/v1/profiles?id=eq.u-me`, {
+      method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ blocked_users: [] }),
+    });
+    const last = await cardFor(page);
+    console.log('   83 second card:', JSON.stringify(last));
+    if (!last.alert) throw Error('the card did not reopen for the frame');
   },
 
   async 'poll-before'(page) {

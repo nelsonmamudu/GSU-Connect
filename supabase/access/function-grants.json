@@ -4,7 +4,7 @@
   "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
   "chain": {
     "migrations": 124,
-    "functions": 222
+    "functions": 238
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -14,9 +14,9 @@
   },
   "counts": {
     "anon": 7,
-    "authenticated": 156,
-    "serviceRole": 137,
-    "noClientGrant": 68,
+    "authenticated": 168,
+    "serviceRole": 139,
+    "noClientGrant": 70,
     "internal": 46,
     "questions": 12,
     "overloads": 0
@@ -49,7 +49,7 @@
     },
     {
       "signature": "claim_push_device(uuid,text)",
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "expire_stale_notices()",
@@ -57,19 +57,19 @@
     },
     {
       "signature": "finish_push_device(uuid,text,uuid,text)",
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "mark_push_no_devices(uuid)",
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "media_deletion_preflight(bigint,uuid)",
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "prepare_push_device(uuid,text)",
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     }
   ],
   "functions": [
@@ -1073,7 +1073,7 @@
         "anon": false,
         "authenticated": false
       },
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "claim_review_decision_emails(integer)",
@@ -1218,6 +1218,26 @@
       "before": {
         "anon": false,
         "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "confessions_owner_column_guard()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body on confessions UPDATE (20261343): the firing role needs no EXECUTE (checked at CREATE TRIGGER); the body raises 42501 for any column outside an author's reach, and derives deleted_by from auth.uid() so a client cannot name a moderator",
+      "before": {
+        "anon": false,
+        "authenticated": false
       },
       "question": null
     },
@@ -1811,7 +1831,7 @@
         "src/lib/featureFlags.ts:33",
         "src/lib/featureFlags.ts:42"
       ],
-      "guard": "returns switch booleans only — no account data and nothing about a feature's rows",
+      "guard": "returns switch booleans only \u2014 no account data and nothing about a feature's rows",
       "before": {
         "anon": true,
         "authenticated": true
@@ -1900,7 +1920,7 @@
         "anon": false,
         "authenticated": false
       },
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "founder_account()",
@@ -3232,7 +3252,7 @@
         "anon": false,
         "authenticated": false
       },
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "media_deletion_preflight(bigint,uuid)",
@@ -3252,7 +3272,7 @@
         "anon": false,
         "authenticated": false
       },
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "my_attendance_overview()",
@@ -4048,7 +4068,7 @@
         "anon": false,
         "authenticated": false
       },
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "prepare_resource_author()",
@@ -4084,6 +4104,26 @@
       "viewReferenced": [],
       "callSites": [],
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "prune_deleted_confessions(integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "no account check by design: a maintenance sweep over deleted_at older than 30 days, run as service_role by pg_cron. 20261343 schedules it as gsu-recently-deleted-prune with the job created INACTIVE, so nothing purges until an owner turns the schedule on and no client role has EXECUTE",
       "before": {
         "anon": false,
         "authenticated": false
