@@ -1,0 +1,668 @@
+slug,p,a,chapter,kind,overlay,doorKind,parent,way_in,switch,platform,multiScenario,dark
+splash,1,1,01,route,False,LAUNCH,-,"Cold start. Not a tap. 700 ms max, then route: no session and first run -> onb-1; no session and been before -> signin; session + App Lock on -> applock-locked;",,ios,,False
+onb-1,2,2,01,route,False,TAP,,,,ios,,False
+onb-2,3,3,01,route,False,TAP,,,,ios,,False
+onb-3,4,4,01,route,False,TAP,,,,ios,,False
+auth-welcome,5,5,01,route,False,TAP,,,,ios,,False
+guest-home,6,325,02,route,False,INTENDED,auth-welcome,The wiring table already names it: on auth-welcome the control 'Just looking around' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+guest-gate,7,326,02,sheet,True,TAP,,,,ios,,False
+login-lookup,8,331,02,trigger,False,TRIGGER,auth-welcome,Deep link ?post= / ?profile= / ?notice= opened with no session. After sign-in the app resumes the same link (agent already built this).,,ios,,False
+signin,9,6,02,route,False,TAP,,,,ios,,False
+signin-typing,10,7,02,state,False,STATE,signin,"Keyboard open on the sign-in form. Same route, focus state; page lifts above the keyboard.",,ios,,False
+signin-error,11,8,02,state,False,STATE,signin,Server answered 'wrong password' or 'no such ID'. Same route; typed ID is kept; red well + message. 'Reset password' goes to forgot.,,ios,,False
+human-check,12,327,02,trigger,False,TRIGGER,signin,Shown over signin or su-id only when the risk check trips (many tries from one device). BEHIND SWITCH security_captcha_enabled (dark). The PDF marks it NEW; it ,security_captcha_enabled,ios,,False
+signout-system,13,332,02,trigger,False,TRIGGER,home-foryou,"Any API call returns session-ended (password changed elsewhere, device removed, 90 days idle). Replaces the current screen; one button -> signin.",,ios,,False
+faceid,14,9,02,route,False,TAP,,,,ios,,False
+applock-offer,15,10,02,route,False,TAP,,,,ios,,False
+applock-why,16,591,02,route,False,INTENDED,settings-applock,The wiring table already names it: on settings-applock the control 'Why' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+applock-locked,17,11,02,route,False,TAP,,,,ios,,False
+forgot,18,12,02,route,False,TAP,,,,ios,,False
+forgot-sent,19,13,02,route,False,TAP,,,,ios,,False
+pw-new,20,319,02,trigger,False,TRIGGER,forgot-sent,"Reached by the link in the reset email (outside the app), opened in the app or web. 'Open Mail' on forgot-sent only opens the mail app.",,ios,STATE-MATRIX,False
+su-role,21,14,02,route,False,TAP,,,,ios,,False
+su-lecturer,22,306,02,route,False,INTENDED,su-role,The wiring table already names it: on su-role the control 'Lecturer' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+su-staff,23,307,02,route,False,TAP,,,,ios,,False
+su-applicant,24,308,02,route,False,TAP,,,,ios,,False
+su-graduate,25,309,02,route,False,TAP,,,,ios,,False
+su-id,26,15,02,route,False,TAP,,,,ios,,False
+su-id-format,27,297,02,state,False,STATE,su-id,Inline error while typing in su-id when the pattern does not match GSU/yy/DEP/nnnn. Same route.,,ios,,False
+su-id-exists,28,298,02,state,False,STATE,su-id,"Server says the ID is registered. Same route, two buttons: Sign in instead -> signin, Reset my password -> forgot.",,ios,,False
+su-details,29,16,02,route,False,TAP,,,,ios,,False
+su-photo-sheet,30,293,02,sheet,True,INTENDED,su-details,The wiring table already names it: on su-details the control 'Photo' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+su-dept-list,31,294,02,route,False,INTENDED,su-details,The wiring table already names it: on su-details the control 'Department' goes here. The drawing shows that control without the tap. Build the tap.,,ios,STATE-MATRIX,False
+su-level-list,32,295,02,sheet,True,INTENDED,su-details,The wiring table already names it: on su-details the control 'Level' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+su-handle-taken,33,296,02,state,False,STATE,su-details,"Handle field error states (taken + three free alternatives, too short, bad characters). Same route. NOT a destination even though the wiring table points the Ha",,ios,STATE-MATRIX,False
+su-email,34,17,02,route,False,TAP,,,,ios,,False
+su-email-code,35,18,02,route,False,TAP,,,,ios,,False
+su-code-wrong,36,291,02,route,False,TAP,,,,ios,,False
+su-code-expired,37,292,02,route,False,TAP,,,,ios,,False
+su-password,38,19,02,route,False,TAP,,,,ios,,False
+su-terms,39,20,02,route,False,TAP,,,,ios,,False
+su-proof,40,21,02,route,False,TAP,,,,ios,,False
+su-proof-camera,41,301,02,route,False,TAP,,,,ios,,False
+su-proof-review,42,302,02,route,False,TAP,,,,ios,,False
+su-vouch-pick,43,303,02,route,False,TAP,,,,ios,,False
+su-under18,44,22,02,trigger,False,TRIGGER,su-terms,"After su-terms Continue, if the date of birth makes the person 16-17, show this once before the next step; Continue -> su-proof.",,ios,,False
+su-invite,45,23,02,route,False,TAP,,,,ios,,False
+su-invite-bad,46,300,02,state,False,STATE,su-invite,Error text under the invite-code field after Apply. 'Skip' -> su-pending.,,ios,STATE-MATRIX,False
+su-pending,47,24,02,route,False,TAP,,,,ios,,False
+su-rejected,48,316,02,route,False,TAP,,,,ios,,False
+su-moreinfo,49,317,02,route,False,TAP,,,,ios,,False
+su-edit-waiting,50,318,02,route,False,TAP,,,,ios,,False
+su-approved,51,25,02,route,False,TAP,,,,ios,,False
+su-under16,52,299,02,trigger,False,TRIGGER,su-terms,"After su-terms Continue, if age < 16. Final screen, no retry with another date on the same device session; only 'Close' -> auth-welcome.",,ios,,False
+su-vouch-wait,53,304,02,route,False,TAP,,,,ios,,False
+su-vouch-declined,54,305,02,trigger,False,TRIGGER,su-vouch-wait,A vouch request was declined (push + in-app). Replaces su-vouch-wait; button 'Pick someone else' -> su-vouch-pick.,,ios,,False
+su-staff-email,55,310,02,route,False,TAP,,,,ios,,False
+su-staff-email-expired,56,311,02,route,False,TAP,,,,ios,,False
+setup-courses,57,26,03,route,False,TAP,,,,ios,,False
+setup-interests,58,27,03,route,False,TAP,,,,ios,,False
+setup-follow,59,28,03,route,False,TAP,,,,ios,,False
+setup-notifs,60,29,03,route,False,TAP,,,,ios,,False
+setup-done,61,30,03,route,False,TAP,,,,ios,,False
+perm-push,62,31,03,route,False,TAP,,,,ios,,False
+perm-camera,63,32,03,route,False,TAP,,,,ios,,False
+perm-photos,64,33,03,route,False,TAP,,,,ios,,False
+perm-location,65,34,03,route,False,TAP,,,,ios,,False
+add-to-home,66,328,03,trigger,False,TRIGGER,home-foryou,"WEB ONLY, never inside the installed app. Shown once after the 2nd visit on iOS Safari or Android Chrome; dismiss -> back to the feed.",,ios,,False
+perm-push-off,67,329,03,trigger,False,TRIGGER,notifs,Small banner at the top of notifs and settings-notifs when the OS permission is 'denied'. Tapping the banner opens this guide.,,ios,,False
+perm-denied-set,68,330,03,trigger,False,TRIGGER,create-voice,"After the OS refuses Microphone, Photos or Location at the moment of use (create-voice, chat voice note, create-gallery, anon-near-you). Android 'Don't allow' r",,ios,VARIANT-SET,False
+home-foryou,69,35,04,route,False,TAB,,Tab bar.,,ios,,False
+home-foryou-anon,70,36,04,variant,False,VARIANT,home-foryou,"An anonymous card inside the feed (max 1 in 6, never on Connections). Tap opens pulse-detail. This frame is a close-up reference of that card, not a route.",,ios,,False
+home-following,71,37,04,route,False,TAP,,,,ios,,False
+home-campus,72,38,04,route,False,TAP,,,,ios,,False
+home-loading,73,39,04,state,False,STATE,home-foryou,"First paint of any Home tab before data arrives. Skeletons, no spinner.",,ios,,False
+home-refresh,74,40,04,gesture,False,GESTURE,home-foryou,Pull down on any Home tab. Not a route.,,ios,,False
+home-newposts,75,41,04,state,False,STATE,home-foryou,Floating pill when new posts arrive while scrolled down. Tap = scroll to top + toast 'Back to the top' (wiring rule).,,ios,,False
+home-reactions,76,42,04,sheet,True,TAP,,,,ios,,False
+home-like-burst,77,43,04,gesture,False,GESTURE,post-detail,"Double-tap a photo anywhere (feed, post-detail, photo-fullscreen). Not a route.",,ios,,False
+post-menu,78,44,04,sheet,True,TAP,,,,ios,,False
+share-sheet,79,45,04,sheet,True,TAP,,,,ios,,False
+report-reasons,80,46,04,route,False,TAP,,,,ios,,False
+report-selfharm,81,347,04,sheet,True,INTENDED,report-reasons,The wiring table already names it: on report-reasons the control 'Self-harm' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+report-done,82,47,04,route,False,TAP,,,,ios,,False
+block-confirm,83,48,04,sheet,True,TAP,,,,ios,,False
+home-offline,84,49,04,state,False,STATE,home-foryou,No network. Cached feed stays readable; banner; queued likes and posts.,,ios,,False
+home-poll,85,50,04,route,False,TAP,,,,ios,,False
+post-multi,86,333,04,variant,False,VARIANT,home-foryou,Feed card with several photos. Tapping a photo -> photo-fullscreen at that index.,,ios,,False
+post-video,87,334,04,variant,False,VARIANT,home-foryou,Feed video card. Tap = play; tap card body -> post-detail.,,ios,,False
+post-voice-text,88,335,04,variant,False,VARIANT,home-foryou,Voice and coloured-text card looks in the feed.,,ios,VARIANT-SET,False
+post-cards,89,336,04,variant,False,VARIANT,home-foryou,"Event/notice/deal/item/file/shared card family. Each card's one button is already wired (Going->event-detail, Read->notice-detail, Get->deal-detail, View->marke",,ios,VARIANT-SET,False
+poll-before,90,337,04,state,False,STATE,home-poll,Poll card before the person votes. Same card as home-poll.,,ios,,False
+poll-final,91,338,04,state,False,STATE,home-poll,Poll card after the end time. Same card.,,ios,,False
+reshare-sheet,92,339,04,sheet,True,TAP,,,,ios,,False
+reshare-quote,93,340,04,route,False,TAP,,,,ios,,False
+post-reshared,94,341,04,variant,False,VARIANT,home-foryou,A reshared post in the feed. Top line -> profile-other of the resharer; body -> the original post-detail.,,ios,,False
+home-sponsored,95,51,04,variant,False,VARIANT,home-foryou,"Sponsored card. BEHIND SWITCH sponsored_posts (dark): the whole card, the 'Why am I seeing this?' door and sponsor-why vanish when dark.",sponsored_posts,ios,,False
+home-empty-following,96,52,04,state,False,STATE,home-following,Zero connections or nothing recent. One CTA -> explore-people.,,ios,,False
+post-own-menu,97,53,04,sheet,True,TAP,,,,ios,,False
+post-delete-confirm,98,342,05,sheet,True,TAP,,,,ios,,False
+post-recently-deleted,99,343,05,route,False,TAP,,,,ios,,False
+post-archived,100,344,05,route,False,TAP,,,,ios,,False
+post-states,101,345,05,route,False,TAP,,,,ios,STATE-MATRIX,False
+post-hidden,102,346,04,route,False,TAP,,,,ios,,False
+home-hashtag,103,54,04,route,False,TAP,,,,ios,,False
+home-dept,104,55,04,route,False,TAP,,,,ios,,False
+dept-members,105,357,04,route,False,TAP,,,,ios,STATE-MATRIX,False
+dept-menu,106,667,04,sheet,True,TAP,,,,ios,,False
+today-states,107,358,04,route,False,INTENDED,home-foryou,The wiring table already names it: on home-foryou the control 'Today' goes here. The drawing shows that control without the tap. Build the tap.,,ios,STATE-MATRIX,False
+feed-exam-mode,108,359,04,state,False,STATE,home-foryou,Calendar-driven: active when today falls inside the exam window held in timetable-exams. No door.,,ios,,False
+feed-ends,109,360,04,state,False,STATE,home-foryou,"Four endings, each is the bottom of a list (For You empty, Campus empty, caught up, load-more failed).",,ios,STATE-MATRIX,False
+feed-order,110,361,04,sheet,True,DOOR,home-foryou,"[ADD] Sort chip 'Top ⌄' at the right end of the tab strip (For You only). Tap: Opens `feed-order` (sheet). Default Top, remembered per device. (15-door-controls",,ios,,False
+home-pending,111,56,04,route,False,TAP,,,,ios,,False
+report-details,112,57,05,route,False,TAP,,,,ios,,False
+post-detail,113,58,05,route,False,TAP,,,,ios,,False
+photo-fullscreen,114,59,05,route,False,TAP,,,,ios,,True
+comments-sheet,115,60,05,sheet,True,TAP,,,,ios,,False
+comment-typing,116,61,05,route,False,TAP,,,,ios,,False
+comment-thread,117,62,05,route,False,TAP,,,,ios,,False
+comment-menu-other,118,348,05,gesture,True,GESTURE,comments-sheet,Long-press or the ... on another person's comment.,,ios,,False
+comment-menu-own,119,349,05,gesture,True,GESTURE,comments-sheet,Long-press or the ... on your own comment. Edit free for 15 minutes; Delete -> post-delete-comment.,,ios,,False
+post-delete-comment,120,350,05,sheet,True,TAP,,,,ios,,False
+comments-empty,121,351,05,state,False,STATE,comments-sheet,"Zero comments, or the load failed (Try again).",,ios,STATE-MATRIX,False
+post-held,122,352,05,trigger,False,TRIGGER,create-uploading,"After Post, if the server returns 'held for review' instead of 'posted'. Replaces create-posted. Button 'Okay' -> home-foryou.",,ios,,False
+post-removed,123,353,05,route,False,TAP,,,,ios,ONE,False
+compose-suggest,124,354,05,state,False,STATE,create-share,"Keyboard state while typing @ or # in create-text, create-share or comment-typing.",,ios,,False
+link-preview,125,355,05,state,False,STATE,post-detail,Pasted link renders as a preview card; tapping it opens leaving-app.,,ios,,False
+leaving-app,126,356,05,sheet,True,TAP,,,,ios,,False
+reactions-list,127,63,05,sheet,True,TAP,,,,ios,,False
+post-edit,128,64,05,route,False,TAP,,,,ios,,False
+pulse-feed,129,65,06,route,False,TAP,,,,ios,,False
+pulse-detail,130,66,06,route,False,TAP,,,,ios,,False
+pulse-compose,131,67,06,route,False,TAP,,,,ios,,False
+gists-mine,132,362,06,route,False,TAP,,,,ios,,False
+gist-menu-other,133,363,06,sheet,True,DOOR,pulse-feed,[WIRE] The '...' on every anonymous card (also on pulse-detail header). Tap: Opens `gist-menu-other` (sheet). Report -> report-reasons. 'Reply privately' -> ano,,ios,,False
+gist-menu-own,134,364,06,sheet,True,DOOR,gists-mine,"[WIRE] The '...' on your own card. Tap: Opens `gist-menu-own` (sheet): one row, Delete (red) -> gist-delete-confirm. (15-door-controls.md #3; picture: docs/hand",,ios,,False
+gist-delete-confirm,135,365,06,sheet,True,TAP,,,,ios,,True
+gist-attach,136,366,06,route,False,TAP,,,,ios,STATE-MATRIX,True
+gist-media-feed,137,367,06,variant,False,VARIANT,pulse-feed,Photo gist and poll gist card looks.,,ios,VARIANT-SET,False
+gist-react,138,368,06,gesture,False,GESTURE,pulse-feed,Tap a count to react; long-press for all emoji. Not a route.,,ios,,True
+gist-under18,139,369,06,state,False,STATE,pulse-compose,"Composer for an under-18 account: read-only explanation, button 'Post normally' -> create-menu.",,ios,,True
+anon-staff-view,140,370,06,variant,False,VARIANT,pulse-feed,Role view: lecturer/staff read but cannot post or react; management sees only totals and themes.,,ios,STATE-MATRIX,False
+gist-blocked,141,371,06,trigger,False,TRIGGER,pulse-compose,Post pressed and the safety filter refuses. Stays on compose with what to change.,,ios,,True
+gist-sent,142,372,06,route,False,TAP,,,,ios,,True
+anon-comments-off,143,373,06,state,False,STATE,pulse-detail,Quiet line shown instead of the comment box while switch anonymous_comments is dark (launch).,anonymous_comments,ios,,True
+anon-comment-menu,144,374,06,sheet,True,FLAGOFF,pulse-detail,Only exists when anonymous_comments is ON. Dark at launch.,anonymous_comments,ios,,True
+anon-near-you,145,375,06,route,False,INTENDED,pulse-feed,The wiring table already names it: on pulse-feed the control 'Near you' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,True
+anon-states,146,376,06,state,False,STATE,pulse-feed,"Empty, loading, failed, and nothing-for-this-department states of the Anonymous feed.",,ios,STATE-MATRIX,True
+anon-off,147,377,06,route,False,FLAGOFF,explore-home,"An admin turned 'confessions' off while someone is inside Anonymous. If the switch is off BEFORE opening, hide the Anonymous tile on explore-home instead.",,ios,,True
+anon-search,148,378,06,route,False,DOOR,pulse-feed,[ADD] Search button in the Anonymous header. Tap: Opens `anon-search` (full screen). Results use the dark cards and never show a name. (15-door-controls.md #4; ,,ios,,True
+pulse-explainer,149,68,06,sheet,True,TAP,,,,ios,,False
+pulse-trending,150,69,06,route,False,TAP,,,,ios,,False
+pulse-hidden,151,70,06,state,False,STATE,pulse-feed,A card that is auto-blurred or heavily reported: one-tap reveal. 'See support' -> get-help.,,ios,,False
+pulse-voice,152,71,06,variant,False,VARIANT,pulse-feed,Voice gist card (pitch-shifted audio with waveform).,,ios,,False
+create-camera,153,72,07,route,False,TAP,,,,ios,,True
+cam-tools,154,379,07,route,False,TAP,,,,ios,,True
+edit-text,155,380,07,route,False,INTENDED,create-captured,The wiring table already names it: on create-captured the control 'Faculty' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,True
+edit-stickers,156,381,07,sheet,True,TAP,,,,ios,,True
+edit-draw,157,382,07,route,False,DOOR,create-captured,[WIRE] Edit toolbar icon [pencil]. Tap: Opens `edit-draw`. Fault D-004: the wiring table sends all six toolbar icons to edit-stickers; each goes to its own scre,,ios,,True
+sticker-packs,158,608,10,route,False,TAP,,,stickers,ios,,False
+sticker-pack-detail,159,609,10,route,False,TAP,,,stickers,ios,,False
+edit-music,160,383,07,sheet,True,DOOR,create-captured,[WIRE] Edit toolbar icon [eighth-note]. Tap: Opens `edit-music`. Fault D-004: the wiring table sends all six toolbar icons to edit-stickers; each goes to its ow,,ios,,True
+edit-crop,161,384,07,route,False,DOOR,create-captured,[WIRE] Edit toolbar icon [crop]. Tap: Opens `edit-crop`. Fault D-004: the wiring table sends all six toolbar icons to edit-stickers; each goes to its own screen,,ios,,True
+create-multi,162,385,07,route,False,DOOR,create-gallery,[WIRE] 'Next' with 2 to 10 photos selected. Tap: 2 to 10 selected -> `create-multi` (edit strip). Exactly 1 selected -> `create-captured`. 0 selected -> Next is,,ios,,True
+gallery-albums,163,386,07,route,False,INTENDED,create-gallery,The wiring table already names it: on create-gallery the control 'Recents' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,True
+video-trim,164,387,07,route,False,TAP,,,,ios,,True
+clip-tools,165,388,07,route,False,TAP,,,,ios,STATE-MATRIX,True
+clip-recording,166,389,07,route,False,TAP,,,,ios,,True
+clip-review,167,390,07,route,False,TAP,,,,ios,STATE-MATRIX,True
+create-video,168,73,07,route,False,TAP,,,,ios,,True
+create-captured,169,74,07,route,False,TAP,,,,ios,,True
+create-share,170,75,07,route,False,TAP,,,,ios,,False
+place-search,171,391,07,sheet,True,TAP,,,,ios,,False
+tag-people,172,392,07,route,False,TAP,,,,ios,,False
+close-friends,173,393,07,route,False,TAP,,,,ios,,False
+class-group-pick,174,394,07,sheet,True,INTENDED,create-audience,The wiring table already names it: on create-audience the control 'class group' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+moment-audience,175,395,07,sheet,True,TAP,,,,ios,,False
+voice-review,176,396,07,state,False,STATE,create-voice,"After Stop on create-voice: listen back, retry, add words, Post.",,ios,,True
+drafts,177,397,07,route,False,TAP,,,,ios,,False
+upload-failed,178,398,07,state,False,STATE,create-uploading,"Progress card turns into one of three failure notes (failed, too long, too big). 'Save as draft' -> drafts.",,ios,,False
+details-anon-on,179,399,07,route,False,TAP,,,,ios,,True
+event-create-2,180,400,07,route,False,DOOR,event-create,"[FIX] The bottom button on event-create must say 'Next', not 'Publish event' (design fault D-022). event-create-2 already has its own Publish (top right), cover",,ios,STATE-MATRIX,False
+topic-pick,181,401,07,sheet,True,INTENDED,create-share,The wiring table already names it: on create-share the control 'Topic' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+quick-poll,182,402,07,route,False,DOOR,create-poll,[ADD] Segmented control 'Poll | This or That'. Tap: 'This or That' segment swaps the form for `quick-poll` in place (no push). Poll is selected by default. (15-,,ios,,False
+meme-templates,183,592,07,route,False,TAP,,,,ios,,False
+meme-edit,184,593,07,route,False,TAP,,,,ios,,False
+create-audience,185,76,07,sheet,True,TAP,,,,ios,,False
+create-text,186,77,07,route,False,TAP,,,,ios,,True
+create-poll,187,78,07,route,False,TAP,,,,ios,,False
+create-voice,188,79,07,route,False,TAP,,,,ios,,True
+create-gallery,189,80,07,sheet,True,TAP,,,,ios,,False
+create-uploading,190,81,07,route,False,TAP,,,,ios,,False
+create-posted,191,82,07,route,False,TAP,,,,ios,,False
+create-discard,192,83,07,sheet,True,TAP,,,,ios,,False
+content-types,193,84,07,sheet,True,TAP,,,,ios,,False
+create-menu,194,85,07,sheet,True,TAB,,Tab bar (Create is the centre action).,,ios,,False
+moments-viewer,195,86,08,route,False,TAP,,,,ios,,True
+moment-reply,196,87,08,route,False,TAP,,,,ios,,True
+moment-menu,197,88,08,sheet,True,TAP,,,,ios,,True
+moments-mine,198,89,08,route,False,TAP,,,,ios,,True
+moment-mine-play,199,403,08,route,False,DOOR,home-foryou,[WIRE] Your own ring (first in the Moments row). Tap: Ring -> `moment-mine-play` (you watching your own Moment; the viewer stack at its bottom -> `moments-mine`,,ios,,True
+moment-noviewers,200,404,08,state,False,STATE,moments-mine,Empty state of the viewers sheet.,,ios,,True
+moment-reply-sent,201,405,08,state,False,STATE,moment-reply,After Send. Chip 'Sent to Hauwa - Open chat' -> chat-thread.,,ios,,True
+moment-video,202,406,08,variant,False,VARIANT,moments-viewer,"A video Moment: sound, hold-to-pause, 30 s limit bar.",,ios,STATE-MATRIX,True
+moments-history,203,407,08,route,False,DOOR,moments-mine,[ADD] Archive button in the 'Viewed by' sheet header; and an 'Archive' ring-tile on profile-moments-tab. Tap: Both open `moments-history` (private archive; Sele,,ios,,False
+moment-states,204,408,08,state,False,STATE,moments-viewer,"Loading ring, tap-to-retry on failure, 'That Moment has ended'.",,ios,STATE-MATRIX,True
+notice-story,205,90,08,route,False,TAP,,,,ios,,True
+notice-react,206,409,08,gesture,False,GESTURE,notice-story,Reaction row at the bottom of an official notice story (five safe reactions).,,ios,,True
+clips-viewer,207,91,08,route,False,TAP,,,,ios,,True
+clip-menu,208,410,08,sheet,True,DOOR,clips-viewer,[ADD] '...' button on the Clip. Tap: Opens `clip-menu` (sheet): Report -> report-reasons; Tip creator -> tip-sheet only when creator_tips is on; Copy link; Not ,,ios,,True
+sound-page,209,411,08,route,False,DOOR,clips-viewer,"[WIRE] 'Original sound · name' line under the caption. Tap: Opens `sound-page` (who made it, Clips using it, 'Use this sound'). (15-door-controls.md #14; pictur",,ios,,False
+tip-sheet,210,594,08,sheet,True,TAP,,,creator_tips,ios,,False
+tip-sent,211,595,08,route,False,TAP,,,creator_tips,ios,,False
+tip-failed,212,596,08,route,False,TAP,,,creator_tips,ios,,False
+clip-comment-box,213,412,08,state,False,STATE,clips-comments,The same comments sheet with the keyboard open and the text box focused. Door is the comment button on the rail (agent added it).,,ios,,True
+clips-tabs-states,214,413,08,state,False,STATE,clips-viewer,"Connected tab, its empty state, and loading.",,ios,STATE-MATRIX,True
+clips-intro,215,92,08,route,False,TAP,,,,ios,,False
+clips-how,216,590,08,route,False,DOOR,clips-intro,"[FIX] Whole 'Clip vs Moment vs Post?' callout becomes the door, with a closing link 'Read the full guide ›'. Tap: Opens `clips-how`. Also: a row 'How do Clips w",,ios,,False
+clips-create,217,93,08,route,False,TAP,,,,ios,,True
+clips-publish,218,94,08,route,False,TAP,,,,ios,,False
+clips-comments,219,95,08,sheet,True,TAP,,,,ios,,True
+explore-home,220,96,09,route,False,TAB,,Tab bar.,,ios,,False
+search-focus,221,97,09,route,False,TAP,,,,ios,,False
+search-recent,222,98,09,route,False,TAP,,,,ios,,False
+search-results,223,99,09,route,False,TAP,,,,ios,,False
+search-people-tab,224,491,09,route,False,TAP,,,,ios,STATE-MATRIX,False
+explore-filters,225,492,09,sheet,True,TAP,,,,ios,,False
+reps-lecturers,226,493,09,route,False,DOOR,explore-people,[ADD] Two cards 'Class reps' and 'Lecturers' above the grid (For you tab). Tap: Each opens `reps-lecturers` with its segment preselected (the segmented control ,,ios,,False
+study-partners,227,494,09,route,False,INTENDED,explore-home,The wiring table already names it: on explore-home the control 'Study partners' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+clubs,228,495,09,route,False,TAP,,,,ios,SEPARATE,False
+qr-results,229,496,09,route,False,TAP,,,,ios,STATE-MATRIX,False
+explore-states,230,497,09,state,False,STATE,explore-home,"Launch version (Market and Rides tiles removed because their switches are dark), empty, loading, failed.",,ios,STATE-MATRIX,False
+course-page,231,498,09,route,False,TAP,,,,ios,,False
+invites-mine,232,499,09,route,False,DOOR,explore-invite,[ADD] 'My invites' row under the Campus Connector progress bar. Tap: Opens `invites-mine`. Sub line: '3 codes left this week'; after all used: 'All used'. (15-d,,ios,STATE-MATRIX,False
+search-empty,233,100,09,route,False,TAP,,,,ios,,False
+explore-people,234,101,09,route,False,TAP,,,,ios,,False
+qr-scan,235,102,09,route,False,TAP,,,,ios,,True
+explore-invite,236,103,09,sheet,True,TAP,,,,ios,,False
+clash-hub,237,104,10,route,False,TAP,,,campus_clash,ios,,False
+clash-voted,238,500,10,route,False,TAP,,,campus_clash,ios,,False
+clash-hot-take,239,501,10,route,False,INTENDED,clash-hub,The wiring table already names it: on clash-hub the control 'Hot take' goes here. The drawing shows that control without the tap. Build the tap.,campus_clash,ios,,False
+contest-entry,240,502,10,route,False,DOOR,clash-hub,[FIX] The 'Photo contest' card is already drawn in 'This week's challenges' (earlier register said ADD). Tap: Opens `contest-entry`. Dark: the whole screen is b,campus_clash,ios,STATE-MATRIX,False
+drop-states,241,503,10,state,False,STATE,drop-play,"Played, missed (come back tomorrow) and time-out states of the Drop.",daily_drop,ios,STATE-MATRIX,False
+drop-types,242,504,10,state,False,STATE,drop-play,Word-puzzle and hot-take Drop types. Same route.,daily_drop,ios,VARIANT-SET,False
+friends-drop,243,505,10,route,False,DOOR,drop-result,[ADD] Segmented control 'Campus | Friends' under the result card. Tap: 'Friends' swaps the lower area for `friends-drop` (ranked list of connections only). Camp,daily_drop,ios,,False
+spotlight-nominate,244,506,10,route,False,TAP,,,spotlight,ios,,False
+streak-lost,245,507,10,route,False,TAP,,,streaks_points,ios,,False
+streak-milestones,246,508,10,route,False,DOOR,streak-detail,[ADD] 'Milestones' row under the Streak-shield card. Tap: Opens `streak-milestones`. (15-door-controls.md #20; picture: docs/handoff/door-frames/streak-detail.j,streaks_points,ios,SEPARATE,False
+points-page,247,509,10,route,False,DOOR,streak-detail,[ADD] 'Points' chip on profile-me; 'Points' row on streak-detail. Tap: Both open `points-page`. (15-door-controls.md #21; picture: docs/handoff/door-frames/prof,streaks_points,ios,,False
+badge-page,248,510,10,route,False,INTENDED,explore-invite,The wiring table already names it: on explore-invite the control 'Campus Connector' goes here. The drawing shows that control without the tap. Build the tap.,streaks_points,ios,,False
+share-pictures,249,511,10,route,False,TAP,,,streaks_points,ios,,False
+clash-leaderboard,250,105,10,route,False,TAP,,,campus_clash,ios,,False
+clash-photo,251,106,10,route,False,TAP,,,campus_clash,ios,,False
+drop-intro,252,107,10,route,False,TAP,,,daily_drop,ios,,False
+drop-play,253,108,10,route,False,TAP,,,daily_drop,ios,,False
+drop-result,254,109,10,route,False,TAP,,,daily_drop,ios,,False
+spotlight,255,110,10,route,False,TAP,,,spotlight,ios,,False
+streak-detail,256,111,10,route,False,TAP,,,streaks_points,ios,,False
+streak-milestone,257,112,10,route,False,TAP,,,streaks_points,ios,,True
+wrapped-1,258,113,10,route,False,TAP,,,wrapped,ios,,True
+wrapped-2,259,114,10,route,False,TAP,,,wrapped,ios,,True
+wrapped-3,260,604,10,route,False,TAP,,,wrapped,ios,,False
+wrapped-4,261,605,10,route,False,TAP,,,wrapped,ios,,False
+wrapped-5,262,606,10,route,False,TAP,,,wrapped,ios,,False
+wrapped-not-ready,263,607,10,trigger,False,TRIGGER,profile-me,Wrapped tile pressed before the semester ends or with < 14 days of activity. BEHIND SWITCH wrapped.,wrapped,ios,,False
+live-room,264,115,10,route,False,TAP,,,live_rooms,ios,,True
+live-list,265,597,10,route,False,TAP,,,live_rooms,ios,,False
+live-start,266,598,10,route,False,TAP,,,live_rooms,ios,,False
+live-host,267,599,10,route,False,TAP,,,live_rooms,ios,,True
+live-speak-allowed,268,600,10,route,False,TAP,,,live_rooms,ios,,True
+live-ended,269,601,10,route,False,TAP,,,live_rooms,ios,,False
+live-minibar,270,602,10,route,False,TAP,,,live_rooms,ios,,False
+live-menu,271,603,10,sheet,True,TAP,,,live_rooms,ios,,False
+chats-list,272,116,11,route,False,TAB,,Tab bar.,,ios,,False
+chats-unread,273,414,11,route,False,INTENDED,chats-list,The wiring table already names it: on chats-list the control 'Unread' goes here. The drawing shows that control without the tap. Build the tap.,,ios,STATE-MATRIX,False
+chats-archived,274,415,11,route,False,DOOR,chats-list,[ADD] 'Archived' row at the top of the list (only when n > 0). Tap: Opens `chats-archived`. Row is hidden when no chat is archived. The 'Requests 2' chip in the,,ios,,False
+chat-swipe-actions,275,416,11,gesture,False,GESTURE,chats-list,"Swipe right: Pin, Read/Unread. Swipe left: Mute, Archive, Delete. Hold = menu.",,ios,,False
+chats-search,276,417,11,route,False,TAP,,,,ios,,False
+request-open,277,418,11,route,False,TAP,,,,ios,,False
+chat-info,278,419,11,route,False,TAP,,,,ios,,False
+chat-search-in,279,420,11,route,False,TAP,,,,ios,,False
+chat-media,280,421,11,route,False,TAP,,,,ios,STATE-MATRIX,False
+starred,281,422,11,route,False,TAP,,,,ios,,False
+chats-swipe,282,117,11,route,False,TAP,,,,ios,,False
+chat-requests,283,118,11,route,False,TAP,,,,ios,,False
+chat-new,284,119,11,sheet,True,TAP,,,,ios,,False
+group-new,285,120,11,route,False,TAP,,,,ios,,False
+chat-thread,286,121,11,route,False,TAP,,,,ios,,False
+chat-typing,287,122,11,state,False,STATE,chat-thread,Keyboard open; send replaces mic once text exists.,,ios,,False
+chat-menu,288,123,11,sheet,True,TAP,,,,ios,,False
+msg-menu-mine,289,423,11,gesture,True,GESTURE,chat-thread,Long-press your own bubble. REPLACES chat-menu (D-013).,,ios,,False
+msg-menu-other,290,424,11,gesture,True,GESTURE,chat-thread,Long-press someone else's bubble. REPLACES chat-menu (D-013).,,ios,,False
+delete-msg,291,425,11,sheet,True,TAP,,,,ios,,False
+msg-deleted,292,426,11,route,False,TAP,,,,ios,,False
+msg-info,293,427,11,route,False,TAP,,,,ios,,False
+forward-pick,294,428,11,route,False,TAP,,,,ios,,False
+reactions-all,295,429,11,gesture,True,GESTURE,chat-thread,"The '+' in the reaction bar, or tap the reaction under a bubble.",,ios,,False
+emoji-keyboard,296,430,11,route,False,DOOR,chat-thread,"[WIRE] Smiley in the message field. Tap: Opens `emoji-keyboard` (replaces the system keyboard; tabs Emoji | GIF (later) | Stickers, Recents first). (15-door-con",,ios,,False
+send-photo,297,431,11,route,False,INTENDED,chat-attach,The wiring table already names it: on chat-attach the control 'Photos' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,True
+photo-viewer,298,432,11,route,False,TAP,,,,ios,,True
+send-file-loc,299,433,11,route,False,INTENDED,chat-attach,The wiring table already names it: on chat-attach the control 'Location' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+chat-poll-make,300,434,11,sheet,True,INTENDED,chat-attach,The wiring table already names it: on chat-attach the control 'Poll' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+chat-contact-event,301,435,11,route,False,INTENDED,chat-attach,The wiring table already names it: on chat-attach the control 'Contact' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+voice-locked,302,436,11,gesture,False,GESTURE,chat-thread,"Hold the mic, slide up to lock; Stop to listen; then send.",,ios,STATE-MATRIX,False
+bubble-types,303,437,11,variant,False,VARIANT,chat-thread,"Reply, forwarded, edited and link bubble looks.",,ios,VARIANT-SET,False
+msg-not-sent,304,438,11,state,False,STATE,chat-thread,Red '!' on a bubble. Tap: Try again or Delete.,,ios,,False
+chat-new-msgs,305,439,11,state,False,STATE,chat-thread,"New-messages line, 'v 12' Latest button and older-messages loading.",,ios,STATE-MATRIX,False
+group-mention,306,440,11,state,False,STATE,chat-group,Keyboard state when typing @ in a group.,,ios,,False
+group-pick,307,441,11,route,False,TAP,,,,ios,,False
+group-setup,308,442,11,route,False,TAP,,,,ios,ONE,False
+class-group-new,309,443,11,route,False,TAP,,,,ios,,False
+group-info-edit,310,444,11,sheet,True,TAP,,,,ios,STATE-MATRIX,False
+group-member-menu,311,445,11,sheet,True,TAP,,,,ios,,False
+mute-times,312,446,11,sheet,True,TAP,,,,ios,,False
+leave-group,313,447,11,sheet,True,TAP,,,,ios,,False
+join-class-room,314,448,11,route,False,TAP,,,,ios,,False
+official-channel,315,449,11,route,False,TAP,,,,ios,,False
+class-chat-extras,316,450,11,route,False,DOOR,chat-course,"[WIRE] Three drawn controls: header info, 'Seen by 62', pinned banner. Tap: info -> `class-chat-extras` (course info); 'Seen by 62' -> list sheet; banner -> scr",,ios,SEPARATE,False
+chat-blocked,317,451,11,state,False,STATE,chat-thread,Chat with someone you blocked: composer replaced by Unblock.,,ios,,False
+cant-message,318,452,11,trigger,False,TRIGGER,chat-new,Pressing Message on a person who does not accept it (under-18 rule or privacy). Modal over the previous screen.,,ios,,False
+chat-report,319,453,11,route,False,TAP,,,,ios,,False
+chat-privacy,320,454,11,route,False,TAP,,,,ios,,False
+chat-empty-fail,321,455,11,state,False,STATE,chat-thread,New chat with no messages (starters) or the load failed.,,ios,STATE-MATRIX,False
+chat-reply,322,124,11,route,False,TAP,,,,ios,,False
+chat-voice,323,125,11,route,False,TAP,,,,ios,,False
+chat-attach,324,126,11,sheet,True,TAP,,,,ios,,False
+chat-group,325,127,11,route,False,TAP,,,,ios,,False
+group-info,326,128,11,route,False,TAP,,,,ios,,False
+chat-course,327,129,11,route,False,TAP,,,,ios,,False
+chat-call,328,130,11,route,False,TAP,,,,ios,,True
+chat-delete,329,131,11,sheet,True,TAP,,,,ios,,False
+chats-empty,330,132,11,state,False,STATE,chats-list,First-run inbox. CTA -> chat-new.,,ios,,False
+anon-chat-start,331,610,11,sheet,True,TAP,,,anonymous_chat,ios,,False
+anon-chat-thread,332,611,11,route,False,TAP,,,anonymous_chat,ios,,False
+campus-today,333,133,12,route,False,TAB,,Tab bar.,,ios,,False
+class-radar,334,456,12,route,False,TAP,,,,ios,,False
+class-radar-post,335,457,12,sheet,True,TAP,,,,ios,,False
+call-incoming,336,458,11,route,False,FLAGOFF,chats-list,Incoming call. BEHIND SWITCH voice_calls (dark). Opened by a call push; hide the call-list door when dark.,voice_calls,ios,SEPARATE,True
+call-list,337,459,11,route,False,TAP,,,voice_calls,ios,ONE,False
+video-call,338,460,11,route,False,INTENDED,chat-call,The wiring table already names it: on chat-call the control 'Video' goes here. The drawing shows that control without the tap. Build the tap.,voice_calls,ios,,True
+campus-offline,339,134,12,state,False,STATE,campus-today,No network on the Campus tab: cached timetable and notices plus a Sync button.,,ios,,False
+timetable-day,340,135,12,route,False,TAP,,,,ios,,False
+class-add,341,462,12,sheet,True,TAP,,,,ios,STATE-MATRIX,False
+timetable-free,342,463,12,state,False,STATE,timetable-day,Free day / no classes yet / changed classes.,,ios,STATE-MATRIX,False
+calendar-month,343,464,12,route,False,TAP,,,,ios,ONE,False
+deadline-detail,344,465,12,route,False,TAP,,,,ios,,False
+exam-clash,345,466,12,route,False,INTENDED,timetable-exams,The wiring table already names it: on timetable-exams the control 'Tap to resolve' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+timetable-week,346,136,12,route,False,TAP,,,,ios,,False
+class-detail,347,137,12,route,False,TAP,,,,ios,,False
+class-page-menu,348,467,12,sheet,True,DOOR,class-detail,"[FIX] The '...' is already drawn in the header (earlier register said ADD). Menu rows per the design: Add to calendar, Mute this class, Share, Report a problem ",,ios,SEPARATE,False
+notices-list,349,138,12,route,False,TAP,,,,ios,,False
+notices-search,350,468,12,route,False,INTENDED,search-results,The wiring table already names it: on search-results the control 'Notices' goes here. The drawing shows that control without the tap. Build the tap.,,ios,STATE-MATRIX,False
+notice-actions,351,469,12,sheet,True,INTENDED,notice-detail,The wiring table already names it: on notice-detail the control 'Share' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+notice-attachment,352,470,12,route,False,TAP,,,,ios,,False
+emergency-student,353,471,12,trigger,False,TRIGGER,splash,Server push of type 'emergency' from management or security. Full screen over anything. Dismiss only with 'I've read this'.,,ios,,True
+my-submissions,354,472,12,route,False,TAP,,,,ios,STATE-MATRIX,False
+notice-detail,355,139,12,route,False,TAP,,,,ios,,False
+pq-list,356,140,12,route,False,TAP,,,,ios,,False
+pq-course,357,473,12,route,False,TAP,,,,ios,,False
+pq-answers,358,474,12,route,False,DOOR,pq-detail,[ADD] 'All answers' row after the two Top answers. Tap: Opens `pq-answers`. (15-door-controls.md #26; picture: docs/handoff/door-frames/pq-detail.jpg),,ios,STATE-MATRIX,False
+pq-detail,359,141,12,route,False,TAP,,,,ios,,False
+gpa-calc,360,142,12,route,False,TAP,,,,ios,,False
+gpa-add-course,361,476,12,route,False,INTENDED,gpa-calc,The wiring table already names it: on gpa-calc the control 'Add course' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+gpa-history,362,477,12,route,False,TAP,,,,ios,STATE-MATRIX,False
+gpa-result,363,143,12,route,False,TAP,,,,ios,,False
+library-home,364,144,12,route,False,TAP,,,,ios,,False
+book-detail,365,145,12,route,False,TAP,,,,ios,,False
+library-upload,366,146,12,route,False,TAP,,,,ios,,False
+library-upload-done,367,147,12,route,False,TAP,,,,ios,,False
+library-mine,368,148,12,route,False,TAP,,,,ios,,False
+offline-files,369,475,12,route,False,DOOR,library-mine,"[FIX] Earlier register said 'My files row on library-mine'; library-mine IS the My files screen. Doors: a 'Manage' link on the 'Downloaded for offline' header, ",,ios,STATE-MATRIX,False
+focus-timer,370,149,12,route,False,TAP,,,,ios,,True
+focus-states,371,478,12,route,False,TAP,,,,ios,STATE-MATRIX,False
+deals-list,372,150,12,route,False,TAP,,,,ios,,False
+deal-states,373,479,12,route,False,TAP,,,,ios,,False
+campus-map,374,151,12,route,False,TAP,,,,ios,,False
+map-places,375,480,12,route,False,INTENDED,search-results,The wiring table already names it: on search-results the control 'Places' goes here. The drawing shows that control without the tap. Build the tap.,,ios,STATE-MATRIX,False
+office-student,376,481,12,route,False,TAP,,,,ios,,False
+office-student-page,377,482,12,route,False,TAP,,,,ios,SEPARATE,False
+library-states,378,483,12,route,False,TAP,,,,ios,STATE-MATRIX,False
+timetable-exams,379,152,12,route,False,TAP,,,,ios,,False
+checkin-student,380,153,13,route,False,TAP,,,,ios,,False
+checkin-states,381,484,13,state,False,STATE,checkin-student,No class now / already in / session closed / no network.,,ios,SEPARATE,False
+checkin-why,382,485,13,route,False,TAP,,,,ios,,False
+attendance-mine,383,486,13,route,False,TAP,,,,ios,,False
+lect-class-pick,384,487,13,route,False,TAP,,,,ios,,False
+roster-flagged,385,489,13,route,False,INTENDED,checkin-roster,The wiring table already names it: on checkin-roster the control 'Flagged' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+attendance-export,386,490,13,route,False,TAP,,,,ios,SEPARATE,False
+checkin-success,387,154,13,route,False,TAP,,,,ios,,False
+checkin-wrong,388,155,13,route,False,TAP,,,,ios,,False
+checkin-gps,389,156,13,route,False,TAP,,,,ios,,False
+checkin-lecturer-start,390,157,13,route,False,TAP,,,,ios,,False
+checkin-lecturer-code,391,158,13,route,False,TAP,,,,ios,,False
+checkin-end-confirm,392,488,13,sheet,True,INTENDED,checkin-lecturer-code,The wiring table already names it: on checkin-lecturer-code the control 'End' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+checkin-roster,393,159,13,route,False,TAP,,,,ios,,False
+checkin-projector,394,160,13,route,False,TAP,,,,ios,,True
+checkin-summary,395,161,13,route,False,TAP,,,,ios,,False
+market-home,396,162,14,route,False,TAP,,,marketplace,ios,,False
+market-search,397,612,14,route,False,TAP,,,marketplace,ios,,False
+market-category,398,613,14,route,False,TAP,,,marketplace,ios,,False
+market-nothing,399,614,14,state,False,STATE,market-home,Search or filter with no result. BEHIND SWITCH marketplace.,marketplace,ios,,False
+market-loading,400,615,14,state,False,STATE,market-home,Skeleton. BEHIND SWITCH marketplace.,marketplace,ios,,False
+market-listing,401,163,14,route,False,TAP,,,marketplace,ios,,False
+seller-page,402,624,14,route,False,TAP,,,marketplace,ios,,False
+market-report-item,403,625,14,sheet,True,TAP,,,marketplace,ios,,False
+market-saved,404,626,14,route,False,TAP,,,marketplace,ios,,False
+market-sell,405,164,14,route,False,TAP,,,marketplace,ios,,False
+market-waiting,406,616,14,route,False,TAP,,,marketplace,ios,,False
+market-live,407,617,14,route,False,TAP,,,marketplace,ios,,False
+market-refused,408,618,14,trigger,False,TRIGGER,market-sell,Publish refused by the filter. BEHIND SWITCH marketplace.,marketplace,ios,,False
+market-mine,409,619,14,route,False,TAP,,,marketplace,ios,,False
+market-edit,410,620,14,route,False,TAP,,,marketplace,ios,,False
+market-sold-sheet,411,621,14,sheet,True,TAP,,,marketplace,ios,,False
+market-remove-confirm,412,622,14,sheet,True,TAP,,,marketplace,ios,,False
+market-boost,413,623,14,route,False,TAP,,,marketplace,ios,,False
+market-cant-18,414,627,14,trigger,False,TRIGGER,market-home,Under-18 account taps Sell. BEHIND SWITCH marketplace.,marketplace,ios,,False
+market-cant-unverified,415,628,14,trigger,False,TRIGGER,market-home,Member who is not yet Verified taps Sell. BEHIND SWITCH marketplace.,marketplace,ios,,False
+rides-home,416,165,14,route,False,TAP,,,rides,ios,,False
+rides-where,417,629,14,route,False,TAP,,,rides,ios,,False
+rides-nobody,418,630,14,route,False,TAP,,,rides,ios,,False
+rides-accepted,419,631,14,trigger,False,TRIGGER,rides-requested,Driver accepts: push + this state of rides-tracking. BEHIND SWITCH rides.,rides,ios,,False
+rides-arrived,420,632,14,trigger,False,TRIGGER,rides-tracking,Driver at the gate: state of rides-tracking. BEHIND SWITCH rides.,rides,ios,,False
+rides-pay,421,633,14,route,False,TAP,,,rides,ios,,False
+rides-offer,422,166,14,route,False,TAP,,,rides,ios,,False
+rides-published,423,167,14,route,False,TAP,,,rides,ios,,False
+rides-inbox,424,168,14,route,False,TAP,,,rides,ios,,False
+rides-request,425,169,14,route,False,TAP,,,rides,ios,,False
+rides-requested,426,170,14,route,False,TAP,,,rides,ios,,False
+rides-tracking,427,171,14,route,False,TAP,,,rides,ios,,False
+rides-chat,428,172,14,route,False,TAP,,,rides,ios,,False
+rides-split,429,173,14,sheet,True,TAP,,,rides,ios,,False
+rides-safety,430,174,14,sheet,True,TAP,,,rides,ios,,False
+rides-leave,431,175,14,sheet,True,TAP,,,rides,ios,,False
+rides-rate,432,176,14,route,False,TAP,,,rides,ios,,False
+rides-empty,433,177,14,route,False,TAP,,,rides,ios,,False
+events-home,434,178,14,route,False,TAP,,,,ios,,False
+event-detail,435,179,14,route,False,TAP,,,,ios,,False
+event-going,436,180,14,route,False,TAP,,,,ios,,False
+event-ticket,437,181,14,route,False,TAP,,,,ios,,False
+ticket-pay,438,634,14,sheet,True,TAP,,,paid_tickets,ios,,False
+ticket-pay-failed,439,635,14,state,False,STATE,ticket-pay,Payment failed. BEHIND SWITCH paid_tickets.,paid_tickets,ios,,False
+ticket-refund,440,636,14,route,False,TAP,,,paid_tickets,ios,,False
+tickets-mine,441,637,14,route,False,TAP,,,paid_tickets,ios,,False
+ticket-used,442,638,14,state,False,STATE,tickets-mine,A used ticket row. BEHIND SWITCH paid_tickets.,paid_tickets,ios,,False
+event-cancelled,443,639,14,state,False,STATE,tickets-mine,Cancelled event row with refund line. BEHIND SWITCH paid_tickets.,paid_tickets,ios,,False
+event-owner,444,640,14,route,False,TAP,,,,ios,,False
+event-guests,445,641,14,route,False,TAP,,,,ios,,False
+event-scan,446,642,14,route,False,TAP,,,,ios,,True
+event-edit,447,643,14,route,False,TAP,,,,ios,,False
+event-cancel-confirm,448,644,14,sheet,True,TAP,,,,ios,,False
+event-create,449,182,14,route,False,TAP,,,,ios,,False
+profile-me,450,183,15,route,False,TAP,,,,ios,,False
+profile-clips,451,184,15,route,False,TAP,,,,ios,,False
+profile-moments-tab,452,512,15,route,False,TAP,,,,ios,,False
+profile-photo-sheet,453,513,15,sheet,True,TAP,,,,ios,,False
+profile-about,454,645,15,route,False,TAP,,,,ios,,False
+edit-profile-more,455,514,15,route,False,DOOR,profile-edit,"[ADD] Four rows continuing the list under 'Profile theme': Courses, Study place, Links, Cover. Tap: Each opens a small editor (no frame exists; spec in U-021 of",,ios,SEPARATE,False
+person-menu,456,515,15,sheet,True,TAP,,,,ios,,False
+connect-states,457,516,15,variant,False,TAP,,,,ios,VARIANT-SET,False
+connections-rest,458,517,15,state,False,STATE,profile-followers,"Remove, search and empty states of both connection lists.",,ios,STATE-MATRIX,False
+profile-roles,459,518,15,variant,False,TAP,,,,ios,VARIANT-SET,False
+profile-missing,460,519,15,trigger,False,TRIGGER,profile-other,"Opening a profile that is blocked, deleted or not found.",,ios,STATE-MATRIX,False
+saved-collections,461,520,15,route,False,DOOR,profile-saved,[FIX] The collections are already drawn as the 2x2 grid (earlier register said ADD a row); the + is drawn. Tap: Card -> `saved-collections` (open one). Plus -> ,,ios,STATE-MATRIX,False
+profile-other,462,185,15,route,False,TAP,,,,ios,,False
+profile-private,463,186,15,route,False,TAP,,,,ios,,False
+profile-edit,464,187,15,route,False,TAP,,,,ios,,False
+profile-badges,465,188,15,route,False,TAP,,,,ios,,False
+profile-themes,466,189,15,route,False,TAP,,,,ios,,False
+theme-preview,467,646,15,route,False,TAP,,,,ios,,False
+profile-frames,468,647,15,route,False,TAP,,,,ios,,False
+plus-sheet,469,190,15,sheet,True,TAP,,,gsu_plus,ios,,False
+plus-pay,470,648,15,sheet,True,TAP,,,gsu_plus,ios,,False
+plus-paid,471,649,15,route,False,TAP,,,gsu_plus,ios,,False
+plus-failed,472,650,15,state,False,STATE,plus-sheet,Payment failed. BEHIND SWITCH gsu_plus.,gsu_plus,ios,,False
+plus-manage,473,651,15,route,False,TAP,,,gsu_plus,ios,,False
+plus-cancel,474,652,15,route,False,TAP,,,gsu_plus,ios,,False
+profile-followers,475,191,15,route,False,TAP,,,,ios,,False
+profile-qr,476,192,15,route,False,TAP,,,,ios,,False
+profile-qr-back,477,193,15,route,False,TAP,,,,ios,,False
+connect-card-reset,478,521,15,route,False,TAP,,,,ios,,True
+connect-reset-confirm,479,522,15,sheet,True,TAP,,,,ios,,True
+card-scanned,480,194,15,route,False,TAP,,,,ios,,False
+card-styles,481,195,15,route,False,TAP,,,,ios,,False
+card-wallet,482,196,15,sheet,True,TAP,,,,ios,,False
+profile-lecturer,483,197,15,route,False,TAP,,,,ios,,False
+profile-saved,484,198,15,route,False,TAP,,,,ios,,False
+profile-requests,485,199,15,route,False,TAP,,,,ios,,False
+notifs,486,200,16,route,False,TAP,,,,ios,,False
+notif-types,487,201,16,route,False,TAP,,,,ios,,False
+notif-rows-more,488,523,16,variant,False,VARIANT,notifs,"More notification row types (reply, vouch, reminders, results, trip).",,ios,VARIANT-SET,False
+notif-filters,489,524,16,route,False,INTENDED,notifs,The wiring table already names it: on notifs the control 'Official' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+vouch-request,490,202,16,route,False,TAP,,,,ios,,False
+notifs-empty,491,203,16,route,False,TAP,,,,ios,,False
+lockscreen,492,204,16,route,False,TAP,,,,ios,,True
+lockscreen-actions,493,653,16,route,False,TAP,,,,ios,,False
+lock-snoozed,494,654,16,route,False,TAP,,,,ios,,False
+widget,495,205,16,route,False,TAP,,,,ios,,False
+widget-more,496,206,16,route,False,TAP,,,,ios,,False
+widget-gallery,497,207,16,route,False,TAP,,,,ios,,False
+settings-home,498,208,17,route,False,TAP,,,,ios,,False
+settings-account,499,209,17,route,False,TAP,,,,ios,,False
+settings-devices,500,526,17,route,False,TAP,,,,ios,STATE-MATRIX,False
+twostep-setup,501,527,17,route,False,TAP,,,,ios,,False
+data-saver-choices,502,528,17,route,False,TAP,,,,ios,ONE,False
+download-data-states,503,529,17,route,False,TAP,,,,ios,,False
+settings-privacy,504,210,17,route,False,TAP,,,,ios,,False
+settings-applock,505,211,17,route,False,TAP,,,,ios,,False
+settings-anon-feed,506,212,17,sheet,True,TAP,,,,ios,,False
+settings-notifs,507,213,17,route,False,TAP,,,,ios,,False
+settings-notifs-chats,508,214,17,route,False,TAP,,,,ios,,False
+settings-quiet,509,215,17,route,False,TAP,,,,ios,,False
+settings-appearance,510,216,17,route,False,TAP,,,,ios,,False
+settings-visual,511,525,17,route,False,TAP,,,,ios,ONE,False
+settings-data,512,217,17,route,False,TAP,,,,ios,,False
+settings-blocked,513,218,17,route,False,TAP,,,,ios,,False
+settings-muted,514,219,17,route,False,TAP,,,,ios,,False
+settings-download-data,515,220,17,route,False,TAP,,,,ios,,False
+settings-safety,516,221,17,route,False,TAP,,,,ios,,False
+moderation-how,517,533,17,route,False,TAP,,,,ios,ONE,False
+my-reports,518,534,17,route,False,TAP,,,,ios,STATE-MATRIX,False
+my-strikes,519,535,17,route,False,TAP,,,,ios,,False
+appeal-write,520,536,17,route,False,TAP,,,,ios,STATE-MATRIX,False
+verify-request,521,537,17,route,False,TAP,,,,ios,STATE-MATRIX,False
+account-correct,522,538,17,route,False,TAP,,,,ios,,False
+settings-mistakes,523,539,17,reference,False,TAP,,,,ios,REFERENCE,False
+get-help,524,222,17,route,False,TAP,,,,ios,,False
+settings-help,525,223,17,route,False,TAP,,,,ios,,False
+help-rest,526,532,17,route,False,TAP,,,,ios,SEPARATE,False
+settings-about,527,224,17,route,False,TAP,,,,ios,,False
+terms-page,528,225,17,route,False,TAP,,,,ios,,False
+legal-contents,529,312,02,route,False,TAP,,,,ios,,False
+legal-privacy,530,313,02,route,False,TAP,,,,ios,,False
+legal-guidelines,531,314,02,route,False,TAP,,,,ios,,False
+su-failed,532,315,02,state,False,STATE,su-invite,Network or server failure on the final submit (the step whose Continue/Skip leads to su-pending). Keep every answer; 'Try again' resubmits.,,ios,,False
+pw-expired,533,320,02,trigger,False,TRIGGER,pw-new,"Reset link older than its life, or already used. Button 'Send a new link' -> forgot.",,ios,,False
+pw-done,534,321,02,route,False,TAP,,,,ios,,False
+terms-new,535,323,02,trigger,False,TRIGGER,splash,After any sign-in or cold start when the accepted Terms version is older than current. Blocks the app until Accept -> where the person was going; Decline -> sig,,ios,,False
+recovery-later,536,324,02,route,False,TAP,,,,ios,,False
+acct-expired,537,322,02,trigger,False,TRIGGER,signin,"Sign-in succeeds but the account is expired, graduated without a Graduate profile, or removed. One button -> contact support.",,ios,,False
+signout-alert,538,226,17,sheet,True,TAP,,,,ios,,False
+delete-account,539,227,17,route,False,TAP,,,,ios,,False
+delete-account-rest,540,530,17,route,False,TAP,,,,ios,ONE,False
+delete-scheduled,541,531,17,route,False,TAP,,,,ios,,False
+settings-sheet-lang,542,228,17,sheet,True,TAP,,,,ios,,False
+settings-password,543,229,17,route,False,TAP,,,,ios,,False
+settings-verify,544,230,17,route,False,TAP,,,,ios,,False
+chat-notifs-one,545,461,17,route,False,TAP,,,,ios,,False
+state-offline,546,231,18,trigger,False,TRIGGER,splash,Global: no network where there is nothing cached. Replaces the screen.,,ios,,False
+state-error,547,232,18,trigger,False,TRIGGER,splash,"Global: unexpected failure. Plain words, Try again.",,ios,,False
+state-slow,548,233,18,trigger,False,TRIGGER,splash,Global: banner after 6 s of waiting.,,ios,,False
+state-maintenance,549,234,18,trigger,False,TRIGGER,splash,Server flag 'maintenance'. Replaces every screen.,,ios,,False
+state-update,550,235,18,trigger,False,TRIGGER,splash,"Server says build too old. Blocks until updated (Android: flexible update, see android-more).",,ios,,False
+state-blocked,551,236,18,trigger,False,TRIGGER,signin,Account suspended. Shown on every launch until lifted.,,ios,,False
+state-ratelimit,552,237,18,trigger,False,TRIGGER,signin,Too many attempts on any form; countdown.,,ios,,False
+state-camera-denied,553,238,18,trigger,False,TRIGGER,create-camera,OS refused Camera. Same layout as perm-denied-set.,,ios,,False
+state-404,554,239,18,trigger,False,TRIGGER,login-lookup,Link to a post that is gone.,,ios,,False
+state-toasts,555,240,18,reference,False,REFERENCE,-,Reference sheet of toasts and banners. Not a route.,,ios,REFERENCE,False
+state-empty-saved,556,241,18,reference,False,REFERENCE,-,Empty-state library. Not a route.,,ios,REFERENCE,False
+state-skeleton-chat,557,242,18,state,False,STATE,chats-list,Loading skeleton of Chats.,,ios,,False
+lib-loading,558,540,18,reference,False,REFERENCE,-,Library: skeletons for every list.,,ios,REFERENCE,False
+lib-errors,559,541,18,reference,False,REFERENCE,-,Library: could-not-load and offline blocks.,,ios,REFERENCE,False
+lib-forms,560,542,18,reference,False,REFERENCE,-,Library: form errors and busy buttons.,,ios,REFERENCE,False
+lib-confirms,561,543,18,reference,True,REFERENCE,-,Library: every confirm box.,,ios,REFERENCE,False
+lib-toasts,562,544,18,reference,False,REFERENCE,-,Library: toast wording and icons.,,ios,REFERENCE,False
+update-progress,563,545,18,variant,False,TAP,,,,android,VARIANT-SET,False
+feature-off,564,546,18,route,False,FLAGOFF,-,A switch flipped off while someone is on that feature's screen. Applies to every FLAG screen.,,ios,,False
+lib-layouts,565,547,18,reference,False,PLATFORM,-,"Small phones (320), largest text, tablet and computer layouts.",,ios,REFERENCE,False
+outside-emails,566,587,18,reference,False,OUTSIDE,-,"Emails: code, reset, approved, not approved, reminder, message. Sent by Brevo; not app screens.",,ios,SEPARATE,False
+outside-website,567,588,18,reference,False,OUTSIDE,-,"gsuconnect.com front page, download, delete-account page, 404. Web only.",,ios,SEPARATE,False
+outside-safety-icons,568,589,18,reference,False,OUTSIDE,-,"Public safety page, app icon, Android splash, store pictures.",,ios,SEPARATE,False
+admin-dashboard,569,243,19,route,False,TAP,,,,ios,,False
+admin-users,570,244,19,route,False,TAP,,,,ios,,False
+admin-user-detail,571,245,19,route,False,TAP,,,,ios,,False
+admin-user-actions,572,565,19,route,False,TAP,,,,ios,STATE-MATRIX,False
+admin-grant-access,573,566,19,route,False,TAP,,,,ios,,False
+admin-scoped,574,567,19,reference,False,PLATFORM,admin-dashboard,What a faculty/department/school admin sees (smaller scope). Role variant of the same console.,,ios,,False
+admin-dept-open,575,568,19,route,False,TAP,,,,ios,STATE-MATRIX,False
+admin-roles,576,246,19,route,False,TAP,,,,ios,,False
+admin-approvals,577,247,19,route,False,TAP,,,,ios,,False
+admin-signups,578,662,19,route,False,TAP,,,,ios,,False
+admin-signup-filter,579,663,19,sheet,True,TAP,,,,ios,,False
+admin-signup-remind,580,664,19,sheet,True,TAP,,,,ios,,False
+admin-approval-detail,581,248,19,route,False,TAP,,,,ios,,False
+admin-reject-reasons,582,569,19,sheet,True,TAP,,,,ios,,False
+admin-proof-open,583,570,19,route,False,TAP,,,,ios,,False
+admin-report-open,584,571,19,route,False,TAP,,,,ios,STATE-MATRIX,False
+admin-anon-second,585,572,19,route,False,TAP,,,,ios,,False
+admin-appeal-open,586,573,19,route,False,TAP,,,,ios,,False
+admin-file-review,587,574,19,route,False,TAP,,,,ios,,False
+admin-flags,588,249,19,route,False,TAP,,,,ios,,False
+admin-flag-confirm,589,575,19,sheet,True,TAP,,,,ios,STATE-MATRIX,False
+admin-partners,590,250,19,route,False,TAP,,,partner_portal,ios,,False
+admin-ad-review,591,251,19,route,False,TAP,,,partner_portal,ios,,False
+admin-library,592,252,19,route,False,TAP,,,,ios,,False
+admin-content,593,253,19,route,False,TAP,,,,ios,,False
+studio-compose,594,578,19,route,False,TAP,,,,ios,,False
+admin-partner-tabs,595,579,19,route,False,TAP,,,,ios,SEPARATE,False
+admin-web,596,580,19,reference,False,PLATFORM,admin-dashboard,Computer layout of the console (>= 1024 px).,,ios,,False
+support-open,597,581,19,route,False,TAP,,,,ios,STATE-MATRIX,False
+admin-anon-reveal,598,254,19,route,False,TAP,,,,ios,,False
+admin-appeals,599,255,19,route,False,TAP,,,,ios,,False
+admin-departments,600,256,19,route,False,TAP,,,,ios,,False
+admin-groups,601,660,19,route,False,TAP,,,,ios,,False
+admin-group-open,602,661,19,route,False,TAP,,,,ios,,False
+admin-invites,603,257,19,route,False,TAP,,,,ios,,False
+admin-support,604,258,19,route,False,TAP,,,,ios,,False
+admin-health,605,259,19,route,False,TAP,,,,ios,,False
+admin-security,606,260,19,route,False,TAP,,,,ios,,False
+admin-twostep-signin,607,577,19,route,False,TAP,,,,ios,,False
+admin-moderation,608,261,19,route,False,TAP,,,,ios,,False
+admin-comments,609,665,19,route,False,TAP,,,,ios,,False
+admin-comment-open,610,666,19,route,False,TAP,,,,ios,,False
+admin-audit,611,262,19,route,False,TAP,,,,ios,,False
+admin-audit-detail,612,576,19,route,False,DOOR,admin-audit,[FIX] `admin-audit` is the frame that draws the audit list (4 rows). Earlier register guessed admin-security. Tap: A row opens `admin-audit-detail`. admin-audit,,ios,,False
+admin-data-requests,613,583,19,route,False,TAP,,,,ios,ONE,False
+admin-keywords,614,584,19,route,False,TAP,,,,ios,ONE,False
+admin-campaigns,615,585,19,route,False,TAP,,,,ios,,False
+admin-schools,616,586,19,route,False,TAP,,,,ios,,False
+mgmt-insights,617,263,19,route,False,TAP,,,,ios,,False
+mgmt-attendance,618,657,19,route,False,TAP,,,,ios,,False
+mgmt-channel,619,658,19,route,False,TAP,,,,ios,,False
+mgmt-channel-sent,620,659,19,route,False,TAP,,,,ios,,False
+mgmt-broadcast,621,264,19,route,False,TAP,,,,ios,,False
+mod-home,622,265,19,route,False,TAP,,,,ios,,False
+lect-questions,623,266,19,route,False,TAP,,,,ios,,False
+office-home,624,267,19,route,False,TAP,,,,ios,,False
+sponsor-why,625,268,21,sheet,True,TAP,,,sponsored_posts,ios,,False
+deal-detail,626,269,21,route,False,TAP,,,,ios,,False
+sponsor-onboard,627,270,21,route,False,TAP,,,partner_portal,ios,,False
+sponsor-submitted,628,271,21,route,False,TAP,,,partner_portal,ios,,False
+sponsor-home,629,272,21,route,False,TAP,,,sponsored_posts,ios,,False
+business-billing,630,582,21,route,False,TAP,,,partner_portal,ios,STATE-MATRIX,False
+sponsor-create,631,273,21,route,False,TAP,,,partner_portal,ios,,False
+sponsor-preview,632,274,21,route,False,TAP,,,partner_portal,ios,,False
+sponsor-pay,633,275,21,route,False,TAP,,,partner_portal,ios,,False
+sponsor-paid,634,276,21,route,False,TAP,,,partner_portal,ios,,False
+sponsor-results,635,277,21,route,False,TAP,,,partner_portal,ios,,False
+sponsor-redeem,636,278,21,route,False,TAP,,,partner_portal,ios,,True
+android-fingerprint,637,279,22,route,False,TAP,,,,android,,False
+android-permission,638,280,22,sheet,True,TAP,,,,android,,False
+android-notifs,639,281,22,route,False,TAP,,,,android,,False
+android-update,640,282,22,route,False,TAP,,,,android,,False
+android-more,641,548,22,reference,False,PLATFORM,-,"Android-only moments: refused permissions with 'Don't ask again', predictive back, system share sheet, photo picker, date/time pickers, flexible update.",,android,SEPARATE,False
+lect-home,642,283,20,route,False,TAP,,,,ios,,False
+role-tools,643,284,20,route,False,TAP,,,,ios,,False
+classrep-home,644,285,20,route,False,TAP,,,,ios,,False
+class-moderate,645,549,20,route,False,INTENDED,classrep-home,The wiring table already names it: on classrep-home the control 'Remove' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+classrep-approvals,646,550,20,route,False,INTENDED,classrep-home,The wiring table already names it: on classrep-home the control 'sign-ups' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+classrep-post,647,551,20,route,False,INTENDED,classrep-home,The wiring table already names it: on classrep-home the control 'Post' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+ambassador-codes,648,552,20,route,False,TAP,,,,ios,,False
+office-hours,649,553,20,route,False,TAP,,,,ios,,False
+lect-answer,650,554,20,route,False,TAP,,,,ios,ONE,False
+poll-new,651,555,20,route,False,INTENDED,class-poll,The wiring table already names it: on class-poll the control 'End' goes here. The drawing shows that control without the tap. Build the tap.,,ios,,False
+lect-mark-correct,652,655,20,route,False,TAP,,,,ios,,False
+lect-file-verify,653,656,20,route,False,TAP,,,,ios,,False
+my-classes,654,556,20,route,False,TAP,,,,ios,,False
+announce-sent,655,557,20,route,False,TAP,,,,ios,,False
+notice-audience,656,558,20,route,False,TAP,,,,ios,,False
+office-request-open,657,559,20,route,False,TAP,,,,ios,ONE,False
+lostfound-admin,658,560,20,route,False,INTENDED,office-home,The wiring table already names it: on office-home the control 'Lost' goes here. The drawing shows that control without the tap. Build the tap.,,ios,SEPARATE,False
+mgmt-survey,659,561,20,route,False,TAP,,,,ios,,False
+mgmt-concern,660,562,20,route,False,TAP,,,,ios,,False
+emergency-compose,661,563,20,route,False,TAP,,,,ios,SEPARATE,False
+mod-report-open,662,564,20,route,False,TAP,,,,ios,STATE-MATRIX,False
+lect-ask,663,286,20,route,False,TAP,,,,ios,,False
+office-post,664,287,20,route,False,TAP,,,,ios,,False
+notice-create,665,288,20,route,False,TAP,,,,ios,,False
+office-readcounts,666,289,20,route,False,TAP,,,,ios,,False
+class-poll,667,290,20,route,False,TAP,,,,ios,,False
