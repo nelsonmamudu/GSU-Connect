@@ -17,9 +17,45 @@ the details step. Captured through the signup door (`?signup=<state>`), one scre
     DESIGN_OUT=/tmp/ck/x node comparison/tools/signup/design2.mjs su-role
     # → byte-identical to comparison/design-vs-app/signup/design/21-su-role.png
 
-That matters for every measurement in this chapter. The frame's DOM is therefore the reference
-of record: its computed boxes are what the panel shows, and an app screen can be checked against
-it element by element instead of against a guess at the printer's resolution.
+That matters for every measurement in this chapter: the frame's DOM is the reference of record,
+and an app screen can be checked against it element by element instead of against a guess at the
+printer's resolution — but read the next section before turning any DOM number into a pixel.
+
+## The design panels are cropped mock-ups — read this before measuring any row here
+
+`comparison/tools/signup/renderer/shot.tsx` mounts the screen as
+`<div class="gc" style="width:390px;height:844px"><Device>…</Device></div>`, and `Device`
+(`renderer/src/kit.tsx`) is a **phone bezel**: `inline-block bg-[#1d1d1f] p-[10px]` wrapped
+around the real 390 × 844 screen (`div.gc.relative.h-[844px].w-[390px]`). The device's own box is
+therefore 410 × 864, with the screen's origin at (10, 10) inside it.
+
+`comparison/tools/signup/design2.mjs` screenshots `#root > *` — the 390 × 844 outer wrapper, not
+the device and not the screen. So every design plate in this book:
+
+* carries **10 px of bezel and page background down its top and left edges**, and
+* **loses the screen's outer 10 px on the right and 20 px at the bottom** (the last plate row is
+  still bezel grey, `(33,33,35)`).
+
+Measured, not inferred — the Dynamic Island, which the frame puts at (134, 11) size 122 × 34,
+paints in `21-su-role.png` at CSS (144.5, 21.0) size 115 × 33.5: exactly +10 on both axes. The
+step bar, which the frame's DOM puts at y 102, is at plate y 112; the foot, which the frame puts
+at y 758, is at plate y 768. Plate coordinates = frame coordinates + 10, in both directions.
+
+**Why this matters for the app.** An app capture is the raw viewport: the phone draws no bezel,
+so `21-su-role-375.png` has origin (0, 0) and its step bar's plate row is its DOM row. Two
+conventions are therefore possible, and they differ by 10 px:
+
+| | app top inset | app foot inset | consequence |
+|---|---|---|---|
+| **frame coordinates** (used on row 21 from this pass) | 54, as `Page` sets | 34, as `Foot` sets | the app's screen is the Book's screen, 1:1, on a device; and it is the convention rows 1–4 and the approved row 5 already use |
+| **plate pixels** (the chapter's rows 15–20 and 22–34) | 64 | 24 | the panel lines up with the *cropped* design panel in the sheet, and sits 10 px low on a real device |
+
+The plate convention was never followed horizontally — those rows keep the frame's x 20 card
+column, not the plate's 30 — so it aligns one axis and misaligns the other. Row 21 now uses the
+frame's coordinates in both, which is what the app should ship and what chapter 01 was approved
+on. Fixing the harness (screenshot the screen element, or size the wrapper 410 × 864) would make
+the two agree, but that re-renders every design panel in the book, which this project's rules
+forbid; it is a decision for the user, not a change to smuggle into a row.
 
 ## Round 35 — pass 3, row 21 `su-role` (Book page 21, "Sign up 1 · Who are you?")
 
@@ -92,12 +128,17 @@ book-wide ones (the frame's global `letter-spacing: -0.012em`, and the AA text r
   requires.
 - The app draws no fake status bar, island or home indicator, so the frame's 54 px page inset is
   reproduced as an inset rather than as chrome — the convention rows 1–14 were approved on.
-- Rows 15–20 and 22–34 keep the chapter's own chrome (64 px top, 20 px nav, 24 px foot) and their
-  20 px button labels. Those live in the shared `Screen` / `Btn`; changing them here would move
-  twenty shipped panels while leaving their captures stale, so the frame's chrome was added as
-  opt-in props that default to the chapter's current behaviour. Verified: rows 18 and 22 re-shoot
-  **pixel-identical** to the committed files, and row 26's only difference is a 44-row band of
-  animated text that reproduces between two runs of unchanged code.
+- Rows 15–20 and 22–34 keep the chapter's plate-aligned chrome (64 px top, 20 px nav, 24 px foot)
+  and their 20 px button labels. Two reasons they stay: those live in the shared `Screen` / `Btn`,
+  so changing them moves twenty shipped panels while leaving their captures stale; and the chrome
+  shift is the *only* part of the row 21 fix that comes from the plate-crop question above, which
+  is the user's to settle before nineteen rows are re-shot on a new convention. The frame's chrome
+  was therefore added as opt-in props defaulting to the chapter's current behaviour, used by this
+  screen alone. Verified: rows 18 and 22 re-shoot **pixel-identical** to the committed files, and
+  row 26's only difference is a 44-row band of animated text that reproduces between two runs of
+  unchanged code.
+- The type sizes the earlier rounds used (35 / 19 / 15 / 20) were not plate-crop compensation
+  either — they were simply larger, so those are fixed per screen above rather than logged.
 
 **Still open on this row, and why it stays:** at 375 the Applicant subtitle breaks after "in"
 ("Not admitted yet? Wait in / a read-only space") where the Book breaks after the hyphen, because
