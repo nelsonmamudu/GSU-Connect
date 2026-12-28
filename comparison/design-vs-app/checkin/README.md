@@ -29,3 +29,17 @@ The deploy now sends `Permissions-Policy: geolocation=(self)` (it used to be
 `geolocation=()`), and `AndroidManifest.xml` declares `ACCESS_FINE_LOCATION` and
 `ACCESS_COARSE_LOCATION`; the lecturer README explains why, and that those manifest
 entries only apply to the next release build.
+
+## Round 33 — these fifteen panels could not be re-shot, and that is the honest state
+
+The font-stack fix (`8d6d7fb`) means every app capture taken before it shows the platform
+default rather than Instrument Sans, and this chapter's fifteen panels (`380.png` … `395.png`,
+plus the `lecturer/` and `projector/` folders) were taken on 2026-12-27. They were captured by
+`/tmp/shot-checkin.mjs` and `/tmp/shot383-flag.mjs`, which were scratch files: neither is in
+the repository, so there is nothing to re-run, and each file is a single atlas-numbered frame
+rather than the 375/320 × light/dark quad the other chapters' sheets and tiles are built from.
+
+They are therefore still pre-fix in the book and in the side-by-side site. The way to finish
+this chapter is a real door — `comparison/tools/checkin/batch-checkin.mjs` against the mocked
+backend, one entry per state in the tables above — not a crop, a resize or a design sheet. The
+book-wide tally is in `comparison/design-vs-app/recapture-2026-12-28.md`.

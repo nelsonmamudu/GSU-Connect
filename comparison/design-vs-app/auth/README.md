@@ -103,3 +103,14 @@ strips and the PDF rows stay one run.
   password field takes the focus. Enter Password stays one tap away throughout.
   The design's iPhone-only wording becomes the phone's own: Face ID, Touch ID,
   fingerprint or face check.
+
+## Round 33 — re-shot from the fixed font stack (rows 6–14)
+
+Round 32 fixed the stack, but every capture in this chapter was shot before the fix, so the
+nine paired rows still printed the platform default. Re-shot with
+`node comparison/tools/signup/batch-rows.mjs 6 … 14` — 36 capture files (375, 375 dark,
+320, 320 dark), 9 sheets rebuilt by `comparison/tools/signup/splice.py`, which carries each
+sheet's two design panels over pixel for pixel (verified identical to their `8d6d7fb` bytes).
+`6-guest-home-sheet.png` and `7-guest-gate-sheet.png` also sitting in `launch/app/` are
+duplicates of chapter 02's and are not what the book renders. Counts and the uncapturable
+list: `comparison/design-vs-app/recapture-2026-12-28.md`.

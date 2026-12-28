@@ -203,3 +203,16 @@ Read these before the first capture; each one cost a build.
   `node scripts/check-bundle-budget.mjs` after `npm run build`; the plain local
   build is 204,454 B / 42,989 B, so both ceilings are within a few hundred
   bytes — measure before adding anything.
+
+## Re-shooting a row after a global style change
+
+```bash
+OUT=/tmp/ck/rc1 node comparison/tools/signup/batch-rows.mjs 6 7 8   # copies itself into the chapter's app/
+python3 comparison/tools/signup/rebuild_sheets.py --base 8d6d7fb    # which sheets would move, per chapter
+python3 comparison/tools/signup/rebuild_sheets.py --base 8d6d7fb --write
+python3 comparison/tools/signup/splice.py selftest 8d6d7fb          # design panels never move
+```
+
+`rebuild_sheets.py` only touches a sheet when one of its four captures differs from the
+reference commit, and `splice.py` composes the new sheet out of the old sheet's two design
+panels and the new captures, so a re-shoot cannot alter the design side of a comparison.

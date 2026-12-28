@@ -50,3 +50,14 @@ Devices: 375 × 844 and 320 × 640, `deviceScaleFactor: 2`. Light and dark.
 Zero headroom by design: CSS 43,007 B of 43,008 B gzip, JS 200.0 / 200.0 KB. Every addition
 here was paid for by removing something (the old throwaway `bumpConnections` state, the
 `setupOpen` boolean, and one redundant utility class in the strip).
+
+## Round 33 — re-shot from the fixed font stack (rows 69–113)
+
+Rows 69–73 came from `batch-setup.mjs`, rows 74–113 from `batch-feed.mjs`: 152 capture files
+replaced, 38 sheets rebuilt with the design panels carried over pixel for pixel. Two rows
+failed on the first pass and were re-shot in isolation — row 110 tripped its own state guard
+(`Top is not the default the Book asks for`) and row 89's light 375 pass never wrote a file —
+both pass now. `home-following` embeds `71-connections-*`, which no door writes, so it was
+refreshed from the door's current `71-following-*` capture for the same tab (documented in
+`comparison/design-vs-app/recapture-2026-12-28.md`, together with the ten home sheets whose
+committed panels already disagreed with their own committed captures before this pass).

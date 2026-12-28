@@ -97,3 +97,11 @@ flag already stored on a reaction or a message is untouched and renders as its
 Unicode glyph through `NotoEmoji`'s text fallback, which also covers an SVG that
 fails to load. `notoFile()` zero-pads each codepoint to four hex digits, which is
 how `#`, the keycaps and `©`/`®` resolve to the pack's own filenames.
+
+## Round 33 — re-shot from the fixed font stack (rows 57–68)
+
+`node comparison/tools/setup/batch-setup.mjs all` re-shot this chapter's twelve rows at both
+widths and both themes: 48 capture files replaced, 12 sheets rebuilt, design panels untouched.
+`68-refused-location` and `68-refused-photos` are working copies from an earlier pass that no
+door writes and no book row renders, so they still carry the pre-fix face and are deliberately
+left alone rather than approximated. See `comparison/design-vs-app/recapture-2026-12-28.md`.
