@@ -1,0 +1,165 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "tasks": {
+    "lint": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:media": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:storage-flag": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:cors": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:deploy-guard": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:release": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:native-update": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:launch-scope": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:lite": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:focus-room": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:offline-library": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:offline-cases": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:data-saver": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:collapsed-cards": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:palette": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:post-polls": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:create-doors": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:liquid-glass": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:primitives": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:phase7": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:auth-layout": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:modals": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:connect-card": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:engagement": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:engagement-merge": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:leaderboard": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:phase4": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "check:migrations": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:capability-seed": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:crash": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:api-crash": {
+      "tags": [
+        "ci"
+      ]
+    },
+    "test:upload-errors": {
+      "tags": [
+        "ci"
+      ]
+    }
+  }
+}
