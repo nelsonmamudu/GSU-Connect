@@ -54,6 +54,7 @@ export const CONSENT_REQUIRED_MESSAGE =
 /** Minimum age to join. */
 export const MIN_SIGNUP_AGE = 16;
 export const INVITE_CODE_INVALID_MESSAGE = 'This invite code is invalid or has already been used up.';
+export const INVITE_CODE_FORMAT_MESSAGE = 'Enter the 8-character invite code from your class rep.';
 export const INVITE_CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/;
 export const UNDER_SIXTEEN_MESSAGE = 'You must be 16 or older to join.';
 export const INVALID_DOB_MESSAGE = 'Enter a valid date of birth.';
@@ -428,7 +429,7 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
     throw new Error(CONSENT_REQUIRED_MESSAGE);
   }
   if (cleanInviteCode && !INVITE_CODE_PATTERN.test(cleanInviteCode)) {
-    throw new Error(INVITE_CODE_INVALID_MESSAGE);
+    throw new Error(INVITE_CODE_FORMAT_MESSAGE);
   }
   const dateOfBirth = (input.dateOfBirth || '').trim();
   const age = ageFromDateOfBirth(dateOfBirth);

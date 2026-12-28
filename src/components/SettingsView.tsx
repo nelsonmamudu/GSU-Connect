@@ -1905,7 +1905,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       <div className="space-y-4 pt-1">
         <form onSubmit={handleCreateInviteCode} className="gx-card space-y-3 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
           <p className="text-[13px] leading-snug text-ink-2">
-            New students who enter this code are routed to your class when their account is reviewed.
+            New students who enter this code join your class at sign-up. A reviewer still approves every new account.
           </p>
           <div className="space-y-1.5">
             <label htmlFor="invite-department" className="text-[13px] font-medium text-ink-2">Department</label>
