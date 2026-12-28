@@ -622,6 +622,53 @@ export interface MarketplaceListing {
   updatedAt?: Timestamp | null;
 }
 
+/* Design p.89's deal tile and p.626's deal page (The Door Book, chapter 04/21).
+ *
+ * The row is a published offer from a business near campus. `qrRoot` is stored
+ * rather than built in the client because the partner app is told to expect that
+ * exact address, and the code is appended to it by the server when a student asks
+ * for one. `validUntil` is the only expiry there is: a deal past it reads as
+ * nothing, so `Deal` never carries a status — a student cannot be holding a live
+ * deal that the database has already closed.
+ *
+ * `code`, `qrValue` and `expiresAt` are NOT on this type. They come from
+ * `issueDealCode()`, they belong to one student, and putting them on the shared
+ * card would invite a second read path that thinks codes are public. */
+export type DealCategory = 'food' | 'print' | 'transport' | 'data' | 'retail' | 'services';
+
+export interface Deal {
+  id: string;
+  partner: string;
+  partnerSlug: string;
+  partnerVerified: boolean;
+  title: string;
+  category: DealCategory;
+  /** What the student gets, in the partner's own words: '15% off', 'Free delivery'. */
+  discount: string;
+  blurb: string;
+  terms: string;
+  imageUrl: string;
+  /** Opening hours line, exactly as the partner wrote it: 'open until 9 PM'. */
+  hours: string;
+  distanceM: number | null;
+  locationText: string;
+  mapsUrl: string;
+  qrRoot: string;
+  /** The database column is NOT NULL; null here means the row arrived unreadable. */
+  validUntil: Timestamp | null;
+}
+
+/** A code handed to one student for one deal. `expiresAt` is the server's clock. */
+export interface DealCode {
+  dealId: string;
+  code: string;
+  qrValue: string;
+  /** Never null: the service refuses a response without it. */
+  expiresAt: Timestamp;
+}
+
+export type DealReportReason = 'expired' | 'refused' | 'misleading' | 'location' | 'other';
+
 export type CalendarEventType = 'exam' | 'seminar' | 'deadline' | 'campus_event';
 export type CalendarLevel = 'All' | '100' | '200' | '300' | '400' | '500';
 

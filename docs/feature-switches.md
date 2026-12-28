@@ -20,7 +20,7 @@ turning it on is a QA pass and not a project.
 | `voice_calls` | Voice calls | **off** | not built yet | 3 screens |
 | `anonymous_comments` | Anonymous comments | **off** | RPC guard on `submit_anonymous_comment` | 2 screens |
 | `anonymous_chat` | Anonymous chat | off | not built yet | 2 screens |
-| `sponsored_posts` | Sponsored posts | **off** | not built yet | 3 screens |
+| `sponsored_posts` | Sponsored posts | **off** | RPC guard on `deal_code` | 5 screens |
 | `partner_portal` | Partner portal | **off** | not built yet | 5 screens |
 | `gsu_plus` | GSU Connect Plus | off | not built yet | 6 screens |
 | `paid_tickets` | Paid tickets | off | not built yet | 6 screens |

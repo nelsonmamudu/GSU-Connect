@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BellOff, ChevronDown, Clock, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
 import {
@@ -20,14 +20,18 @@ import {
   type CampusConfession,
 } from '../../types';
 import HomeCampusStream from './HomeCampusStream';
+import PostDeal from '../feed/PostDeal';
 import { TodayCard } from './TodayCard';
 import { UserAvatar } from '../UserAvatar';
 import { focusRing } from '../ui/styles';
 import { GlassSheet } from '../ui/Glass';
 import { feedOrderLabel, useFeedOrder, useFeedOrderLabel } from '../../lib/feedOrder';
+import { useFeature } from '../../lib/featureFlags';
 import { countArrivedSince } from '../../lib/feedFreshness';
 import { MomentsStrip } from '../MomentsStrip';
 import { ConfessionsView } from '../ConfessionsView';
+import { fetchDeals } from '../../services/supabaseService';
+import type { Deal } from '../../types';
 import { haptic } from '../../lib/haptics';
 import { formatTime12, localDateKey, sortEventsChronologically } from '../../lib/campusSchedule';
 import { shouldReduceMotion } from '../../lib/motionPref';
@@ -41,6 +45,13 @@ import { currentPushState } from '../../lib/push';
 // the seven setup screens and their permission alerts never enter Home's chunk.
 const LazyFillMyFeed = lazyChunk(() =>
   import('../setup/FillMyFeed').then((m) => ({ default: m.FillMyFeed })),
+);
+
+// Chapter 04, row 089 · the deal page (design p.626). Lazy for the same reason as the setup
+// flow, and for one more: the redemption symbol is drawn by the QR encoder, which has no
+// business in Home's chunk on the projects that keep `sponsored_posts` dark.
+const LazyDealDetailScreen = lazyChunk(() =>
+  import('../DealDetailScreen').then((m) => ({ default: m.DealDetailScreen })),
 );
 
 /**
@@ -292,6 +303,29 @@ export const PulseView: React.FC<PulseViewProps> = ({
   const inlineNotice = visibleNotices[0] ?? null;
   const inlineEvent = upcomingEvents[0] ?? null;
 
+  /* Row 089 · the deal tile. `sponsored_posts` is dark at launch, so the read is not merely
+     hidden by the switch — it is never issued. A project that has not applied 20261349 also
+     comes back empty rather than failing, because `fetchDeals` treats a missing table as no
+     deals. The tile takes the FIRST live deal: p.89 shows one deal per feed, not a stack, and
+     the list is already ordered by the window closing soonest. */
+  const sponsoredOn = useFeature('sponsored_posts');
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [openDeal, setOpenDeal] = useState<Deal | null>(null);
+
+  useEffect(() => {
+    if (!sponsoredOn) {
+      setDeals([]);
+      return undefined;
+    }
+    let alive = true;
+    fetchDeals()
+      .then((rows) => { if (alive) setDeals(rows); })
+      .catch(() => { if (alive) setDeals([]); });
+    return () => { alive = false; };
+  }, [sponsoredOn]);
+
+  const inlineDeal = sponsoredOn ? deals[0] ?? null : null;
+
   const feedSlot = useCallback(
     (afterIndex: number) => {
       if (afterIndex === -1 && inlineNotice) {
@@ -300,6 +334,20 @@ export const PulseView: React.FC<PulseViewProps> = ({
             key={`official-${inlineNotice.id}`}
             notice={inlineNotice}
             onOpen={() => openNotice(inlineNotice.id)}
+          />
+        );
+      }
+      if (afterIndex === 3 && inlineDeal) {
+        /* Slot 3 is the first index the two existing inserts leave free: -1 is the official
+           notice, 1 is the event. The design draws the deal among the posts, not above them. */
+        return (
+          <PostDeal
+            key={`deal-${inlineDeal.id}`}
+            deal={inlineDeal}
+            onOpen={(deal) => {
+              haptic('light');
+              setOpenDeal(deal);
+            }}
           />
         );
       }
@@ -318,7 +366,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
       }
       return null;
     },
-    [inlineNotice, inlineEvent, openNotice, onOpenCalendar, onToggleRsvp],
+    [inlineNotice, inlineEvent, inlineDeal, openNotice, onOpenCalendar, onToggleRsvp],
   );
 
   /*
@@ -668,6 +716,12 @@ export const PulseView: React.FC<PulseViewProps> = ({
         />
         )
       )}
+
+      {openDeal ? (
+        <React.Suspense fallback={null}>
+          <LazyDealDetailScreen deal={openDeal} onBack={() => setOpenDeal(null)} />
+        </React.Suspense>
+      ) : null}
 
       {showScrollTop && (
         <button

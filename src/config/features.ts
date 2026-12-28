@@ -156,9 +156,16 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
     description: 'Deals from local partners inside the feed. Hidden at launch.',
     defaultEnabled: false,
     atLaunch: false,
-    enforcement: 'not-built',
-    screens: ['home-sponsored', 'sponsor-home', 'sponsor-why'],
-    beforeTurningOn: 'Partner accounts, billing, and the “Why am I seeing this?” path.',
+    /* Row 089 built the student side, so this is no longer 'not-built': the deal tile (design
+       p.89) and the deal page (p.626) exist and read real rows. What keeps the switch honest is
+       that `public.deal_code` opens with `perform phase1_private.require_feature('sponsored_posts')`
+       (20261349), so a dark switch is refused by the database and not only hidden by the client.
+       `report_deal` is the deliberate exception: a deal a student saw stays reportable when the
+       switch goes dark. */
+    enforcement: 'rpc',
+    tables: ['deals', 'deal_claims', 'deal_reports'],
+    screens: ['post-cards', 'deal-detail', 'home-sponsored', 'sponsor-home', 'sponsor-why'],
+    beforeTurningOn: 'Partner accounts, billing, and the “Why am I seeing this?” path. The student half (p.89 tile, p.626 page) is built; the p.95 big card and the sponsor portal are not.',
   },
   partner_portal: {
     label: 'Partner portal',

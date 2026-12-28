@@ -754,9 +754,63 @@ CURATED += [
      + "Built to design p.88 at 375 and 320, light and dark, and in four states rather than one: the voice band at rest, the band played to its head, the anonymous band wearing its tag with the colour card under it, and the post detail the colour card opens.  The panel is a variant-set of two looks and each one had to be drawn, not described.  VOICE.  A note is a `confession_media` row of kind audio with a `duration_seconds` (migration 20261345), and the band prints that number at rest, because at rest NOTHING IS LOADED: the element is `preload=none` and the step counts responses on the pathname, measuring 0 bytes in 0 requests before the tap and 59,946 bytes in one request after it.  Row 87 is the reason this is the shape: its `preload=metadata` attempt took the whole file before a finger moved.  The file is /qa-placeholder-voice.webm, a generated 19.3-second speech-shaped hum recorded by the kit's own encoder - a placeholder, no student's voice, and the fixture says so.  The waveform is data, not a texture: 30 bars laid out from an FNV-1a hash of the media url, so the same note draws the same shape on every device and every re-shot plate, and bars are coloured up to the playhead - measured 20 green against 10 grey at 12.5 seconds into the file.  It is `aria-hidden` and deliberately not scrubbable: the panel gives this card two interactions, play and the speed chip, and the chip's cycle 1x / 1.5x / 2x is asserted end to end, with the element's own `playbackRate` following it.  VOICE MASKED.  The tag shows on anonymous voice posts only, which is a two-sided test: it is on the anonymous card and NOT on the signed one.  In this app an anonymous post in the feed is the Whisper card, always deep indigo (design p.105), so the band and its tag are drawn in an on-indigo tone - white bars, white duration, the pill at white 0.14 - and the tag's own text measures 9.649:1 off the painted plate.  COLOUR CARD.  The look is the POST's, so it is a column: `confessions.text_style` (migration 20261348, branch only, applied nowhere) is nullable and CHECKed to violet, rose, amber, green, blue, ink.  Three homes were rejected for it.  `gsu_accent` is the reader's own colour, and two students reading one post must see one card.  `media_type` already answers a different question - what the attachment IS - and the value a card needs is a presentational name on a text post that has no attachment at all.  A row in `confession_media` would mean a media row for a post whose whole point is that it has no media.  The read keeps the feed alive on a project that has not run the migration: `text_style` sits in OPTIONAL_CONFESSION_COLUMNS, so a database that has not seen 20261348 loses colour cards and keeps its feed, rather than failing the whole select for one column.  An unknown name falls to null and draws the ordinary card.  The card is 343 x 258 CSS px at 375 against the panel's measured 343.8 x 257.2, radius 24, type 30 px at weight 800 in white, and the entire card IS the button - the panel's only interaction for this look is Colour card to Post detail, which the step proves by tapping the card and landing on the detail's reply composer.  The feed's gutter is 16 px where the panel draws 15: the one dimension this card gives up, and it is the gutter every accepted card in this chapter uses.  CONTRAST, and a measurement that lied first.  Sweeping the card for its brightest chromatic pixel reported 1.37:1 on the violet card and 2.16:1 on the panel's own drawing, and both numbers were wrong for the same reason: the anti-aliased shoulder of a white letter over coral is a pale tint of the card, so a brightest-pixel sweep finds the edge of the type and calls it the field.  Comparison/tools/signup/contrast.py drops the rows that carry type, and the same two cards then measure 3.77:1 (the panel's) and 4.228:1 (this one, violet), with green at 3.635:1 and ink at 10.331:1. The row rule lied once of its own accord: a row was dropped for containing ANY near-white pixel, and the rounded corner of a card over a light page is near-white, so a card whose gradient is near-achromatic — the ink one — had every row dropped, no field left, and white measured over an empty sample is the arithmetic for white over black. That is where the 21:1 this note first printed came from, and it was never a measurement of the card. contrast.py now counts a near-white run as type only when it sits inside the card and is short enough to be a letter stroke, and it falls back to the lightest pixel of any colour when nothing clears the chroma gate, and says so in its output; the step refuses any sample that ends with fewer than 400 field pixels, because a ratio over nothing is a pass with nothing behind it. Each sampled plate is saved beside the row's shots, with the card's document-space y in the log line — every card centres to the same viewport rect, so the crop alone could not tell violet from ink. Re-measured from the fixed tool: violet 4.204:1 (375) and 4.244:1 (320), green 3.635:1 and 3.677:1, ink 10.331:1 and 10.371:1, the Voice masked pill 9.649:1 with 2,273 pixels of its own surface behind it, light and dark alike. The re-run wrote byte-identical screenshots.  The palette that ships is the panel's hues, not a darkened copy of them; the first version of this note claimed the design failed contrast and the corrected measurement says it does not.  A BUG THE ROW FOUND.  The feed rendered a photo box for any post with a media url, whatever the media was, so a voice post drew a broken image and downloaded its own note as a JPEG would - 59,948 bytes before any tap, counted off the response.  The box is now gated on the media not being a voice note, which is what the panel means by 'No photo box is wasted'.  NOT IN THIS ROW.  Create has no colour picker and no recorder, so nothing in the app writes `text_style` yet - the fixtures do, and the double's column guard already refuses an author PATCH that names it, since a card that has been quoted elsewhere must not change colour afterwards.  The composer's voice capture belongs with P#462 and the Create rows, which is where the write path will land.  The transcript a media row can carry is read and attached to the element for screen readers, and is not printed on the card, because the panel prints no transcript."),
 ]
 
+# Row 89, second pass (The Door Book, chapter 04 P#089 `post-cards`, design p.89; its page is
+# p.626, atlas 269).  Supersedes the chapter-04 pass's "Not built as drawn" line for the same
+# design name, and supersedes its premise too: the pass was scoped as "the cheapest of the row's
+# six doors", and measuring the app first showed there was no cheapest door — no deal type, no
+# table among the 55, no occurrence of "Sponsored" in src/.  So this is a data domain plus one card
+# family tile plus the screen it opens, not a restyle.  Written after row 88.
+CURATED += [
+    ('post-cards', S4 + '89-deal-sheet.png', 'New',
+     "Built the deal door of the five-card row, and it needed a schema first: 20261349_partner_deals.sql"
+     " adds public.deals (live rows only, readable only while valid_until is in the future, and no client"
+     " write path — a student app cannot publish an advertisement), phase1_private.deal_claims, whose"
+     " (deal_id, account) key is what ‘one use per student’ actually means, phase1_private.deal_reports,"
+     " and public.deal_code, which mints the 8-digit code split 4+4 behind a fixed 60-second window so a"
+     " double tap hands back the number already in the caterer’s hand instead of rotating it.  "
+     "Two sheets follow this row, because the panel’s tile opens a page: p.89’s card and p.626.  "
+     "Measured at 375 and 320, light and dark.  The card is 343 x 76 at 375 and 288 at 320 — the feed’s own"
+     " column, not a second gutter — at radius 22 with a 1 px inset ring; the icon tile is 52 x 52 at radius"
+     " 16 in the plate’s own rgb(255,149,0) carrying a 26 px tag glyph; the title is 16 px semibold and the"
+     " secondary line 13 px reading ‘Sponsored · Mama Put Kitchen’, the panel’s rule that a deal always says"
+     " Sponsored; the pill is 60 x 32 fully round at 14 px semibold, and it is painted, not clickable — the"
+     " whole card is one button, because nested buttons would give one row two answers to one tap.  "
+     "Off painted pixels the pill’s type measures 4.678:1 in light and 7.973:1 in dark.  The page: hero 260,"
+     " sheet pulled 24 over it at radius 30, badges 11 px bold uppercase, title 26 px bold at -0.03em,"
+     " partner line 14 px with the verified mark, the code card at radius 24 holding a 120 px white tile with"
+     " a 104 px symbol inside it, the digits 18 px bold monospace at 1.8 px tracking, three grouped rows at"
+     " 52/62/52 px.  The Sponsored badge is the app’s gold ink on gold soft (6.274:1 light, 10.653:1 dark):"
+     " the panel draws rgb(245,163,0) type on rgb(245,163,0) at 20 per cent, which is 1.78:1, and tokens.css"
+     " already says of that hue ‘fill, never body text’.  What p.89 asks and this row does not answer, said"
+     " plainly: the design draws five tiles and this pass builds one, the other four still being the passes of"
+     " p.435, p.355, p.401 and p.365; p.626’s bookmark is absent because saved_posts.post_id is a foreign key"
+     " to confessions and a bookmark that saves nothing is the empty shell this chapter keeps refusing; nothing"
+     " routes to a deal, so Share sends the app rather than a page that would not open; Directions is the"
+     " phone’s map, because the panel’s Campus map does not exist yet, and its ‘4 min walk’ is distance_m"
+     " divided by a city walking speed rather than a route; and the tile is dark at launch — sponsored_posts"
+     " is off, the feed does not read the table at all while it is, and the server refuses the code behind the"
+     " same switch, so the capture was taken with the switch thrown in the harness and the dark-state half is"
+     " proved in the same run (0 tiles).  report_deal is deliberately NOT gated: hiding an advertisement must not"
+     " withdraw the way to complain about it."),
+]
+
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
 EXTRA_SHEETS = {
     # A row whose panel draws more than one state gets one sheet per state, in this order.
+    'post-cards': [
+        ('89-deal-page-sheet.png',
+         'Design p.626 \u2014 the page the p.89 tile opens, and the second sheet of this row.  Built at both '
+         'widths and both themes from the same read: the digits are the number public.deal_code returned '
+         '(the step fetches the RPC itself and compares, screen "4821 3907" against rpc "4821 3907"), the '
+         'countdown is the expiry that call wrote and falls one per second, and the code does not change '
+         'inside its own window \u2014 in one run it turned over at 0:01 to 0:59, which is the rule, not a bug.  '
+         'Valid-until reads "Valid until Friday, 8 PM" and Directions reads "Behind the Main Gate \u00b7 4 min '
+         'walk" off the row\u2019s own columns.  The digits are 15.331:1 on the white tile in light, 14.108:1 in '
+         'dark.  Report opens in place with the five reasons the schema allows and the screen confirms the '
+         'write itself (POST 200, "Reported. A moderator will look at this deal.").  Two things the plate '
+         'draws are missing here and said so in the note: the bookmark, and the partner\u2019s own '
+         'photograph \u2014 the hero is the harness image.'),
+    ],
     'post-voice-text': [
         ('88-voice-play-sheet.png',
          'Design p.88 and the same band after the tap: played to its head at 12.5 seconds, 20 of the '
@@ -776,6 +830,7 @@ EXTRA_SHEETS = {
 SHEET_CAPTION['post-video'] = ('Chapter 04 \u00b7 87 \u2014 the video post as the panel draws it: '
   'a poster with a play button, zero bytes of clip before the tap, and the disc sampled off the '
   'painted card at 18.56:1.')
+SHEET_CAPTION['post-cards'] = ('Chapter 04 \u00b7 89 \u2014 the deal tile of the five-card family, shot against the panel\u2019s p.89 at 375 and 320 in both themes: 52 px tag tile at radius 16 in rgb(255,149,0), a 16 px semibold title, the word Sponsored first on the 13 px line, one 32 px pill, and one button for the whole card.  The deal behind it is real data \u2014 migration 20261349 \u2014 and the page it opens is the next sheet.')
 SHEET_CAPTION['post-voice-text'] = ('Chapter 04 \u00b7 88 \u2014 the two looks the panel gives a post: a waveform band that costs 0 bytes until it is tapped, and a big-type colour card whose own name is stored on the post.  Four sheets follow: at rest, played to the head, the anonymous band with its Voice masked tag, and the post detail the colour card opens.')
 
 
@@ -1028,6 +1083,12 @@ w('''<h2 id="dev">Deviations, and what I changed</h2>
 <tr><td>Sound page (209)</td><td>Drawn, no way in.</td><td>Made the sound row under a Clip the door.</td></tr>
 <tr><td>Clip comments · write a comment (213)</td><td>Field drawn, no button opens the comment sheet.</td><td>Added the comment button beside the other actions.</td></tr>
 <tr><td>Clips viewer (207)</td><td>Bookmark is wired to comments.</td><td>Bookmark saves; comments stay on the comment button.</td></tr>
+<tr><td>Deal cards (89)</td><td>Five tiles in one family: event, notice, deal, item, file.</td><td>Built the deal one, with the schema it needs (20261349). The other four are the passes of p.435, p.355, p.401 and p.365.</td></tr>
+<tr><td>Deal detail (626) / Save</td><td>A bookmark on the hero, "Save → Saved deals".</td><td>No bookmark. saved_posts.post_id references confessions, so a deal cannot be saved there, and a button that saves nothing is the empty shell this chapter keeps refusing.</td></tr>
+<tr><td>Deal detail (626) / Sponsored badge</td><td>rgb(245,163,0) type on rgb(245,163,0) at 20% — 1.78:1 at 11 px.</td><td>The app’s own gold pair, --gold-ink on --gold-soft: 6.274:1 light, 10.653:1 dark. Same hue, readable ink; tokens.css already says of gold "fill, never body text".</td></tr>
+<tr><td>Deal detail (626) / Directions</td><td>Opens the Campus map, sub-line "Behind the Main Gate · 4 min walk".</td><td>Opens the phone’s map at the partner’s maps_url. The app has no campus map, and the walk time is distance_m over a city walking speed, not a route.</td></tr>
+<tr><td>Deal detail (626) / code</td><td>"Show at counter → code refreshes every 60 s."</td><td>The 60 s is a server window, not a client timer: deal_code hands back the code it already issued until its own expiry, so the digits never turn over while the caterer is reading them.</td></tr>
+<tr><td>Deal detail (626) / Share</td><td>"Share → Share sheet."</td><td>The device sheet, with the app’s own address: nothing routes to a deal, so a URL naming one would be a promise the app cannot keep.</td></tr>
 <tr><td>Post detail (113)</td><td>Menu drawn on other screens, not here.</td><td>Added the ⋯ the rest of the feed uses.</td></tr>
 <tr><td>Twelve screens with no entry</td><td>Archived chats, past-question answers, class page menu, class chat extras, saved collections, audit detail, points, streak milestones, contest entry, friends’ Drop, Wrapped not ready, reps and lecturers.</td><td>Each gets an entry point from the screen that logically owns it; listed as each chapter is built.</td></tr>
 <tr><td>Campus, twice</td><td>Two different places share the name: the Campus tab (the toolbox) and the Campus tab inside Home (official posts). Easy to read as one.</td><td>Built as two. The tab bar keeps its Campus, the Home stream is new, and nothing is shared between them.</td></tr>

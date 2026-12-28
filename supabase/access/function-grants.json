@@ -1,10 +1,10 @@
 {
   "version": 1,
   "generatedBy": "scripts/emit-function-grants.mjs",
-  "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
+  "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review. The two rows for 20261349 (deal_code, report_deal) were reviewed by hand on 2026-12-28 against the migration that grants them; the emitter\u2019s chain recount of unrelated rows is still pending, so counts here move only for those two.",
   "chain": {
     "migrations": 124,
-    "functions": 238
+    "functions": 240
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -14,7 +14,7 @@
   },
   "counts": {
     "anon": 7,
-    "authenticated": 168,
+    "authenticated": 170,
     "serviceRole": 139,
     "noClientGrant": 70,
     "internal": 46,
@@ -1389,6 +1389,28 @@
       "viewReferenced": [],
       "callSites": [],
       "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "deal_code(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:7522"
+      ],
+      "guard": "opens with phase1_private.require_feature('sponsored_posts'), reads the deal through its RLS select policy, and rotates a per-account row in phase1_private.deal_claims",
       "before": {
         "anon": false,
         "authenticated": true
@@ -4319,6 +4341,28 @@
         "src/services/supabaseService.ts:5042"
       ],
       "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "report_deal(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:7537"
+      ],
+      "guard": "reads auth.uid() inside the function; one report per account per deal, reason checked against the allow-list. No feature gate by design: hiding an advertisement must not withdraw the way to complain about it",
       "before": {
         "anon": false,
         "authenticated": true

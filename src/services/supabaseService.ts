@@ -71,6 +71,10 @@ import {
   MarketplaceCondition,
   MarketplaceListing,
   MarketplaceListingType,
+  type Deal,
+  type DealCategory,
+  type DealCode,
+  type DealReportReason,
   MarketplaceStatus,
   MAX_AVATAR_BYTES,
   MAX_CHAT_DOCUMENT_BYTES,
@@ -7426,6 +7430,112 @@ export function subscribeToVoiceCall(
     supabase.removeChannel(dbChannel);
     supabase.removeChannel(rtcBroadcast);
   };
+}
+
+/* ------------------------------------------------------------------ deals
+ *
+ * Design p.89's deal tile (The Door Book, chapter 04) and the page it opens,
+ * p.626. `sponsored_posts` is dark at launch, so this read runs only behind the
+ * switch in the interface — but it still has to survive a project that has not
+ * applied 20261349, which is why a missing `deals` table is an empty list here
+ * rather than an error: Home is one screen, and a feature nobody has turned on
+ * yet must not be able to break it. The same argument is why `text_style` sits in
+ * OPTIONAL_CONFESSION_COLUMNS two hundred lines up.
+ *
+ * Reads are filtered by RLS (`status = 'live' and valid_until > now()`), so this
+ * function deliberately does not re-filter on the client: a second copy of the
+ * rule in TypeScript is a rule that drifts.
+ */
+
+interface DealRow {
+  id: string;
+  partner: string;
+  partner_slug: string;
+  partner_verified: boolean;
+  title: string;
+  category: string;
+  discount: string;
+  blurb: string | null;
+  terms: string | null;
+  image_url: string | null;
+  hours: string | null;
+  distance_m: number | null;
+  location_text: string | null;
+  maps_url: string | null;
+  qr_root: string;
+  valid_until: string;
+}
+
+const DEAL_SELECT = [
+  'id', 'partner', 'partner_slug', 'partner_verified', 'title', 'category', 'discount',
+  'blurb', 'terms', 'image_url', 'hours', 'distance_m', 'location_text', 'maps_url',
+  'qr_root', 'valid_until',
+].join(',');
+
+const DEAL_CATEGORIES: DealCategory[] = ['food', 'print', 'transport', 'data', 'retail', 'services'];
+
+function mapDealRow(row: DealRow): Deal {
+  return {
+    id: row.id,
+    partner: row.partner || 'Partner',
+    partnerSlug: row.partner_slug,
+    partnerVerified: Boolean(row.partner_verified),
+    title: row.title,
+    // Anything the CHECK constraint no longer knows about draws as 'food', the
+    // category the tile's icon and label were designed for. It is never sent back.
+    category: (DEAL_CATEGORIES as string[]).includes(row.category) ? (row.category as DealCategory) : 'food',
+    discount: row.discount,
+    blurb: row.blurb ?? '',
+    terms: row.terms ?? '',
+    imageUrl: row.image_url ?? '',
+    hours: row.hours ?? '',
+    distanceM: Number.isFinite(Number(row.distance_m)) && row.distance_m !== null ? Number(row.distance_m) : null,
+    locationText: row.location_text ?? '',
+    mapsUrl: row.maps_url ?? '',
+    qrRoot: row.qr_root,
+    validUntil: toAppTimestamp(row.valid_until),
+  };
+}
+
+export async function fetchDeals(): Promise<Deal[]> {
+  const { data, error } = await supabase
+    .from('deals')
+    .select(DEAL_SELECT)
+    .order('valid_until', { ascending: true })
+    .limit(20);
+
+  if (error) {
+    // 42P01 / PGRST205: the table is not there yet. Not a failure the student can
+    // act on, and not one worth a toast: there is simply no deal to show.
+    if (/deals|does not exist|Could not find the table/i.test(error.message)) return [];
+    throw new Error(error.message);
+  }
+  return ((data ?? []) as unknown as DealRow[]).map(mapDealRow);
+}
+
+/**
+ * The student's current redemption code. `deal_code` returns the code it already
+ * issued unless that one has expired, so calling this again on a re-render or a
+ * failed countdown is safe — it cannot invalidate the code in the student's hand.
+ */
+export async function issueDealCode(dealId: string): Promise<DealCode> {
+  const { data, error } = await supabase.rpc('deal_code', { p_deal: dealId });
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  const expiresAt = row?.expires_at ? toAppTimestamp(String(row.expires_at)) : null;
+  if (!row?.code || !expiresAt) throw new Error('No redemption code came back for that deal.');
+  return {
+    dealId: String(row.deal_id ?? dealId),
+    code: String(row.code),
+    qrValue: String(row.qr_value ?? ''),
+    expiresAt,
+  };
+}
+
+/** Writes to phase1_private.deal_reports through a definer function. */
+export async function reportDeal(dealId: string, reason: DealReportReason): Promise<void> {
+  const { error } = await supabase.rpc('report_deal', { p_deal: dealId, p_reason: reason });
+  if (error) throw new Error(error.message);
 }
 
 // Kept as a re-export so existing imports keep working; the implementation

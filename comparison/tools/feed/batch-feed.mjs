@@ -26,6 +26,68 @@ const BASE = process.env.BASE || 'http://127.0.0.1:3020/';
 const MOCK = process.env.MOCK_URL || 'http://127.0.0.1:54321';
 
 /** row, capture base name, interaction */
+/* Hoisted out of row 88 for row 89, because a second copy of a measurement is how two rows
+   start disagreeing about one number.  It is not a page-side promise: the element is centred
+   instantly, the viewport is painted twice around the rectangle and the two plates must be the
+   same bytes, and only then does contrast.py crop that rect out of the file and drop the rows
+   that carry type.  It takes the page as its first argument, which is what hoisting cost: a
+   measurement that closes over one row's variable cannot serve two rows.  `px` and `fp` are
+   thresholds, not decoration - a pill whose sample was all
+   glyph once reported 1.876:1 for something that paints at 9.65:1, quietly, because the
+   luminance it found was somebody else's pixel. */
+const rectOf = (locator) => locator.evaluate((el) => {
+  const b = el.getBoundingClientRect();
+  return { x: b.x, y: b.y, w: b.width, h: b.height, vh: window.innerHeight };
+});
+const contrastOf = async (page, locator, label, mode) => {
+  /* A crop is only honest if the element did not move while the plate was painted, so the
+     plate is taken twice around the rectangle and the two have to be the same bytes. The
+     first version of this read a rect, scrolled, and measured a tag that had slid away: it
+     reported 1.876:1 for a pill that paints at 9.65:1, and it did so quietly, because the
+     luminance it found was simply somebody else's pixel. Playwright's own scrollIntoView
+     animates, hence the instant centring below. */
+  /* The plate each number came from is saved with the label, so a quoted ratio can be
+     re-measured later instead of taken on trust: one re-measure was attempted against the
+     row's own state screenshot, which is a different image, and it read a white page. */
+  const png = `${OUT}/${VARIANT.row}-contrast-${label.replace(/[^a-z0-9]+/gi, '-')}${VARIANT.theme === 'dark' ? '-dark' : ''}.png`;
+  const stab = `/tmp/ck/plate-stability-${label.replace(/[^a-z0-9]+/gi, '-')}.png`;
+  let rect = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await locator.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(260);
+    await page.screenshot({ path: png });
+    rect = await rectOf(locator);
+    await page.screenshot({ path: stab });
+    const same = createHash('sha256').update(readFileSync(png)).digest('hex')
+      === createHash('sha256').update(readFileSync(stab)).digest('hex');
+    if (same) break;
+    rect = null;
+    if (attempt === 2) throw Error(`${label} would not hold still to be sampled`);
+  }
+  if (!rect) throw Error(`${label} produced no plate`);
+  if (rect.y < 0 || rect.y + rect.h > rect.vh) throw Error(`${label} is not wholly on screen to be sampled`);
+  const dpr = await page.evaluate(() => Math.round(window.devicePixelRatio * 100) / 100);
+  const crop = [rect.x * dpr, rect.y * dpr, rect.w * dpr, rect.h * dpr].map((v) => Math.round(v)).join(',');
+  /* Every card is centred before it is sampled, so two cards of the same size produce the
+     same viewport crop string, and the log could not tell tc1 from tc3 even though each
+     plate held a different card. The document-space y is printed alongside it. */
+  const docY = await locator.evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+  if (process.env.CONTRAST_CROP) {
+    execFileSync('python3', [`${REPO}/comparison/tools/signup/crop.py`, png, crop, `/tmp/ck/crop-${label.replace(/\W+/g, '-')}.png`]);
+  }
+  const text = execFileSync('python3', [
+    `${REPO}/comparison/tools/signup/contrast.py`, png, mode, crop,
+  ], { encoding: 'utf-8' });
+  const values = JSON.parse(text.trim().split('\n').pop());
+  console.log(`${VARIANT.row} ${label}: ${mode} field L=${values.field}, type L=${values.type}, contrast ${values.ratio}:1 `
+    + `(${values.px} px read, ${values.fp} used as field, plate crop ${crop}, document y ${docY})`);
+  if (values.px < 400) throw Error(`too few pixels sampled for ${label}: ${values.px}`);
+  if (values.fp < 400) throw Error(`no field pixels left for ${label}: the sample was all type or all page, `
+    + `so the contrast it would report is white over nothing`);
+  if (values.note) console.log(`${VARIANT.row} ${label}: NOTE ${values.note}`);
+  return values.ratio;
+};
+
 const ROWS = [
   [74, '74-refresh', 'refresh'],
   [76, '76-reactions', 'reactions'],
@@ -43,6 +105,7 @@ const ROWS = [
   [86, '86-multi', 'multi'],
   [87, '87-video', 'video'],
   [88, '88-voice', 'voice'],
+  [89, '89-deal', 'deal'],
   [94, '94-reshared', 'reshared'],
   [110, '110-order', 'order'],
   [90, '90-poll-before', 'poll-before'],
@@ -684,58 +747,6 @@ const STEPS = {
        So: scroll the element fully into view, take a VIEWPORT screenshot, crop it to the
        element's rect in python, and drop the rows that carry type. contrast.py does the last two.
      */
-    const rectOf = (locator) => locator.evaluate((el) => {
-      const b = el.getBoundingClientRect();
-      return { x: b.x, y: b.y, w: b.width, h: b.height, vh: window.innerHeight };
-    });
-    const contrastOf = async (locator, label, mode) => {
-      /* A crop is only honest if the element did not move while the plate was painted, so the
-         plate is taken twice around the rectangle and the two have to be the same bytes. The
-         first version of this read a rect, scrolled, and measured a tag that had slid away: it
-         reported 1.876:1 for a pill that paints at 9.65:1, and it did so quietly, because the
-         luminance it found was simply somebody else's pixel. Playwright's own scrollIntoView
-         animates, hence the instant centring below. */
-      /* The plate each number came from is saved with the label, so a quoted ratio can be
-         re-measured later instead of taken on trust: one re-measure was attempted against the
-         row's own state screenshot, which is a different image, and it read a white page. */
-      const png = `${OUT}/${VARIANT.row}-contrast-${label.replace(/[^a-z0-9]+/gi, '-')}${VARIANT.theme === 'dark' ? '-dark' : ''}.png`;
-      const stab = `/tmp/ck/plate-stability-${label.replace(/[^a-z0-9]+/gi, '-')}.png`;
-      let rect = null;
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        await locator.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-        await page.waitForTimeout(260);
-        await page.screenshot({ path: png });
-        rect = await rectOf(locator);
-        await page.screenshot({ path: stab });
-        const same = createHash('sha256').update(readFileSync(png)).digest('hex')
-          === createHash('sha256').update(readFileSync(stab)).digest('hex');
-        if (same) break;
-        rect = null;
-        if (attempt === 2) throw Error(`${label} would not hold still to be sampled`);
-      }
-      if (!rect) throw Error(`${label} produced no plate`);
-      if (rect.y < 0 || rect.y + rect.h > rect.vh) throw Error(`${label} is not wholly on screen to be sampled`);
-      const dpr = await page.evaluate(() => Math.round(window.devicePixelRatio * 100) / 100);
-      const crop = [rect.x * dpr, rect.y * dpr, rect.w * dpr, rect.h * dpr].map((v) => Math.round(v)).join(',');
-      /* Every card is centred before it is sampled, so two cards of the same size produce the
-         same viewport crop string, and the log could not tell tc1 from tc3 even though each
-         plate held a different card. The document-space y is printed alongside it. */
-      const docY = await locator.evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
-      if (process.env.CONTRAST_CROP) {
-        execFileSync('python3', [`${REPO}/comparison/tools/signup/crop.py`, png, crop, `/tmp/ck/crop-${label.replace(/\W+/g, '-')}.png`]);
-      }
-      const text = execFileSync('python3', [
-        `${REPO}/comparison/tools/signup/contrast.py`, png, mode, crop,
-      ], { encoding: 'utf-8' });
-      const values = JSON.parse(text.trim().split('\n').pop());
-      console.log(`88 ${label}: ${mode} field L=${values.field}, type L=${values.type}, contrast ${values.ratio}:1 `
-        + `(${values.px} px read, ${values.fp} used as field, plate crop ${crop}, document y ${docY})`);
-      if (values.px < 400) throw Error(`too few pixels sampled for ${label}: ${values.px}`);
-      if (values.fp < 400) throw Error(`no field pixels left for ${label}: the sample was all type or all page, `
-        + `so the contrast it would report is white over nothing`);
-      if (values.note) console.log(`88 ${label}: NOTE ${values.note}`);
-      return values.ratio;
-    };
 
     const maskedTag = anon.locator('[data-testid="voice-masked-tag"]').first();
     /* The panel's other look. Both cards are in this one frame: the anonymous band above, the
@@ -788,7 +799,7 @@ const STEPS = {
       const one = cards.nth(i);
       const name = await one.evaluate((el) => el.closest('[data-post-card]')?.getAttribute('data-post-card') || `card-${i}`);
       try {
-        sampled.push([name, await contrastOf(one, `colour card ${name}`, 'bands')]);
+        sampled.push([name, await contrastOf(page, one, `colour card ${name}`, 'bands')]);
       } catch (err) {
         /* The last cards in the stream cannot be lifted clear of the dock, and a crop that cuts
            the lightest corner of a gradient would prove less than nothing. Those stops are
@@ -800,7 +811,7 @@ const STEPS = {
     for (const [name, ratio] of sampled) {
       if (ratio < 3) throw Error(`white type on ${name} is under 3:1: ${ratio}`);
     }
-    if ((await contrastOf(maskedTag, 'voice masked tag', 'modal')) < 3) throw Error('the Voice masked tag is under 3:1 on the whisper card');
+    if ((await contrastOf(page, maskedTag, 'voice masked tag', 'modal')) < 3) throw Error('the Voice masked tag is under 3:1 on the whisper card');
     /* One frame holds the three things the panel asks of this row: the anonymous band wearing
        its tag, and the colour card under it, both on screen together. */
     await anon.scrollIntoViewIfNeeded();
@@ -2108,6 +2119,248 @@ const STEPS = {
     await page.waitForTimeout(2600);
   },
 
+  /* Row 089 · the partner deal (Door Book P#089 `post-cards`, design p.89; the page it opens is
+     p.626). Nothing of this row existed before the pass — no table, no tile, no page — so the
+     frame has to carry the whole chain: the feed reads a real row, the tile is the card family the
+     panel draws, the digits on the page are the number the RPC issued, and a dark switch leaves no
+     ghost of a card behind. The words in the fixture are the renderer's own for these two screens
+     ("Jollof Thursday · 15% off", "Sponsored · Mama Put Kitchen", "300 m", "open until 9 PM"),
+     which is where the numbers below come from too — 52/16/26/32 and 260/24/30/24/120 are literal
+     values in that source, not measurements off the PNG. */
+  async deal(page) {
+    /* The dark half first, because it is the cheaper page load and the only way to show that
+       `sponsored_posts` off is the absence of a card rather than a card that does nothing. */
+    await fetch(`${MOCK}/__sponsored`, {
+      method: 'POST', headers: { 'content-type': 'application/json', ...cors }, body: JSON.stringify({ on: false }),
+    });
+    await home(page);
+    const darkTiles = await page.locator('[data-testid="post-deal"]').count();
+    console.log(`89 switch dark: ${darkTiles} deal tile(s) in the feed (want 0)`);
+    if (darkTiles !== 0) throw Error(`the feed shows ${darkTiles} deal tile(s) with sponsored_posts off`);
+
+    await fetch(`${MOCK}/__sponsored`, {
+      method: 'POST', headers: { 'content-type': 'application/json', ...cors }, body: JSON.stringify({ on: true }),
+    });
+    await home(page);
+    const tile = page.locator('[data-testid="post-deal"]').first();
+    if (!(await tile.count())) throw Error('the feed shows no deal tile with sponsored_posts on');
+    await tile.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(320);
+
+    /* The box reader is declared inside each evaluate, twice, on purpose: it runs in the page,
+       which cannot see this file, and passing a function across as an argument is not something
+       Playwright serialises. Every number the row's note quotes comes out of this one shape. */
+    const card = await tile.evaluate((root) => {
+      const box = (el) => {
+        const b = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return {
+          w: Math.round(b.width), h: Math.round(b.height), y: Math.round(b.top), bottom: Math.round(b.bottom),
+          r: cs.borderTopLeftRadius, fs: Math.round(parseFloat(cs.fontSize)), fw: Number(cs.fontWeight),
+          bg: cs.backgroundColor, colour: cs.color, tt: cs.textTransform, ff: cs.fontFamily, ls: cs.letterSpacing,
+        };
+      };
+      const at = (sel) => { const el = root.querySelector(sel); return el ? box(el) : null; };
+      const line = root.querySelectorAll('button > span:nth-child(2) > span');
+      const neighbour = document.querySelector('[data-post-card]');
+      return {
+        button: at('button'), tile52: at('[data-testid="deal-tile"]'),
+        glyph: (() => { const g = root.querySelector('[data-testid="deal-tile"] svg'); return g ? { w: Math.round(g.getBoundingClientRect().width) } : null; })(),
+        action: at('[data-testid="deal-action"]'),
+        title: at('button > span:nth-child(2) > span:first-child'),
+        sub: (line[1] || {}).textContent || '',
+        titleText: (line[0] || {}).textContent || '',
+        name: root.querySelector('button').getAttribute('aria-label') || '',
+        /* The neighbour's own card, not its full-bleed wrapper: the inset the family is drawn at. */
+        neighbours: (() => { const n = document.querySelector('[data-post-card] [data-testid="post-text-card"], [data-post-card] [data-testid="voice-band"]'); return n ? Math.round(n.getBoundingClientRect().width) : 0; })(),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+
+    if (card.button.h < 76) throw Error(`the deal card is ${card.button.h}px tall, not the 76px the family draws`);
+    if (card.button.r !== '22px') throw Error(`the deal card radius is ${card.button.r}, not 22px`);
+    if (card.tile52.w !== 52 || card.tile52.h !== 52) throw Error(`the icon tile is ${card.tile52.w}x${card.tile52.h}, not 52x52`);
+    if (card.tile52.r !== '16px') throw Error(`the icon tile radius is ${card.tile52.r}, not 16px`);
+    if (card.tile52.bg !== 'rgb(255, 149, 0)') throw Error(`the deal tile tone is ${card.tile52.bg}, not the design's #ff9500`);
+    if (!card.glyph || card.glyph.w !== 26) throw Error(`the glyph is ${card.glyph && card.glyph.w}px, not 26px`);
+    if (card.title.fs !== 16 || card.title.fw < 600) throw Error(`the title is ${card.title.fs}/${card.title.fw}, not 16px semibold`);
+    if (!/^Sponsored · /.test(card.sub)) throw Error(`the secondary line does not say Sponsored first: "${card.sub}"`);
+    if (!card.titleText.includes('Jollof Thursday')) throw Error(`the tile is not the design's deal: "${card.titleText}"`);
+    if (card.action.h !== 32) throw Error(`the action pill is ${card.action.h}px tall, not the family's 32px`);
+    if (card.action.fs !== 14 || card.action.fw < 600) throw Error(`the pill text is ${card.action.fs}/${card.action.fw}, not 14px semibold`);
+    if (card.overflow > 0) throw Error(`the deal card widens the page by ${card.overflow}px`);
+    /* The card family sits inside the feed's 16 px gutters: 343 at 375, 288 at 320, which is the
+       same rule the voice row was held to. The post card next to it is measured only to report
+       it — the timeline is full-bleed, so its rect is the viewport, not the column. */
+    const wanted = (await page.viewportSize()).width - 32;
+    if (card.button.w !== wanted) throw Error(`the deal card is ${card.button.w}px wide in a ${wanted}px column`);
+    console.log(`89 tile: card ${card.button.w}x${card.button.h} r${card.button.r}, tile 52 r16 ${card.tile52.bg} with a ${card.glyph.w}px glyph, title ${card.title.fs}/${card.title.fw}, sub 13 "${card.sub}", pill ${card.action.w}x${card.action.h} r${card.action.r} ${card.action.colour} on ${card.action.bg}, buttons ${1}`);
+    const pillRatio = await contrastOf(page, tile.locator('[data-testid="deal-action"]').first(), 'deal get pill', 'tint');
+    if (pillRatio < 4.5) throw Error(`the Get pill's text is ${pillRatio}:1, under the 4.5:1 small type needs`);
+    /* `tint`, not `modal`: the chip's surface is the light thing and its type is the dark
+       thing, so modal's hard-coded white type would have reported the pale surface against white —
+       1.15:1, a number about a colour that is nowhere on the screen. The same crop under `tint` is
+       4.678:1, and the arithmetic of the two computed colours agrees at 4.658:1. */
+
+    /* p.626 */
+    await tile.locator('button').first().click();
+    await page.waitForSelector('[data-testid="deal-detail"]', { timeout: 8000 });
+    await page.waitForTimeout(700);
+    const page0 = await page.evaluate(() => {
+      const root = document.querySelector('[data-testid="deal-detail"]');
+      const box = (el) => {
+        const b = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return {
+          w: Math.round(b.width), h: Math.round(b.height), y: Math.round(b.top), bottom: Math.round(b.bottom),
+          r: cs.borderTopLeftRadius, fs: Math.round(parseFloat(cs.fontSize)), fw: Number(cs.fontWeight),
+          bg: cs.backgroundColor, colour: cs.color, tt: cs.textTransform, ff: cs.fontFamily, ls: cs.letterSpacing,
+        };
+      };
+      const hero = root.querySelector('[data-testid="deal-hero"]');
+      const sheet = hero.nextElementSibling;
+      const qr = root.querySelector('[data-testid="deal-qr"]');
+      const svg = qr?.querySelector('svg');
+      const rows = [...root.querySelectorAll('[data-testid="deal-rows"] > *')];
+      return {
+        hero: box(hero), sheet: box(sheet),
+        sheetRadius: getComputedStyle(sheet).borderTopLeftRadius,
+        badges: box(root.querySelector('[data-testid="deal-sponsored-badge"]')),
+        h1: box(root.querySelector('h1')),
+        partner: root.querySelector('[data-testid="deal-partner-line"]').textContent.replace(/\s+/g, ' ').trim(),
+        codeCard: box(qr.closest('[data-testid="deal-code-card"]')),
+        qr: box(qr), svg: svg ? Math.round(svg.getBoundingClientRect().width) : 0,
+        code: box(root.querySelector('[data-testid="deal-code"]')),
+        codeText: root.querySelector('[data-testid="deal-code"]').textContent.trim(),
+        refresh: root.querySelector('[data-testid="deal-refresh-line"]').textContent.trim(),
+        rows: rows.map((r) => ({ h: Math.round(r.getBoundingClientRect().height), tag: r.tagName.toLowerCase(), href: r.getAttribute('href'), target: r.getAttribute('target'), rel: r.getAttribute('rel') })),
+        validUntil: root.querySelector('[data-testid="deal-valid-until"]').textContent.replace(/\s+/g, ' ').trim(),
+        /* The row's second line, which is where the design puts the location: the column holds a
+           title span and a sub span, so the last of them is the sub. */
+        directionsSub: (() => {
+          const t = root.querySelectorAll('[data-testid="deal-directions"] > span:nth-child(2) > span');
+          return t.length ? String(t[t.length - 1].textContent).replace(/\s+/g, ' ').trim() : '';
+        })(),
+        hasPhoto: !!root.querySelector('[data-testid="deal-hero"] img'),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        scrollable: root.scrollHeight > root.clientHeight,
+      };
+    });
+
+    if (page0.hero.h !== 260) throw Error(`the hero is ${page0.hero.h}px tall, not the design's 260px`);
+    const overlap = page0.hero.bottom - page0.sheet.y;
+    if (overlap !== 24) throw Error(`the sheet overlaps the hero by ${overlap}px, not -mt-6 (24px)`);
+    if (page0.sheetRadius !== '30px') throw Error(`the sheet radius is ${page0.sheetRadius}, not rounded-t-[30px]`);
+    if (page0.badges.fs !== 11 || page0.badges.fw < 700 || page0.badges.tt !== 'uppercase') {
+      throw Error(`the Sponsored badge is ${page0.badges.fs}/${page0.badges.fw}/${page0.badges.tt}, not 11px bold uppercase`);
+    }
+    if (page0.h1.fs !== 26 || page0.h1.fw < 700) throw Error(`the deal title is ${page0.h1.fs}/${page0.h1.fw}, not 26px bold`);
+    if (page0.h1.ls !== '-0.78px') throw Error(`the deal title tracking is ${page0.h1.ls}, not the -0.03em the plate sets (-0.78px at 26px)`);
+    if (!/300 m/.test(page0.partner)) throw Error(`the partner line has no distance: "${page0.partner}"`);
+    if (!/open until 9 PM/.test(page0.partner)) throw Error(`the partner line has no hours: "${page0.partner}"`);
+    if (page0.codeCard.r !== '24px') throw Error(`the code card radius is ${page0.codeCard.r}, not 24px`);
+    if (page0.qr.w !== 120 || page0.qr.h !== 120) throw Error(`the white code tile is ${page0.qr.w}x${page0.qr.h}, not 120x120 (104 symbol + 8 padding)`);
+    if (page0.qr.bg !== 'rgb(255, 255, 255)') throw Error(`the code tile is not white: ${page0.qr.bg}`);
+    if (page0.svg !== 104) throw Error(`the QR symbol is ${page0.svg}px, not the design's 104px`);
+    if (page0.code.fs !== 18 || page0.code.fw < 700 || !/mono/i.test(page0.code.ff)) {
+      throw Error(`the code is ${page0.code.fs}/${page0.code.fw} in ${page0.code.ff.slice(0, 24)}, not 18px bold monospace`);
+    }
+    if (!/^\d{4} \d{4}$/.test(page0.codeText)) throw Error(`the code is not split 4+4: "${page0.codeText}"`);
+    if (!/Refreshes in 0:[0-5]\d/.test(page0.refresh)) throw Error(`the countdown line reads "${page0.refresh}"`);
+    /* The two sentences the plate writes are the two the row must produce out of data: the terms
+       line is the deal's own `terms` column, and the walk time is arithmetic on `distance_m`,
+       because there is no routing and no campus map in this app yet. */
+    if (!/^One use per student\. /.test(page0.refresh)) throw Error(`the code card is not showing the deal's own terms: "${page0.refresh}"`);
+    if (!/^Valid until (Friday|today|tomorrow), /.test(page0.validUntil)) throw Error(`the first row reads "${page0.validUntil}"`);
+    if (!/Behind the Main Gate \u00b7 4 min walk/.test(page0.directionsSub)) {
+      throw Error(`Directions is not carrying the plate's location line: "${page0.directionsSub}"`);
+    }
+    if (!page0.hasPhoto) throw Error('the hero did not render the partner photo the row supplies');
+    if (page0.rows.length !== 3) throw Error(`the grouped list has ${page0.rows.length} rows, not Valid-until / Directions / Report`);
+    for (const r of page0.rows) if (r.h < 52) throw Error(`a deal row is ${r.h}px tall, not the 52px minimum`);
+    const directions = page0.rows.find((r) => r.href);
+    if (!directions || directions.tag !== 'a' || !/^https:\/\//.test(directions.href) || directions.target !== '_blank' || !/noopener/.test(directions.rel || '')) {
+      throw Error('Directions is not a safe https link to the partner');
+    }
+    if (page0.overflow > 0) throw Error(`the deal page widens the app by ${page0.overflow}px`);
+
+    /* The digits are the server's. Read the RPC the same way the screen does and compare:
+       inside one 60-second window 20261349 hands back the code it already issued, so a
+       mismatch here means either the app invented the number or the rotation window is broken. */
+    const issued = await (await fetch(`${MOCK}/rest/v1/rpc/deal_code`, {
+      method: 'POST', headers: { 'content-type': 'application/json', ...cors }, body: JSON.stringify({ p_deal: 'd1' }),
+    })).json();
+    /* The split the screen shows is the split `public.deal_code` returns, so the two strings are
+       compared with their whitespace removed and printed as they actually came back. */
+    const issuedCode = String(issued[0].code);
+    console.log(`89 code: screen "${page0.codeText}", rpc "${issuedCode}", expires ${issued[0].expires_at}`);
+    if (issuedCode.replace(/\s/g, '') !== page0.codeText.replace(/\s/g, '')) {
+      throw Error(`the screen shows ${page0.codeText} but the server issued ${issuedCode}`);
+    }
+
+    /* The countdown is read, not animated: one second must fall off it and the digits must not
+       move, which is the visible half of "refreshes every 60 s" at a speed a human can check. */
+    const before = await page.evaluate(() => ({
+      refresh: document.querySelector('[data-testid="deal-refresh-line"]').textContent.trim(),
+      code: document.querySelector('[data-testid="deal-code"]').textContent.trim(),
+    }));
+    await page.waitForTimeout(2200);
+    const after = await page.evaluate(() => ({
+      refresh: document.querySelector('[data-testid="deal-refresh-line"]').textContent.trim(),
+      code: document.querySelector('[data-testid="deal-code"]').textContent.trim(),
+    }));
+    const sec = (t) => Number((t.match(/0:(\d\d)/) || [0, 0])[1]);
+    console.log(`89 countdown: "${before.refresh}" -> "${after.refresh}", code ${before.code} -> ${after.code}`);
+    /* The window, not a stopwatch. Either the digits held and the countdown fell, or the countdown
+       reached its end and the digits turned over — and a turnover is only correct at that end. The
+       two together are the whole claim of "code refreshes every 60 s": never inside the window,
+       always at its edge. */
+    if (before.code === after.code) {
+      if (sec(after.refresh) >= sec(before.refresh)) throw Error(`the countdown did not fall: ${before.refresh} -> ${after.refresh}`);
+    } else {
+      if (sec(before.refresh) > 3 || sec(after.refresh) < 55) {
+        throw Error(`the code turned over at ${sec(before.refresh)}s, not at the end of its window (${before.refresh} -> ${after.refresh})`);
+      }
+      console.log(`89 rotation: the code turned over as its window closed (${before.code} -> ${after.code})`);
+    }
+
+    const badgeRatio = await contrastOf(page, page.locator('[data-testid="deal-sponsored-badge"]').first(), 'deal sponsored badge', 'tint');
+    if (badgeRatio < 4.5) throw Error(`the Sponsored badge is ${badgeRatio}:1, under the 4.5:1 11px type needs`);
+    const codeRatio = await contrastOf(page, page.locator('[data-testid="deal-code"]').first(), 'deal code digits', 'tint');
+    if (codeRatio < 4.5) throw Error(`the redemption digits are ${codeRatio}:1 on the white tile`);
+
+    await frame(page, 'page');
+
+    /* Report is the one write this screen offers a student. The radio group is the design's
+       `Report → Report details`, and the reason that ships is 'misleading' — the row's whole
+       argument is that a deal must be answerable for. */
+    await page.getByTestId('deal-report-row').click();
+    await page.waitForSelector('[data-testid="deal-report-form"]', { timeout: 6000 });
+    const reasons = await page.locator('[data-testid="deal-report-form"] input[type="radio"]').count();
+    if (reasons !== 5) throw Error(`the report form draws ${reasons} reasons, not the five the schema allows`);
+    await page.locator('[data-testid="deal-report-form"] label', { hasText: 'misleading' }).first().click();
+    const sent = page.waitForResponse((r) => r.url().includes('rpc/report_deal'), { timeout: 8000 });
+    await page.getByTestId('deal-report-send').click();
+    const res = await sent;
+    await page.waitForSelector('[data-testid="deal-flash"]', { timeout: 8000 });
+    const flash = await page.locator('[data-testid="deal-flash"]').textContent();
+    console.log(`89 report: 5 reasons, ${reasons} drawn, POST ${res.status()}, screen says "${(flash || '').trim()}"`);
+    if (res.status() >= 400) throw Error(`report_deal answered ${res.status()}`);
+    if (!/Reported/.test(flash || '')) throw Error(`the report left no confirmation on screen: "${flash}"`);
+
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    if (await page.locator('[data-testid="deal-detail"]').count()) throw Error('Escape did not close the deal page');
+    /* The ring the browser draws round the card the page came back from is true behaviour and a
+       false plate: the design's card is at rest, so focus is dropped before the frame is shot. */
+    await page.evaluate(() => { const a = document.activeElement; if (a instanceof HTMLElement) a.blur(); });
+    const tile2 = page.locator('[data-testid="post-deal"]').first();
+    await tile2.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(260);
+    if (!(await tile2.isVisible())) throw Error('the feed lost its deal tile when the page closed');
+    console.log(`89 page: "${page0.validUntil}" | "${page0.directionsSub}" | photo ${page0.hasPhoto ? 'on the hero' : 'absent'} | hero 260, sheet -${overlap} r${page0.sheetRadius}, badges ${page0.badges.fs}/${page0.badges.fw}, title ${page0.h1.fs}/${page0.h1.fw} at ${page0.h1.ls}, card r${page0.codeCard.r}, tile ${page0.qr.w} + ${page0.svg}px symbol, code ${page0.code.fs}/${page0.code.fw} ${page0.code.ls}, rows ${page0.rows.map((r) => r.h).join('/')} at ${page0.scrollable ? 'scrollable' : 'one screen'}, badge ${badgeRatio}:1, pill ${pillRatio}:1, digits ${codeRatio}:1`);
+  },
+
   async detail(page) {
     await home(page);
     await page.getByRole('button', { name: /^Open post by|^Open this anonymous post/ }).first().click();
@@ -2131,6 +2384,10 @@ for (const width of widths) {
            alone, because rows 78/82/83/84 build on them inside their own step. */
         await fetch(`${MOCK}/__reset`);
         await fetch(`${MOCK}/__persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ persona: 'student' }) });
+        /* Row 089 ends with `sponsored_posts` on, because that is the state its own frame needs.
+           Every row is reset to the launch state before it runs, so a deal card cannot wander into
+           another row's plate. */
+        await fetch(`${MOCK}/__sponsored`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ on: false }) });
         /* Same reason, different store: row 84 ends by cutting the network, because that is
            the frame it has to shoot, and every row of a variant rides the same page — so
            without this the rows after it die on net::ERR_FAILED at page.goto. */

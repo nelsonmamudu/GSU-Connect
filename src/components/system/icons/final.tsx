@@ -65,6 +65,12 @@ const GLYPHS: Record<string, string> = {
   qr: "<rect x=\"4\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"4\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"M14 14h3v3M20 14v6M14 20h3\"/>",
   wifioff: "<path d=\"M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 3.4-2M10 5.2A15 15 0 0 1 22 9M2 9a15 15 0 0 1 3-2M12 20h.01\"/>",
   hourglass: "<path d=\"M6 3h12M6 21h12M7 3c0 6 5 6 5 9s-5 3-5 9M17 3c0 6-5 6-5 9s5 3 5 9\"/>",
+  /* Row 089 (design p.89): the deal tile's price tag. This family already draws a
+     shopping bag — that is the market listing's tile, three cards away in the same
+     five-card row — and the panel gives the deal a tag, a different shape and a
+     different hue. Reusing one glyph across two tiles of one family is exactly the
+     shortcut row 087 refused for expand/collapse. */
+  tag: "<path d=\"M11.2 2H4.6A2.6 2.6 0 0 0 2 4.6v6.6c0 .7.3 1.3.8 1.8l8.2 8.2a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4l-8.2-8.2a2.6 2.6 0 0 0-1.6-.8Z\"/><circle cx=\"7.4\" cy=\"7.4\" r=\"1.5\"/>",
   ban: "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m5.6 5.6 12.8 12.8\"/>",
   mail: "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"m4 8 8 6 8-6\"/>",
   key: "<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"m11 12 9-9M16 7l3 3\"/>",
@@ -241,6 +247,7 @@ export const Square = icon('Square', 'file');
 export const SquarePen = icon('SquarePen', 'edit');
 export const Star = icon('Star', 'star');
 export const Sun = icon('Sun', 'sun');
+export const Tag = icon('Tag', 'tag');
 export const Target = icon('Target', 'target');
 export const ThumbsUp = icon('ThumbsUp', 'check');
 export const Timer = icon('Timer', 'timer');

@@ -325,6 +325,7 @@ const TABLE = {
   events: () => events,
   resources: () => resources,
   confessions: () => confessions,
+  deals: () => deals,
   confession_media: () => confessionMedia,
   statuses: () => statuses.filter((s) => new Date(s.expires_at) > new Date()),
   notifications: () => notifications.filter((n) => n.user_id === 'u-me'),
@@ -422,6 +423,43 @@ const noticeAckCounts = {
   '00000000-0000-4000-8000-0000000000a5': { count: 18, mine: true },
 };
 
+/* Row 089 (design p.89 and its page p.626) · the partner deal. The app reads `public.deals`
+   ordered `valid_until.asc` with `limit=20`, and applyQuery honours all three, so the fixture
+   carries exactly the columns DEAL_SELECT names — which are 20261349's columns, not a second
+   spelling of them. The words are the design's own: p.89 draws "Jollof Thursday · 15% off" over
+   "Sponsored · Mama Put Kitchen", and p.626 writes "300 m", "open until 9 PM" and "Behind the
+   Main Gate". 20261349's select policy is `status = 'live' and valid_until > now()`, which this row
+   satisfies: a fixture that did not would be invisible to the app, and an absent card in a capture
+   reads as an unimplemented row rather than an unlisted deal. */
+const deals = [
+  { id: 'd1', partner: 'Mama Put Kitchen', partner_slug: 'mama-put-kitchen', partner_verified: true,
+    title: 'Jollof Thursday · 15% off', category: 'food', discount: '15% off',
+    blurb: 'Thursday only, dine-in or takeaway. Show the code at the counter.',
+    terms: 'One use per student.', image_url: '/post-photo-campus-2.jpg', hours: 'open until 9 PM',
+    distance_m: 300, location_text: 'Behind the Main Gate',
+    maps_url: 'https://maps.google.com/?q=Behind+the+Main+Gate',
+    qr_root: 'gsuconnect://deal/mama-put-kitchen', valid_until: dealValidUntil(),
+    status: 'live', created_at: iso(60 * 24 * 3) },
+];
+/* `sponsored_posts` is dark at launch, so the feed must not read `deals` at all while the switch
+   is off. The switch is answered from here rather than hard-coded, and the capture step turns it
+   back off before it leaves the row, so no other row's plate grows a card. */
+let sponsoredOn = process.env.MOCK_SPONSORED === '1';
+/* p.626 writes "Valid until Friday, 8 PM", so the fixture expires on a Friday at 20:00 local, and
+   it is the NEXT Friday rather than two days out because the screen says "tomorrow" inside a day —
+   the plate's sentence has to survive being captured on any weekday. The row still satisfies
+   20261349's `valid_until > now()`, which is what makes it readable at all. */
+function dealValidUntil() {
+  const end = new Date();
+  end.setHours(20, 0, 0, 0);
+  end.setDate(end.getDate() + ((5 - end.getDay() + 7) % 7 || 7));
+  return end.toISOString();
+}
+/* The design's own digits, p.626: "4821 3907", split 4+4 like the migration returns them. */
+const DEAL_CODES = ['4821 3907', '2075 6148'];
+let dealClaim = null;
+let dealIssue = 0;
+
 const notificationPrefs = { push_enabled: false, notices: true, chats: true, moderation: true, quiet_hours_start: null, quiet_hours_end: null };
 
 const rpcResults = {
@@ -451,6 +489,11 @@ const rpcResults = {
   confirm_review_level: null,
   record_funnel_events: null,
   register_push_device: null,
+  /* The real function answers with every switch. The app falls back to the registry default for
+     any key it does not see (loadFeatureFlags copies only the keys present), so this can name the
+     one a run needs: row 089's captures are taken with MOCK_SPONSORED=1, because `sponsored_posts`
+     is dark at launch and the feed does not even read deals while it is. */
+  feature_flags_public: () => (sponsoredOn ? { sponsored_posts: true } : {}),
   toggle_message_star: null,
   toggle_message_reaction: null,
   toggle_confession_upvote: null,
@@ -467,6 +510,27 @@ const rpcResults = {
   resubmit_signup: null,
   request_staff_vouch: null,
   report_confession: null,
+  /* 20261349 public.deal_code: eight digits split 4+4, one fixed 60-second window, and the code
+     in hand comes back until it expires. A mock that minted a new number per call would hide the
+     exact bug the migration exists to prevent — a code that changes while the caterer is looking
+     at it. report_deal returns nothing at all, which is what the SECURITY DEFINER does. */
+  /* A window, not a fresh number per call: 20261349 rotates a claim only once its own
+     expires_at has passed, and a mock that minted a new code on every request would let the
+     app repaint the digits under the countdown and still look correct. */
+  deal_code: () => {
+    const now = Date.now();
+    if (!dealClaim || new Date(dealClaim.expires_at).getTime() <= now) {
+      dealClaim = {
+        code: DEAL_CODES[dealIssue++ % DEAL_CODES.length],
+        expires_at: new Date(now + 60_000).toISOString(),
+      };
+    }
+    return [{
+      deal_id: 'd1', code: dealClaim.code, expires_at: dealClaim.expires_at,
+      qr_value: `gsuconnect://deal/mama-put-kitchen?code=${dealClaim.code.replace(' ', '')}`,
+    }];
+  },
+  report_deal: null,
   report_anonymous_comment: null,
   open_view_once_message: null,
   nudge_pending_signup: null,
@@ -702,6 +766,14 @@ const server = createServer(async (req, res) => {
       '00000000-0000-4000-8000-0000000000a5': { count: 18, mine: true },
     });
     return json(res, 200, { ok: true });
+  }
+
+  /* Row 089 · the capture step needs both halves of the switch in one process: the tile with
+     `sponsored_posts` on, and the feed without it after. Turning the switch is a server decision,
+     so it is switched here rather than by editing the fixture in flight. */
+  if (path === '/__sponsored') {
+    sponsoredOn = body?.on === true;
+    return json(res, 200, { sponsored_posts: sponsoredOn });
   }
 
   // Persona switch, used by the capture script between runs.
