@@ -63,7 +63,21 @@ import {
   type PrimaryTab,
 } from './lib/tabNavigation';
 import type { ThemePreference } from './components/SettingsView';
-import { AppLockGate } from './components/AppLock';
+const LazyAppLockGate = lazyChunk(() =>
+  import('./components/AppLock').then((m) => ({ default: m.AppLockGate })),
+);
+
+/** True when App Lock is on for this phone; used only for the loading cover. */
+function appLockCoverActive(): boolean {
+  try {
+    const raw = window.localStorage.getItem('gsu:app-lock-v1');
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { enabled?: boolean; credentialId?: unknown };
+    return parsed.enabled === true && typeof parsed.credentialId === 'string' && parsed.credentialId.length > 0;
+  } catch {
+    return false;
+  }
+}
 import { useGlassBudget } from './lib/liteMode';
 import { shouldReduceMotion } from './lib/motionPref';
 import { applyAccentPrefs } from './lib/displayPrefs';
@@ -2675,7 +2689,19 @@ function MainApp() {
       data-tab={activePrimaryTab ?? (adminOpen ? 'profile' : activeTab)}
       data-shell-screen={activeTab === 'profile' && !adminOpen ? 'profile' : undefined}
     >
-      <AppLockGate />
+      <React.Suspense fallback={appLockCoverActive() ? (
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 95,
+              background: 'radial-gradient(120% 80% at 50% 0%, #17c98a 0%, #00875a 45%, #02402c 100%)',
+            }}
+          />
+        ) : null}>
+          <LazyAppLockGate />
+        </React.Suspense>
       <DesktopRail
         activeTab={adminOpen ? null : activePrimaryTab}
         onSelect={handleSelectPrimaryTab}
