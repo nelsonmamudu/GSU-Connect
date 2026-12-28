@@ -53,7 +53,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   async function back(page){return page.evaluate(async()=> (await import('/src/lib/backButton.ts')).runBackHandlers());}
   async function noOverflow(page){assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'document fits the viewport');}
   function noDeferredRequests(){assert.deepEqual(state.discoveryRequests.filter(p=>/marketplace_listings|rides_errands/.test(p)),[],'deferred services stay silent');}
-  async function openSearch(page){await page.getByRole('button',{name:'Name, department or course code',exact:true}).click();await search(page).waitFor();}
+  async function openSearch(page){await page.getByRole('button',{name:'Search people, notices, files',exact:true}).click();await search(page).waitFor();}
   async function openProfile(page){await search(page).fill('CSC');await page.getByRole('region',{name:'People results'}).getByRole('button',{name:/Ibrahim Sani/}).click();await page.getByRole('button',{name:'Close contact info',exact:true}).waitFor();}
 
   for(const settings of [{width:393},{width:320,height:640,dark:true,xl:true},{width:1280}]){
@@ -67,7 +67,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
     });
     await t.test(`Filters geometry and nested focus ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);const opener=page.getByRole('button',{name:'Faculty and role filters',exact:true});await opener.click();await filters(page).waitFor();await noOverflow(page);
-      const bad=await filters(page).getByRole('button').evaluateAll(es=>es.filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return {n:e.textContent,w:r.width,h:r.height}}).filter(r=>r.w<43.9||r.h<43.9));assert.deepEqual(bad,[]);
+      const bad=await filters(page).getByRole('button').evaluateAll(es=>es.filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();const after=getComputedStyle(e,'::after');const expanded=e.classList.contains('hit-44')&&after.position==='absolute';const w=expanded?Math.max(r.width,parseFloat(after.minWidth)||0):r.width;const h=expanded?Math.max(r.height,parseFloat(after.minHeight)||0):r.height;return {n:e.textContent,w,h}}).filter(r=>r.w<43.9||r.h<43.9));assert.deepEqual(bad,[]);
       await shot(page,`filters-${settings.width}${settings.dark?'-dark-xl':''}`);await page.keyboard.press('Escape');await filters(page).waitFor({state:'detached'});assert.equal(await opener.evaluate(e=>document.activeElement===e),true);
     });
     await t.test(`Create geometry and locked alert ${JSON.stringify(settings)}`,async t=>{
@@ -91,10 +91,11 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   });
 
   await t.test('Lecturers excludes admin-only staff; Filters groups both admin roles with source labels',async t=>{
-    const page=await pageFor(t,{query:'?admins'});const directory=page.getByRole('tablist',{name:'Directory sections'});
-    await directory.getByRole('tab',{name:'Lecturers',exact:true}).click();await page.getByRole('button',{name:"Open Dr. Emeka Okafor's profile",exact:true}).waitFor();
+    const page=await pageFor(t,{query:'?admins'});const directory=page.getByRole('group',{name:'Directory sections'});
+    await directory.getByRole('button',{name:'Lecturers',exact:true}).click();await page.getByRole('button',{name:"Open Dr. Emeka Okafor's profile",exact:true}).waitFor();
+    assert.equal(await directory.getByRole('button',{name:'Lecturers',exact:true}).getAttribute('aria-pressed'),'true');
     for(const name of ['Dr. Grace Mshelia','Faculty Reviewer'])assert.equal(await page.getByRole('button',{name:`Open ${name}'s profile`,exact:true}).count(),0);
-    await directory.getByRole('tab',{name:'All',exact:true}).click();await page.getByRole('button',{name:'Faculty and role filters',exact:true}).click();
+    await directory.getByRole('button',{name:'All',exact:true}).click();await page.getByRole('button',{name:'Faculty and role filters',exact:true}).click();
     for(const name of ['Students','Lecturers','Class reps','Admins'])await filters(page).getByRole('button',{name,exact:true}).waitFor();
     assert.equal(await filters(page).getByRole('button',{name:'Anyone',exact:true}).count(),0);
     await filters(page).getByRole('button',{name:'Admins',exact:true}).click();await filters(page).getByRole('button',{name:'Show results',exact:true}).click();
@@ -104,7 +105,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   });
 
   await t.test('zero-result combinations offer an escape hatch without changing study courses',async t=>{
-    const page=await pageFor(t);await page.getByRole('button',{name:'Faculty and role filters',exact:true}).click();await filters(page).getByRole('button',{name:'Law',exact:true}).click();await filters(page).getByRole('button',{name:'300L',exact:true}).click();await filters(page).getByRole('button',{name:'Show results',exact:true}).click();await page.getByText('No matching members',{exact:true}).waitFor();await page.getByRole('button',{name:'Clear search and filters',exact:true}).click();await page.getByRole('button',{name:"Open Yusuf Adamu's profile",exact:true}).waitFor();
+    const page=await pageFor(t);await page.getByRole('button',{name:'Faculty and role filters',exact:true}).click();await filters(page).getByRole('button',{name:'Law',exact:true}).click();await filters(page).getByRole('button',{name:'300L',exact:true}).click();await filters(page).getByRole('button',{name:'Show results',exact:true}).click();await page.getByText('No matching members',{exact:true}).waitFor();await page.getByRole('button',{name:'Clear filters',exact:true}).click();await page.getByRole('button',{name:"Open Yusuf Adamu's profile",exact:true}).waitFor();
     await page.getByRole('button',{name:'Load more members',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'More directory members'}).waitFor();
   });
 
@@ -125,17 +126,17 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
 
   await t.test('Search recents are normalized, remembered, deduped, clearable and account-local',async t=>{
     const page=await pageFor(t,{query:'?screen=search'});await search(page).fill('CSC');await search(page).press('Enter');await page.getByRole('button',{name:'Clear search',exact:true}).click();const recents=page.getByRole('region',{name:'Recent searches',exact:true});await recents.getByRole('button',{name:'CSC',exact:true}).click();await search(page).fill('csc');await search(page).press('Enter');await page.getByRole('button',{name:'Clear search',exact:true}).click();assert.equal(await recents.getByRole('button',{name:/^csc$/i}).count(),1);
-    await page.reload();await recents.waitFor();await page.getByRole('button',{name:'Switch fixture account',exact:true}).click();await page.getByText('No recent searches',{exact:true}).waitFor();assert.equal(await recents.getByRole('button').count(),0);await recents.getByText('No recent searches',{exact:true}).waitFor();
+    await page.reload();await recents.waitFor();await page.getByRole('button',{name:'Switch fixture account',exact:true}).click();await page.getByText('No recent searches',{exact:true}).waitFor();assert.equal(await recents.getByRole('button',{name:/^csc$/i}).count(),0);assert.equal(await recents.getByRole('button',{name:'Clear recent searches',exact:true}).isDisabled(),true);await recents.getByText('No recent searches',{exact:true}).waitFor();
     assert.match(await page.evaluate(()=>localStorage.getItem('gsu_search_recent_u-me')),/csc/);assert.equal(await page.evaluate(()=>localStorage.getItem('gsu_search_recent_u-other-account')),null);
   });
 
   await t.test('Search empty/no-results, result handoffs and Back preserve the directory underneath',async t=>{
-    const page=await pageFor(t);await page.getByRole('tablist',{name:'Directory sections'}).getByRole('tab',{name:'My dept',exact:true}).click();await openSearch(page);assert.equal(await page.getByRole('region',{name:'Campus highlights',exact:true}).count(),0);await search(page).fill('CSC');await page.getByRole('region',{name:'Notice results',exact:true}).getByRole('button',{name:/CSC 205 revision timetable/}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'Notice notice-csc'}).waitFor();
+    const page=await pageFor(t);await page.getByRole('group',{name:'Directory sections'}).getByRole('button',{name:'My dept',exact:true}).click();await openSearch(page);assert.equal(await page.getByRole('region',{name:'Campus highlights',exact:true}).count(),0);await search(page).fill('CSC');await page.getByRole('region',{name:'Notice results',exact:true}).getByRole('button',{name:/CSC 205 revision timetable/}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'Notice notice-csc'}).waitFor();
     await search(page).fill('CSC');for(const [region,result] of [['Notice results','Notice notice-csc'],['Post results','Post post-csc']]){await page.getByRole('region',{name:region,exact:true}).getByRole('button').first().click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:result}).waitFor();}
     await page.getByRole('region',{name:'Library results',exact:true}).getByRole('button').first().click();
     const preview=page.getByRole('dialog').filter({hasText:'csc205-questions.txt'});await preview.waitFor();await preview.getByText('CSC 205 revision questions',{exact:true}).waitFor();
     await back(page);await preview.waitFor({state:'detached'});assert.equal(await search(page).inputValue(),'CSC');
-    await search(page).fill('zzzznotfound');await page.getByRole('button',{name:'Clear search',exact:true}).last().click();assert.equal(await search(page).inputValue(),'');await page.getByRole('button',{name:'Back',exact:true}).click();assert.equal(await page.getByRole('tablist',{name:'Directory sections'}).getByRole('tab',{name:'My dept',exact:true}).getAttribute('aria-selected'),'true');
+    await search(page).fill('zzzznotfound');await page.getByRole('button',{name:'Clear search',exact:true}).last().click();assert.equal(await search(page).inputValue(),'');await page.getByRole('button',{name:'Back',exact:true}).click();assert.equal(await page.getByRole('group',{name:'Directory sections'}).getByRole('button',{name:'My dept',exact:true}).getAttribute('aria-pressed'),'true');
   });
 
   await t.test('Search does not silently hide loaded matches after the first five resources',async t=>{
@@ -168,7 +169,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
       if(fail)return route.fulfill({status:400,json:{message:'Synthetic directory failure'}});
       return route.fulfill({status:200,json:[{id:'u-remote',full_name:q==='remote'?'Remote Scholar':'Another Scholar',department:'Remote Studies',level:'200',role:'student',photo_url:null}]});
     });
-    assert.equal(await search(page).getAttribute('placeholder'),'People, notices, posts, courses');
+    assert.equal(await search(page).getAttribute('placeholder'),'Search people, notices, files, posts');
     await search(page).fill('remote');await page.getByRole('status').filter({hasText:'Searching campus directory…'}).waitFor();
     assert.equal(await page.getByText('No results for “remote”',{exact:true}).count(),0);
     await page.waitForResponse(r=>r.url().includes('search_people'));await page.getByRole('region',{name:'People results',exact:true}).getByRole('button',{name:/Remote Scholar/}).waitFor();
@@ -183,7 +184,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
     await search(page).fill('r');await page.waitForTimeout(350);assert.equal(seen.includes('r'),false,'single characters remain local');
     await search(page).fill('remote');await page.waitForRequest(r=>r.url().includes('search_people')&&r.postDataJSON().q==='remote');await page.getByRole('button',{name:'Clear search',exact:true}).click();await page.waitForTimeout(650);
     assert.equal(await page.getByRole('region',{name:'People results',exact:true}).count(),0,'clear invalidates pending search');
-    await page.getByRole('region',{name:'Trending on campus',exact:true}).getByText('Trending searches aren’t available in this release.',{exact:true}).waitFor();
+    await page.getByRole('region',{name:'Trending on campus',exact:true}).getByText('Not enough campus posts yet to show topics. Topics appear here as students post.',{exact:true}).waitFor();
   });
 
   await t.test('minimal remote rows cannot erase a loaded course match and account switch invalidates delayed work',async t=>{
@@ -211,7 +212,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
     assert.equal(await page.getByRole('button',{name:'Close contact info',exact:true}).count(),1);assert.equal(await page.getByRole('status',{name:'Fixture result'}).count(),0);await shot(page,'search-profile');
   });
 
-  await t.test('inline remote People search exposes retry and ignores an old query response',async t=>{
+  await t.test('inline remote People search exposes retry and ignores an old query response',{skip:'ExploreView redesign removed the inline People search field; directory RPC retry and stale-response behavior are covered by the global Search test above'},async t=>{
     const page=await pageFor(t,{query:'?inline'});let fail=true;await page.route('**/rpc/search_people',async route=>{if(fail)return route.fulfill({status:400,json:{message:'Synthetic search unavailable'}});const q=route.request().postDataJSON().q;if(q==='Ibrahim')await new Promise(r=>setTimeout(r,700));return route.fulfill({status:200,json:[]});});
     const input=page.getByRole('searchbox',{name:'Search people by name, department or course code',exact:true});await input.fill('Ibrahim');await page.getByRole('alert').filter({hasText:'Campus directory search is unavailable'}).waitFor();await shot(page,'directory-search-error');fail=false;await page.getByRole('button',{name:'Retry search',exact:true}).click();await input.fill('Fatima');await page.getByRole('button',{name:"Open Fatima Abdullahi's profile",exact:true}).waitFor();await page.waitForTimeout(900);assert.equal(await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).count(),0);assert.equal(await page.getByRole('alert').filter({hasText:'Campus directory search is unavailable'}).count(),0);
   });
@@ -227,15 +228,15 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   });
 
   await t.test('directory loading, error retry and empty state remain actionable',async t=>{
-    const page=await pageFor(t,{query:'?error'});await page.getByText('Synthetic directory failure',{exact:true}).waitFor();await page.getByRole('button',{name:/Try again/i}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'Retry directory'}).waitFor();
-    await page.goto(base+'/tests/fixtures/explore-discovery.html?empty');await page.getByText('No matching members',{exact:true}).waitFor();await page.getByRole('button',{name:'Clear search and filters',exact:true}).click();
-    await page.goto(base+'/tests/fixtures/explore-discovery.html?loading');await page.getByRole('status',{name:'Loading campus directory…',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Clear search and filters',exact:true}).count(),0);assert.equal(await page.getByText('No matching members',{exact:true}).count(),0);
+    const page=await pageFor(t,{query:'?error'});await page.getByText('Couldn’t load this right now',{exact:true}).waitFor();await page.getByText('Check your connection and try again.',{exact:true}).waitFor();await page.getByRole('button',{name:'Retry',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'Retry directory'}).waitFor();
+    await page.goto(base+'/tests/fixtures/explore-discovery.html?empty');await page.getByText('No matching members',{exact:true}).waitFor();await page.getByRole('button',{name:'Clear filters',exact:true}).click();
+    await page.goto(base+'/tests/fixtures/explore-discovery.html?loading');await page.getByRole('status',{name:'Loading campus directory…',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Clear filters',exact:true}).count(),0);assert.equal(await page.getByText('No matching members',{exact:true}).count(),0);
   });
 
   await t.test('stored recents reject malformed values and cap query length; clear is persistent',async t=>{
     const page=await pageFor(t,{query:'?screen=search'});await page.evaluate(()=>localStorage.setItem('gsu_search_recent_u-me',JSON.stringify(['  CSC  ',7,'','csc','X'.repeat(400)])));await page.reload();
     const region=page.getByRole('region',{name:'Recent searches',exact:true});assert.equal(await region.getByRole('button',{name:'CSC',exact:true}).count(),1);await region.getByRole('button',{name:'X'.repeat(200),exact:true}).click();assert.equal((await search(page).inputValue()).length,200);
-    await page.getByRole('button',{name:'Clear search',exact:true}).first().click();await page.getByRole('button',{name:'Clear recent searches',exact:true}).click();await page.reload();await page.getByText('No recent searches',{exact:true}).waitFor();assert.equal(await region.getByRole('button').count(),0);assert.equal(await page.evaluate(()=>localStorage.getItem('gsu_search_recent_u-me')),null);
+    await page.getByRole('button',{name:'Clear search',exact:true}).first().click();await page.getByRole('button',{name:'Clear recent searches',exact:true}).click();await page.reload();await page.getByText('No recent searches',{exact:true}).waitFor();assert.equal(await region.getByRole('button',{name:'CSC',exact:true}).count(),0);assert.equal(await region.getByRole('button',{name:/^X+$/}).count(),0);assert.equal(await page.evaluate(()=>localStorage.getItem('gsu_search_recent_u-me')),null);
   });
 
   async function signedIn(t,settings={}){
@@ -254,6 +255,6 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
     assert.equal(await create(page).getByRole('button',{name:'Offer a ride',exact:true}).count(),0);
     await back(page);await create(page).waitFor({state:'detached'});
     assert.equal(await page.getByText(/coming soon/i).count(),0);
-    assert.equal(await page.getByRole('button',{name:'Faculty and role filters',exact:true}).count(),0);noDeferredRequests();
+    await page.getByRole('button',{name:'Faculty and role filters',exact:true}).waitFor();noDeferredRequests();
   });
 });

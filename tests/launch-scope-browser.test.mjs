@@ -50,21 +50,16 @@ test('launch-scope profile actions and hidden feed on mobile and desktop', async
       await combinedSigned.getByRole('button',{name:'Switch to anonymous whisper'}).click();
       const composer=page.getByRole('dialog',{name:'New whisper'});
       await composer.waitFor();
-      await composer.getByText(/Anonymous to students\. Authorized moderators can identify authors through a recorded serious-safety lookup/).waitFor({state:'visible'});
-      await composer.getByText(/authorized moderators can identify you through a recorded serious-safety lookup/).waitFor({state:'visible'});
-      assert.match(await composer.getByLabel('Whisper text').getAttribute('placeholder'),/no names, harassment, or personal details/);
+      await composer.getByText(/Anonymous to students\. Authorized moderators can identify authors through a recorded serious-safety lookup\. Posts vanish from the feed after 7 days\./).waitFor({state:'visible'});
+      assert.match(await composer.getByLabel('Whisper text').getAttribute('placeholder'),/No names, harassment, or personal details/);
+      assert.equal(await composer.getByRole('button',{name:'Add a live poll'}).count(),0,'whisper composer has no live-poll switch');
       await composer.getByRole('button',{name:'Close New whisper'}).click();
       await composer.waitFor({state:'hidden'});
 
-      // Whispers room locks identity to anonymous: no named-post or poll switches inside it.
+      // Whispers room locks identity to anonymous: it shows the safety notice and no signed composer trigger.
       await page.getByRole('button',{name:'Fixture whispers room'}).click();
-      await page.getByRole('button',{name:'Whisper something'}).click();
-      const whisperComposer=page.getByRole('dialog',{name:'New whisper'});
-      await whisperComposer.waitFor();
-      assert.equal(await whisperComposer.getByRole('button',{name:'Switch to named post'}).count(),0);
-      assert.equal(await whisperComposer.getByRole('button',{name:'Add a live poll'}).count(),0);
-      await whisperComposer.getByRole('button',{name:'Close New whisper'}).click();
-      await whisperComposer.waitFor({state:'hidden'});
+      await page.getByText('Anonymous, but never unmoderated',{exact:true}).waitFor({state:'visible'});
+      assert.equal(await page.getByRole('button',{name:/What's happening on campus\?|Whisper something/}).count(),0,'Whispers room has no signed composer trigger');
 
       const lookups=[]; let failLookup=false, legacyLookups=0;
       const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, OPTIONS'};
