@@ -695,8 +695,11 @@ const STEPS = {
          reported 1.876:1 for a pill that paints at 9.65:1, and it did so quietly, because the
          luminance it found was simply somebody else's pixel. Playwright's own scrollIntoView
          animates, hence the instant centring below. */
-      const png = `/tmp/ck/plate-${VARIANT.width}${VARIANT.theme === 'dark' ? '-dark' : ''}.png`;
-      const stab = `/tmp/ck/plate-stability.png`;
+      /* The plate each number came from is saved with the label, so a quoted ratio can be
+         re-measured later instead of taken on trust: one re-measure was attempted against the
+         row's own state screenshot, which is a different image, and it read a white page. */
+      const png = `${OUT}/${VARIANT.row}-contrast-${label.replace(/[^a-z0-9]+/gi, '-')}${VARIANT.theme === 'dark' ? '-dark' : ''}.png`;
+      const stab = `/tmp/ck/plate-stability-${label.replace(/[^a-z0-9]+/gi, '-')}.png`;
       let rect = null;
       for (let attempt = 0; attempt < 3; attempt += 1) {
         await locator.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -714,6 +717,10 @@ const STEPS = {
       if (rect.y < 0 || rect.y + rect.h > rect.vh) throw Error(`${label} is not wholly on screen to be sampled`);
       const dpr = await page.evaluate(() => Math.round(window.devicePixelRatio * 100) / 100);
       const crop = [rect.x * dpr, rect.y * dpr, rect.w * dpr, rect.h * dpr].map((v) => Math.round(v)).join(',');
+      /* Every card is centred before it is sampled, so two cards of the same size produce the
+         same viewport crop string, and the log could not tell tc1 from tc3 even though each
+         plate held a different card. The document-space y is printed alongside it. */
+      const docY = await locator.evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
       if (process.env.CONTRAST_CROP) {
         execFileSync('python3', [`${REPO}/comparison/tools/signup/crop.py`, png, crop, `/tmp/ck/crop-${label.replace(/\W+/g, '-')}.png`]);
       }
@@ -721,8 +728,12 @@ const STEPS = {
         `${REPO}/comparison/tools/signup/contrast.py`, png, mode, crop,
       ], { encoding: 'utf-8' });
       const values = JSON.parse(text.trim().split('\n').pop());
-      console.log(`88 ${label}: ${mode} field L=${values.field}, type L=${values.type}, contrast ${values.ratio}:1 (${values.px} px at ${crop})`);
+      console.log(`88 ${label}: ${mode} field L=${values.field}, type L=${values.type}, contrast ${values.ratio}:1 `
+        + `(${values.px} px read, ${values.fp} used as field, plate crop ${crop}, document y ${docY})`);
       if (values.px < 400) throw Error(`too few pixels sampled for ${label}: ${values.px}`);
+      if (values.fp < 400) throw Error(`no field pixels left for ${label}: the sample was all type or all page, `
+        + `so the contrast it would report is white over nothing`);
+      if (values.note) console.log(`88 ${label}: NOTE ${values.note}`);
       return values.ratio;
     };
 

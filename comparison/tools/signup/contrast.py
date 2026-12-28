@@ -53,13 +53,27 @@ q = H // 4
 # and bright, and it reads as the lightest point of a card that never gets that light. So the
 # rows themselves are dropped: any row with a near-white pixel in it, plus the few rows around
 # it, is the words and not the field.
+# Which runs of near-white are words, and which are the page showing through the card's
+# rounded corners. A row was dropped for containing ANY near-white pixel, which dropped every
+# row of a card whose corners sit on a light page: the sample came back with no field at all,
+# field L stayed 0.000, and white type over L=0 is the arithmetic for white over BLACK — 21:1,
+# a number about a card that was never measured. So a near-white run counts as type only when
+# it is inside the card (not touching the inset edges) and short enough to be a letter stroke.
+inset = round(W * 0.08)
 near_white = []
 for y in range(H):
     hit = False
-    for x in range(W):
+    x = inset
+    while x < W - inset:
         if min(px[x, y]) > 205:
-            hit = True
-            break
+            run_start = x
+            while x < W - inset and min(px[x, y]) > 205:
+                x += 1
+            if x - run_start <= round((W - 2 * inset) * 0.35):
+                hit = True
+                break
+        else:
+            x += 1
     near_white.append(hit)
 
 
@@ -69,8 +83,10 @@ def texty(y):
 
 hist = {}
 field = 0.0
+neutral = 0.0
 type_ = 0.0
 count = 0
+field_px = 0
 for y in range(pad, H - pad):
     skip = texty(y)
     in_field = mode == 'modal' or y < q or y > H - q - 1
@@ -81,8 +97,12 @@ for y in range(pad, H - pad):
         if in_field:
             if mode == 'bands':
                 # the field is the card WITHOUT its words, so rows carrying type are not field
-                if not skip and max(c) - min(c) > 90 and l > field:
-                    field = l
+                if not skip:
+                    field_px += 1
+                    if l > neutral:
+                        neutral = l
+                    if max(c) - min(c) > 90 and l > field:
+                        field = l
             else:
                 if not skip:
                     bucket = round(l * 51) / 51
@@ -93,6 +113,24 @@ for y in range(pad, H - pad):
 if mode == 'modal':
     field = max(hist, key=hist.get) if hist else 1.0
     type_ = 1.0
+    # For a pill the evidence is the size of the winning bucket, not the number of pixels read:
+    # a pill is mostly its own surface, so if no luminance repeats there the sample is not a field.
+    field_px = hist.get(field, 0)
+
+# A near-achromatic card — the ink gradient is grey on grey — has no pixel whose max-min
+# exceeds 90, so the chromatic sample comes back empty and field stays 0.000. Reporting
+# white on L=0 as 21:1 would be a number with nothing behind it: it is the ratio against
+# black, not against the card. So when the chromatic sample finds nothing, the lightest
+# non-type pixel of any colour is used instead, and the answer says it did.
+note = ''
+if mode == 'bands' and field == 0.0 and neutral > 0.0:
+    field = neutral
+    note = 'achromatic fallback: no pixel cleared the chroma gate, so this is the lightest ' \
+           'non-type pixel of any colour, not the lightest chromatic one'
 
 ratio = (type_ + 0.05) / (field + 0.05) if field < type_ else 1.0
-print(json.dumps({'field': round(field, 4), 'type': round(type_, 4), 'ratio': round(ratio, 3), 'px': count}))
+out = {'field': round(field, 4), 'type': round(type_, 4), 'ratio': round(ratio, 3), 'px': count,
+       'fp': field_px}
+if note:
+    out['note'] = note
+print(json.dumps(out))
