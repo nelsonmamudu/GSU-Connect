@@ -231,6 +231,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     return isReturningUser() ? 'login' : 'welcome';
   });
   const [step, setStep] = useState<SignupStep>(1);
+  const [guestMode, setGuestMode] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine,
   );
@@ -839,7 +840,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     } catch { /* history unavailable */ }
   };
 
-  useAndroidBack(mode !== 'welcome', () => {
+  useAndroidBack(mode !== 'welcome' || guestMode, () => {
+    if (guestMode) {
+      setGuestMode(false);
+      return true;
+    }
     goBack();
     return true;
   });
@@ -937,96 +942,95 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   ) : null;
 
   return (
-    <div className="auth-zip">
+    <div className={`auth-zip ${mode === 'welcome' ? 'auth-welcome' : ''}`}>
       <div className="scroll canvas" ref={scrollContainerRef}>
         <div className="auth-shell">
-          {mode === 'welcome' && (
+          {mode === 'welcome' && !guestMode && (
             <div className="welcome-wrap">
               {offlinePill}
               <div className="welcome-hero">
-                <div
-                  className="welcome-float glass"
-                  style={{ left: 18, top: 'calc(var(--sat) + 6px)', animationDelay: '-1s', transform: 'rotate(-3deg)' }}
-                >
-                  <span className="itile" style={{ background: 'var(--tint)', width: 30, height: 30, borderRadius: '50%' }}>
-                    <Megaphone size={16} aria-hidden="true" />
-                  </span>
-                  <span>
-                    Registry
-                    <span className="l2 t-cap">Registration closes 19 Dec</span>
-                  </span>
-                </div>
-                <div
-                  className="welcome-float glass"
-                  style={{ right: 14, top: 'calc(var(--sat) + 96px)', animationDelay: '-3s', transform: 'rotate(2.5deg)' }}
-                >
-                  <span className="welcome-av" style={{ width: 30, height: 30, fontSize: 13, background: WELCOME_CARDS[0].bg }}>
-                    {WELCOME_CARDS[0].initial}
-                  </span>
-                  <span>
-                    Ibrahim
-                    <span className="l2 t-cap">Lab report template is up</span>
-                  </span>
-                </div>
-                <div
-                  className="welcome-float glass"
-                  style={{ left: 34, top: 'calc(var(--sat) + 196px)', animationDelay: '-5s', transform: 'rotate(-1.5deg)' }}
-                >
-                  <span className="itile" style={{ background: '#0A84FF', width: 30, height: 30, borderRadius: '50%' }}>
-                    <Clock size={16} aria-hidden="true" />
-                  </span>
-                  <span>
-                    CSC 205
-                    <span className="l2 t-cap">Lecture Hall B · 19 min</span>
-                  </span>
-                </div>
-                <img src="/icon.png" alt="" width={96} height={96} className="welcome-icon" />
-              </div>
-
-              <div style={{ marginTop: 'auto' }}>
-                <div className="welcome-face-row" aria-hidden="true">
-                  {WELCOME_FACES.map((face) => (
-                    <span
-                      key={face.initial}
-                      className="welcome-face"
-                      style={{ width: 34, height: 34, fontSize: 13, background: face.bg, color: '#fff', fontWeight: 700 }}
-                    >
-                      {face.initial}
-                    </span>
-                  ))}
-                  <span className="t-foot b l2">Your classmates are already here</span>
-                </div>
+                <img src="/icon.png" alt="" width={104} height={104} className="welcome-icon" />
                 <h1 ref={welcomeHeadingRef} tabIndex={-1} className="welcome-title" style={{ outline: 'none' }}>
                   GSU Connect
                 </h1>
-                <p className="t-body l2" style={{ margin: '8px 0 22px', maxWidth: 330 }}>
-                  Notices, classmates and study materials for Gombe State University students, in one calm place.
+                <p className="welcome-sub">The social network of Gombe State University</p>
+              </div>
+
+              <div className="welcome-foot">
+                <button type="button" className="btn p welcome-btn hit-44" onClick={() => switchMode('signup')}>
+                  Create account
+                </button>
+                <button type="button" className="btn g welcome-btn hit-44" onClick={() => switchMode('login')}>
+                  I already have an account
+                </button>
+                <button type="button" className="welcome-link hit-44" onClick={() => setGuestMode(true)}>
+                  Just looking around
+                </button>
+                <p className="t-cap l2 welcome-legal">
+                  By continuing you agree to our{' '}
+                  {/* target-allow: inline legal link in a sentence */}
+                  <button type="button" className="inline-link" data-sheet="terms">Terms</button>
+                  {' '}and{' '}
+                  {/* target-allow: inline legal link in a sentence */}
+                  <button type="button" className="inline-link" data-sheet="community-guidelines">Community Guidelines</button>.
+                  <br />
+                  Independent product, not affiliated with GSU.
                 </p>
-                <button type="button" className="btn hit-44 p" style={{ height: 56 }} onClick={() => switchMode('signup')}>
+              </div>
+            </div>
+          )}
+
+          {mode === 'welcome' && guestMode && (
+            <div className="guest-wrap">
+              <div className="zip-hdr">
+                <button
+                  type="button"
+                  className="zip-back hit-44"
+                  aria-label="Back to welcome"
+                  onClick={() => setGuestMode(false)}
+                >
+                  <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="guest-banner">
+                <Eye size={20} aria-hidden="true" />
+                <span>You’re looking around. Join to like, chat and post.</span>
+              </div>
+              <div className="guest-head">
+                <h1 className="welcome-title">Gombe State University</h1>
+                <p className="welcome-sub">
+                  These are the departments on GSU Connect. Sign in to see classmates, notices and chats.
+                </p>
+              </div>
+              <ul className="guest-depts">
+                {departments.map((dept) => (
+                  <li key={dept.id}>
+                    <span className="guest-dept-dot" aria-hidden="true" />
+                    {dept.name}
+                  </li>
+                ))}
+              </ul>
+              <div className="guest-foot">
+                <button
+                  type="button"
+                  className="btn p welcome-btn hit-44"
+                  onClick={() => {
+                    setGuestMode(false);
+                    switchMode('signup');
+                  }}
+                >
                   Create account
                 </button>
                 <button
                   type="button"
-                  className="btn hit-44 glassb glass live"
-                  style={{ height: 56, marginTop: 10 }}
-                  onClick={() => switchMode('login')}
+                  className="btn g welcome-btn hit-44"
+                  onClick={() => {
+                    setGuestMode(false);
+                    switchMode('login');
+                  }}
                 >
-                  Sign in
+                  I already have an account
                 </button>
-                {/* target-allow: inline legal link in a sentence */}
-                <p className="t-cap l2 welcome-legal">
-                  Independent, student-built. Not affiliated with, endorsed by or operated by Gombe State University.
-                  <br />
-                  By continuing you accept the{' '}
-                  {/* target-allow: inline legal link in a sentence */}
-                  <button type="button" className="inline-link" data-sheet="terms">Terms</button>
-                  {', '}
-                  {/* target-allow: inline legal link in a sentence */}
-                  <button type="button" className="inline-link" data-sheet="privacy">Privacy Policy</button>
-                  {' '}and{' '}
-                  {/* target-allow: inline legal link in a sentence */}
-                  <button type="button" className="inline-link" data-sheet="community-guidelines">Community Guidelines</button>.
-                </p>
               </div>
             </div>
           )}

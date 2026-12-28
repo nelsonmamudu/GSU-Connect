@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Download, Plus, Share } from 'lucide-react';
-import { GlassSheet } from './ui/Glass';
+import { Download } from 'lucide-react';
+import { AddToHomeScreen } from './AddToHomeScreen';
 import { IconTile } from './ui/IconTile';
-import { ListGroup, ListRow } from './ui/ListGroup';
 import { focusRing } from './ui/styles';
 import { haptic } from '../lib/haptics';
 import { isNativeShell } from '../lib/platform';
@@ -143,45 +142,7 @@ export const PwaInstallGate: React.FC<{ signedIn: boolean }> = ({ signedIn }) =>
 
   return (
     <>
-      <GlassSheet
-        open={iosHintOpen}
-        onClose={closeHint}
-        title="Add GSU Connect to your home screen"
-        subtitle="iPhone and iPad have no install button. Two taps and it opens like an app."
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={closeHint}
-              className={`min-h-[44px] shrink-0 rounded-full bg-brand px-4 text-[13px] font-bold text-on-brand ${focusRing}`}
-            >
-              Done
-            </button>
-          </div>
-        }
-      >
-        <div className="flex items-start gap-3 pb-1 pt-0.5">
-          <IconTile icon={Share} tone="green" size="lg" />
-          <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">
-            iOS does not offer an install prompt, so the home screen is the only
-            way to get the app-like version. It takes one share.
-          </p>
-        </div>
-        <ListGroup className="mt-3">
-          <ListRow
-            icon={Share}
-            tone="green"
-            title="Tap Share"
-            subtitle="The box with an arrow, at the bottom of Safari."
-          />
-          <ListRow
-            icon={Plus}
-            tone="green"
-            title="Tap Add to Home Screen"
-            subtitle="Scroll the list if it is not the first row."
-          />
-        </ListGroup>
-      </GlassSheet>
+      <AddToHomeScreen open={iosHintOpen} onClose={closeHint} />
 
       {promptEvent && (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] px-3 pb-[calc(env(safe-area-inset-bottom,0px)+5.75rem)]">

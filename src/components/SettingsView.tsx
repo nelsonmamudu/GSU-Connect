@@ -63,6 +63,9 @@ import {
   type PushState,
 } from '../lib/push';
 import { isNativeShell } from '../lib/platform';
+import { SettingsAppLockPage, AppLockWhyPage, useAppLockState } from './AppLock';
+import { AddToHomeScreen } from './AddToHomeScreen';
+import { appLockRowLabel, biometricName, requireAppLock, type AppLockAction } from '../lib/appLock';
 import {
   formatCompactLevelLabel,
   formatFileSize,
@@ -259,6 +262,28 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
 
   const showSavedToast = (message: string) => {
     toast.show(message, 'success');
+  };
+
+  // App Lock (Face ID / fingerprint) and the add-to-home guide.
+  const [addToHomeOpen, setAddToHomeOpen] = useState(false);
+  const appLockState = useAppLockState();
+  const isMinor = currentUser.ageBand === 'under16' || currentUser.ageBand === '16-17';
+  const appLockDelayLabel =
+    appLockState.delay === 'immediately'
+      ? 'Immediately'
+      : appLockState.delay === '1m'
+        ? 'After 1 min'
+        : appLockState.delay === '5m'
+          ? 'After 5 min'
+          : 'After 1 hour';
+  const guardAppLock = async (action: AppLockAction): Promise<boolean> => {
+    setActionError(null);
+    const ok = await requireAppLock(action);
+    if (!ok) {
+      haptic('warning');
+      setActionError(`${biometricName()} was not recognised, or no biometrics. Use your phone passcode and try again.`);
+    }
+    return ok;
   };
 
   // Edit profile / photo pickers (opened from the Settings account row)
@@ -537,7 +562,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       return;
     }
     if (newPasswordInput !== confirmPasswordInput) {
-      setPasswordError('New passwords do not match.');
+      setPasswordError('The new passwords don’t match.');
       return;
     }
     mutationLocks.current.add('password');
@@ -550,7 +575,12 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       setConfirmPasswordInput('');
       showSavedToast('Password changed successfully.');
     } catch (err) {
-      setPasswordError(friendlyEntryError(err, 'Could not change password.'));
+      const raw = err instanceof Error ? err.message : '';
+      setPasswordError(
+        /invalid.*(login|credential)|wrong.*password|current.*password/i.test(raw)
+          ? 'That isn’t your current password.'
+          : friendlyEntryError(err, 'Could not change password.'),
+      );
     } finally {
       mutationLocks.current.delete('password');
       if (live.current) setSavingPassword(false);
@@ -903,7 +933,11 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     );
   };
 
-  if (page === 'root') {
+  if (page === 'applock') {
+    body = <SettingsAppLockPage onNavigate={(tab) => onNavigate(tab as AppTab)} />;
+  } else if (page === 'applock-why') {
+    body = <AppLockWhyPage onNavigate={(tab) => onNavigate(tab as AppTab)} />;
+  } else if (page === 'root') {
     const accountRows = [
       { title: 'Account security', subtitle: 'Recovery email, password, sessions', icon: Lock, color: '#0A84FF', destination: 'settings/security' },
       { title: 'Privacy & access', subtitle: 'Who can see what', icon: Eye, color: '#30B0C7', destination: 'settings/privacy' },
@@ -955,6 +989,21 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
         <section>
           <div className="sect mb-2 mt-1 px-1"><h2>App</h2></div>
           <ListGroup className="grp">{appRows.map(renderSettingsRow)}</ListGroup>
+          {!isNativeShell() && (
+            <ListGroup className="grp mt-3">
+              <ListRow
+                icon={Plus}
+                tone="green"
+                title="Add to home screen"
+                subtitle="Shortcut on your phone"
+                chevron
+                onClick={() => {
+                  haptic('light');
+                  setAddToHomeOpen(true);
+                }}
+              />
+            </ListGroup>
+          )}
         </section>
 
         <section>
@@ -1368,12 +1417,58 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           </ListGroup>
         </section>
         <section>
-          <GroupLabel>Blocked people</GroupLabel>
+          <GroupLabel>App Lock</GroupLabel>
           <ListGroup>
-            <ListRow icon={Shield} tone="gray" title="Manage blocked people" subtitle={`${blockedIds.length} blocked`} chevron onClick={() => onNavigate('settings/blocked')} />
-            <ListRow icon={VolumeX} tone="gray" title="Manage muted people" subtitle={mutedIds === null ? 'Loading muted people' : `${mutedIds.length} muted`} chevron onClick={() => onNavigate('settings/muted')} />
+            <ListRow
+              icon={ShieldCheck}
+              tone="green"
+              title={appLockRowLabel()}
+              subtitle="Locks the app when you leave. You stay signed in."
+              trailing={<span className="text-[15px] text-ink-2">{appLockState.enabled ? appLockDelayLabel : 'Off'}</span>}
+              chevron
+              onClick={() => onNavigate('settings/applock')}
+            />
           </ListGroup>
         </section>
+        <section>
+          <GroupLabel>Blocked people</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={Shield}
+              tone="gray"
+              title="Manage blocked people"
+              subtitle={`${blockedIds.length} blocked`}
+              chevron
+              onClick={() => void (async () => { if (await guardAppLock('lists')) onNavigate('settings/blocked'); })()}
+            />
+            <ListRow
+              icon={VolumeX}
+              tone="gray"
+              title="Manage muted people"
+              subtitle={mutedIds === null ? 'Loading muted people' : `${mutedIds.length} muted`}
+              chevron
+              onClick={() => void (async () => { if (await guardAppLock('lists')) onNavigate('settings/muted'); })()}
+            />
+          </ListGroup>
+        </section>
+        {isMinor && (
+          <section>
+            <GroupLabel>Under 18</GroupLabel>
+            <ListGroup>
+              <div className="px-4 py-3.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-semibold text-warn">Under 18</span>
+                  <span className="text-[13px] text-ink-2">These settings stay locked for your safety.</span>
+                </div>
+                <div className="door door-locked-rows mt-2.5" aria-label="Locked settings">
+                  <div className="door-locked-row"><Lock className="h-[13px] w-[13px] shrink-0" aria-hidden="true" /> Who can message me · connections only</div>
+                  <div className="door-locked-row"><Lock className="h-[13px] w-[13px] shrink-0" aria-hidden="true" /> Anonymous posting · off</div>
+                  <div className="door-locked-row"><Lock className="h-[13px] w-[13px] shrink-0" aria-hidden="true" /> Location sharing · off</div>
+                </div>
+              </div>
+            </ListGroup>
+          </section>
+        )}
       </div>
     );
   } else if (page === 'security') {
@@ -1511,11 +1606,14 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             wrap
             chevron
             onClick={() => {
-              setCurrentPasswordInput('');
-              setNewPasswordInput('');
-              setConfirmPasswordInput('');
-              setPasswordError(null);
-              setPasswordModalOpen(true);
+              void (async () => {
+                if (!(await guardAppLock('password'))) return;
+                setCurrentPasswordInput('');
+                setNewPasswordInput('');
+                setConfirmPasswordInput('');
+                setPasswordError(null);
+                setPasswordModalOpen(true);
+              })();
             }}
           />
           <ListRow
@@ -1691,12 +1789,15 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             variant="dangerSolid"
             size="md"
             onClick={() => {
-              setDeleteConfirmText('');
-              setDeletePasswordInput('');
-              setDeleteError(null);
-              setDeleteManualRequired(false);
-              haptic('warning');
-              setDeleteModalOpen(true);
+              void (async () => {
+                if (!(await guardAppLock('delete'))) return;
+                setDeleteConfirmText('');
+                setDeletePasswordInput('');
+                setDeleteError(null);
+                setDeleteManualRequired(false);
+                haptic('warning');
+                setDeleteModalOpen(true);
+              })();
             }}
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -1711,8 +1812,8 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
         <StateBlock
           kind="empty"
           icon={Shield}
-          title="No blocked people"
-          body="People you block can't message you or see your posts. They aren't told."
+          title="Blocked accounts"
+          body="You haven’t blocked anyone."
         />
       ) : (
         <ListGroup plain>
@@ -2004,6 +2105,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     <div data-shell-screen="settings" className="mx-auto w-full max-w-[720px]">
       {actionError && <p role="alert" className="mb-3 rounded-[16px] bg-danger-bg p-3 text-[14px] text-danger">{actionError}</p>}
       {body}
+      <AddToHomeScreen open={addToHomeOpen} onClose={() => setAddToHomeOpen(false)} />
 
       <EditProfileSheet
         open={editOpen}

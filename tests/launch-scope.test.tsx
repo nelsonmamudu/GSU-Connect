@@ -21,9 +21,10 @@ test('unready anonymous feed and voice calls are not exposed through the current
 
 test('entry copy reflects the approved product promise', () => {
   const source = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  // Final zip Welcome copy: notices, classmates and study materials.
-  assert.match(source, /Notices, classmates and study materials for Gombe State University students, in one calm place\./);
-  assert.match(source, /Your classmates are already here/);
+  // Door Book Welcome copy: The social network of Gombe State University.
+  assert.match(source, /The social network of Gombe State University/);
+  assert.match(source, /Create account/);
+  assert.match(source, /I already have an account/);
   assert.match(source, /GSU Connect/);
   assert.doesNotMatch(source, /Your campus\. Your people\./);
   assert.doesNotMatch(source, /Campus life, connected\./);
@@ -35,7 +36,7 @@ test('repository metadata and entry copy do not claim an official GSU relationsh
   assert.match(html, /independent, student-built/i);
   assert.match(html, /not affiliated with or endorsed by GSU/i);
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  assert.match(auth, /not affiliated with, endorsed by or operated by Gombe State University/i);
+  assert.match(auth, /Independent product, not affiliated with GSU\./);
   assert.match(html, /no official relationship with Gombe State University/i);
   const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(profile, /marketplace, and confessions/i);

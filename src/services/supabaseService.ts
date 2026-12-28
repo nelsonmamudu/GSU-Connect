@@ -150,7 +150,7 @@ export const PUBLIC_PROFILE_COLUMNS =
   'id, full_name, role, status, matric_no, staff_id, department, level, photo_url, avatar_id, last_seen, study_courses, study_bio, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at';
 
 const OWN_PROFILE_COLUMNS =
-  'id, full_name, role, status, matric_no, staff_id, faculty, department, level, photo_url, avatar_id, last_seen, study_courses, study_bio, email, phone, blocked_users, id_card_path, rejection_reason, assigned_reviewer_id, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at, updated_at';
+  'id, full_name, role, status, matric_no, staff_id, faculty, department, level, age_band, photo_url, avatar_id, last_seen, study_courses, study_bio, email, phone, blocked_users, id_card_path, rejection_reason, assigned_reviewer_id, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at, updated_at';
 
 // Deliberately excludes author_id: anonymous whispers must never ship their
 // author key to other clients. author_department is NULL on anonymous rows.
@@ -618,6 +618,7 @@ interface ProfileRow {
   faculty?: string | null;
   department?: string | null;
   level?: string | null;
+  age_band?: string | null;
   grad_year?: number | null;
   photo_url?: string | null;
   avatar_id?: string | null;
@@ -897,6 +898,7 @@ export function mapProfileRowToAppUser(
     idNumberNormalized: normalizeIdNumber(idNumber),
     accountType,
     faculty: row.faculty || null,
+    ageBand: (row.age_band as AppUser['ageBand']) || null,
     department: row.department || 'General',
     level: ((row.level as AcademicLevel) || (isStaff ? 'Staff' : '100')),
     grad_year: row.grad_year ?? null,
