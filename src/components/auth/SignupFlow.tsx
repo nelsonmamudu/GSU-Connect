@@ -6,6 +6,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { DsChevronLeft, DsChevronRight, DsCheck, DsCamera, DsImage, DsSearch, DsPlus } from '../system/icons';
+import { haptic } from '../../lib/haptics';
 
 /**
  * Chapter 02 · design 15–56 — the sign-up and account-gate screens.
@@ -213,14 +214,24 @@ const Screen: React.FC<{
   back?: boolean;
   footStyle?: S;
   backLabel?: string;
-}> = ({ children, onBack, header, count, top, foot, back = true, footStyle, backLabel }) => (
+  /** The chapter's own chrome numbers (64 / 20 / 16) are a device-safe guess. A screen
+   *  that must sit on the Book's frame passes the frame's own: page inset 54, nav inset 16. */
+  navTop?: S['paddingTop'];
+  navPad?: number;
+  countSize?: number;
+  backSize?: number;
+  backFlush?: boolean;
+}> = ({
+  children, onBack, header, count, top, foot, back = true, footStyle, backLabel,
+  navTop, navPad = 20, countSize = 16, backSize, backFlush,
+}) => (
   <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: INK, fontFamily: FONT }}>
     <style>{NEUTRAL_CSS}</style>
     <div style={{ margin: '0 auto', display: 'flex', minHeight: 0, flex: 1, width: '100%', maxWidth: 576, flexDirection: 'column' }}>
       <div style={{ display: 'flex', flex: 1, minHeight: 0, flexDirection: 'column', overflowY: 'auto' }}>
       {back ? (
-        <div style={{ paddingTop: 'max(64px, calc(env(safe-area-inset-top, 0px) + 9px))' }}>
-          <div style={{ ...ROW, position: 'relative', justifyContent: 'space-between', height: 48, paddingInline: 20 }}>
+        <div style={{ paddingTop: navTop ?? 'max(64px, calc(env(safe-area-inset-top, 0px) + 9px))' }}>
+          <div style={{ ...ROW, position: 'relative', justifyContent: 'space-between', height: 48, paddingInline: navPad }}>
             {backLabel && onBack ? (
               <button
                 type="button"
@@ -231,14 +242,14 @@ const Screen: React.FC<{
                 {backLabel}
               </button>
             ) : onBack ? (
-              <BareBack onClick={onBack} />
+              <BareBack onClick={onBack} size={backSize} flush={backFlush} offset={backFlush ? -8 : -12} />
             ) : (
               <span />
             )}
             {header ? (
               <span style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>{header}</span>
             ) : null}
-            {count ? <span style={{ fontFamily: FONT, fontSize: 16, color: INK2 }}>{count}</span> : <span />}
+            {count ? <span style={{ fontFamily: FONT, fontSize: countSize, lineHeight: `${countSize * 1.5}px`, color: INK2 }}>{count}</span> : <span />}
           </div>
         </div>
       ) : null}
@@ -257,7 +268,10 @@ const Btn: React.FC<{
   tone?: 'fill' | 'link' | 'white';
   icon?: React.ReactNode;
   disabled?: boolean;
-}> = ({ children, onClick, tone = 'fill', icon, disabled }) => (
+  /** The Book's Btn is 17 px on a 52 px pill; the chapter's other screens grew theirs
+   *  before this pass and their panels are already shipped, so the size is per call. */
+  text?: number;
+}> = ({ children, onClick, tone = 'fill', icon, disabled, text }) => (
   <button
     type="button"
     onClick={onClick}
@@ -273,6 +287,7 @@ const Btn: React.FC<{
       background: tone === 'fill' ? BRAND : tone === 'white' ? '#fff' : 'transparent',
       color: tone === 'fill' ? ON_BRAND : tone === 'white' ? '#000' : BRAND_TEXT,
       ...(tone === 'link' ? LINK_TEXT : BTN_TEXT),
+      ...(text ? { fontSize: text, lineHeight: `${Math.round(text * 1.5 * 10) / 10}px` } : null),
       cursor: 'pointer',
     }}
   >
@@ -281,16 +296,20 @@ const Btn: React.FC<{
   </button>
 );
 
-/** The bare green chevron the design draws — no circle, no glass. */
-export const BareBack: React.FC<{ onClick?: () => void }> = ({ onClick }) => (
+/** The bare green chevron the design draws — no circle, no glass.
+ *  `flush` puts the glyph's ink on the button's own left edge (the design's chevron starts
+ *  at x 8, where centring a 44 px hit box would put it at x 17); the box stays 44 pt wide. */
+export const BareBack: React.FC<{ onClick?: () => void; size?: number; flush?: boolean; offset?: number }> = ({
+  onClick, size = 26, flush, offset = -12,
+}) => (
   <button
     type="button"
     onClick={onClick}
     aria-label="Back"
     className="hit-44"
-    style={{ ...ROW, justifyContent: 'center', height: 48, width: 44, marginLeft: -12, border: 'none', background: 'transparent', color: BRAND_TEXT, cursor: 'pointer' }}
+    style={{ ...ROW, justifyContent: flush ? 'flex-start' : 'center', height: 48, width: 44, marginLeft: offset, border: 'none', background: 'transparent', color: BRAND_TEXT, cursor: 'pointer' }}
   >
-    <DsChevronLeft size={26} />
+    <DsChevronLeft size={size} />
   </button>
 );
 
@@ -1057,21 +1076,58 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
       );
 
     /* ---- 21 · Who are you at GSU? ---------------------------------- */
+    /* Re-measured against the Book's frame on pass 3. The frame is the reference of record:
+       `comparison/design-vs-app/signup/design/21-su-role.png` is byte-identical to a fresh
+       render of `renderer/src/screens/s1.tsx`, so its DOM numbers can be read straight off
+       the plate. Everything below is the frame's own metric at 390/375; only `narrow` (320,
+       where the Book prints no frame) keeps this chapter's earlier reflow. */
     case 'role': {
+      /* `subW` reproduces the frame's line break in our own face. Both columns are narrower
+         than the frame's only where the break must be held: measured in the DOM probe (the
+         element's own computed font, width:max-content) 'Matric number · reviewed in' is
+         168.2 and '…in under' is 207.4, so the 214 px frame column would carry 'under' up —
+         196 holds the Book's break and is inside the column, so nothing moves visibly. */
       const roles = [
-        { key: 'student', title: 'Student', sub: 'Matric number · reviewed in under 24h', icon: DsCap, subW: 196 },
+        { key: 'student', title: 'Student', sub: 'Matric number · reviewed in under 24h', icon: DsCap, subW: narrow ? 176 : 196 },
         { key: 'lecturer', title: 'Lecturer', sub: 'Staff ID · approved by admin', icon: DsBoard },
         { key: 'staff', title: 'Staff or office', sub: 'Registry, Bursary, ICT, Security', icon: DsOfficeBlock },
-        { key: 'applicant', title: 'Applicant', sub: 'Not admitted yet? Wait in a read-\u00ADonly space', icon: DsSparkle },
+        /* No soft hyphen: the Book prints a plain 'read-only', and the hyphen is already a break
+           opportunity, which is where its own line 1 ends. Adding U+00AD after it made the app
+           render 'read--only' — the soft hyphen's own glyph on top of the real one. */
+        { key: 'applicant', title: 'Applicant', sub: 'Not admitted yet? Wait in a read-only space', icon: DsSparkle },
       ] as const;
       const chosen = roles[0];
       return (
         <>
-          <Screen onBack={() => go('new-password')} count="1 of 6" foot={<Btn onClick={() => go('matric')}>Continue</Btn>}>
+          <Screen
+            onBack={() => go('new-password')}
+            count="1 of 6"
+            /* the frame: Page pt-54, NavBar h-48 px-4, the chevron's ink at x 8, "1 of 6" at 13 px */
+            navTop={narrow ? undefined : 54}
+            navPad={narrow ? 20 : 16}
+            countSize={narrow ? 16 : 13}
+            backSize={narrow ? undefined : 28}
+            backFlush={!narrow}
+            foot={<Btn text={narrow ? undefined : 17} onClick={() => go('matric')}>Continue</Btn>}
+            /* the frame's Foot is bottom-[34px]; 34 is also the real iOS bottom inset */
+            footStyle={narrow ? undefined : { paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+          >
             <Bar segments={6} done={1} mt={0} />
-            <h1 style={{ ...title(narrow ? 28 : 35), marginTop: narrow ? 14 : 22 }}>Who are you at GSU?</h1>
-            <p style={{ ...SUB, fontSize: narrow ? 15 : 18, lineHeight: narrow ? '19px' : '22px', marginTop: narrow ? 5 : 8, maxWidth: 316 }}>This sets up your verified badge and what you can do.</p>
-            <div style={{ ...COL, gap: narrow ? 6 : 12, marginTop: narrow ? 10 : 24 }}>
+            {/* the frame's Head is px-6 pt-2 under mt-4: 4 px deeper than the card column */}
+            <div style={{ paddingInline: narrow ? 0 : 4, marginTop: narrow ? 14 : 16, paddingTop: narrow ? 0 : 8 }}>
+              <h1 style={{ ...title(narrow ? 28 : 32, narrow ? undefined : 35.2), letterSpacing: narrow ? undefined : '-0.03em' }}>
+                Who are you at GSU?
+              </h1>
+              {/* The frame's line break, measured: 'This sets up your verified badge and' 258.7,
+                  '…and what' 297.8, '…and what you' 326.1. The frame's box is 342 and Inter fits
+                  'and what' (310.5) but not 'you' (≈340), so the Book prints '…badge and what /
+                  you can do.' We are narrower, so an uncapped 342 line takes 'you' up: the column
+                  is capped at 310 — inside the frame's own box, holding its exact two lines. */}
+              <p style={{ ...SUB, fontSize: narrow ? 15 : 16, lineHeight: narrow ? '19px' : '22px', marginTop: narrow ? 5 : 8, maxWidth: narrow ? 316 : 310 }}>
+                This sets up your verified badge and what you can do.
+              </p>
+            </div>
+            <div style={{ ...COL, gap: narrow ? 6 : 12, marginTop: narrow ? 10 : 20 }}>
               {roles.map((role) => {
                 const Icon = role.icon;
                 const on = role.key === chosen.key;
@@ -1081,15 +1137,19 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
                     type="button"
                     aria-pressed={on}
                     className={on ? 'hit-44' : 'hit-44 su-n'}
-                    onClick={() => (role.key === 'student' ? go('matric') : go(`role-${role.key}` as SignupState))}
+                    onClick={() => {
+                      /* the frame's note: 'Tap a card to select (haptic).' */
+                      haptic('light');
+                      if (role.key === 'student') go('matric'); else go(`role-${role.key}` as SignupState);
+                    }}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 11,
+                      gap: narrow ? 11 : 16,
                       width: '100%',
-                      borderRadius: 20,
-                      paddingBlock: narrow ? 6 : 14,
-                      paddingInline: narrow ? 10 : 12,
+                      borderRadius: narrow ? 20 : 24,
+                      paddingBlock: narrow ? 6 : 16,
+                      paddingInline: narrow ? 10 : 16,
                       textAlign: 'left',
                       cursor: 'pointer',
                       border: 'none',
@@ -1097,19 +1157,19 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
                       boxShadow: on ? `0 0 0 2px ${BRAND}` : 'none',
                     }}
                   >
-                    <span style={{ display: 'grid', placeItems: 'center', height: narrow ? 42 : 52, width: narrow ? 42 : 52, flexShrink: 0, borderRadius: narrow ? 13 : 16, background: on ? BRAND : 'var(--surface)', color: on ? ON_BRAND : INK2 }}>
-                      <Icon size={narrow ? 23 : 28} />
+                    <span style={{ display: 'grid', placeItems: 'center', height: narrow ? 42 : 48, width: narrow ? 42 : 48, flexShrink: 0, borderRadius: narrow ? 13 : 16, background: on ? BRAND : 'var(--surface)', color: on ? ON_BRAND : INK2 }}>
+                      <Icon size={narrow ? 23 : 26} />
                     </span>
-                    <span style={{ minWidth: 0, flex: 1, maxWidth: narrow ? 190 : 215 }}>
-                      <span style={{ display: 'block', fontFamily: FONT, fontSize: narrow ? 17 : 19, fontWeight: 600, lineHeight: narrow ? '21px' : '24px', color: INK }}>{role.title}</span>
-                      <span style={{ display: 'block', marginTop: 2, maxWidth: narrow && 'subW' in role ? 176 : (('subW' in role && role.subW) || undefined), fontFamily: FONT, fontSize: narrow ? 14 : 15, letterSpacing: '-0.01em', lineHeight: narrow ? '18px' : '20px', color: INK2 }}>{role.sub}</span>
+                    <span style={{ minWidth: 0, flex: 1, maxWidth: narrow ? 190 : undefined }}>
+                      <span style={{ display: 'block', fontFamily: FONT, fontSize: narrow ? 17 : 18, fontWeight: 600, lineHeight: narrow ? '21px' : '27px', color: INK }}>{role.title}</span>
+                      <span style={{ display: 'block', marginTop: narrow ? 2 : 0, maxWidth: 'subW' in role ? role.subW : undefined, fontFamily: FONT, fontSize: 14, letterSpacing: '-0.01em', lineHeight: narrow ? '18px' : '21px', color: INK2 }}>{role.sub}</span>
                     </span>
                     <span
                       style={{
                         display: 'grid',
                         placeItems: 'center',
-                        height: 22,
-                        width: 22,
+                        height: 24,
+                        width: 24,
                         flexShrink: 0,
                         borderRadius: '50%',
                         background: on ? BRAND : 'transparent',

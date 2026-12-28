@@ -222,7 +222,28 @@ CURATED += [
     ('pw-new', S5 + '20-pw-new-sheet.png', 'New',
      "Rebuilt to design p.20: the red strength fill is 104.5 px against the design's 104 (166 device px before), the rule circles are 15 px against the design's 14 (42 before), and the label, the helper and the open rules sit on the design's greys at 400 weight instead of near-black at 600. The 375 layout is untouched — Save password still follows the confirm field — and at 320 the title, labels and both wells tighten so the confirm field and its 'Passwords don't match yet' line both sit above the pinned Save button instead of under it. Secondary ink is the app's --ink-2 (#5F6367) where the page prints #86868B — labels, helper and subtitle lines alike — kept darker for contrast; it is the chapter's one deliberate colour departure. In dark the two wells are #1D1D1F, the confirm well's tint is the page's #1A0706, the rule circles keep their green outlines and green ticks exactly as the page draws them (they are not filled circles), and Save password prints a black label."),
     ('su-role', S5 + '21-su-role-sheet.png', 'New',
-     "Rebuilt to design p.21: the unselected cards are #EFEFF0 rather than the bluish #F2F2F7, Staff or office is the windowed office block with a door in place of the columned temple, and Applicant is the design's sparkle — big four-point star, small plus, dot. The subtitles sit at 15 px in the design's 215 px column, with the Student line held to 196 px so it breaks at the design's 'reviewed in / under 24h', and a soft break after 'read-' so Applicant breaks at the design's hyphen. At 320 the title, icons and card padding tighten so all four cards, Applicant included, sit above Continue. Secondary ink is the app's --ink-2 (#5F6367) where the page prints #86868B — labels, helper and subtitle lines alike — kept darker for contrast; it is the chapter's one deliberate colour departure. In dark the selected card's fill is the page's #072217 with its 2 px green ring, and the check inside the green circle is black."),
+"Rebuilt to design p.21 and re-measured against the frame on pass 3: the plate is byte-identical to a "
+"fresh render of the frame's markup, so its DOM is the reference of record, and the app now carries it. "
+"The nav is the frame's 54 px page inset over a 48 px row inset 16, the chevron's ink at x 8, '1 of 6' at "
+"13 px; one green step segment at y 102. The title is 32/700 on 35.2 at x 24 y 130 (was 35 px at x 20, which "
+"wrapped to two lines at 375 where the Book keeps one); its ink is 298 device px against the frame's 311. The "
+"subtitle is 16 px on 22 and holds the Book's two lines ('…badge and what / you can do.') by capping the line "
+"at 310 inside the frame's own 342 column, because our face is narrower. The four cards are the frame's "
+"350 x 101 / 80 / 80 / 101 at y 237.2 / 350.2 / 442.2 / 534.2 with a 24 radius, 16 padding and gap, 48 tiles "
+"at x 36 carrying 26 px marks at x 47, titles at 18 px and subtitles at 14 px in the frame's 214 column, and a "
+"24 px indicator flush at x 330 — it sat at 22 px 11 px off the edge before, and the tiles were 52. "
+"'Matric number · reviewed in under 24h' is held to 196 px so it breaks after 'in' as the page does. "
+"'Not admitted yet? Wait in a read-only space' no longer prints a double hyphen: the earlier soft hyphen after "
+"the hard one drew 'read--only', and the plain hyphen is already the break the page uses. Continue sits at the "
+"frame's y 758 (bottom inset 34, also the real iOS inset) with its 17 px label, and prints all six of the row's "
+"controls: back, the four cards and Continue land on the matric entry, the lecturer, staff and applicant pages "
+"and the matric entry. Secondary ink is the app's --ink-2 (#5F6367) where the page prints #86868B — labels, "
+"helper and subtitle lines alike — kept darker for contrast; it is the chapter's one deliberate colour "
+"departure. In dark the selected card's fill is the page's #072217 with its 2 px green ring, the unselected "
+"cards are its #1D1D1F, and the check inside the green circle is black. At 320 the chapter keeps its own "
+"tighter reflow (the page prints no 320 frame): 28 px title, 42 tiles, all four cards above the foot; the "
+"Applicant subtitle breaks after 'in' there and after 'a' at 375, because the capture column is 199 px against "
+"the page's 214 and the line needs 201.5."),
     ('su-lecturer', S5 + '22-su-lecturer-sheet.png', 'New',
      "Rebuilt to design p.22 and re-read against this pass's capture: the three wells now take the page's neutral #EFEFF0 (they were drawing the bluish #F2F2F7), each 54 px tall at y 241 / 338 / 435 against the design's 244 / 339 / 435, under 14 px labels and with the design's own field copy. The title keeps the page's break ('Tell us about your / teaching'), the four-step bar shows the design's two green segments at 4 px on 6 px gaps, and the helper line sits 4 px below the design's baseline. The Continue foot is at the design's y 768–818 and its 50 px height. At 320 the helper takes two lines and the last well still clears the pinned foot by 30 px. Secondary ink is the app's --ink-2 (#5F6367) where the page prints #86868B — labels, helper and subtitle lines alike — kept darker for contrast; it is the chapter's one deliberate colour departure. In dark the three wells are #1D1D1F and Send confirmation link prints a black label."),
     ('su-staff', S5 + '23-su-staff-sheet.png', 'New',
