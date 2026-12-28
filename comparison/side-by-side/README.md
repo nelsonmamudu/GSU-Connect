@@ -1,57 +1,80 @@
-# Side-by-side site, row 89 captures
+# Side-by-side site: the outline rebuild
 
-`https://gsu-connect-side-by-side.vercel.app` (repo `nelsonmamudu/gsu-connect-side-by-side`,
-branch `main`) is where a pass is compared and reviewed. Its own `README.md` is the guide for
-adding screens, and this folder only carries what a pass produced for that site when the push
-could not be made from here.
+The site is `nelsonmamudu/gsu-connect-side-by-side` (public, static, no build step):
+<https://gsu-connect-side-by-side.vercel.app>.
 
-## Row 89 — 28 December 2026
+**Pushing to that repo from this sandbox is refused.** Reading it works; every write returns
+403 - `remote: Permission to nelsonmamudu/gsu-connect-side-by-side.git denied to nelsonmamudu` -
+for `main`, for a new branch, for `gh`, so the change is carried here as a patch instead:
+`outline-rebuild.patch` (45,640,467 bytes, 972 paths). It supersedes the row-89 captures patch
+that was here before: the rebuild already contains `post-cards` and `deal-detail`.
 
-`row-89-captures.patch` is the site-side change for row 89 (design p.89 and p.626), ready to
-apply in a clone of the site repo:
+## Apply it
 
-    git clone https://github.com/nelsonmamudu/gsu-connect-side-by-side.git
-    cd gsu-connect-side-by-side
-    git apply --binary /path/to/row-89-captures.patch
-    find site/i -type f -name '*.webp' | LC_ALL=C sort | xargs sha256sum > site/pictures.sha256
-    git add -A && git commit && git push origin main
+```
+git clone https://github.com/nelsonmamudu/gsu-connect-side-by-side.git
+cd gsu-connect-side-by-side            # main at a95b292, the commit the patch was cut against
+git apply --binary /path/to/outline-rebuild.patch
+git add -A
+git commit -m "Outline rebuild: 25 groups, 198 flows and 667 Door Book screens"
+git push origin HEAD:refs/heads/freebuff/site-flow-outline
+```
 
-It adds two GSU Connect screens, light and dark, at the steps where their design screens sit,
-following the site README:
+Then open the PR into `main` from that branch, and replace `site/pdf/Design against the app.pdf`
+by hand with `comparison/design-vs-app/design-vs-app.pdf` from this repo (311 pages, 74,772,358
+bytes, 28 December 2026). The PDF is not in the patch because it is 75 MB; `data.json` states its
+page count in the drawer note, so the two should move together.
 
-- `post-cards` — chapter 1 “Feed and posts” › topic “Home feed” › step 1, ahead of
-  `home-campus`, which is where The Door Book’s p.89 sits. Built from
-  `comparison/design-vs-app/home/app/89-deal-375.png` and `89-deal-375-dark.png`.
-- `deal-detail` — chapter 10 › topic “Pages: following, making and running one” › step 1,
-  the design’s p.626. Built from `89-deal-page-375.png` and `89-deal-page-375-dark.png`.
-- `names`, the two topics’ `g` lists, and `dark.swap.G` (both have dark pictures).
-- `deal-detail`’s group tag moves `N` → `O`: built, but `sponsored_posts` is dark at launch.
-- `site/pictures.sha256` lines for the eight new WebPs.
+The branch the work was made on is `freebuff/site-flow-outline`, commit `b0f3178`, parent
+`a95b292`. No PR exists: the push that would have created it was refused.
 
-Not in the patch, because it is 74 MB: replace `site/pdf/Design against the app.pdf` with the
-current build of `comparison/design-vs-app/design-vs-app.pdf` (311 pages, 28 December 2026).
+## What the patch does
 
-The patch also moves that PDF's drawer note from "309 pages" to "311 pages · GSU Connect
-design against the app (28 December 2026)", which is what the drawer shows beside the link.
-Checked by applying the patch to a fresh clone: it lands clean, and running the guide's own
-manifest command over the result reproduces `site/pictures.sha256` byte for byte.
+1. **New outline, from the mapping.** `docs/flows/outline.b64.part0*` gunzips to the master flow
+   list of the six apps (24 groups, 774 entries) and the Door Book mapping (25 groups, 198 flows,
+   667 screens). `data.json` now holds exactly that: chapters are the mapping's groups, topics its
+   flows in mapping order, and each step is one Door Book screen in the atlas page order, so all
+   667 appear once. The old shape (15 chapters, 291 steps) is kept in `docs/flows/data-before.json`
+   because that is where the six apps' screens, flow names and GSU tags come from. A screen that
+   fits no flow would land in a final group called "Screens with no flow"; nothing needs it today,
+   and the script asserts on it either way.
+2. **Captures re-sourced from the PDF, not from file order.** Every GSU Connect tile is now the
+   app screen that the same row of the 2026-12-28 PDF shows - 214 paired rows, plus the p.626 deal
+   page that was captured as the second plate of the p.89 row. 208 of the 214 that existed before
+   sat on the wrong id: a reaction picker stood under `su-level-list`, "Delete message?" under
+   `su-code-wrong`, and the "You're in, Ibrahim." badge under `home-sponsored` (that badge is the
+   p.51 `su-approved` capture, which is where it now sits). Of the 212 files that were there, 5 sat on the
+   id of the screen they show and 207 did not; 26 of them were literal copies of another capture.
+   The column now holds 215 screens: 95 ids kept, 120 gained a capture, and 117 lost one because
+   their PDF row pairs no app screen. `docs/flows/paired-sources.json` names the GSU-Connect file
+   behind every capture and says whether the row was checked by eye (116) or matched by app screen
+   name (99).
+3. **Kept.** The 8 columns (`W T H I X F` + GSU Connect + The Door Book design), all 4,035 six-app
+   screens (4,029 from the zips plus the 6 Instagram walkthrough frames), `theme8` dark switch,
+   `apps7` column toggles, `width7` size, both PDF links, the image path rules under
+   `site/i/[d/]{l,s}/<app>/`, and `pictures.sha256` regenerated with the repo's own command
+   (11,370 lines, covering every file under `site/i`).
 
-## Why this was not pushed
+## What was checked
 
-From this sandbox the GitHub credential can read
-`nelsonmamudu/gsu-connect-side-by-side` but not write it:
+`docs/flows/build-outline.py` prints its placement audit and refuses to write when a step shows an
+id with no image or no reference group. It was run twice: in the working branch and again in a
+fresh clone with the patch applied, where `site/data.json` came out byte for byte the same, and the
+manifest command reproduced `site/pictures.sha256` exactly.
 
-    remote: Permission to nelsonmamudu/gsu-connect-side-by-side.git denied to nelsonmamudu.
-    fatal: ... The requested URL returned error: 403
+Chromium (Playwright, the same launcher as the app's QA harness) then drove the applied clone at
+1440x900 and 390x844 in light and dark, and all four combinations:
 
-`git push origin main` and `git push origin HEAD:refs/heads/arena/row89-captures` both fail the
-same way, so the commit exists only as this patch. The app repo (`nelsonmamudu/GSU-Connect`)
-pushes normally from here.
+- the structure read back out of the page's own `data.json`: 25 groups, 198 flows, 778 steps,
+  667 design ids, 4,035 app ids, 215 GSU ids, 101 with a dark capture, 215 names, 8 columns, 2 PDFs;
+- all 25 group hashes navigate through the site's own router and render at least one step;
+- each spot-check screen (`splash`, `auth-welcome`, `applock-locked`, `signin`, `delete-account`,
+  `human-check`, `faceid`, `applock-offer`, `post-cards`, `deal-detail`, `reactions-all`) shows a
+  GSU tile in the same step as its own design tile, and the bytes the browser fetched match the
+  SHA-256 of the capture built for that screen - in dark they match the dark capture, and the src
+  moves to `i/d/`;
+- tapping one opens the full-size viewer with the same bytes at the big size;
+- zero console errors and zero failed image requests in every run.
 
-## One mismatch found on the site, left alone
-
-The GSU Connect picture filed at `site/i/*/g/home-sponsored.webp` (chapter 1 › “Home feed” ›
-step 3, fifth tile) is the sign-up badge screen — “You’re in, Ibrahim.” — not a feed screen.
-It sits under a design id it does not show, which the site’s own guide forbids. It was not
-touched here: the placement belongs to the site chat, this sandbox cannot push, and the honest
-feed screen for that family is the new `post-cards` capture.
+One name to know about: `del-account` is not a Door Book screen. The atlas calls it
+`delete-account` (p.539), so that is the id the site uses.
