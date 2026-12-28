@@ -199,7 +199,28 @@ const confessions = [
 
   /* Row 94's other half: a reshare whose original is no longer in the table at all. The
      card has to say so, and keep the words the student wrote over it. */
-  { id: 'rs3', content: envelope('Lecture Hall', 'Read this before the exam. The original is gone now, and these words are still mine.'), status: 'approved', post_as: 'named', author_id: 'u-blessing', author_name: 'Blessing Okafor', author_department: 'Computer Science', created_at: iso(22), expires_at: null, media_url: null, media_type: null, parent_confession_id: 'p-deleted' },];
+  { id: 'rs3', content: envelope('Lecture Hall', 'Read this before the exam. The original is gone now, and these words are still mine.'), status: 'approved', post_as: 'named', author_id: 'u-blessing', author_name: 'Blessing Okafor', author_department: 'Computer Science', created_at: iso(22), expires_at: null, media_url: null, media_type: null, parent_confession_id: 'p-deleted' },
+
+  /* Row 86's card: Halima's three convocation photos. The frame's own caption, drawn under
+     the strip rather than above it — the app puts the words first on every card, and this
+     row does not reorder the feed to match one panel. */
+  { id: 'g1', content: envelope('Campus Gist', 'Convocation rehearsal, three angles.'), status: 'approved', post_as: 'named', author_id: 'u-halima', author_name: 'Halima Garba', author_department: 'Mass Communication', created_at: iso(19), expires_at: null, media_url: null, media_type: null, parent_confession_id: null },
+  { id: 'g2', content: envelope('Campus Gist', 'One photo stays the ordinary card, with no chip and no dots.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(9), expires_at: null, media_url: null, media_type: null, parent_confession_id: null },
+];
+
+/* Row 86 (The Door Book, design p.86) — a post with several photos. `confession_media`
+   (migration 20261345) is one row per attachment in order, so a card with three photos has
+   three objects; `g1` deliberately carries NO media_url, because the strip is the list of
+   attachments and not the post's single picture — the two must not be confused for each
+   other on a project that has both. `g2` has exactly one attachment and must stay the
+   ordinary card — no chip, no dots, no strip. */
+const confessionMedia = [
+  { id: 'cm1', confession_id: 'g1', url: '/post-photo-campus.jpg', kind: 'image', position: 0, duration_seconds: null, transcript: null, alt_text: 'Students revising on the lawn before convocation' },
+  { id: 'cm2', confession_id: 'g1', url: '/post-photo-campus-2.jpg', kind: 'image', position: 1, duration_seconds: null, transcript: null, alt_text: 'The same group from the side, notebooks open' },
+  { id: 'cm3', confession_id: 'g1', url: '/post-photo-campus-3.jpg', kind: 'image', position: 2, duration_seconds: null, transcript: null, alt_text: 'The clearing they were sitting in' },
+  { id: 'cm4', confession_id: 'g2', url: '/post-photo-campus.jpg', kind: 'image', position: 0, duration_seconds: null, transcript: null, alt_text: 'One photo, no strip' },
+];
+
 
 const confessionUpvotes = [
   { confession_id: 'p1', user_id: 'u-fatima' },
@@ -270,6 +291,7 @@ const TABLE = {
   events: () => events,
   resources: () => resources,
   confessions: () => confessions,
+  confession_media: () => confessionMedia,
   statuses: () => statuses.filter((s) => new Date(s.expires_at) > new Date()),
   notifications: () => notifications.filter((n) => n.user_id === 'u-me'),
   message_reports: () => reports,

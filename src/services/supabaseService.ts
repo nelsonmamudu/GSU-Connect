@@ -5197,6 +5197,62 @@ export async function fetchReshareSummaries(
   return out;
 }
 
+/* Rows 86, 87 and 88 (The Door Book, chapter 04): the attachments a post carries.
+ *
+ * `confession_media` (migration 20261345) is one row per attachment with its own position,
+ * kind, duration and alt text, which is why a post with three photos is three storage
+ * objects rather than one array to read-modify-write. The read is a SINGLE request for the
+ * whole page of cards — twenty posts is one round trip, not twenty — and it is wrapped
+ * rather than folded into the feed query for the same reason the reshare count is: on a
+ * project that has not run 20261345 the table is absent, and a failed read on a table the
+ * database does not have would otherwise take the feed down with it. Here it returns an
+ * empty map, no card draws a carousel, and the feed is whole.
+ */
+export interface PostMediaItem {
+  url: string;
+  kind: 'image' | 'video' | 'audio';
+  durationSeconds: number | null;
+  transcript: string | null;
+  altText: string | null;
+}
+
+export async function fetchPostGallery(
+  postIds: string[],
+): Promise<Map<string, PostMediaItem[]>> {
+  const out = new Map<string, PostMediaItem[]>();
+  const ids = Array.from(new Set(postIds.filter(Boolean))).slice(0, 200);
+  if (ids.length === 0) return out;
+  const { data, error } = await supabase
+    .from('confession_media')
+    .select('confession_id, url, kind, position, duration_seconds, transcript, alt_text')
+    .in('confession_id', ids)
+    .order('position', { ascending: true })
+    .limit(2000);
+  if (error) return out;
+  for (const row of (data || []) as Array<{
+    confession_id: string;
+    url: string;
+    kind?: string | null;
+    position?: number | null;
+    duration_seconds?: number | null;
+    transcript?: string | null;
+    alt_text?: string | null;
+  }>) {
+    const kind = row.kind === 'video' || row.kind === 'audio' ? row.kind : 'image';
+    const list = out.get(row.confession_id) || [];
+    list.push({
+      url: row.url,
+      kind,
+      durationSeconds: typeof row.duration_seconds === 'number' ? row.duration_seconds : null,
+      transcript: row.transcript ?? null,
+      altText: row.alt_text ?? null,
+    });
+    out.set(row.confession_id, list);
+  }
+  /* The read is ordered by position, and insertion keeps that order per key. */
+  return out;
+}
+
 export async function reportCampusPost(postId: string, reason: string): Promise<void> {
   const { error } = await supabase.rpc('report_confession', {
     p_post: postId,

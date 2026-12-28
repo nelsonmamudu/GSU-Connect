@@ -17,6 +17,7 @@ import {
   fetchConfessionAuthor,
   fetchMyConfessions,
   createResharePost,
+  fetchPostGallery,
   fetchReshareSummaries,
   undoResharePost,
   reportCampusPost,
@@ -27,6 +28,7 @@ import {
   voteOnPostPoll,
   type CampusReportRow,
   type ConfessionSafetyReason,
+  type PostMediaItem,
   type ReshareSummary,
 } from '../services/supabaseService';
 import {
@@ -284,9 +286,14 @@ const QuoteOriginalCard: React.FC<{
   clamp?: boolean;
   /** The composer sits in a padded sheet; the card needs its own inset. */
   boxClass?: string;
-}> = ({ original, role, clamp = false, boxClass = '' }) => (
+  /* One id per frame, deliberately. When the card and the composer shared
+     `quote-original`, a feed full of reshares made the composer's own test hook
+     ambiguous and row 93's capture could no longer find the box it was sent to
+     prove — a collision nobody sees until a second frame starts using the part. */
+  testId?: string;
+}> = ({ original, role, clamp = false, boxClass = '', testId = 'quote-original' }) => (
   <div
-    data-testid="quote-original"
+    data-testid={testId}
     className={`overflow-hidden rounded-[22px] bg-surface px-4 py-3.5 ring-[0.5px] ring-line${boxClass ? ` ${boxClass}` : ''}`}
   >
     {original ? (
@@ -918,6 +925,57 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     };
   }, [visiblePosts, postMedia]);
 
+  /* Rows 86, 87 and 88 (The Door Book, chapter 04): the attachments a post carries.
+     `confession_media` (migration 20261345) holds one row per attachment in order, so a
+     post with three photos has three objects, and the read is ONE request for the page of
+     cards rather than a request per card — twenty cards on campus wifi is the difference.
+     Only the display urls are kept here; the service returns the kind, duration and alt
+     text the video and voice rows need. */
+  const [gallery, setGallery] = useState<Record<string, PostMediaItem[]>>({});
+  /* Which photo of a card's strip is in view. Held in state rather than read
+     off the scroller at paint time, because the chip and the dots have to repaint as
+     the student swipes and nothing else on the card changes. */
+  const [galleryIndex, setGalleryIndex] = useState<Record<string, number>>({});
+  const galleryWanted = useMemo(
+    () => visiblePosts.map((p) => p.id).join('\u0000'),
+    [visiblePosts],
+  );
+  useEffect(() => {
+    const ids = galleryWanted ? galleryWanted.split('\u0000') : [];
+    const missing = ids.filter((id) => !(id in gallery));
+    if (missing.length === 0) return;
+    let cancelled = false;
+    void fetchPostGallery(missing)
+      .then(async (map) => {
+        if (cancelled) return;
+        const entries = await Promise.all(
+          Array.from(map.entries()).map(
+            async ([id, items]) =>
+              [
+                id,
+                await Promise.all(
+                  items.map(async (item) => ({ ...item, url: await campusMediaUrlForDisplay(item.url) })),
+                ),
+              ] as const,
+          ),
+        );
+        if (cancelled) return;
+        setGallery((prev) => {
+          const next = { ...prev };
+          /* A post with no attachments still has to be recorded, or every scroll would ask
+             the server about it again. */
+          for (const id of missing) next[id] = (entries.find(([k]) => k === id)?.[1]) || [];
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // `gallery` is read only to learn which ids were already asked about.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [galleryWanted]);
+
   /* "Add your own words" is row 93: the same composer the Create button opens, carrying the
      post being quoted. It is deliberately not a second composer — a forked one would have
      to re-learn the identity lock, the audience picker, the length ceilings, the offline
@@ -1280,6 +1338,18 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
        longer navigates and eats the gesture. */
     onSingleTap: (postId) => {
       if (!postId) return;
+      /* Row 086: a card with a strip opens at the photo currently in view, not at the
+         first one. The single-tap gesture belongs to whichever photo the student stopped on. */
+      const photos = (gallery[postId] || []).filter((m) => m.kind === 'image');
+      if (photos.length > 1) {
+        const at = Math.min(photos.length - 1, galleryIndex[postId] ?? 0);
+        setZoomMedia({
+          src: photos[at].url,
+          alt: photos[at].altText || 'Photo attached to this post',
+          originRect: null,
+        });
+        return;
+      }
       const src = postMedia[postId];
       if (!src) return;
       setZoomMedia({ src, alt: 'Photo attached to this post', originRect: null });
@@ -1874,6 +1944,117 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
        in anything this reader can be given — and renders the same answer either way. */
     const carriedPost = post.parentId ? findOriginal(post.parentId) : null;
 
+    /* Row 086 · several photos on one card (The Door Book, design p.86). The panel draws a
+       strip with the next photo peeking past the right edge so the card admits it can be
+       swiped, a dark chip on the current photo reading "1/3", and the dots under the strip
+       with the reached one stretched into a brand pill. A tap opens the viewer at the photo
+       that was tapped, which is the frame's other sentence. Only images join the strip: a
+       video is row 87 and a voice note is row 88, and neither is a photo pretending to be
+       one. One photo stays the ordinary card, untouched.
+       Geometry is inline styles, for the reason every overlay in this chapter now has: the
+       stylesheet is 4 bytes from its cap, and nothing here needs a rule. */
+    const galleryPhotos = (gallery[post.id] || []).filter((item) => item.kind === 'image');
+    const renderGallery = () => {
+      if (galleryPhotos.length < 2) return null;
+      const index = Math.min(galleryPhotos.length - 1, galleryIndex[post.id] ?? 0);
+      return (
+        <div className="relative" data-testid="post-gallery">
+          <div
+            role="group"
+            aria-label={`${galleryPhotos.length} photos, showing ${index + 1}`}
+            onScroll={(event) => {
+              const el = event.currentTarget;
+              const step = el.scrollWidth / galleryPhotos.length;
+              const next = Math.min(
+                galleryPhotos.length - 1,
+                Math.max(0, Math.round(el.scrollLeft / Math.max(1, step))),
+              );
+              setGalleryIndex((prev) => (prev[post.id] === next ? prev : { ...prev, [post.id]: next }));
+            }}
+            style={{
+              display: 'flex',
+              gap: 8,
+              overflowX: 'auto',
+              scrollSnapType: 'x mandatory',
+              scrollbarWidth: 'none',
+              paddingTop: 2,
+            }}
+          >
+            {galleryPhotos.map((item, i) => (
+              <button
+                key={`${post.id}-${i}`}
+                type="button"
+                onClick={() =>
+                  setZoomMedia({
+                    src: item.url,
+                    alt: item.altText || 'Photo attached to this post',
+                    originRect: null,
+                  })
+                }
+                aria-label={`Photo ${i + 1} of ${galleryPhotos.length}`}
+                style={{
+                  flex: '0 0 76%',
+                  scrollSnapAlign: 'center',
+                  display: 'block',
+                  padding: 0,
+                  border: 0,
+                  background: 'transparent',
+                  textAlign: 'left',
+                }}
+              >
+                <DataSaverImg
+                  src={item.url}
+                  displayWidth={640}
+                  alt={item.altText || 'Photo attached to this post'}
+                  className="aspect-square w-full overflow-hidden rounded-[22px] object-cover"
+                />
+              </button>
+            ))}
+          </div>
+          {/* The chip rides on the strip, not on a photo, so it stays put while the photos
+              move under it — a badge that scrolls away tells you nothing about where you are. */}
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              top: 10,
+              /* The strip shows the next photo past the right edge, which is the whole point
+                 of it, so a chip pinned to the container would sit on THAT photo. The card
+                 is 76% of the scroller wide, so this is the current photo's own corner. */
+              right: 'calc(24% + 10px)',
+              borderRadius: 999,
+              padding: '3px 9px',
+              background: 'rgba(0,0,0,0.55)',
+              color: '#fff',
+              fontSize: 12.5,
+              fontWeight: 700,
+              lineHeight: '16px',
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            {index + 1}/{galleryPhotos.length}
+          </span>
+          <div
+            aria-hidden="true"
+            style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 5, paddingTop: 9 }}
+          >
+            {galleryPhotos.map((item, i) => (
+              <span
+                key={`${post.id}-dot-${i}`}
+                style={{
+                  width: i === index ? 18 : 7,
+                  height: 7,
+                  borderRadius: 999,
+                  background: i === index ? 'var(--brand)' : 'var(--line)',
+                  transition: 'none',
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      );
+    };
+
 
     const menuButton = (
       <button
@@ -1916,6 +2097,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           original={carriedPost}
           role={carriedPost ? roleForPost(carriedPost) : null}
           boxClass="mx-4 mb-1 mt-3"
+        testId="reshare-original"
         />
       </>
     );
@@ -2227,7 +2409,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               it; here it used to open the post, which navigated away on the
               first tap and made the double tap impossible to perform. The
               caption and the comment count still open the post. */}
-          {postMedia[post.id] && (
+          {galleryPhotos.length > 1 ? (
+            renderGallery()
+          ) : postMedia[post.id] && (
             <div
               className="relative mt-2.5 overflow-hidden rounded-[22px]"
               ref={doubleTap.surfaceRef}
@@ -2466,7 +2650,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           )}
         </div>
 
-        {postMedia[post.id] && (
+        {galleryPhotos.length > 1 ? (
+          renderGallery()
+        ) : postMedia[post.id] && (
           <div
             className="mt-1"
             ref={doubleTap.surfaceRef}

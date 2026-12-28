@@ -40,6 +40,7 @@ const ROWS = [
   [85, '85-poll-live', 'poll-live'],
   [92, '92-reshare', 'reshare'],
   [93, '93-quote', 'quote'],
+  [86, '86-multi', 'multi'],
   [94, '94-reshared', 'reshared'],
   [110, '110-order', 'order'],
   [90, '90-poll-before', 'poll-before'],
@@ -223,13 +224,85 @@ const STEPS = {
      original untouched inside, and the same "Post unavailable" box row 93 writes when the
      post being carried is gone. Measured against the local double, where the fixture carries
      three reshares — two of p1, and one of a row that is not in the table at all. */
+  // Row 86, design p.86: a post with several photos swipes sideways, says which one you are
+  // on, and opens the viewer at the photo that was tapped. Everything below is measured in the
+  // running app against the local double, and the step leaves the card back on photo 1 so the
+  // frame it shoots is the frame the book draws.
+  async multi(page) {
+    await home(page);
+    await page.waitForTimeout(1600);
+    const card = page.locator('[data-post-card="g1"]').first();
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+    const strip = card.locator('[data-testid="post-gallery"]');
+    if (await strip.count() !== 1) throw Error('the three-photo post does not draw a strip');
+    const before = await strip.evaluate((el) => {
+      const dots = [...el.querySelectorAll('[aria-hidden="true"] > span, span')].length;
+      const chip = [...el.querySelectorAll("span")].map((n) => n.textContent.trim()).find((t) => /^\d+\/\d+$/.test(t));
+      const scroller = el.firstElementChild;
+      return {
+        chip,
+        photos: scroller ? scroller.children.length : 0,
+        swipeable: scroller ? scroller.scrollWidth > scroller.clientWidth + 20 : false,
+        text: el.innerText.replace(/\s+/g, " "),
+      };
+    });
+    if (before.photos !== 3) throw Error(`strip holds ${before.photos} photos, expected 3`);
+    if (before.chip !== '1/3') throw Error(`the chip reads ${before.chip}, expected 1/3`);
+    if (!before.swipeable) throw Error('the strip cannot be swiped sideways');
+    // The chip has to sit on the photo you are looking at, not on the one peeking past the
+    // right edge — the strip's whole trick is that there IS a peeking photo to land on wrong.
+    const placed = await strip.evaluate((el) => {
+      const chip = [...el.querySelectorAll('span')].find((n) => /^\d+\/\d+$/.test(n.textContent.trim()));
+      const photo = el.firstElementChild.firstElementChild.getBoundingClientRect();
+      const c = chip.getBoundingClientRect();
+      return { inside: c.right <= photo.right + 1 && c.left >= photo.left - 1 };
+    });
+    if (!placed.inside) throw Error('the count chip is not on the photo being shown');
+    // Swipe to the last photo: the chip and the dots have to follow the scroller.
+    await strip.evaluate((el) => {
+      const sc = el.firstElementChild;
+      sc.scrollLeft = sc.scrollWidth;
+      sc.dispatchEvent(new Event('scroll'));
+    });
+    await page.waitForTimeout(600);
+    const after = await strip.evaluate((el) => {
+      const chip = [...el.querySelectorAll('span')].map((n) => n.textContent.trim()).find((t) => /^\d+\/\d+$/.test(t));
+      const dots = [...el.lastElementChild.children].map((d) => Math.round(d.getBoundingClientRect().width));
+      return { chip, widest: dots.indexOf(Math.max(...dots)), dots };
+    });
+    if (after.chip !== '3/3') throw Error(`after a swipe the chip reads ${after.chip}, expected 3/3`);
+    if (after.widest !== 2) throw Error(`after a swipe the reached dot is #${after.widest + 1}, expected 3`);
+    // Tap a photo and the viewer opens at that photo.
+    await strip.locator('button[aria-label="Photo 2 of 3"]').click();
+    await page.waitForTimeout(900);
+    const open = await page.evaluate(() => {
+      const img = [...document.querySelectorAll('img')].find((i) => /post-photo-campus-2/.test(i.currentSrc || i.src));
+      return Boolean(img && img.getBoundingClientRect().width > 200);
+    });
+    if (!open) throw Error('tapping the second photo did not open the viewer at the second photo');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+    await strip.evaluate((el) => {
+      const sc = el.firstElementChild;
+      sc.scrollLeft = 0;
+      sc.dispatchEvent(new Event('scroll'));
+    });
+    await page.waitForTimeout(600);
+    // One photo must stay the ordinary card: no strip, no chip, no dots.
+    const single = await page.locator('[data-post-card="g2"] [data-testid="post-gallery"]').count();
+    if (single !== 0) throw Error('a post with one attachment drew a carousel');
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+  },
+
   async reshared(page) {
     await home(page);
     await page.waitForTimeout(1200);
     const facts = await page.evaluate(() => {
       const cards = [...document.querySelectorAll('[data-post-card]')]
         .filter((c) => /reshared/.test(c.innerText));
-      const embeds = cards.map((c) => c.querySelector('[data-testid="quote-original"]'));
+      const embeds = cards.map((c) => c.querySelector('[data-testid="reshare-original"]'));
       return {
         cards: cards.length,
         // The book's top line goes to profile-other (P#462), which is not built, so the line
@@ -317,15 +390,19 @@ const STEPS = {
     const removed = await page.getByText('Reshare removed').first().isVisible().catch(() => false);
     if (!removed) throw Error('the undo printed no toast');
     /* "Add your own words" is a destination, so it must leave this sheet and open the
-       composer — and open it as a NAMED post, because a reshare is published as the person
-       who shared it. Asserted here, built in full by row 93. */
+       composer — and open it as a NAMED post carrying the original, because a reshare is
+       published as the person who shared it. Rewritten when row 93 landed: the sheet it
+       opens is titled Reshare with the post embedded, and 'New post' was the title from
+       before that row existed, so an assertion that still demanded it was describing a
+       screen the app no longer draws. */
     await card.scrollIntoViewIfNeeded();
     await openSheet(2);
     await page.getByTestId('reshare-quote').click();
     await page.waitForTimeout(1400);
     const composed = await page.evaluate(() => {
       const t = document.body.innerText.replace(/\s+/g, ' ');
-      return /New post/.test(t) && /Signed as /.test(t);
+      return /Reshare/.test(t) && /Signed as /.test(t)
+        && Boolean(document.querySelector('[data-testid="quote-original"]'));
     });
     if (!composed) throw Error('the quote row did not open the composer as a named post');
     await page.keyboard.press('Escape');
