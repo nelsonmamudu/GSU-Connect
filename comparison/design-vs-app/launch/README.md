@@ -118,8 +118,81 @@ squircle and green on the white tools tile. Screens 1–5 were captured again at
 carry no mark and are unchanged, but were shot in the same pass so the strips
 and the PDF rows stay one run.
 
+## Round 32 — the app was never drawing its own face
+
+Screens 1–4 were measured again at one shared viewport — the design's inner
+screen and the app's, both 390 × 844 at device scale 2, both themes, nothing
+rescaled — and then element by element out of the DOM. The biggest difference
+found is not on any of the four screens. It is in the font stack.
+
+`--font-sans` and `--font-display` read `-apple-system, BlinkMacSystemFont,
+"SF Pro Text", "SF Pro Display", Inter, "Segoe UI", system-ui, "Instrument
+Sans", sans-serif`. **`Inter` is not a face this app ships** — no `@font-face`,
+no link, no file in `public/fonts` — and it sat *before* `system-ui`, while the
+self-hosted brand face sat *after* it. On Apple the stack stops at SF Pro, which
+is the intent. Everywhere else the first family that actually exists is the
+generic, so the app printed the platform default and never once printed its own
+face — on Android, on Linux, and in every capture in this book before this
+round. Measured at 700/36 on `GSU Connect verifying campus`: the design's InterV
+550 px, Instrument Sans 536 px, this platform's default 624.5 px. The captures
+were running 13.5 % too wide; the app's own face is 2.5 % narrow against the
+design. The fix is order, not a new file — `"Instrument Sans"` takes the dead
+`Inter` slot and the generics go last, which is what `--sans` above already did.
+`src/styles/tokens.css` is the only stylesheet touched.
+
+Mean absolute pixel difference, design against app at 390 × 844, before → after:
+
+| screen | light | dark |
+|--------|-------|------|
+| 1 splash | 8.3 → **6.9** | 8.3 → **6.9** |
+| 2 your people | 12.8 → **10.6** | 8.9 → **6.8** |
+| 3 anonymous | 86.0 → 81.9 | 66.2 → 60.5 |
+| 4 campus | 16.7 → **12.6** | 12.7 → **8.8** |
+
+Two screen defects came out of the same pass, both fixed:
+
+- **Screen 2's pink heart was drawn 40 % big**: `size={16}` with
+  `transform: scale(1.4)`, so 22.4 px where the design draws 16. The scale is
+  gone. The chip box was already the design's (152 × 37 against 149.5 × 37) and
+  the orange Flame was already 16, so nothing else moved.
+- **Screen 3's reaction chips printed boxes.** `🔥` and `💀` came out as empty
+  rectangles, because a raw emoji in the text is whatever colour font the host
+  happens to have — and this host has none. The chips now use `NotoEmoji`
+  (`src/components/ui/NotoEmoji.tsx`, the app's own convention in `ChatsView`
+  and `ConfessionsView`, art shipped in `public/noto-emoji/`) at 15 px, which is
+  the art the design's frame shows.
+
+Row 3 stays high for the reason already written in deliberate difference 2: at
+390 the design's own two cards run 148 px past its 480 px visual block and print
+over its headline and its body copy — visible in `design/3-welcome-anonymous.png`
+and in any re-render of `onb-2`. The app keeps the same cards, the same copy,
+the same indigo and the same pill on one line (307 px against the design's 311),
+and scales the block 0.9 to keep the copy readable. Matching the pixels there
+would mean shipping the collision.
+
+What is left on rows 1, 2 and 4 is now only two things, both measured: the glyph
+shape of Instrument Sans against InterV, which is worth about 4 points of the
+mean and shows up as the text rows and nothing else; and the design frame's own
+iOS chrome — a 9:41 status bar and a home indicator the app does not draw. The
+DOM agrees elsewhere to about 2 px: the 112 × 112 mark tile with a 420 px bottom
+inset on screen 1; the collage boxes and the chips at y 328 and y 378; dots at
+x 172/185/211, y 518.6 and a 342 × 52 button at y 758 on all three intros;
+screen 4's rows at x 20 y 269 350 × 81 and x 20 y 362 350 × 72 with the 44 px
+green tile at 14 px radius and the gold tick inline in the Registry title.
+
+Screens 1–4 were then captured again at 375 × 844 and 320 × 640, light and dark,
+by `batch-rows.mjs`, and the four sheets and the PDF rebuilt from them.
+
+**This changes the type in every other chapter's app captures too** — rows
+outside this chapter were shot while the stack still fell to the platform
+default, and they were not re-shot here. A full re-shoot from this commit is a
+pass of its own, and it is worth doing, because the difference runs through the
+whole book rather than one screen.
+
 ## What is left
 
 - Chapter 02: the full guest view (screens 6–8) — header, tabs, the real public
   feed, the shared-link signed-out screen.
+- A book-wide re-capture from this commit, so every app panel is printed in the
+  app's own face (round 32).
 - Nothing else in screens 1–5. The real-device pass is the only check left.

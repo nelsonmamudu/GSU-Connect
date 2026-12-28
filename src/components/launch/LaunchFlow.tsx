@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Flame, Ghost, Heart, Lock, MessageCircle, MoreHorizontal } from 'lucide-react';
 import { BrandCap } from '../ui/BrandCap';
+import { NotoEmoji } from '../ui/NotoEmoji';
 import { BRAND_GREEN } from '../ui/brandPaths';
 import { haptic } from '../../lib/haptics';
 import { GuestGateSheet, GuestHome, type GateAction } from '../auth/GuestScreens';
@@ -179,8 +180,13 @@ const AnonCard: React.FC<{ text: string; dept: string; time: string; counts: [st
             key={i}
             className="flex h-[26px] items-center gap-1.5 rounded-full bg-white/12 px-2.5 text-[12px] font-semibold ring-1 ring-white/10"
           >
+            {/* The design's chips carry colour emoji. The app's convention for
+                emoji inside interface chrome (ChatsView, ConfessionsView) is the
+                shipped Noto Emoji art, so the reaction reads the same on every
+                platform and in every capture instead of whatever colour font
+                the host happens to have. */}
             {/* emoji-allow: user-content */}
-            <span aria-hidden="true">{['🔥', '😂', '💀'][i]}</span> {count}
+            <NotoEmoji emoji={['🔥', '😂', '💀'][i]} className="h-[15px] w-[15px]" /> {count}
           </span>
         ))}
         <span className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-white/80">
@@ -213,12 +219,7 @@ const VisualPeople: React.FC = () => (
       style={{ transform: 'rotate(-2deg)' }}
     />
     <Chip className="right-8 top-[250px]">
-      <Heart
-        size={16}
-        style={{ color: '#ff2d55', transform: 'scale(1.4)' }}
-        fill="currentColor"
-        strokeWidth={0}
-      />{' '}
+      <Heart size={16} style={{ color: '#ff2d55' }} fill="currentColor" strokeWidth={0} />{' '}
       Amina reacted
     </Chip>
     <Chip className="left-8 top-[300px]">

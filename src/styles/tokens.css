@@ -347,10 +347,15 @@ html.dark[data-increase-contrast="true"] {
  */
 @theme inline {
   /* RULE 2: one sans family for display AND body (no Bricolage / DM Sans). */
+  /* `Inter` is not a face this app ships — no @font-face, no link — so naming it
+     ahead of `system-ui` made every non-Apple platform (Linux, Android, plain
+     Windows) fall to the platform default and never reach the self-hosted brand
+     face. "Instrument Sans" takes that slot: SF Pro on Apple, our own face
+     everywhere else, generic fallbacks last. Mirrors `--sans` above. */
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-    Inter, "Segoe UI", system-ui, "Instrument Sans", sans-serif;
+    "Instrument Sans", "Segoe UI", system-ui, sans-serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    Inter, "Segoe UI", system-ui, "Instrument Sans", sans-serif;
+    "Instrument Sans", "Segoe UI", system-ui, sans-serif;
   --font-serif: "New York", "Newsreader", "Iowan Old Style", Charter, Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
 
