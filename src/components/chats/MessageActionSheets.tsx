@@ -1,4 +1,5 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
+import { lazyChunk } from '../../lib/lazyChunk';
 import {
   Check,
   Copy,
@@ -28,7 +29,7 @@ import { AnchoredActions } from '../ui/AnchoredActions';
 import { normaliseReactions } from './chatMedia';
 import { REACTION_EMOJI_URLS } from '../../lib/reactionEmojiAssets';
 
-const EmojiPickerSheet = lazy(() => import('./EmojiPickerSheet'));
+const EmojiPickerSheet = lazyChunk(() => import('./EmojiPickerSheet'));
 type MessageReactionEmoji = string;
 
 export interface MessageActionSheetProps {
