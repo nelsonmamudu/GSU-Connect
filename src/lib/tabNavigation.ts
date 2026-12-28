@@ -24,6 +24,8 @@ export type SettingsSubpage =
   | 'language'
   | 'data'
   | 'privacy'
+  | 'applock'
+  | 'applock-why'
   | 'security'
   | 'blocked'
   | 'muted'

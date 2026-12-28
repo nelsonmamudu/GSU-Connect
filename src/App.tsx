@@ -63,6 +63,7 @@ import {
   type PrimaryTab,
 } from './lib/tabNavigation';
 import type { ThemePreference } from './components/SettingsView';
+import { AppLockGate } from './components/AppLock';
 import { useGlassBudget } from './lib/liteMode';
 import { shouldReduceMotion } from './lib/motionPref';
 import { applyAccentPrefs } from './lib/displayPrefs';
@@ -2655,6 +2656,7 @@ function MainApp() {
       data-tab={activePrimaryTab ?? (adminOpen ? 'profile' : activeTab)}
       data-shell-screen={activeTab === 'profile' && !adminOpen ? 'profile' : undefined}
     >
+      <AppLockGate />
       <DesktopRail
         activeTab={adminOpen ? null : activePrimaryTab}
         onSelect={handleSelectPrimaryTab}

@@ -24,32 +24,30 @@ test('brand cap uses shared gold tassel geometry in React and asset generator', 
   assert.match(gen, /BRAND_TASSEL_PATH/);
 });
 
-test('Welcome matches the final zip: floating glass cards, hero and copy', () => {
+test('Welcome matches The Door Book: centred hero, three doors and calm copy', () => {
   const auth = read('src/components/AuthScreen.tsx');
-  const css = read('src/styles/auth-flow.css');
+  const css = read('src/styles/door.css');
 
   assert.match(auth, /className="welcome-hero"/);
-  assert.match(auth, /className="welcome-float glass"/);
-  assert.equal((auth.match(/className="welcome-float glass"/g) || []).length, 3);
+  assert.match(auth, /className="welcome-icon"/);
+  assert.doesNotMatch(auth, /welcome-float glass/);
   for (const copy of [
-    'Registry',
-    'Registration closes 19 Dec',
-    'Ibrahim',
-    'Lab report template is up',
-    'CSC 205',
-    'Lecture Hall B · 19 min',
-    'Your classmates are already here',
     'GSU Connect',
-    'Notices, classmates and study materials for Gombe State University students, in one calm place.',
+    'The social network of Gombe State University',
     'Create account',
-    'Sign in',
-    'Independent, student-built. Not affiliated with, endorsed by or operated by Gombe State University.',
+    'I already have an account',
+    'Just looking around',
+    'Independent product, not affiliated with GSU.',
     'data-sheet="terms"',
-    'data-sheet="privacy"',
+    'data-sheet="community-guidelines"',
   ]) {
-    assert.ok(auth.includes(copy), `Welcome must include zip copy: ${copy}`);
+    assert.ok(auth.includes(copy), `Welcome must include Door Book copy: ${copy}`);
   }
   for (const old of [
+    'Registry',
+    'Registration closes 19 Dec',
+    'Your classmates are already here',
+    'Notices, classmates and study materials for Gombe State University students, in one calm place.',
     'Your campus. Your people.',
     'Campus life, connected.',
     'For GSU students and staff.',
@@ -60,9 +58,11 @@ test('Welcome matches the final zip: floating glass cards, hero and copy', () =>
   ]) {
     assert.ok(!auth.includes(old), `old Welcome copy must be gone: ${old}`);
   }
-  assert.match(css, /\.welcome-float \{[\s\S]*?animation: drift 7s/);
-  assert.match(css, /\.welcome-icon \{[\s\S]*?animation: drift 8s/);
-  assert.match(auth, /data-lens|welcome-icon/);
+  assert.match(css, /\.auth-zip\.auth-welcome \{/);
+  assert.match(css, /\.auth-welcome \.canvas \{[\s\S]*?linear-gradient\(180deg/);
+  assert.match(css, /\.welcome-hero \{[\s\S]*?height: 420px/);
+  assert.doesNotMatch(css, /\.welcome-float \{/);
+  assert.match(auth, /welcome-icon/);
   assert.doesNotMatch(auth, /data-lens/);
 });
 
