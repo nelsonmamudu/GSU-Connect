@@ -40,6 +40,7 @@ const ROWS = [
   [85, '85-poll-live', 'poll-live'],
   [92, '92-reshare', 'reshare'],
   [93, '93-quote', 'quote'],
+  [94, '94-reshared', 'reshared'],
   [110, '110-order', 'order'],
   [90, '90-poll-before', 'poll-before'],
   [91, '91-poll-final', 'poll-final'],
@@ -218,6 +219,41 @@ const STEPS = {
     await page.getByTestId('quote-original').scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
   },
+  /* Row 94 · the reshared card (Door Book P#094, design p.94): the resharer on top, the
+     original untouched inside, and the same "Post unavailable" box row 93 writes when the
+     post being carried is gone. Measured against the local double, where the fixture carries
+     three reshares — two of p1, and one of a row that is not in the table at all. */
+  async reshared(page) {
+    await home(page);
+    await page.waitForTimeout(1200);
+    const facts = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('[data-post-card]')]
+        .filter((c) => /reshared/.test(c.innerText));
+      const embeds = cards.map((c) => c.querySelector('[data-testid="quote-original"]'));
+      return {
+        cards: cards.length,
+        // The book's top line goes to profile-other (P#462), which is not built, so the line
+        // has to be text: no anchor, no button, nothing that looks tappable.
+        plain: cards.filter((c) => {
+          const el = [...c.querySelectorAll('p')].find((p) => / reshared$/.test(p.innerText.trim()));
+          return Boolean(el) && el.tagName === 'P' && !el.closest('button') && !el.closest('a');
+        }).length,
+        // The original is carried, not summarised: its author and its whole sentence.
+        carried: embeds.filter((e) => Boolean(e) && /Ibrahim Sani/.test(e.innerText)
+          && /CSC 205 past questions/.test(e.innerText)).length,
+        // And when it is gone the box says so while the reshare keeps its own words.
+        gone: cards.filter((c, i) => Boolean(embeds[i]) && /Post unavailable/.test(embeds[i].innerText)
+          && /The original is gone now/.test(c.innerText)).length,
+      };
+    });
+    if (facts.cards !== 3) throw Error(`expected 3 reshared cards, got ${facts.cards}`);
+    if (facts.plain !== 3) throw Error(`${facts.plain} of 3 reshared top lines are plain text`);
+    if (facts.carried !== 2) throw Error(`${facts.carried} of 2 reshares of p1 carry the original`);
+    if (facts.gone !== 1) throw Error(`${facts.gone} of 1 reshare of a deleted post reads Post unavailable`);
+    await page.locator('[data-post-card="rs1"]').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+  },
+
   async reshare(page) {
     /* Row 92 · the reshare sheet (Door Book P#092, design p.92, atlas `reshare-sheet`).
        The frame is the sheet as the app draws it: the panel's three rows. Everything the

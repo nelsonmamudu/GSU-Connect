@@ -5,7 +5,7 @@ import { useDoubleTap } from '../lib/useDoubleTap';
 import { DataSaverImg } from './DataSaverImg';
 import { HeroZoomViewer } from './ui/HeroZoomViewer';
 import {listCommentCounts} from '../services/anonymousComments';
-import { ArrowLeft, BarChart3, Ban, BellOff, Bookmark, Check, ChevronRight, Clock, Eye, EyeOff, Flag, Flame, Ghost, GraduationCap, HandHeart, Heart, LifeBuoy, ImagePlus, Link2, LockKeyhole, MessageCircle, MoreHorizontal, Phone, Plus, Send, Share2, ShieldCheck, Sparkles, ThumbsUp, Trash2, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, BarChart3, Ban, BellOff, Bookmark, Check, ChevronRight, Clock, Eye, EyeOff, Flag, Flame, Ghost, GraduationCap, HandHeart, Heart, LifeBuoy, ImagePlus, Link2, LockKeyhole, MessageCircle, MoreHorizontal, Phone, Plus, Repeat2, Send, Share2, ShieldCheck, Sparkles, ThumbsUp, Trash2, WifiOff, X } from 'lucide-react';
 import {
   campusMediaUrlForDisplay,
   canEditConfession,
@@ -271,6 +271,52 @@ function PollPercentage({ value }: { value: number }) {
   }, [value]);
   return <span data-testid="poll-pct">{shown}</span>;
 }
+
+/* Rows 093 and 094 share one embed. It is the same box in both frames — the post being
+ * carried, with the author who cannot be tagged out above it — and it says the same
+ * sentence when that post is gone: "Post unavailable". Two copies of it would drift, and
+ * the drifted copy is the one a reader sees after a deletion. */
+const QuoteOriginalCard: React.FC<{
+  original: CampusConfession | null;
+  role: React.ComponentProps<typeof RoleBadge>['role'] | null;
+  /** The composer clamps the original to four lines, because the words being typed there
+   *  belong to the student. The feed card does not: P#094 draws the original untouched. */
+  clamp?: boolean;
+  /** The composer sits in a padded sheet; the card needs its own inset. */
+  boxClass?: string;
+}> = ({ original, role, clamp = false, boxClass = '' }) => (
+  <div
+    data-testid="quote-original"
+    className={`overflow-hidden rounded-[22px] bg-surface px-4 py-3.5 ring-[0.5px] ring-line${boxClass ? ` ${boxClass}` : ''}`}
+  >
+    {original ? (
+      <>
+        <div className="flex items-center gap-2.5">
+          <UserAvatar
+            name={original.authorName || 'GSU Student'}
+            size="sm"
+            roundedClass="rounded-full"
+            fallbackClassName={avatarGradientClass(original.authorName || original.id)}
+          />
+          <p className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-ink">
+            {original.authorName || 'GSU Student'}
+          </p>
+          {/* The panel puts a verified mark beside the original's name; the app's equivalent
+              is the same role badge the card itself wears, derived by the same function in
+              the caller so the two can never disagree. */}
+          {role && <RoleBadge role={role} showStudent compact />}
+        </div>
+        <p
+          className={`mt-2 whitespace-pre-wrap break-words text-[15px] leading-snug text-ink${clamp ? ' line-clamp-4' : ''}`}
+        >
+          {original.text}
+        </p>
+      </>
+    ) : (
+      <p className="text-[15px] font-medium text-ink-2">Post unavailable</p>
+    )}
+  </div>
+);
 
 const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   currentUser,
@@ -1812,6 +1858,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     const isWhisperCard = isAnonymous && (hideScopeSwitcher || room === 'anonymous') && !options.detail;
     const isShoutout =
       !hideScopeSwitcher &&
+      !post.parentId &&
       !isAnonymous &&
       post.category === 'Shoutout' &&
       !serverPoll &&
@@ -1822,6 +1869,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     const daysLeft = whisperDaysLeft(post);
     const deptLabel = post.authorDepartment || post.category;
     const authorRole = roleForPost(post);
+    /* Row 094 · a reshare is a post that carries another. The parent id is all that makes
+       it one, so the card asks the same question the composer does — is the original still
+       in anything this reader can be given — and renders the same answer either way. */
+    const carriedPost = post.parentId ? findOriginal(post.parentId) : null;
+
 
     const menuButton = (
       <button
@@ -1834,6 +1886,38 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       >
         <DsMore size={20} />
       </button>
+    );
+
+    /* The design's card, in the app's own parts. Three decisions the frame makes for us:
+       the top line is PLAIN TEXT, because P#462 (the resharer's profile, which is where the
+       book sends that tap) is not built yet, and a line that looks tappable and is not is
+       worse than a quiet one; the resharer's own words come before the original, because a
+       quote is the student speaking over somebody else's post, not after it; and the box is
+       the same embed row 93 writes, unclamped, because "the original untouched" is this
+       frame's sentence. When the original is gone or hidden it renders "Post unavailable"
+       and the student's words stay — the app never keeps a frozen copy of a post its author
+       took back. The menu button lives on the top line here, since this card has no author
+       row of its own to hang it on. */
+    const reshareBlock = (
+      <>
+        <div className="flex items-center gap-2 px-4 pt-3">
+          <Repeat2 className="h-[14px] w-[14px] shrink-0 text-ink-3" strokeWidth={2.2} aria-hidden="true" />
+          <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink-3">
+            {post.authorName || 'GSU Student'} reshared
+          </p>
+          {menuButton}
+        </div>
+        {post.text && (
+          <p className="whitespace-pre-wrap break-words px-4 pt-2 text-[16px] font-semibold leading-snug text-ink">
+            {post.text}
+          </p>
+        )}
+        <QuoteOriginalCard
+          original={carriedPost}
+          role={carriedPost ? roleForPost(carriedPost) : null}
+          boxClass="mx-4 mb-1 mt-3"
+        />
+      </>
     );
 
     const reportBadge =
@@ -2035,6 +2119,14 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           data-post-card={post.id}
           className="border-b border-line px-4 pb-3 pt-3"
         >
+          {/* Row 094 · the reshared card. This is the variant the Home feed actually draws,
+              which is why the same block has to appear here as well as on the My-posts card:
+              building it once and hanging it on the wrong branch is how a row gets shipped
+              that nobody can see. */}
+          {post.parentId ? (
+            reshareBlock
+          ) : (
+            <>
           <div className="flex items-start gap-3">
             <UserAvatar
               name={post.authorName || 'GSU Student'}
@@ -2157,6 +2249,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             </div>
           )}
 
+            </>
+          )}
+
           {post.status === 'approved' ? (
             <PostActionsBar
               uid={currentUser.uid}
@@ -2266,6 +2361,14 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           burstKey={doubleTap.burstKey}
           alreadyLiked={Boolean(post.upvotedByMe)}
         />
+        {/* Row 094 · the design's reshared card: who reshared it on top, then the original
+            untouched inside. The block is shared with the Pulse card below, because the
+            Home feed renders that one and My posts renders this one, and a reshare has to
+            look like a reshare wherever it appears. */}
+        {post.parentId ? (
+          reshareBlock
+        ) : (
+          <>
         <div className="flex items-center gap-3 px-4 pt-4">
           {isAnonymous ? (
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sunken text-ink-muted" aria-hidden="true">
@@ -2378,6 +2481,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               className="aspect-[4/3] w-full object-cover"
             />
           </div>
+        )}
+
+          </>
         )}
 
         <div className="flex items-center gap-1 px-2 py-1.5">
@@ -3122,37 +3228,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           {quoteTarget && (() => {
             const original = findOriginal(quoteTarget.id);
             return (
-              <div
-                data-testid="quote-original"
-                className="overflow-hidden rounded-[22px] bg-surface px-4 py-3.5 ring-[0.5px] ring-line"
-              >
-                {original ? (
-                  <>
-                    <div className="flex items-center gap-2.5">
-                      <UserAvatar
-                        name={original.authorName || 'GSU Student'}
-                        size="sm"
-                        roundedClass="rounded-full"
-                        fallbackClassName={avatarGradientClass(original.authorName || original.id)}
-                      />
-                      <p className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-ink">
-                        {original.authorName || 'GSU Student'}
-                      </p>
-                      {/* The panel puts a verified mark beside the original's name; the app's
-                          equivalent is the same role badge the card itself wears, derived by
-                          the same function so the two can never disagree. */}
-                      {roleForPost(original) && (
-                        <RoleBadge role={roleForPost(original)!} showStudent compact />
-                      )}
-                    </div>
-                    <p className="mt-2 line-clamp-4 whitespace-pre-wrap break-words text-[15px] leading-snug text-ink">
-                      {original.text}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-[15px] font-medium text-ink-2">Post unavailable</p>
-                )}
-              </div>
+              <QuoteOriginalCard
+                original={original}
+                role={original ? roleForPost(original) : null}
+                clamp
+              />
             );
           })()}
 

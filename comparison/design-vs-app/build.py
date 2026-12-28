@@ -412,6 +412,7 @@ SHEET_CAPTION = {
     'post-menu': 'Chapter 04 · 78 — the anchored menu a 430 ms press opens, at both widths and both themes.',
     'reshare-sheet': 'Chapter 04 · 92 — the reshare sheet the design draws, at both widths and both themes, with its count and both toasts measured against the local double.',
     'reshare-quote': 'Chapter 04 · 93 — the composer with the original inside it, at both widths and both themes, with the controls a quote cannot honour removed.',
+    'post-reshared': 'Chapter 04 · 94 — the reshared card: who shared it on top, the original inside it, and the gone case reading Post unavailable.',
     'post-own-menu': 'Chapter 04 · 97 — the menu on a post you wrote, with the four owner rows the design asks for, at both widths and both themes.',
     'post-delete-confirm': 'Chapter 04 · 98 — the owner\'s delete as the design draws it: the promise, Archive instead beside Delete, and Cancel.',
     'block-confirm': 'Chapter 04 · 83 — the block card as the design draws it, and the two posts of one author leaving the feed behind it.',
@@ -556,7 +557,57 @@ CURATED += [
      "rather than a checkmark nothing in the data can back.  The posted reshare card - avatar stack, "
      "\u2018N reposts\u2019 - is row 94, and the delete path for a quote is not in this row: deleting an "
      "original today leaves its quotes pointing at a row that is gone, and what they should render "
-     "in a feed is the open question row 94 has to answer."),
+     "in a feed is row 94's question, and row 94 answers it: the embed inside the card reads "
+     "\u2018Post unavailable\u2019 and the reshare's own words stay."),
+]
+
+# Row 94, the reshared card (The Door Book, chapter 04 P#094).  Appended after row 93 so it
+# supersedes the "Not built" line the chapter-04 pass left for the same design name.
+CURATED += [
+    ('post-reshared', S4 + '94-reshared-sheet.png', 'Extend',
+     "Built to design p.94 at both widths and both themes: the resharer on top, then the original "
+     "untouched inside.  The top line is a 14 px two-arrow glyph and 13 px semibold grey naming the "
+     "person who shared it; under it the reshare's own words, if they added any; then the SAME embed "
+     "row 93 writes - face, name, role, the post itself - unclamped here, because this frame's "
+     "sentence is \u2018the original untouched\u2019; then the card's own action row.  The menu button rides "
+     "on the top line, because a reshare card has no author row of its own to hang it on and undo has "
+     "to stay reachable (row 92).  One block, defined once in `renderPost` and used by both card "
+     "variants, and that is the bug this row cost: the first version hung it on the last return in the "
+     "function, while the Home feed renders the `hideScopeSwitcher` variant - the frame every row from "
+     "69 onward is shot in - so the capture reported \u2018expected 3 reshared cards, got 0\u2019 with the "
+     "fixture's rs1, rs2 and rs3 plainly present in the DOM.  The mapper was the suspected cause and "
+     "was not it: `mapConfessionRow` has written `parentId` from `parent_confession_id` since row 93, "
+     "and the bundle served to the browser contained the branch.  Verified against the local double "
+     "inside the step that shoots this row, which fails on every one of these: three reshared cards; "
+     "3/3 top lines PLAIN TEXT (the element is a `<p>` with no `button` or `a` ancestor); 2/2 reshares "
+     "of p1 carrying the original whole, name and full sentence; 1/1 reshare of a post that is not in "
+     "the table reading \u2018Post unavailable\u2019 while its own words stay.  Three separate 375-light runs "
+     "produced byte-identical PNGs, and `dist/assets/*.css` gzip to 43,004 of 43,008 bytes - unchanged "
+     "by this row, because the single new utility this markup wanted (`pt-3.5`) was replaced with "
+     "`pt-3` rather than spent.  Two things the row deliberately does NOT do.  The book's \u2018top line "
+     "-> resharer's profile\u2019 is not wired: that is P#462, which does not exist yet, and a line that "
+     "looks tappable and is not is worse than a quiet one, so the step asserts the ABSENCE of a control "
+     "instead of adding a dead one, and the wiring is recorded here as owed.  And the deleted case is "
+     "only half a fix, stated plainly because the reason matters: migration 20261344 declares "
+     "`on delete set null`, so HARD-deleting an original clears the child's `parent_confession_id` and "
+     "the row falls back to an ordinary post and never shows the box.  The box is reached while the "
+     "original still exists but is not visible to this reader - hidden, unapproved, outside the "
+     "audience, or deleted and not yet purged.  The real answer is the soft delete rows 99 and 100 "
+     "already carry for a normal post; the migration was not touched in this pass, and 20261344 is "
+     "applied nowhere, so every number above is measured against `qa-harness/mock-supabase.mjs`.  "
+     "Differences, stated.  The panel's card shows no resharer words at all - it is the plain repost - "
+     "so these frames are the quote case row 93 publishes drawn as a card; the plain repost is the "
+     "same card with the words missing, and the fixture's reshares all carry words.  The app prints "
+     "the reshare's OWN action row and its own counts, because likes and comments land on the row the "
+     "student published; the panel puts the original's numbers (1.2k, 84, 31) under the original's "
+     "text, which would credit a reshare with engagement it did not earn.  There is no reposter avatar "
+     "stack under the card: the reshare count sits beside the two-arrow action, where the app puts "
+     "every other count on that row, which is row 92's decision kept.  The embed is a hairline "
+     "rounded box as row 93 draws it; the panel puts the original on the card's own surface with a "
+     "department-and-level line (\u2018Mass Communication \u00b7 300L\u2019) the public post read has no field for, "
+     "so the app prints the role the account actually has.  And at 320 the embedded author's name "
+     "truncates to \u2018Ibrahim S\u2026\u2019 where the 390 px panel keeps it whole, because the box is inset 16 px "
+     "on each side and carries an avatar, a name, a role chip and a badge on one line."),
 ]
 
 # Row 110, the feed-order control from The Door Book: written last so it supersedes the

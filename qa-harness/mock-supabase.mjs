@@ -196,7 +196,10 @@ const confessions = [
      front of the camera and then undoing it. */
   { id: 'rs1', content: envelope('Lecture Hall', 'Worth reading before the exam, the 2019 paper is in here too.'), status: 'approved', post_as: 'named', author_id: 'u-yusuf', author_name: 'Yusuf Adamu', author_department: 'Environmental Management', created_at: iso(48), expires_at: null, media_url: null, media_type: null, parent_confession_id: 'p1' },
   { id: 'rs2', content: envelope('Lecture Hall', 'Third years, do this before you sit the exam.'), status: 'approved', post_as: 'named', author_id: 'u-halima', author_name: 'Halima Garba', author_department: 'Mass Communication', created_at: iso(31), expires_at: null, media_url: null, media_type: null, parent_confession_id: 'p1' },
-];
+
+  /* Row 94's other half: a reshare whose original is no longer in the table at all. The
+     card has to say so, and keep the words the student wrote over it. */
+  { id: 'rs3', content: envelope('Lecture Hall', 'Read this before the exam. The original is gone now, and these words are still mine.'), status: 'approved', post_as: 'named', author_id: 'u-blessing', author_name: 'Blessing Okafor', author_department: 'Computer Science', created_at: iso(22), expires_at: null, media_url: null, media_type: null, parent_confession_id: 'p-deleted' },];
 
 const confessionUpvotes = [
   { confession_id: 'p1', user_id: 'u-fatima' },
