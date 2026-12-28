@@ -733,7 +733,12 @@ export interface CampusConfession {
   moderatedBy?: string;
   /** One optional picture attached to a write-up. */
   mediaUrl?: string | null;
-  mediaType?: 'image' | null;
+  /** Row 088: a feed card can carry a voice note as its own media, so the column's 'voice' has
+   *  to survive the read; every other value stays collapsed to null exactly as before. */
+  mediaType?: 'image' | 'voice' | null;
+  /** Row 88 (migration 20261348): the post's body is drawn as a large-type colour card.
+      NULL is the ordinary card, which is every post written before that migration. */
+  textStyle?: TextCardStyle | null;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
   /** Feed posts leave the feed after 7 days but stay on the author's profile. */
@@ -751,6 +756,11 @@ export interface CampusConfession {
   /** The account that deleted it, derived by the trigger from auth.uid(). */
   deletedBy?: string | null;
 }
+
+/** The six names 20261348 allows in `confessions.text_style`. The gradient each one
+    paints lives in the component, so retuning a colour is a CSS change and not a
+    migration. */
+export type TextCardStyle = 'violet' | 'rose' | 'amber' | 'green' | 'blue' | 'ink';
 
 export interface Moment {
   authorPhotoURL?: string;

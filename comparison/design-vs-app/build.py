@@ -745,10 +745,38 @@ CURATED += [
      "directory."),
 ]
 
+# Row 88, the voice note and the colour card (The Door Book, chapter 04 P#088 `post-voice-text`).
+# Written after row 87 so it supersedes the "Not built" line the chapter-04 pass left for the
+# same design name.  Four sheets, because the panel draws two looks and the row has four states.
+CURATED += [
+    ('post-voice-text', S4 + '88-voice-sheet.png', 'New',
+     "PLACEHOLDER MEDIA: the voice note is a generated placeholder, not a student recording.\n"
+     + "Built to design p.88 at 375 and 320, light and dark, and in four states rather than one: the voice band at rest, the band played to its head, the anonymous band wearing its tag with the colour card under it, and the post detail the colour card opens.  The panel is a variant-set of two looks and each one had to be drawn, not described.  VOICE.  A note is a `confession_media` row of kind audio with a `duration_seconds` (migration 20261345), and the band prints that number at rest, because at rest NOTHING IS LOADED: the element is `preload=none` and the step counts responses on the pathname, measuring 0 bytes in 0 requests before the tap and 59,946 bytes in one request after it.  Row 87 is the reason this is the shape: its `preload=metadata` attempt took the whole file before a finger moved.  The file is /qa-placeholder-voice.webm, a generated 19.3-second speech-shaped hum recorded by the kit's own encoder - a placeholder, no student's voice, and the fixture says so.  The waveform is data, not a texture: 30 bars laid out from an FNV-1a hash of the media url, so the same note draws the same shape on every device and every re-shot plate, and bars are coloured up to the playhead - measured 20 green against 10 grey at 12.5 seconds into the file.  It is `aria-hidden` and deliberately not scrubbable: the panel gives this card two interactions, play and the speed chip, and the chip's cycle 1x / 1.5x / 2x is asserted end to end, with the element's own `playbackRate` following it.  VOICE MASKED.  The tag shows on anonymous voice posts only, which is a two-sided test: it is on the anonymous card and NOT on the signed one.  In this app an anonymous post in the feed is the Whisper card, always deep indigo (design p.105), so the band and its tag are drawn in an on-indigo tone - white bars, white duration, the pill at white 0.14 - and the tag's own text measures 9.649:1 off the painted plate.  COLOUR CARD.  The look is the POST's, so it is a column: `confessions.text_style` (migration 20261348, branch only, applied nowhere) is nullable and CHECKed to violet, rose, amber, green, blue, ink.  Three homes were rejected for it.  `gsu_accent` is the reader's own colour, and two students reading one post must see one card.  `media_type` already answers a different question - what the attachment IS - and the value a card needs is a presentational name on a text post that has no attachment at all.  A row in `confession_media` would mean a media row for a post whose whole point is that it has no media.  The read keeps the feed alive on a project that has not run the migration: `text_style` sits in OPTIONAL_CONFESSION_COLUMNS, so a database that has not seen 20261348 loses colour cards and keeps its feed, rather than failing the whole select for one column.  An unknown name falls to null and draws the ordinary card.  The card is 343 x 258 CSS px at 375 against the panel's measured 343.8 x 257.2, radius 24, type 30 px at weight 800 in white, and the entire card IS the button - the panel's only interaction for this look is Colour card to Post detail, which the step proves by tapping the card and landing on the detail's reply composer.  The feed's gutter is 16 px where the panel draws 15: the one dimension this card gives up, and it is the gutter every accepted card in this chapter uses.  CONTRAST, and a measurement that lied first.  Sweeping the card for its brightest chromatic pixel reported 1.37:1 on the violet card and 2.16:1 on the panel's own drawing, and both numbers were wrong for the same reason: the anti-aliased shoulder of a white letter over coral is a pale tint of the card, so a brightest-pixel sweep finds the edge of the type and calls it the field.  Comparison/tools/signup/contrast.py drops the rows that carry type, and the same two cards then measure 3.77:1 (the panel's) and 4.228:1 (this one, violet), with green at 3.635:1 and ink at 21:1.  The palette that ships is the panel's hues, not a darkened copy of them; the first version of this note claimed the design failed contrast and the corrected measurement says it does not.  A BUG THE ROW FOUND.  The feed rendered a photo box for any post with a media url, whatever the media was, so a voice post drew a broken image and downloaded its own note as a JPEG would - 59,948 bytes before any tap, counted off the response.  The box is now gated on the media not being a voice note, which is what the panel means by 'No photo box is wasted'.  NOT IN THIS ROW.  Create has no colour picker and no recorder, so nothing in the app writes `text_style` yet - the fixtures do, and the double's column guard already refuses an author PATCH that names it, since a card that has been quoted elsewhere must not change colour afterwards.  The composer's voice capture belongs with P#462 and the Create rows, which is where the write path will land.  The transcript a media row can carry is read and attached to the element for screen readers, and is not printed on the card, because the panel prints no transcript."),
+]
+
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
+EXTRA_SHEETS = {
+    # A row whose panel draws more than one state gets one sheet per state, in this order.
+    'post-voice-text': [
+        ('88-voice-play-sheet.png',
+         'Design p.88 and the same band after the tap: played to its head at 12.5 seconds, 20 of the '
+         '30 bars coloured and 10 still grey, the disc turned to pause, and the speed chip back on 1x '
+         'after the step cycled 1x to 1.5x to 2x to 1x and read the element\u2019s own playbackRate '
+         'at each stop.'),
+        ('88-voice-masked-sheet.png',
+         'Design p.88 and the anonymous half of the row: the band on the Whisper card in its on-indigo '
+         'tone, wearing the tag the signed card above it does not get, with the big-type colour card '
+         'below.  The tag\u2019s own text measures 9.649:1 off these pixels.'),
+        ('88-voice-open-sheet.png',
+         'Design p.88 and the colour card\u2019s one interaction: the whole card is the button, and the '
+         'tap lands on the post detail, whose reply composer the step looks for before it will pass.'),
+    ],
+}
+
 SHEET_CAPTION['post-video'] = ('Chapter 04 \u00b7 87 \u2014 the video post as the panel draws it: '
   'a poster with a play button, zero bytes of clip before the tap, and the disc sampled off the '
   'painted card at 18.56:1.')
+SHEET_CAPTION['post-voice-text'] = ('Chapter 04 \u00b7 88 \u2014 the two looks the panel gives a post: a waveform band that costs 0 bytes until it is tapped, and a big-type colour card whose own name is stored on the post.  Four sheets follow: at rest, played to the head, the anonymous band with its Voice masked tag, and the post detail the colour card opens.')
 
 
 VERDICT_ORDER = ['Keep', 'Extend', 'Rebuild', 'Move', 'New', 'Flag', 'Fix']
@@ -978,7 +1006,14 @@ for fid in FLOW_ORDER:
             w(f'<section class="sheetpair"><div class="sp-top">{left}'
               f'<div class="sp-txt txt">{txt}</div></div>'
               f'<figure class="sheet"><img src="{ROOT}{aid}">'
-              f'<figcaption>{esc(sheet_caption(scr))}</figcaption></figure></section>')
+              f'<figcaption>{esc(sheet_caption(scr))}</figcaption></figure>'
+              + ''.join(
+                  f'<figure class="sheet"><img src="{ROOT}{S4}{name}">'
+                  f'<figcaption>{esc(cap)}</figcaption></figure>'
+                  for name, cap in EXTRA_SHEETS.get(scr['id'], [])
+                  if os.path.exists(f'{ROOT}{S4}{name}')
+              )
+              + '</section>')
             w('<table class="grid"><colgroup><col style="width:34mm"><col style="width:38mm"><col></colgroup><tbody>')
             continue
         w(f'<tr><td class="c1">{left}</td><td class="c2">{middle}</td>'

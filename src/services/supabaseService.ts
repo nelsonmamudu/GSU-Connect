@@ -106,6 +106,7 @@ import {
   STATUS_BG_COLORS,
   STATUS_TTL_MS,
   StatusType,
+  TextCardStyle,
   toAppTimestamp,
   toMillis,
   UserRole,
@@ -133,7 +134,7 @@ const OWN_PROFILE_COLUMNS =
 // database hands out the author's key when and only when the post was published
 // named, which is what row 83's Block needs and nothing more.
 const PUBLIC_CONFESSION_COLUMNS =
-  'id, content, status, created_at, post_as, author_name, author_department, named_author_id, parent_confession_id, media_url, media_type, expires_at, poll_question, poll_options, poll_ends_at';
+  'id, content, status, created_at, post_as, author_name, author_department, named_author_id, parent_confession_id, media_url, media_type, text_style, expires_at, poll_question, poll_options, poll_ends_at';
 
 /* 20261347 is not applied on every project this code runs against, and a select
    that names a column the database does not have fails the whole request — which
@@ -146,7 +147,10 @@ const PUBLIC_CONFESSION_COLUMNS =
    naming a column the database lacks fails the WHOLE request, so a read that is refused
    for one of them is retried without it and the feature it feeds simply is not offered —
    which is the true state of a project that has not run the migration. */
-const OPTIONAL_CONFESSION_COLUMNS = ['named_author_id', 'parent_confession_id'];
+/* Row 088 adds `text_style` to the same list for the same reason: 20261348 is not applied on
+   every project, and a select that names a column the database does not have fails the WHOLE
+   feed read. Dropping it costs one feature — no colour cards — and the feed keeps working. */
+const OPTIONAL_CONFESSION_COLUMNS = ['named_author_id', 'parent_confession_id', 'text_style'];
 
 function dropMissingSelectColumn(
   select: string,
@@ -823,6 +827,8 @@ interface ConfessionRow {
   parent_confession_id?: string | null;
   media_url?: string | null;
   media_type?: string | null;
+  /** Row 88 (20261348): the large-type colour card's name, or null for the ordinary card. */
+  text_style?: string | null;
   expires_at?: string | null;
   poll_question?: string | null;
   poll_options?: unknown;
@@ -1464,7 +1470,10 @@ function mapConfessionRow(
     upvotedByMe: upvote?.mine ?? false,
     moderatedBy: meta?.moderatedBy,
     mediaUrl: row.media_url ?? null,
-    mediaType: row.media_type === 'image' ? 'image' : null,
+    mediaType: row.media_type === 'image' || row.media_type === 'voice' ? row.media_type : null,
+    /* Row 88: the colour card's name, or null. Unknown values fall to null rather than
+       rendering a card in a colour 20261348 does not allow. */
+    textStyle: TEXT_CARD_STYLES.includes(row.text_style as TextCardStyle) ? (row.text_style as TextCardStyle) : null,
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(meta?.updatedAt || row.created_at),
     expiresAt: toAppTimestamp(row.expires_at),
@@ -5208,6 +5217,8 @@ export async function fetchReshareSummaries(
  * database does not have would otherwise take the feed down with it. Here it returns an
  * empty map, no card draws a carousel, and the feed is whole.
  */
+const TEXT_CARD_STYLES: TextCardStyle[] = ['violet', 'rose', 'amber', 'green', 'blue', 'ink'];
+
 export interface PostMediaItem {
   url: string;
   /** A stored still for a video, so the feed can show a poster without downloading the clip.

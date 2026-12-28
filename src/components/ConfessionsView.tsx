@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {AnonymousComments, AnonymousCommentReview} from './AnonymousComments';
 import { DoubleTapHeart } from './feed/DoubleTapHeart';
 import { PostVideo } from './feed/PostVideo';
+import { PostVoice } from './feed/PostVoice';
+import { PostTextCard } from './feed/PostTextCard';
 import { useDoubleTap } from '../lib/useDoubleTap';
 import { DataSaverImg } from './DataSaverImg';
 import { HeroZoomViewer } from './ui/HeroZoomViewer';
@@ -1963,6 +1965,18 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     const galleryClips = galleryVideos.slice(0, 1);
     const galleryAudios = (gallery[post.id] || []).filter((item) => item.kind === 'audio');
     const galleryPhotos = (gallery[post.id] || []).filter((item) => item.kind === 'image');
+    /* Row 088: a voice note in the feed. Production guarantees one `confession_media` row per
+       `media_url` (20261345 backfilled the old single-url posts), so the gallery is the source.
+       The fallback covers a card whose url has no row yet — the note still plays, it just has no
+       duration until the file does. */
+    const voiceNotes = galleryAudios.length
+      ? galleryAudios
+      : postMedia[post.id] && post.mediaType === 'voice'
+        ? [{ url: postMedia[post.id], kind: 'audio', posterUrl: null, durationSeconds: null, altText: null }]
+        : [];
+    const hasAttachment = Boolean(postMedia[post.id]) || gallery[post.id]?.length;
+    // Row 088's second look: a text card paints only when there is nothing else to look at.
+    const textCardStyle = post.textStyle && !hasAttachment && !legacyPoll ? post.textStyle : null;
     const renderGallery = () => {
       if (galleryPhotos.length < 2) return null;
       const index = Math.min(galleryPhotos.length - 1, galleryIndex[post.id] ?? 0);
@@ -2241,6 +2255,20 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 </span>
               </button>
 
+              {/* Row 088: an anonymous voice post is a Whisper here — the app has no signed card
+                  for a post with no name — so the waveform band and its 'Voice masked' tag live on
+                  the indigo card, in a tone that stays legible on it. */}
+              {voiceNotes.map((note) => (
+                <PostVoice
+                  key={note.url}
+                  src={note.url}
+                  durationSeconds={note.durationSeconds}
+                  tone="whisper"
+                  masked
+                  alt="Anonymous voice note attached to this whisper"
+                />
+              ))}
+
               {post.status === 'approved' ? (
                 <div className="mt-5 flex items-center gap-2">
                   {hotPosts.has(post.id) && (
@@ -2401,6 +2429,13 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   </button>
                 )}
               </div>
+            ) : textCardStyle ? (
+              <PostTextCard
+                style={textCardStyle}
+                text={post.text}
+                label={`Open post by ${post.authorName || 'GSU Student'}`}
+                onOpen={() => openPostDetail(post.id)}
+              />
             ) : (
               <button
                 type="button"
@@ -2411,6 +2446,15 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 {post.text}
               </button>
             )}
+            {voiceNotes.map((note) => (
+              <PostVoice
+                key={note.url}
+                src={note.url}
+                durationSeconds={note.durationSeconds}
+                masked={isAnonymous}
+                alt={`${post.authorName || 'A student'}'s voice note`}
+              />
+            ))}
           </div>
 
           {/* The photo is deliberately not a link. On Instagram, X and Threads a
@@ -2423,7 +2467,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           ))}
           {galleryPhotos.length > 1 ? (
             renderGallery()
-          ) : postMedia[post.id] && (
+          ) : postMedia[post.id] && post.mediaType !== 'voice' && (
             <div
               className="relative mt-2.5 overflow-hidden rounded-[22px]"
               ref={doubleTap.surfaceRef}
@@ -2671,7 +2715,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
         {galleryPhotos.length > 1 ? (
           renderGallery()
-        ) : postMedia[post.id] && (
+        ) : postMedia[post.id] && post.mediaType !== 'voice' && (
           <div
             className="mt-1"
             ref={doubleTap.surfaceRef}

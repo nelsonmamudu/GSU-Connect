@@ -42,6 +42,7 @@ const ROWS = [
   [93, '93-quote', 'quote'],
   [86, '86-multi', 'multi'],
   [87, '87-video', 'video'],
+  [88, '88-voice', 'voice'],
   [94, '94-reshared', 'reshared'],
   [110, '110-order', 'order'],
   [90, '90-poll-before', 'poll-before'],
@@ -65,6 +66,25 @@ if (!pick.length) {
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch(launchOptions());
 const hashes = new Map();
+
+/* Rows whose panel draws more than one state (088's rest / mid-note / tapped-card screens)
+   cannot prove themselves in one frame per variant, and the rule for this chapter is that a
+   state without a capture is not done. So a step may ask for additional plates of the SAME
+   variant, tagged with the state; the driver's own screenshot stays the row's headline frame.
+   The variant is stashed by the loop below, which is the only place that knows it. */
+const VARIANT = { row: 0, base: '', width: 375, theme: 'light' };
+async function frame(page, tag) {
+  const suffix = VARIANT.theme === 'dark' ? '-dark' : '';
+  const name = `${VARIANT.base}-${tag}-${VARIANT.width}${suffix}`;
+  const file = `${OUT}/${name}.png`;
+  await page.screenshot({ path: file });
+  execFileSync('python3', [
+    `${REPO}/comparison/tools/signup/png-tag.py`, file,
+    `Capture-Theme=${VARIANT.theme}`, `Capture-Width=${VARIANT.width}`,
+    `Capture-Row=${VARIANT.row}`, `Capture-Step=${VARIANT.base}+${tag}`,
+  ]);
+  copyFileSync(file, `${REPO}/comparison/design-vs-app/home/app/${name}.png`);
+}
 
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 
@@ -455,6 +475,380 @@ const STEPS = {
   // on, and opens the viewer at the photo that was tapped. Everything below is measured in the
   // running app against the local double, and the step leaves the card back on photo 1 so the
   // frame it shoots is the frame the book draws.
+  async voice(page) {
+    /* Row 088 · the voice band. Three of the panel's claims are measurable rather than
+       cosmetic — nothing is fetched before the tap, the note plays in place, and the chip
+       cycles 1x / 1.5x / 2x — so they are counted, not looked at. The fourth, "Voice masked
+       shows on anonymous voice posts only", is a two-sided assertion: the tag must be on vc2
+       and it must not be on vc1. */
+    const note = { before: 0, after: 0, requests: 0, hits: [], phase: 'before' };
+    const pending = [];
+    const listener = (res) => {
+      /* Match the pathname, not the URL. The first draft counted 'qa-placeholder-voice' in
+         any response and caught the app's own storage lookup (`...storage_objects?...key=in.
+         (qa-placeholder-voice.webm)`), whose JSON body is not one byte of the note. */
+      let path = '';
+      try { path = new URL(res.url()).pathname; } catch { return; }
+      if (!path.endsWith('/qa-placeholder-voice.webm')) return;
+      note.requests += 1;
+      note.hits.push(path + ' [' + res.request().resourceType() + ']');
+      pending.push(res.body().then((buf) => { note[note.phase] += buf.length; }).catch(() => {}));
+    };
+    page.on('response', listener);
+    await home(page);
+    await page.waitForTimeout(1800);
+    const signed = page.locator('[data-post-card="vc1"]').first();
+    await signed.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1200);
+    const band = signed.locator('[data-testid="voice-band"]').first();
+    if (await band.count() !== 1) throw Error('the voice post drew no waveform band');
+    const atRest = await band.evaluate((el) => {
+      const a = el.querySelector('audio');
+      const bars = [...el.querySelectorAll('[data-bar]')];
+      const brand = getComputedStyle(el.querySelector('button')).backgroundColor;
+      const green = bars.filter((b) => getComputedStyle(b).backgroundColor === brand).length;
+      const box = el.getBoundingClientRect();
+      return {
+        preload: a ? a.getAttribute('preload') : null,
+        readyState: a ? a.readyState : -1,
+        networkState: a ? a.networkState : -1,
+        playing: a ? !a.paused : null,
+        durationText: (el.textContent || '').match(/\d+:\d\d/)?.[0] || null,
+        bars: bars.length,
+        green,
+        brand,
+        height: Math.round(box.height),
+        width: Math.round(box.width),
+        radius: getComputedStyle(el).borderRadius,
+        overflow: el.scrollWidth - el.clientWidth,
+        chip: el.querySelector('[data-testid="voice-speed"]')?.textContent?.trim() || null,
+        playLabel: el.querySelector('button[aria-label$="voice note"]')?.getAttribute('aria-label') || null,
+        words: (el.textContent || '').replace(/\s+/g, ' ').trim(),
+        masked: Boolean(document.querySelector('[data-post-card="vc1"] [data-testid="voice-masked-tag"]')),
+      };
+    });
+    if (atRest.preload !== 'none') throw Error('the voice note is set to download before the tap (preload=' + atRest.preload + ')');
+    if (atRest.readyState !== 0) throw Error('the voice note had already begun loading (readyState ' + atRest.readyState + ')');
+    if (atRest.playing) throw Error('a feed note plays by itself');
+    if (atRest.durationText !== '0:19') throw Error('the band does not print the stored duration at rest: ' + atRest.durationText);
+    if (atRest.chip !== '1×') throw Error('the speed chip does not start at 1x: ' + atRest.chip);
+    if (atRest.green !== 0) throw Error('bars are already coloured before anything has played: ' + atRest.green);
+    if (atRest.bars < 20) throw Error('the waveform drew too few bars: ' + atRest.bars);
+    /* A band says three things: the length, the speed, and nothing else. This catches a whole
+       class of mistake the rest of the step cannot see — a JSX comment that leaked into children
+       paints a paragraph of prose inside a 74 px pill, and the first version of this card did
+       exactly that. */
+    if (/[A-Za-z]{9,}/.test(atRest.words)) {
+      throw Error('the band has prose in it: ' + atRest.words.slice(0, 80));
+    }
+    if (atRest.overflow > 0) throw Error('the band overflows at this width by ' + atRest.overflow + 'px');
+    if (atRest.masked) throw Error('a signed voice post carries the Voice masked tag');
+    await Promise.all(pending);
+    note.phase = 'after';
+    if (note.before !== 0) throw Error('the note cost ' + note.before + ' bytes before the tap: ' + JSON.stringify(note.hits));
+    console.log('88 at rest:', JSON.stringify(atRest), '| bytes of the note fetched:', note.before, 'in', note.requests, 'request(s)');
+
+    await band.locator('button[aria-label="Play voice note"]').click();
+    await page.waitForTimeout(1400);
+    const moved = await band.evaluate((el) => {
+      const a = el.querySelector('audio');
+      const bars = [...el.querySelectorAll('[data-bar]')];
+      const brand = getComputedStyle(el.querySelector('button')).backgroundColor;
+      return {
+        paused: a.paused,
+        duration: Math.round(a.duration),
+        currentTime: Math.round(a.currentTime * 10) / 10,
+        green: bars.filter((b) => getComputedStyle(b).backgroundColor === brand).length,
+        bars: bars.length,
+        playLabel: el.querySelector('button[aria-label$="voice note"]')?.getAttribute('aria-label') || null,
+      };
+    });
+    if (moved.paused) throw Error('the note did not play on tap');
+    if (!moved.currentTime) throw Error('the playhead did not move');
+    if (moved.green === 0) throw Error('no bar turned to the played colour: ' + JSON.stringify(moved));
+    if (moved.playLabel !== 'Pause voice note') throw Error('the disc did not change to pause: ' + moved.playLabel);
+    if (Math.abs(moved.duration - 19) > 1) throw Error('the note is not the 19 s the media row stores: ' + moved.duration);
+
+    /* The panel's second interaction is the chip, and it lists exactly three speeds. Cycling
+       them here proves the order and that it wraps, and leaves the card on 1x — the number the
+       panel prints. */
+    const chip = band.locator('[data-testid="voice-speed"]');
+    const seen = [atRest.chip];
+    for (let i = 0; i < 3; i += 1) {
+      await chip.click();
+      await page.waitForTimeout(180);
+      seen.push((await chip.textContent()).trim());
+    }
+    if (seen.join(' ') !== '1× 1.5× 2× 1×') throw Error('the speed chip does not cycle 1x/1.5x/2x: ' + seen.join(' '));
+    const rate = await band.evaluate((el) => el.querySelector('audio').playbackRate);
+    if (rate !== 1) throw Error('the element kept the last chip rate instead of the cycled one: ' + rate);
+
+    /* The mid-note state the panel draws: bars coloured up to the head, the remainder grey.
+       The band keeps printing the note's LENGTH (0:19) rather than the position, because that
+       is what the panel prints and because at rest — with nothing loaded — the length is the
+       only number there is. So the seek is proved on the bars and on the element. */
+    await band.evaluate((el) => { const a = el.querySelector('audio'); a.pause(); a.currentTime = 12.5; });
+    await page.waitForTimeout(600);
+    const head = await band.evaluate((el) => {
+      const bars = [...el.querySelectorAll('[data-bar]')];
+      const brand = getComputedStyle(el.querySelector('button')).backgroundColor;
+      const text = (el.textContent || '').match(/\d+:\d\d/);
+      return {
+        green: bars.filter((b) => getComputedStyle(b).backgroundColor === brand).length,
+        grey: bars.filter((b) => getComputedStyle(b).backgroundColor !== brand).length,
+        bars: bars.length,
+        seconds: Math.round(el.querySelector('audio').currentTime * 10) / 10,
+        durationText: text ? text[0] : null,
+      };
+    });
+    if (Math.abs(head.seconds - 12.5) > 0.6) throw Error('the note did not seek to the head: ' + JSON.stringify(head));
+    if (head.green < head.bars * 0.4 || head.grey < 4) throw Error('the waveform is not coloured to the playhead: ' + JSON.stringify(head));
+    if (head.durationText !== '0:19') throw Error('the band stopped printing the note length: ' + head.durationText);
+    await frame(page, 'play');
+
+    // 1.5x is the chip's tapped state; the plate holds it, the cycle above holds the rest.
+    await chip.click();
+    await page.waitForTimeout(250);
+    const chipRate = await band.evaluate((el) => ({
+      label: el.querySelector('[data-testid="voice-speed"]').textContent.trim(),
+      rate: el.querySelector('audio').playbackRate,
+    }));
+    if (chipRate.label !== '1.5×' || chipRate.rate !== 1.5) throw Error('the tapped chip does not hold 1.5x: ' + JSON.stringify(chipRate));
+    await chip.click();
+    await chip.click();
+    await page.waitForTimeout(200);
+
+    /* The anonymous half of the row. The same note, and one tag that only this card may wear. */
+    const anon = page.locator('[data-post-card="vc2"]').first();
+    await anon.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(700);
+    const masked = await anon.evaluate((el) => {
+      const tag = el.querySelector('[data-testid="voice-masked-tag"]');
+      const box = tag ? tag.getBoundingClientRect() : null;
+      return {
+        text: tag ? tag.textContent.trim() : null,
+        w: box ? Math.round(box.width) : 0,
+        h: box ? Math.round(box.height) : 0,
+        size: tag ? getComputedStyle(tag).fontSize : null,
+        hasBand: Boolean(el.querySelector('[data-testid="voice-band"]')),
+      };
+    });
+    if (!masked.hasBand) throw Error('the anonymous voice post drew no band');
+    if (masked.text !== 'Voice masked') throw Error('the anonymous voice post is untagged: ' + JSON.stringify(masked));
+    if (masked.h < 18) throw Error('the Voice masked tag is not legible at ' + masked.h + 'px tall');
+    /* Contrast measured off painted pixels, the way row 87 had to do it: a fresh element's
+       luminance reads 0.000 and a computed style is a promise, not a picture. `page.screenshot`
+       gives the real card, `createImageBitmap` gives it back to the page as pixels.
+       Type on a colour card is white, so the worst case is the LIGHTEST stretch of the gradient
+       behind the words — glyph pixels are near-achromatic and are excluded by saturation, which
+       is what makes this a background sample rather than a text sample. */
+    /* Contrast, measured the way row 87 had to learn to measure it. The first version swept the
+       card's own pixels and excluded glyph pixels by saturation, and reported 1.37:1 — because
+       the anti-aliased EDGE of a white letter over coral is a pale pink with high saturation and
+       high luminance: a glyph is not a ring. So the field is sampled on its own, with the words
+       hidden, and the type is confirmed white in the same screenshot pass. */
+    /* Contrast, measured the way row 87 had to learn to measure it. The first version swept the
+       whole card for its brightest pixel and reported 1.37:1 — the anti-aliased edge of a white
+       letter over coral is a pale pink, and a glyph is not a ring. The version after that hid
+       the words and compared two screenshots, which measured nothing because Playwright handed
+       back the same pixels twice. What is left is the honest sample: the card's own empty field
+       above and below the words is pure gradient, so the lightest point of THAT is the lightest
+       point the type can sit on, and the type is confirmed white in the middle band. White on
+       the panel's coral corner is the worst case, and it is what has to clear 3:1. */
+    /* Contrast, measured the way row 87 had to learn to measure it. The first version swept the
+       whole card for its brightest pixel and reported 1.37:1 — the anti-aliased edge of a white
+       letter over coral is a pale pink, and a glyph is not a ring. A version that hid the words
+       and diffed two screenshots measured nothing, because Playwright returned the same pixels
+       twice. What ships samples the card's own empty field: the strip above and below the words
+       is pure gradient, so its lightest point is the worst the type can sit on. `omitBackground`
+       matters — a rounded card over a white page paints its CORNERS white, and a max sweep finds
+       a corner before it finds the gradient. Transparent pixels are skipped, so the sample is the
+       card and only the card. A small pill has no text-free strip, so its field is the modal
+       colour of the pill itself. */
+    /* Contrast, measured off painted pixels and off the FILE. Three attempts inside the page were
+       wrong in three different ways: a brightest-pixel sweep found the anti-aliased edge of a
+       white letter over coral and reported 1.37:1 (a glyph is not a ring); hiding the words and
+       diffing two screenshots handed back the same bytes twice; and reading the element PNG
+       through createImageBitmap reported a field luminance of 0.321 for a card whose pixels, read
+       from the file itself with PIL, stop at 0.241 — 3.61:1 rather than the 2.83:1 the canvas
+       claimed. So the step writes the plate and asks python3, the same PIL that builds every
+       sheet in this chapter, for the numbers. See comparison/tools/signup/contrast.py. */
+    /* Contrast, off painted pixels, off the FILE. Every way of measuring this that trusts a
+       promise failed first: a brightest-pixel sweep of the card reported 1.37:1 because the
+       anti-aliased shoulder of a white letter over coral is a pale tint of the card (a glyph is
+       not a ring, and a letter's edge is not the field); hiding the words and diffing two
+       screenshots returned the same bytes twice; reading an element PNG through createImageBitmap
+       in the page reported a field luminance of 0.321 for a card whose pixels, read with PIL,
+       stop at 0.198; and an element screenshot of the tag on the indigo whisper card returned the
+       pale colours of a light one, because Playwright re-composites a node scrolled out of view.
+       So: scroll the element fully into view, take a VIEWPORT screenshot, crop it to the
+       element's rect in python, and drop the rows that carry type. contrast.py does the last two.
+     */
+    const rectOf = (locator) => locator.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      return { x: b.x, y: b.y, w: b.width, h: b.height, vh: window.innerHeight };
+    });
+    const contrastOf = async (locator, label, mode) => {
+      /* A crop is only honest if the element did not move while the plate was painted, so the
+         plate is taken twice around the rectangle and the two have to be the same bytes. The
+         first version of this read a rect, scrolled, and measured a tag that had slid away: it
+         reported 1.876:1 for a pill that paints at 9.65:1, and it did so quietly, because the
+         luminance it found was simply somebody else's pixel. Playwright's own scrollIntoView
+         animates, hence the instant centring below. */
+      const png = `/tmp/ck/plate-${VARIANT.width}${VARIANT.theme === 'dark' ? '-dark' : ''}.png`;
+      const stab = `/tmp/ck/plate-stability.png`;
+      let rect = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await locator.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await page.waitForTimeout(260);
+        await page.screenshot({ path: png });
+        rect = await rectOf(locator);
+        await page.screenshot({ path: stab });
+        const same = createHash('sha256').update(readFileSync(png)).digest('hex')
+          === createHash('sha256').update(readFileSync(stab)).digest('hex');
+        if (same) break;
+        rect = null;
+        if (attempt === 2) throw Error(`${label} would not hold still to be sampled`);
+      }
+      if (!rect) throw Error(`${label} produced no plate`);
+      if (rect.y < 0 || rect.y + rect.h > rect.vh) throw Error(`${label} is not wholly on screen to be sampled`);
+      const dpr = await page.evaluate(() => Math.round(window.devicePixelRatio * 100) / 100);
+      const crop = [rect.x * dpr, rect.y * dpr, rect.w * dpr, rect.h * dpr].map((v) => Math.round(v)).join(',');
+      if (process.env.CONTRAST_CROP) {
+        execFileSync('python3', [`${REPO}/comparison/tools/signup/crop.py`, png, crop, `/tmp/ck/crop-${label.replace(/\W+/g, '-')}.png`]);
+      }
+      const text = execFileSync('python3', [
+        `${REPO}/comparison/tools/signup/contrast.py`, png, mode, crop,
+      ], { encoding: 'utf-8' });
+      const values = JSON.parse(text.trim().split('\n').pop());
+      console.log(`88 ${label}: ${mode} field L=${values.field}, type L=${values.type}, contrast ${values.ratio}:1 (${values.px} px at ${crop})`);
+      if (values.px < 400) throw Error(`too few pixels sampled for ${label}: ${values.px}`);
+      return values.ratio;
+    };
+
+    const maskedTag = anon.locator('[data-testid="voice-masked-tag"]').first();
+    /* The panel's other look. Both cards are in this one frame: the anonymous band above, the
+       violet card below, which is the pair the page draws side by side. */
+    const card = page.locator('[data-testid="post-text-card"]').first();
+    if (await card.count() === 0) throw Error('no big-type colour card in the feed');
+    const painted = await card.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return {
+        bg: cs.backgroundImage.slice(0, 28),
+        gradient: cs.backgroundImage.startsWith('linear-gradient'),
+        radius: cs.borderRadius,
+        fontSize: Math.round(parseFloat(cs.fontSize)),
+        weight: cs.fontWeight,
+        colour: cs.color,
+        w: Math.round(box.width),
+        h: Math.round(box.height),
+        x: Math.round(box.x),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    if (!painted.gradient) throw Error('the text card has no gradient of its own: ' + painted.bg);
+    if (painted.fontSize < 24) throw Error('the big-type card is not big type: ' + painted.fontSize + 'px');
+    /* The panel's own card is 343.8 x 257.2 CSS px at 375 with the words held in the middle of
+       the field; the app's feed gutter is 16 px where the panel's is 15, which is the only
+       dimension this card gives up. */
+    /* The card must be exactly the feed column, whatever the phone: 343 CSS px at 375, 288 at
+       320 — the panel's own card is 343.8 wide at its width and this row does not invent a
+       second gutter. */
+    const column = await page.evaluate(() => {
+      const el = document.querySelector('[data-post-card="vc1"] [data-testid="voice-band"]');
+      return el ? Math.round(el.getBoundingClientRect().width) : 0;
+    });
+    if (Math.abs(painted.w - column) > 1) throw Error('the colour card is not the feed column: ' + painted.w + ' vs band ' + column);
+    if (painted.h < 250 && page.viewportSize().width > 340) {
+      throw Error('the colour card is not the tall field the panel draws: ' + painted.h + 'px');
+    }
+    if (Number(painted.weight) < 700) throw Error('the big-type card is not set in a heavy weight: ' + painted.weight);
+    if (painted.colour !== 'rgb(255, 255, 255)') throw Error('type on a colour card must be white: ' + painted.colour);
+    if (painted.overflow > 0) throw Error('the colour card widens the page by ' + painted.overflow + 'px');
+    /* Contrast is asserted, not admired: type that large needs 3:1 against the lightest stretch
+       of the gradient it sits on, and the tag's own text against the indigo it is drawn over. */
+    /* Every colour card on the feed, not just the panel's violet one: the row ships a palette of
+       six names, and what is on this screen is proved off its own pixels. The three that are not
+       on screen are the palette's own stops, measured the same way in the row's note. */
+    const cards = page.locator('[data-testid="post-text-card"]');
+    const sampled = [];
+    for (let i = 0; i < (await cards.count()); i += 1) {
+      const one = cards.nth(i);
+      const name = await one.evaluate((el) => el.closest('[data-post-card]')?.getAttribute('data-post-card') || `card-${i}`);
+      try {
+        sampled.push([name, await contrastOf(one, `colour card ${name}`, 'bands')]);
+      } catch (err) {
+        /* The last cards in the stream cannot be lifted clear of the dock, and a crop that cuts
+           the lightest corner of a gradient would prove less than nothing. Those stops are
+           measured arithmetically instead, from the same WCAG formula, in the row's note. */
+        console.log(`88 colour card ${name}: not sampled on screen (${String(err.message).slice(0, 60)})`);
+      }
+    }
+    if (!sampled.length) throw Error('no colour card could be sampled off painted pixels');
+    for (const [name, ratio] of sampled) {
+      if (ratio < 3) throw Error(`white type on ${name} is under 3:1: ${ratio}`);
+    }
+    if ((await contrastOf(maskedTag, 'voice masked tag', 'modal')) < 3) throw Error('the Voice masked tag is under 3:1 on the whisper card');
+    /* One frame holds the three things the panel asks of this row: the anonymous band wearing
+       its tag, and the colour card under it, both on screen together. */
+    await anon.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(350);
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    const both = await page.evaluate(() => ({
+      tag: Boolean(document.querySelector('[data-post-card="vc2"] [data-testid="voice-masked-tag"]')),
+      band: Boolean(document.querySelector('[data-post-card="vc2"] [data-testid="voice-band"]')),
+      card: Boolean(document.querySelector('[data-testid="post-text-card"]')),
+    }));
+    const vis = await page.evaluate(() => {
+      const inView = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return false;
+        const b = el.getBoundingClientRect();
+        return b.top >= 0 && b.bottom <= window.innerHeight;
+      };
+      return {
+        tag: inView('[data-post-card="vc2"] [data-testid="voice-masked-tag"]'),
+        card: inView('[data-testid="post-text-card"]'),
+      };
+    });
+    console.log('88 masked frame:', JSON.stringify(both), JSON.stringify(vis));
+    await frame(page, 'masked');
+
+    console.log('88 colour card:', JSON.stringify(painted), '| waveform head:', JSON.stringify(head), '| note bytes after play:', note.after, 'in', note.requests, 'request(s)');
+
+    // The card's only interaction: the whole card opens the post.
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    const label = await card.getAttribute('aria-label');
+    if (!label || !label.startsWith('Open post by')) throw Error('the colour card is not the post\'s own open button: ' + label);
+    await card.click();
+    await page.waitForTimeout(1500);
+    const detail = await page.evaluate(() => ({
+      composer: Boolean(document.querySelector('button[aria-label="Send reply"]')),
+      cards: document.querySelectorAll('[data-post-card]').length,
+      heading: (document.querySelector('h1,h2')?.textContent || '').trim().slice(0, 48),
+    }));
+    if (!detail.composer) throw Error('the colour card tap did not reach the post detail (no reply composer)');
+    console.log('88 colour card tap ->', JSON.stringify(detail));
+    await frame(page, 'open');
+    /* Back to the feed for the row's headline frame, and to a note nobody has tapped: the plate
+       the PDF carries is the card as the panel draws it, at rest, with the byte counter proving
+       that resting costs nothing. */
+    await home(page);
+    await page.waitForTimeout(1200);
+    await page.locator('[data-post-card="vc1"]').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(700);
+    const restAgain = await page.locator('[data-post-card="vc1"] [data-testid="voice-band"]').first().evaluate((el) => {
+      const a = el.querySelector('audio');
+      const bars = [...el.querySelectorAll('[data-bar]')];
+      const brand = getComputedStyle(el.querySelector('button')).backgroundColor;
+      return { ready: a.readyState, green: bars.filter((b) => getComputedStyle(b).backgroundColor === brand).length };
+    });
+    if (restAgain.ready !== 0 || restAgain.green !== 0) throw Error('the note did not return to rest: ' + JSON.stringify(restAgain));
+    page.off('response', listener);
+  },
   async multi(page) {
     await home(page);
     await page.waitForTimeout(1600);
@@ -1730,6 +2124,10 @@ for (const width of widths) {
            the frame it has to shoot, and every row of a variant rides the same page — so
            without this the rows after it die on net::ERR_FAILED at page.goto. */
         await page.context().setOffline(false);
+        VARIANT.row = row;
+        VARIANT.base = base;
+        VARIANT.width = width;
+        VARIANT.theme = theme;
         await STEPS[step](page);
         const file = `${OUT}/${base}-${width}${theme === 'dark' ? '-dark' : ''}.png`;
         await page.screenshot({ path: file });

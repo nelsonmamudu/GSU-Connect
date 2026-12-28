@@ -208,6 +208,26 @@ const confessions = [
   { id: 'g2', content: envelope('Campus Gist', 'One photo stays the ordinary card, with no chip and no dots.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(9), expires_at: null, media_url: null, media_type: null, parent_confession_id: null },
   /* Row 87's card: a video post. Nothing about it plays by itself until the student asks. */
   { id: 'v1', content: envelope('Campus Gist', 'LT2 taps are fixed. Proof, twenty minutes after the plumber left.'), status: 'approved', post_as: 'named', author_id: 'u-fatima', author_name: 'Fatima Bello', author_department: 'Mass Communication', created_at: iso(14), expires_at: null, media_url: null, media_type: null, parent_confession_id: null },
+
+  /* Row 88 (The Door Book, design p.88) — the two looks a post made in Create can carry.
+     Both voice notes play `/qa-placeholder-voice.webm`: a recorded speech-shaped tone, no
+     voice and no content — a placeholder, not a student's recording. `vc1` is signed, so it
+     carries no tag; `vc2` is anonymous, and it is the only card allowed to show 'Voice masked'.
+     `tc1` is the panel's own words on the violet card, `tc2`/`tc3` prove the colour is the
+     post's and not one hard-coded look. All five sit at the BOTTOM of the feed (iso(400)+) on
+     purpose: rows 78/82/83/86/87/92-94 reach their card with .first()/.nth(), and a new card
+     above them would move those captures off their subject. */
+  { id: 'vc1', content: envelope('Campus Gist', 'Recording this instead of typing it, because I will forget the room.'), status: 'approved', post_as: 'named', author_id: 'u-halima', author_name: 'Halima Garba', author_department: 'Mass Communication', created_at: iso(410), expires_at: null, media_url: '/qa-placeholder-voice.webm', media_type: 'voice', parent_confession_id: null },
+
+  { id: 'tc1', content: envelope('Campus Gist', 'If you can read this, you\u2019re still ahead of your assignments.'), status: 'approved', post_as: 'named', author_id: 'u-yusuf', author_name: 'Yusuf Adamu', author_department: 'Environmental Management', created_at: iso(420), expires_at: null, media_url: null, media_type: null, parent_confession_id: null, text_style: 'violet' },
+  { id: 'tc2', content: envelope('Lecture Hall', 'STM 201 moves to LT4 from Monday. Bring the new timetable.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(430), expires_at: null, media_url: null, media_type: null, parent_confession_id: null, text_style: 'green' },
+  { id: 'tc3', content: envelope('Campus Gist', 'Nobody told the security post that convocation was moved.'), status: 'approved', post_as: 'named', author_id: 'u-blessing', author_name: 'Blessing Okafor', author_department: 'Computer Science', created_at: iso(440), expires_at: null, media_url: null, media_type: null, parent_confession_id: null, text_style: 'ink' },
+  /* LAST on purpose. `enforceAnonSpacing` (src/lib/feedSpacing.ts, the For You rule from
+     `home-foryou`) defers an anonymous post to a window with no other one in it and DROPS it
+     when the list runs out first — with w1 and w2 already in the feed, a new whisper placed
+     before four more cards never renders. `vc2` is the oldest card in the fixture set, so the
+     five signed cards behind it open the legal slot and the 'Voice masked' tag can be drawn. */
+  { id: 'vc2', content: envelope('Confession', 'The person who takes the umbrella caps out of LT2, we know it is you.'), status: 'approved', post_as: 'anonymous', author_id: 'u-blessing', author_name: null, author_department: null, created_at: iso(450), expires_at: day(6), media_url: '/qa-placeholder-voice.webm', media_type: 'voice', parent_confession_id: null },
 ];
 
 /* Row 86 (The Door Book, design p.86) — a post with several photos. `confession_media`
@@ -226,6 +246,13 @@ const confessionMedia = [
      voice note are generated placeholders (see public/qa-placeholder-*.webm) — no student
      media is in this repository. */
   { id: 'cm5', confession_id: 'v1', url: '/qa-placeholder-clip.webm', poster_url: '/qa-placeholder-poster.jpg', kind: 'video', position: 0, duration_seconds: 3, transcript: null, alt_text: 'The fountain outside the library, running again' },
+  /* Row 88: the same placeholder voice note attached through the media table, which is the
+     shape production guarantees (20261345 backfilled a row for every existing media_url).
+     `duration_seconds` is what the band prints at rest, because at rest nothing is loaded —
+     row 87 measured that `preload="metadata"` streams the whole file. 19 is the length the
+     placeholder actually is, and the length the panel's note prints. */
+  { id: 'cm6', confession_id: 'vc1', url: '/qa-placeholder-voice.webm', poster_url: null, kind: 'audio', position: 0, duration_seconds: 19, transcript: 'Recording this instead of typing it, because I will forget the room.', alt_text: null },
+  { id: 'cm7', confession_id: 'vc2', url: '/qa-placeholder-voice.webm', poster_url: null, kind: 'audio', position: 0, duration_seconds: 19, transcript: null, alt_text: null },
 ];
 
 
@@ -496,6 +523,10 @@ const tableStore = (table) => ARRAY_TABLES[table] ?? SNAKE_CASE_TABLES[table];
  * capture then proves the rule as well as the control: an owner write that the
  * migration would refuse fails in the harness too.
  */
+/* `text_style` is deliberately NOT in the list. Row 088's card colour is written when the post
+   is made and never edited afterwards — a restyle button would let a post that is already
+   quoted elsewhere change colour under the quote. So an author PATCH naming it hits the refusal
+   below, which is what 20261348's comment says the app does not need to re-check. */
 const OWNER_COLUMNS = ['pinned_at', 'archived_at', 'comments_locked', 'poll_results_rule',
   'deleted_at', 'deleted_by', 'updated_at'];
 function guardConfessionPatch(patch, targets) {
