@@ -18,7 +18,7 @@ concurrency:
 jobs:
   strix:
     runs-on: ubuntu-latest
-    # The free Malibu model is slow, so allow a long scan. GitHub killed the
+    # The free model is slow, so allow a long scan. GitHub killed the
     # first full run at 40 minutes with conclusion cancelled.
     timeout-minutes: 120
     steps:
@@ -51,10 +51,10 @@ jobs:
         timeout-minutes: 115
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          # Malibu speaks the OpenAI API at https://api.malibu.tech/v1 and serves
-          # only chat completions. The openai/ prefix sends the model id there.
-          STRIX_LLM: openai/glm-5.3-flash-free
-          LLM_API_BASE: https://api.malibu.tech/v1
+          # FreeAI speaks the OpenAI API at https://www.freeai.com/api/v1 and
+          # serves chat completions. The openai/ prefix sends the model id there.
+          STRIX_LLM: openai/auto/coding:free
+          LLM_API_BASE: https://www.freeai.com/api/v1
           STRIX_API_TYPE: chat_completions
           # The free model has no price, so count it as $0 against the budget.
           STRIX_LLM_INPUT_COST_PER_MTOK: "0"
