@@ -147,3 +147,95 @@ of a 375-wide capture against a 390-wide page, the same class of difference as r
 At 320 the Book prints no frame at all, so the chapter's tighter reflow stands (28 px title, 42
 tiles, all four cards above the foot). Both are measured, not assumed: the 320 pair changed only
 by the 24 px indicator and the dropped soft hyphen.
+
+## Round 36 — pass 4, rows 22–25 (`su-lecturer`, `su-staff`, `su-applicant`, `su-graduate`) and the row 5 door
+
+Same method as row 21, and the same reference of record: **the frame's DOM at 390**, not the
+plate's pixels (the +10/+10 crop above is why). `comparison/tools/signup/renderer/src/screens/
+n01_access.tsx` builds all four rows from one factory — `formScreen()` in
+`renderer/src/screens/helpers.tsx` — so one set of numbers governs the whole family:
+
+| element | the frame (`kit.tsx`) | the app before this pass | now |
+|---|---|---|---|
+| `NavBar` | `h-[48px] px-4`, title `text-[17px] font-semibold leading-tight`, chevron `Back` 28 at x 8 | h48 px20, title 18/600 on 27, chevron 26 at x 17 | 17/600 on 21.3, chevron 28 flush at x 8 (`headerSize`, `backSize`, `backFlush`) |
+| page inset | `Page` pt 54 | 64 | 54 |
+| `Head` | `px-6 pt-2`, title 32/700 on 35.2 at −0.03em, sub 16/22 in the same 342 column | x 20, 35/700 on 37.8, sub 18/22 | 32/700 on 35.2 −0.03em at x 24, sub 16/22 |
+| `Steps` | `mt-1` then `StepBar n=4 i=1` → y 184.4, two green | 193.6 (light row 22) | 184.4 |
+| `Field` label | `mb-1.5 px-1 text-[13px] font-semibold` | 14/600 on 18, no inset | 13/600 on 19.5, 6 px below, 4 px inset (`frame` prop) |
+| `Field` well | `h-[54px] rounded-[16px] bg-fill px-4 gap-3 text-[17px]`, icon 20 | px-7… 17, icon 22, value 18/22 | px-4 (icon ink x 36), icon 20, value 17/20 |
+| `Field` hint | `mt-1.5 px-1 text-[13px]` | 15/20, sibling `<p>` 10 under (row 22) | 13/19.5, 6 under, inside the field |
+| field pitch | `space-y-4` → 95.5 | 97 | 95.5 |
+| `Note` (p.24) | `mx-5 mt-4 p-3.5 gap-2.5 rounded-[16px] text-[13.5px] leading-snug`, icon 18 | p-3, icon 22, text 15/19 | p-3.5, icon 18, 13.5/18.5 → 350 × 83.7 as the frame measures |
+| `Badge` (p.25) | `px-2 py-[2px] text-[11px] font-bold uppercase tracking-wide` | px-11 py-3, 12/700, 0.02em | px-2 py-[2px], 11/700, 0.025em → 223.3 × 20.5 against 225.3 × 20.5 |
+| `Btn` | `text-[17px] font-semibold` on 52 px, `rounded-full` | 20/600 | 17/600 |
+| `Foot` | `bottom-[34px]` | 24 | `max(34px, env(safe-area-inset-bottom))` |
+
+**What the old numbers printed** (these are the defects, all visible in the shipped 375 panels):
+row 22's helper held **two lines** against the Book's one (15 px in 350 against 13 px); the
+notice on p.24 was **100 px tall against 83.7** — a line taller — for the same reason; every
+title was 3 px large and 4 px out of the page's column; the chevrons sat inset 9 px from the
+frame's ink; the wells' marks started a pixel late at x 37; and `Continue`/`Send confirmation
+link` carried 20 px type where the Book sets 17.
+
+**Measured after the fix.** Element by element at 390, both themes: every box agrees with the
+frame to ≤ 1 px — nav title 161.2/67.3 (frame 160.8/67.4), title 24/110 342 × 70.4, labels
+208.4 / 303.9 / 399.4 with the wells at 233.9 / 329.4 / 424.9, hints at 484.9, the notice at
+476.9 × 83.7, the badge at 20/498.9, `Continue` at 20/758 350 × 52 fs 17. Sampled surfaces are
+the same colour to the byte: well `(239,239,240)` light and `(29,29,31)` dark, notice
+`(235,234,250)` / `(15,15,31)`, badge `(230,230,249)` / `(19,18,38)`, page `255,255,255` /
+`0,0,0`. Aligned against the Book's own panels (offset −10/−10 CSS, the crop) the app@390 plates
+differ by **5.99 / 4.36 % (p.22), 5.35 / 3.72 % (p.23), 8.24 / 6.56 % (p.24), 5.83 / 4.04 %
+(p.25)** of pixels over 14, and every residual band is a text row — the accepted face
+difference — plus the status bar and home indicator the app deliberately does not print. No
+band falls on a box edge, which is what a geometry error would look like.
+
+**A real dark-mode defect, fixed here.** The chapter's indigo (`--indigo`) has no dark value in
+`src/styles/tokens.css` — the file defines `#5856d6` once — while the frame lifts it to
+`#7d7aff` in `.dark`. On the app's black page `#5856d6` is **3.7:1**, an AA failure; `#7d7aff`
+is 6.1:1. The fix is scoped to the chapter (`.su-indigo`, `.su-indigo-12`, `.su-indigo-15` in
+`NEUTRAL_CSS`, the pattern the chapter already uses for surfaces that need both themes) because
+the token is also used by `src/components/feed/ReshareSheet.tsx:216` and
+`src/components/shell/PulseView.tsx:606`, rows in chapters this pass must not disturb. Lifting
+the token itself stays **open** until those rows are reviewed.
+
+**The row 5 door.** The Book's `auth-welcome` taps say Create account → `su-role`, and pass 3
+found the review door going nowhere (`ScreenDoor` passed `noop`). `?screen=getstarted` now walks
+Create account → `?signup=role` ("Who are you at GSU?"), I already have an account →
+`?screen=signin&auth` ("Welcome back") and Just looking around → `?screen=guest-home`, verified
+by driving all three in Chromium. The row's four captures are unchanged — this is a handler, not
+paint. The **live** launch still sends Create account to `AuthScreen`'s details step ("Your
+details · STEP 1 OF 3 · Student/Staff toggle"): the real form owns validation, the Turnstile
+challenge and the submit path, so pointing it at the Book's four-role picker is a product change,
+not a pixel fix, and it is recorded here as a deliberate difference awaiting the user's call. The
+same one-line door wiring is *not* applied to rows 6 and 7 (`Join`, the guest gate sheet) — those
+rows are outside this pass, and their buttons are still `noop` in the review door.
+
+**Collateral, proved not assumed.** Fifteen rows that share `Screen`, `Field` or `Btn` were
+re-shot on the pre-change code and again after it (18, 20, 26–29, 31, 33, 35, 40, 42, 43, 45, 46,
+49, 50). The pre-change shoot reproduced all sixty committed plates at **0.000 %**, so the
+pipeline is stable; after the change every one of those rows is byte-identical except a 1 px
+caret hairline at ≤ 0.011 % (rows 18, 26 — blinking text cursor, and it reproduces between
+identical runs of unchanged code). Two genuine round-35 regressions surfaced and were fixed in
+this pass:
+
+* `Screen`'s count wrapper got `lineHeight` in round 35 to seat "1 of 6"; rows 45 and 50 pass a
+  *button* as the count, so their Save/Copy controls moved. The leading is now gated to string
+  counts, and both rows' four captures returned to **0.000 %**.
+* `letterSpacing: narrow ? undefined : '-0.03em'` **overrode** the spread instead of leaving it
+  alone — React drops `undefined`, so at 320 the chapter's own −0.022em vanished. All five
+  affected titles (rows 21–25) now use `...(narrow ? null : { letterSpacing: '-0.03em' })`. Row
+  21's 375 pair is byte-identical after the fix and its 320 pair, which had shipped with the
+  leak, moved 1.27 %; rows 22–25's 320 light captures are byte-identical.
+
+**Capture and tile deltas.** 375 pair: p.22 13.9 %, p.23 13.4 %, p.24 21.9 %, p.25 15.2 %
+(the fix). 320: light identical, dark 1.5 % / 2.4 % on p.24 and p.25 (the indigo lift). Sheets
+were re-spliced with `splice.py`, whose self-test (the old quad must reproduce the committed
+sheet byte-for-byte) passes for all five rows and whose two design panels are pixel-identical to
+HEAD's. The site patch carries the 16 tiles for the four ids and 16 `pictures.sha256` lines,
+nothing else; base `b28f0e2` (pass 3 landed), reference commit `48b5422`, `git apply --check`
+clean and the applied tree byte-equal to that commit.
+
+**Still open in this chapter.** The plate-vs-frame coordinate convention (above) — rows 15–20 and
+26–34 still sit on plate coordinates, 10 px low, and this row family is now on frame coordinates;
+rows 26–34 and 15–20 have not been measured against the frame DOM; the global dark `--indigo`;
+the live sign-up's missing role step; and `ScreenDoor` rows 6–7's inert doors.

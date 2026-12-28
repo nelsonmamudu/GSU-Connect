@@ -80,7 +80,11 @@ test('Welcome leads with GSU Connect and keeps both actions reachable', () => {
   );
   assert.match(auth, /isReturningUser\(\) \? 'login' : 'welcome'/);
   assert.match(returning, /const KEY = 'gsu_returning'/);
-  assert.match(read('src/App.tsx'), /rememberReturningUser\(\)/);
+  /* The launch shell moved out of App.tsx into the lazily fetched MainShell when the
+     shell stopped being bundled (App.tsx now only boots and suspends). The guard is the
+     same one — a returning user must be remembered at startup — so it reads the file that
+     actually holds the call now. */
+  assert.match(read('src/components/shell/MainShell.tsx'), /rememberReturningUser\(\)/);
 });
 
 test('sign-up uses the zip segmented control, level chips and strength bars', () => {
@@ -147,7 +151,7 @@ test('Android edge-to-edge strips follow app theme and WebView scrollbars are of
   const plugin = read('android/app/src/main/java/com/gsuconnect/app/SystemChromePlugin.java');
   const lightColors = read('android/app/src/main/res/values/app_colors.xml');
   const darkColors = read('android/app/src/main/res/values-night/app_colors.xml');
-  const app = read('src/App.tsx');
+  const app = read('src/components/shell/MainShell.tsx'); /* the theme effect lives in the shell since it was un-bundled */
   const html = read('index.html');
 
   assert.match(main, /registerPlugin\(SystemChromePlugin\.class\)/);

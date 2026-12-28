@@ -102,7 +102,14 @@ const NEUTRAL_CSS =
   'html.dark .su-kb .su-key{background:#6b6b70;color:#fff;box-shadow:none}' +
   'html.dark .su-kb .su-key-mod{background:#4b4b50;color:#fff}' +
   '.su-chip{background:#0b0f0d;color:#fff}' +
-  'html.dark .su-chip{background:#fff;color:#000}';
+  'html.dark .su-chip{background:#fff;color:#000}' +
+  /* 24, 25 · the chapter's indigo callout and badge. The Book lifts --indigo from
+     #5856d6 to #7d7aff in dark; tokens.css has no dark override for it yet (logged as
+     open), so the chapter carries its own pair until the rows that use the token in
+     ch. 07+ are reviewed. #5856d6 on black is 3.7:1 — an AA failure; #7d7aff is 6.1:1. */
+  '.su-indigo{color:#5856d6}html.dark .su-indigo{color:#7d7aff}' +
+  '.su-indigo-12{background:rgba(88,86,214,0.12)}html.dark .su-indigo-12{background:rgba(125,122,255,0.12)}' +
+  '.su-indigo-15{background:rgba(88,86,214,0.15)}html.dark .su-indigo-15{background:rgba(125,122,255,0.15)}';
 
 const COL: S = { display: 'flex', flexDirection: 'column' };
 const ROW: S = { display: 'flex', alignItems: 'center' };
@@ -219,11 +226,14 @@ const Screen: React.FC<{
   navTop?: S['paddingTop'];
   navPad?: number;
   countSize?: number;
+  /** The frame's NavBar prints its centred title at 17/600 on a 1.25 line; the chapter's
+   *  earlier screens set theirs at 18 before this pass and their panels are shipped. */
+  headerSize?: number;
   backSize?: number;
   backFlush?: boolean;
 }> = ({
   children, onBack, header, count, top, foot, back = true, footStyle, backLabel,
-  navTop, navPad = 20, countSize = 16, backSize, backFlush,
+  navTop, navPad = 20, countSize = 16, headerSize, backSize, backFlush,
 }) => (
   <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: INK, fontFamily: FONT }}>
     <style>{NEUTRAL_CSS}</style>
@@ -247,9 +257,12 @@ const Screen: React.FC<{
               <span />
             )}
             {header ? (
-              <span style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>{header}</span>
+              <span style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontSize: headerSize ?? 18, fontWeight: 600, lineHeight: headerSize ? `${Math.round(headerSize * 1.25 * 10) / 10}px` : undefined, letterSpacing: '-0.01em' }}>{header}</span>
             ) : null}
-            {count ? <span style={{ fontFamily: FONT, fontSize: countSize, lineHeight: `${countSize * 1.5}px`, color: INK2 }}>{count}</span> : <span />}
+            {/* The 1.5 leading is what seats a printed count like "1 of 6" on the frame's ink
+                rows; a count that is a control (rows 45 and 50 carry a button of their own) must keep
+                its own box, or the button shifts — so the leading is only for text. */}
+            {count ? <span style={{ fontFamily: FONT, fontSize: countSize, lineHeight: typeof count === 'string' ? `${countSize * 1.5}px` : undefined, color: INK2 }}>{count}</span> : <span />}
           </div>
         </div>
       ) : null}
@@ -321,7 +334,11 @@ const Bar: React.FC<{ segments: number; done: number; mt?: number; mb?: number }
   </div>
 );
 
-/** 54px filled field: the shape rows 22–24 print. */
+/** 54px filled field: the shape rows 22–24 print.
+ *  `frame` switches to the Book's own field metrics — label 13/600 on 19.5 with the 4 px
+ *  inset of its `px-1`, a 6 px gap, the well at px-4 (icon ink x 36) with a 20 px icon and
+ *  17/20 value, and a 13 px hint 6 px under. Left off, rows outside this pass keep the
+ *  numbers their shipped panels were shot with. */
 const Field: React.FC<{
   icon?: React.ReactNode;
   label: string;
@@ -331,19 +348,51 @@ const Field: React.FC<{
   type?: string;
   labelMt?: number;
   height?: number;
-}> = ({ icon, label, value, onChange, hint, type = 'text', labelMt = 17, height = 54 }) => (
+  hintMt?: number;
+  frame?: boolean;
+}> = ({ icon, label, value, onChange, hint, type = 'text', labelMt = 17, height = 54, hintMt = 8, frame }) => (
   <label style={{ display: 'block', marginTop: labelMt }}>
-    <span style={{ ...LABEL, display: 'block' }}>{label}</span>
-    <span className="su-n" style={{ ...ROW, marginTop: 8, height, borderRadius: 16, paddingInline: 17, gap: 12 }}>
+    <span
+      style={{
+        ...LABEL,
+        display: 'block',
+        ...(frame ? { fontSize: 13, lineHeight: '19.5px', marginBottom: 6, paddingInline: 4 } : null),
+      }}
+    >
+      {label}
+    </span>
+    <span
+      className="su-n"
+      style={{
+        ...ROW,
+        marginTop: frame ? 0 : 8,
+        height,
+        borderRadius: 16,
+        paddingInline: frame ? 16 : 17,
+        gap: 12,
+        fontSize: frame ? 17 : undefined,
+      }}
+    >
       {icon ? <span style={{ display: 'flex', color: INK2 }}>{icon}</span> : null}
       <input
         type={type}
         value={value}
         onChange={(event) => onChange?.(event.currentTarget.value)}
-        style={{ ...VALUE, flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', color: INK }}
+        style={{ ...VALUE, flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', color: INK, ...(frame ? { fontSize: 17, lineHeight: '20px' } : null) }}
       />
     </span>
-    {hint ? <span style={{ ...HELP, display: 'block', marginTop: 8 }}>{hint}</span> : null}
+    {hint ? (
+      <span
+        style={{
+          ...HELP,
+          display: 'block',
+          marginTop: hintMt,
+          ...(frame ? { fontSize: 13, lineHeight: '19.5px', paddingInline: 4 } : null),
+        }}
+      >
+        {hint}
+      </span>
+    ) : null}
   </label>
 );
 
@@ -1115,7 +1164,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
             <Bar segments={6} done={1} mt={0} />
             {/* the frame's Head is px-6 pt-2 under mt-4: 4 px deeper than the card column */}
             <div style={{ paddingInline: narrow ? 0 : 4, marginTop: narrow ? 14 : 16, paddingTop: narrow ? 0 : 8 }}>
-              <h1 style={{ ...title(narrow ? 28 : 32, narrow ? undefined : 35.2), letterSpacing: narrow ? undefined : '-0.03em' }}>
+              <h1 style={{ ...title(narrow ? 28 : 32, narrow ? undefined : 35.2), ...(narrow ? null : { letterSpacing: '-0.03em' }) }}>
                 Who are you at GSU?
               </h1>
               {/* The frame's line break, measured: 'This sets up your verified badge and' 258.7,
@@ -1191,40 +1240,86 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
     /* ---- 22 · Tell us about your teaching -------------------------- */
     case 'role-lecturer':
       return (
-        <Screen onBack={() => go('role')} header="Lecturer" foot={<Btn onClick={() => go('matric')}>Continue</Btn>}>
-          <h1 style={{ ...title(35), marginTop: 4 }}>Tell us about your teaching</h1>
-          <Bar segments={4} done={2} mt={2} />
-          <Field icon={<DsIdCard size={22} />} label="Staff ID" value={record.matric} onChange={(v) => patch({ matric: v.toUpperCase() })} labelMt={17} />
-          <Field icon={<DsOfficeBlock size={22} />} label="Department" value={record.department} onChange={(v) => patch({ department: v })} />
-          <Field icon={<DsBook size={22} />} label="Courses you teach" value={record.handle} onChange={(v) => patch({ handle: v })} />
-          <p style={{ ...HELP, marginTop: 10 }}>Students in these courses will see you as their lecturer</p>
+        <Screen
+          onBack={() => go('role')}
+          header="Lecturer"
+          navTop={narrow ? undefined : 54}
+          navPad={narrow ? 20 : 16}
+          headerSize={narrow ? undefined : 17}
+          backSize={narrow ? undefined : 28}
+          backFlush={!narrow}
+          foot={<Btn text={narrow ? undefined : 17} onClick={() => go('matric')}>Continue</Btn>}
+          footStyle={narrow ? undefined : { paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          {/* Head px-6 pt-2 · title 32/700 on 35.2, tracking -0.03em · Steps mt-1 · fields mt-5, pitch 16 */}
+          <div style={{ paddingInline: narrow ? 0 : 4, marginTop: narrow ? 4 : 0, paddingTop: narrow ? 0 : 8 }}>
+            <h1 style={{ ...title(narrow ? 35 : 32, narrow ? undefined : 35.2), ...(narrow ? null : { letterSpacing: '-0.03em' }) }}>
+              Tell us about your teaching
+            </h1>
+          </div>
+          <Bar segments={4} done={2} mt={narrow ? 2 : 4} />
+          <Field frame={!narrow} icon={<DsIdCard size={narrow ? 22 : 20} />} label="Staff ID" value={record.matric} onChange={(v) => patch({ matric: v.toUpperCase() })} labelMt={narrow ? 17 : 20} />
+          <Field frame={!narrow} icon={<DsOfficeBlock size={narrow ? 22 : 20} />} label="Department" value={record.department} onChange={(v) => patch({ department: v })} labelMt={narrow ? 17 : 16} />
+          <Field frame={!narrow} icon={<DsBook size={narrow ? 22 : 20} />} label="Courses you teach" value={record.handle} onChange={(v) => patch({ handle: v })} labelMt={narrow ? 17 : 16} hint="Students in these courses will see you as their lecturer" hintMt={narrow ? 10 : 6} />
         </Screen>
       );
 
     /* ---- 23 · Which office are you with? --------------------------- */
     case 'role-staff':
       return (
-        <Screen onBack={() => go('role')} header="Staff or office" foot={<Btn onClick={() => go('staff-email')}>Send confirmation link</Btn>}>
-          <h1 style={{ ...title(35), marginTop: 4 }}>Which office are you with?</h1>
-          <Bar segments={4} done={2} mt={2} />
-          <Field icon={<DsOffice size={22} />} label="Office" value={record.office} onChange={(v) => patch({ office: v })} labelMt={17} />
-          <Field icon={<DsIdCard size={22} />} label="Staff ID" value={record.officeId} onChange={(v) => patch({ officeId: v.toUpperCase() })} />
-          <Field icon={<DsEnvelope size={22} />} label="Work email" value={record.recoveryEmail} onChange={(v) => patch({ recoveryEmail: v })} />
+        <Screen
+          onBack={() => go('role')}
+          header="Staff or office"
+          navTop={narrow ? undefined : 54}
+          navPad={narrow ? 20 : 16}
+          headerSize={narrow ? undefined : 17}
+          backSize={narrow ? undefined : 28}
+          backFlush={!narrow}
+          foot={<Btn text={narrow ? undefined : 17} onClick={() => go('staff-email')}>Send confirmation link</Btn>}
+          footStyle={narrow ? undefined : { paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div style={{ paddingInline: narrow ? 0 : 4, marginTop: narrow ? 4 : 0, paddingTop: narrow ? 0 : 8 }}>
+            <h1 style={{ ...title(narrow ? 35 : 32, narrow ? undefined : 35.2), ...(narrow ? null : { letterSpacing: '-0.03em' }) }}>
+              Which office are you with?
+            </h1>
+          </div>
+          <Bar segments={4} done={2} mt={narrow ? 2 : 4} />
+          <Field frame={!narrow} icon={<DsOffice size={narrow ? 22 : 20} />} label="Office" value={record.office} onChange={(v) => patch({ office: v })} labelMt={narrow ? 17 : 20} />
+          <Field frame={!narrow} icon={<DsIdCard size={narrow ? 22 : 20} />} label="Staff ID" value={record.officeId} onChange={(v) => patch({ officeId: v.toUpperCase() })} labelMt={narrow ? 17 : 16} />
+          <Field frame={!narrow} icon={<DsEnvelope size={narrow ? 22 : 20} />} label="Work email" value={record.recoveryEmail} onChange={(v) => patch({ recoveryEmail: v })} labelMt={narrow ? 17 : 16} />
         </Screen>
       );
 
     /* ---- 24 · Welcome, future Gombe student ------------------------ */
     case 'role-applicant':
       return (
-        <Screen onBack={() => go('role')} header="Applicant" foot={<Btn onClick={() => go('matric')}>Continue</Btn>}>
-          <h1 style={{ ...title(narrow ? 29 : 35), marginTop: 4 }}>Welcome, future Gombe student</h1>
-          <p style={{ ...SUB, fontSize: narrow ? 16 : 18, lineHeight: narrow ? '20px' : '22px', marginTop: narrow ? 6 : 10 }}>No matric number needed. You’ll get a limited account until you’re admitted.</p>
+        <Screen
+          onBack={() => go('role')}
+          header="Applicant"
+          navTop={narrow ? undefined : 54}
+          navPad={narrow ? 20 : 16}
+          headerSize={narrow ? undefined : 17}
+          backSize={narrow ? undefined : 28}
+          backFlush={!narrow}
+          foot={<Btn text={narrow ? undefined : 17} onClick={() => go('matric')}>Continue</Btn>}
+          footStyle={narrow ? undefined : { paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          {/* the frame's Head prints title and sub in the same px-6 column: title 32/700,
+              sub 16/22. The chapter's SUB is 18 px, which is what pushed this sub to the
+              Book's 2 lines only by luck of a wider glyph run — at 18 it breaks after 'a'. */}
+          <div style={{ paddingInline: narrow ? 0 : 4, marginTop: narrow ? 4 : 0, paddingTop: narrow ? 0 : 8 }}>
+            <h1 style={{ ...title(narrow ? 29 : 32, narrow ? undefined : 35.2), ...(narrow ? null : { letterSpacing: '-0.03em' }) }}>
+              Welcome, future Gombe student
+            </h1>
+            <p style={{ ...SUB, fontSize: 16, lineHeight: narrow ? '20px' : '22px', marginTop: narrow ? 6 : 8 }}>No matric number needed. You’ll get a limited account until you’re admitted.</p>
+          </div>
           <Bar segments={4} done={2} mt={narrow ? 10 : 4} />
-          <Field icon={<DsPerson size={22} />} label="Full name" value={record.fullName} onChange={(v) => patch({ fullName: v })} labelMt={narrow ? 10 : 17} />
-          <Field icon={<DsDoc size={22} />} label="JAMB / application number" value={record.invite || '2025 4421 7788 AB'} onChange={(v) => patch({ invite: v })} labelMt={narrow ? 10 : undefined} hint="Optional, helps us confirm you" />
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: narrow ? 8 : 18, borderRadius: 16, padding: narrow ? 10 : 12, background: 'rgba(88,86,214,0.12)' }}>
-            <DsLock size={22} style={{ flexShrink: 0, color: 'var(--indigo)', marginTop: 1 }} />
-            <p style={{ ...CARD_BODY, color: 'var(--indigo)' }}>
+          <Field frame={!narrow} icon={<DsPerson size={narrow ? 22 : 20} />} label="Full name" value={record.fullName} onChange={(v) => patch({ fullName: v })} labelMt={narrow ? 10 : 20} />
+          <Field frame={!narrow} icon={<DsDoc size={narrow ? 22 : 20} />} label="JAMB / application number" value={record.invite || '2025 4421 7788 AB'} onChange={(v) => patch({ invite: v })} labelMt={narrow ? 10 : 16} hint="Optional, helps us confirm you" hintMt={narrow ? 8 : 6} />
+          {/* Note: mx-5 mt-4 p-3.5 gap-2.5 r16 · 13.5 on leading-snug · 18 px icon, mt-px */}
+          <div className="su-indigo-12" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: narrow ? 8 : 16, borderRadius: 16, padding: narrow ? 10 : 14 }}>
+            <DsLock size={narrow ? 22 : 18} className="su-indigo" style={{ flexShrink: 0, marginTop: narrow ? 1 : 0.5 }} />
+            <p className="su-indigo" style={{ ...CARD_BODY, color: undefined, ...(narrow ? null : { fontSize: 13.5, lineHeight: '18.5px', letterSpacing: 0 }) }}>
               Applicants can read public posts and messages from the admissions office. No chatting with students, no anonymous feed.
             </p>
           </div>
@@ -1234,13 +1329,29 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
     /* ---- 25 · You made it. Stay connected. ------------------------- */
     case 'role-graduate':
       return (
-        <Screen onBack={() => go('role')} header="Graduate" foot={<Btn onClick={() => go('matric')}>Continue</Btn>}>
-          <h1 style={{ ...title(35), marginTop: 4 }}>You made it. Stay connected.</h1>
-          <Bar segments={4} done={2} mt={2} />
-          <Field icon={<DsIdCard size={22} />} label="Matric number" value={val('grad-id', 'GSU/17/ECO/0388')} onChange={set('grad-id')} labelMt={17} />
-          <Field icon={<DsCap size={22} />} label="Year graduated" value={val('grad-year', '2021')} onChange={set('grad-year')} />
-          <Field icon={<DsBook size={22} />} label="What did you study?" value={val('grad-study', 'Economics')} onChange={set('grad-study')} />
-          <p style={{ display: 'inline-block', margin: '20px 0 0', borderRadius: 999, paddingBlock: 3, paddingInline: 11, background: 'rgba(88,86,214,0.12)', fontFamily: FONT, fontSize: 12, fontWeight: 700, letterSpacing: '0.02em', lineHeight: '14px', color: 'var(--indigo)' }}>
+        <Screen
+          onBack={() => go('role')}
+          header="Graduate"
+          navTop={narrow ? undefined : 54}
+          navPad={narrow ? 20 : 16}
+          headerSize={narrow ? undefined : 17}
+          backSize={narrow ? undefined : 28}
+          backFlush={!narrow}
+          foot={<Btn text={narrow ? undefined : 17} onClick={() => go('matric')}>Continue</Btn>}
+          footStyle={narrow ? undefined : { paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div style={{ paddingInline: narrow ? 0 : 4, marginTop: narrow ? 4 : 0, paddingTop: narrow ? 0 : 8 }}>
+            <h1 style={{ ...title(narrow ? 35 : 32, narrow ? undefined : 35.2), ...(narrow ? null : { letterSpacing: '-0.03em' }) }}>
+              You made it. Stay connected.
+            </h1>
+          </div>
+          <Bar segments={4} done={2} mt={narrow ? 2 : 4} />
+          <Field frame={!narrow} icon={<DsIdCard size={narrow ? 22 : 20} />} label="Matric number" value={val('grad-id', 'GSU/17/ECO/0388')} onChange={set('grad-id')} labelMt={narrow ? 17 : 20} />
+          <Field frame={!narrow} icon={<DsCap size={narrow ? 22 : 20} />} label="Year graduated" value={val('grad-year', '2021')} onChange={set('grad-year')} labelMt={narrow ? 17 : 16} />
+          <Field frame={!narrow} icon={<DsBook size={narrow ? 22 : 20} />} label="What did you study?" value={val('grad-study', 'Economics')} onChange={set('grad-study')} labelMt={narrow ? 17 : 16} />
+          {/* Badge: mt-4 (20 in the Book's own ink rows) mx-5 rounded-full px-2 py-[2px],
+              11/700 uppercase tracking-wide, bg indigo/15 · ink runs 8 + 209.3 + 8 = 225.3 */}
+          <p className="su-indigo-15 su-indigo" style={{ display: 'inline-block', margin: '20px 0 0', borderRadius: 999, paddingBlock: narrow ? 3 : 2, paddingInline: narrow ? 11 : 8, fontFamily: FONT, fontSize: narrow ? 12 : 11, fontWeight: 700, letterSpacing: narrow ? '0.02em' : '0.025em', lineHeight: narrow ? '14px' : '16.5px' }}>
             GRADUATE BADGE ON YOUR PROFILE
           </p>
         </Screen>

@@ -38,6 +38,19 @@ export type ScreenDoorName = (typeof SCREEN_DOOR_NAMES)[number];
 
 const noop = () => undefined;
 
+/** One door to another. The `?screen=` and `?signup=` addresses are the app's real
+ *  entry points — MainShell mounts the same components from them that the flow walks
+ *  through — so a door moves by changing the address and letting the shell mount the
+ *  target, rather than by borrowing a copy of it here. A sandboxed frame can refuse the
+ *  navigation; the panel just stays where it is. */
+const door = (search: string) => {
+  try {
+    window.location.search = search;
+  } catch {
+    /* no-op */
+  }
+};
+
 export const ScreenDoor: React.FC<{
   name: string;
   renderAuth: (mode?: 'signin' | 'signup') => React.ReactNode;
@@ -63,7 +76,20 @@ export const ScreenDoor: React.FC<{
     case 'welcome-3':
       return <WelcomeIntro index={2} onIndex={noop} onSkip={noop} onDone={noop} />;
     case 'getstarted':
-      return <GetStartedScreen onCreate={noop} onSignIn={noop} onLookAround={noop} />;
+      /* The Book's three doors off this screen (row 5's taps): Create account opens the
+         role picker (row 21, `?signup=role`), "I already have an account" the sign-in room
+         (row 9) and "Just looking around" the guest view (row 6). They were inert here,
+         which made the row-5 panel a drawing of a flow instead of an entry to one. The
+         live launch still sends Create account to the sign-in room's details step — the
+         real form owns its own validation and submit — and that is logged as a deliberate
+         difference in comparison/design-vs-app/signup/README.md. */
+      return (
+        <GetStartedScreen
+          onCreate={() => door('?signup=role')}
+          onSignIn={() => door('?screen=signin&auth')}
+          onLookAround={() => door('?screen=guest-home')}
+        />
+      );
     case 'guest-home':
       return <GuestHome onJoin={noop} onSignIn={noop} onGate={noop} />;
     case 'guest-gate':
