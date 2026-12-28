@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
-import { lazy, Suspense } from 'react';
-import App from './App.tsx';
+import { Suspense } from 'react';
+import App, { AppErrorBoundary } from './App.tsx';
+import { lazyChunk } from './lib/lazyChunk';
 // Tokens, solid content surfaces, and budgeted Liquid Glass chrome (via index.css).
 import './index.css';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
@@ -187,17 +188,17 @@ void retryPendingPushTeardown();
 
 // The banner renders nothing outside the installed Android app, so its whole
 // update engine (641 lines) is fetched only where it can matter.
-const LazyNativeUpdateBanner = lazy(() =>
+const LazyNativeUpdateBanner = lazyChunk(() =>
   import('./components/NativeUpdateBanner').then((m) => ({ default: m.NativeUpdateBanner }))
 );
 
 createRoot(document.getElementById('root')!).render(
-  <>
+  <AppErrorBoundary>
     <Suspense fallback={null}>
       <LazyNativeUpdateBanner />
     </Suspense>
     <App />
-  </>
+  </AppErrorBoundary>
 );
 
 // After the first frame, so the bridge never competes with the entry bundle.

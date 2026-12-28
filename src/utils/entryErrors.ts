@@ -32,6 +32,8 @@ const allowed = new Set(['The security check didn’t finish. Please try again.'
   "Confirm that you are 16 or older to create an account",
   "You must be 16 or older to join.",
   "Enter a valid date of birth.",
+  "Enter the 8-character invite code from your class rep.",
+  "This invite code is invalid or has already been used up.",
   "We couldn't complete registration with those details. Check your entries or contact support.",
   "Security check failed, refresh and try again.",
   "Photo is too large",

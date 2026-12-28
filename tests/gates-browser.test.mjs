@@ -85,6 +85,7 @@ function gatesDouble() {
       state.signOuts += 1;
       return res.writeHead(204).end();
     }
+    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
       if (state.accountStatusFail) return res.writeHead(500).end(JSON.stringify({message: 'boom'}));
       return res.end(JSON.stringify(state.accountStatus));
@@ -182,7 +183,7 @@ test('Pending gate renders, takes focus, and Check status reports honestly; sign
 
   // Check status with no proof on file says exactly that.
   await page.getByRole('button', {name: 'Check status'}).click();
-  await page.getByText('Not submitted — complete your proof to finish verification.').waitFor({state: 'visible', timeout: 5000});
+  await page.getByText('Not submitted. Complete your proof to finish verification.').waitFor({state: 'visible', timeout: 5000});
 
   await confirmSignOut(page);
   await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
