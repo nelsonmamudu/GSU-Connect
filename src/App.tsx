@@ -2132,7 +2132,7 @@ function MainApp() {
   // person retry. A sign-in must NEVER fall through to the plain sign-in form
   // with no feedback.
   const signedInWithoutProfile =
-    Boolean(authUser) && !currentUser && !userLoading && isOnline;
+    Boolean(authUser) && !currentUser && !userLoading && isOnline && !accountStatusError;
   const loadFailure =
     authUser && !currentUser && (profileLoadError || signedInWithoutProfile)
       ? {

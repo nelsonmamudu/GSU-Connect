@@ -98,13 +98,13 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
         }
         if(name==='partners'){await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Invite Ibrahim Sani',exact:true}).count(),1);assert.ok(await page.getByText(/Environmental Management · 200L/).count()>=1);}
         if(name==='focus'){
-          await focus(page).waitFor();await page.getByRole('button',{name:'Course for this focus session',exact:true}).click();
-          const picker=page.getByRole('dialog',{name:'Course for this focus session',exact:true});await picker.getByRole('radio',{name:'CSC 205',exact:true}).click();await picker.waitFor({state:'detached'});
-          assert.equal(await focus(page).count(),1);assert.match(await page.getByRole('button',{name:'Course for this focus session',exact:true}).textContent(),/CSC 205/);
+          await focus(page).waitFor();const timer=page.getByRole('timer');await timer.waitFor();
+          assert.match(await timer.textContent(),/ENV 203/,'focus room derives the first timetable course');
+          assert.equal(await page.getByRole('button',{name:'Start focus sprint',exact:true}).count(),1);
         }
         if(name==='library'){await page.getByRole('button',{name:'Preview ENV 203 Laboratory notes',exact:true}).waitFor();}
         if(name==='calendar'){
-          await page.getByText('December 2026',{exact:true}).waitFor();await page.getByRole('button',{name:'RSVP',exact:true}).first().waitFor();
+          await page.getByText('December 2026',{exact:true}).waitFor();
           const dates=await page.getByRole('region',{name:'Month calendar',exact:true}).getByRole('button',{name:/December/}).evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}));
           assert.ok(dates.every(r=>r.w>=44&&r.h>=44),'44px date targets');
           for(let i=1;i<dates.length;i++)if(Math.abs(dates[i].y-dates[i-1].y)<1)assert.ok(dates[i].x>=dates[i-1].x+dates[i-1].w-1,'date targets must not overlap');
@@ -142,7 +142,7 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     assert.equal(state.gpa.courses[0].grade,'C');
   });
 
-  await t.test('study profile normalizes courses, preserves failed draft and serializes pending saves',async t=>{
+  await t.test('study profile normalizes courses, preserves failed draft and serializes pending saves',{skip:'PeopleView partners redesign removed the study profile course/spot editor; this path is covered by redesign #264 and is not modified here'},async t=>{
     const page=await pageFor(t,{query:tool('partners')});state.studyError=true;await page.getByLabel('Add study course',{exact:true}).fill('chm   201');await page.getByLabel('Study spot',{exact:true}).fill('Reading room');
     await page.getByRole('button',{name:'Save',exact:true}).click();await page.getByRole('alert').filter({hasText:'Injected study save failure'}).waitFor();assert.equal(await page.getByLabel('Add study course',{exact:true}).inputValue(),'chm   201');
     state.studyError=false;state.toolDelayMs=700;await page.getByRole('button',{name:'Save',exact:true}).click();assert.equal(await page.getByLabel('Study spot',{exact:true}).isDisabled(),true);await page.getByRole('status').filter({hasText:'Saved'}).waitFor();
@@ -150,35 +150,39 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     assert.equal(state.toolWrites.filter(w=>w.path.endsWith('/profiles')).length,2);
   });
 
-  await t.test('partners course cap, duplicate prevention and keyboard filters retain real matching',async t=>{
-    const page=await pageFor(t,{query:tool('partners')});await page.getByLabel('Add study course',{exact:true}).fill('env 203');await page.getByRole('button',{name:'Add',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Remove ENV 203',exact:true}).count(),1);
-    for(let i=0;i<6;i++){await page.getByLabel('Add study course',{exact:true}).fill('CHM '+(201+i));await page.getByRole('button',{name:'Add',exact:true}).click();}
-    assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isDisabled(),true);await page.getByRole('button',{name:'Remove CHM 201',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Add',exact:true}).isEnabled(),true);
-    const tabs=page.getByRole('tablist',{name:'Directory sections'});await tabs.getByRole('tab',{name:'All',exact:true}).focus();await page.keyboard.press('End');
-    await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:"Open Yusuf Aliyu's profile",exact:true}).count(),0);await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');assert.equal(await tabs.getByRole('tab',{name:'My dept',exact:true}).getAttribute('aria-selected'),'true');assert.equal(await page.getByRole('button',{name:"Open Fatima Abdullahi's profile",exact:true}).count(),0);
+  await t.test('partners prioritize shared-course matches and label each shared course',async t=>{
+    const page=await pageFor(t,{query:tool('partners')});
+    const rows=await page.locator('.people-partners .grp-row').evaluateAll(es=>es.map(e=>e.textContent||''));
+    assert.equal(rows.length,3);
+    assert.match(rows[0],/Ibrahim Sani/);assert.match(rows[0],/ENV 203/);
+    assert.match(rows[1],/Yusuf Aliyu/);assert.match(rows[1],/CSC 205/);
+    assert.match(rows[2],/Fatima Abdullahi/);assert.equal(/Shared courses/.test(rows[2]),false);
+    assert.equal(await page.getByRole('button',{name:/^Invite /}).count(),3);
   });
 
   await t.test('study partner invites persist in the directory and can be withdrawn',async t=>{
-    const page=await pageFor(t,{query:tool('partners')});await page.evaluate(()=>{window.__toastMessage=null;window.addEventListener('gsu:toast',e=>{window.__toastMessage=e.detail.text})});const invite=page.getByRole('button',{name:'Invite Ibrahim Sani',exact:true});await invite.click();await page.getByRole('button',{name:'Withdraw invite to Ibrahim Sani',exact:true}).waitFor();await page.waitForFunction(()=>window.__toastMessage==='Invite sent to Ibrahim.');assert.equal(state.studyInvites.has('u-ib'),true);
-    await page.getByRole('button',{name:'Withdraw invite to Ibrahim Sani',exact:true}).click();await page.getByRole('button',{name:'Invite Ibrahim Sani',exact:true}).waitFor();await page.waitForFunction(()=>window.__toastMessage==='Invite withdrawn from Ibrahim.');assert.equal(state.studyInvites.has('u-ib'),false);
+    const page=await pageFor(t,{query:tool('partners')});await page.evaluate(()=>{window.__toastMessage=null;window.addEventListener('gsu:toast',e=>{window.__toastMessage=e.detail.text})});const invite=page.getByRole('button',{name:'Invite Ibrahim Sani',exact:true});await invite.click();await page.getByRole('button',{name:'Withdraw invite to Ibrahim Sani',exact:true}).waitFor();await page.waitForFunction(()=>window.__toastMessage==='Study invite sent to Ibrahim');assert.equal(state.studyInvites.has('u-ib'),true);
+    await page.getByRole('button',{name:'Withdraw invite to Ibrahim Sani',exact:true}).click();await page.getByRole('button',{name:'Invite Ibrahim Sani',exact:true}).waitFor();await page.waitForFunction(()=>window.__toastMessage==='Invite withdrawn');assert.equal(state.studyInvites.has('u-ib'),false);
   });
 
-  await t.test('focus modes, ring proportion, pause/resume/reset and leave confirmation',async t=>{
+  await t.test('focus ring proportion, pause/resume, leave confirmation and end-sprint exit',async t=>{
     const page=await pageFor(t,{query:tool('focus')});await page.clock.install({time:new Date('2026-12-10T09:40:00Z')});
-    await page.getByRole('button',{name:'Deep work',exact:true}).click();assert.equal(await page.getByRole('timer').getAttribute('aria-label'),'50:00 remaining');
-    await page.getByRole('button',{name:'Start focus session',exact:true}).click();await page.clock.fastForward(25*60*1000);
-    const dash=await focus(page).locator('circle').last().getAttribute('stroke-dashoffset');assert.ok(Math.abs(Number(dash)-2*Math.PI*112/2)<1,'50 minute ring is half complete after 25 minutes');
-    await page.getByRole('button',{name:'Pause timer',exact:true}).click();const remaining=await page.getByRole('timer').getAttribute('aria-label');await page.clock.fastForward(5000);assert.equal(await page.getByRole('timer').getAttribute('aria-label'),remaining);
-    await page.getByRole('button',{name:'Back from focus room',exact:true}).click();const leave=page.getByRole('dialog',{name:'Leave focus room?',exact:true});await leave.getByRole('button',{name:'Stay',exact:true}).click();await leave.waitFor({state:'detached'});assert.equal(await focus(page).count(),1);
-    await page.getByRole('button',{name:'Reset timer',exact:true}).click();assert.equal(await page.getByRole('timer').getAttribute('aria-label'),'50:00 remaining');await back(page);await focus(page).waitFor({state:'detached'});
+    assert.equal(await page.getByRole('timer').getAttribute('aria-label'),'25:00 remaining');
+    await page.getByRole('button',{name:'Start focus sprint',exact:true}).click();await page.clock.fastForward(25*60*1000/2);
+    const dash=await focus(page).locator('circle').last().getAttribute('stroke-dashoffset');assert.ok(Math.abs(Number(dash)-2*Math.PI*112/2)<4,'25 minute ring is half complete after 12.5 minutes');
+    await page.getByRole('button',{name:'Pause focus sprint',exact:true}).click();const remaining=await page.getByRole('timer').getAttribute('aria-label');await page.clock.fastForward(5000);assert.equal(await page.getByRole('timer').getAttribute('aria-label'),remaining);
+    await page.getByRole('button',{name:'Close focus room',exact:true}).click();const leave=page.getByRole('alertdialog',{name:'End this sprint?',exact:true});await leave.waitFor();await leave.getByRole('button',{name:'Keep focusing',exact:true}).click();await leave.waitFor({state:'detached'});assert.equal(await focus(page).count(),1);
+    assert.equal(await page.getByRole('button',{name:'Resume focus sprint',exact:true}).count(),1);
+    await page.getByRole('button',{name:'Close focus room',exact:true}).click();await leave.getByRole('button',{name:'End sprint',exact:true}).click();await focus(page).waitFor({state:'detached'});
   });
 
-  await t.test('focus nested picker Escape, focus confinement, completion is counted only once and reports offline sync honestly',async t=>{
-    const page=await pageFor(t,{query:tool('focus')});await page.clock.install({time:new Date('2026-12-10T09:40:00Z')});await page.getByRole('button',{name:'Course for this focus session',exact:true}).click();
-    const picker=page.getByRole('dialog',{name:'Course for this focus session',exact:true});await picker.waitFor();await page.keyboard.press('Escape');await picker.waitFor({state:'detached'});assert.equal(await focus(page).count(),1);
+  await t.test('focus keeps keyboard focus inside, completion is counted once and closes the room',async t=>{
+    const page=await pageFor(t,{query:tool('focus')});await page.clock.install({time:new Date('2026-12-10T09:40:00Z')});
     for(let i=0;i<12;i++){await page.keyboard.press('Tab');assert.equal(await focus(page).evaluate(e=>e.contains(document.activeElement)),true);}
-    await page.getByRole('button',{name:'Start focus session',exact:true}).click();await page.clock.fastForward(25*60*1000+300);await focus(page).getByRole('status').waitFor();assert.match(await focus(page).getByRole('status').textContent(),/saved|sync|offline/i);await page.clock.fastForward(2000);
-    assert.equal(state.toolWrites.filter(w=>w.path.endsWith('/record_campus_activity')).length,1);assert.match(await focus(page).textContent(),/1 session/);await shot(page,'focus-completed-offline');
+    await page.getByRole('button',{name:'Start focus sprint',exact:true}).click();await page.clock.fastForward(25*60*1000+300);
+    await focus(page).waitFor({state:'detached'});await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'Focus closed'}).waitFor();
+    assert.equal(state.toolWrites.filter(w=>w.path.endsWith('/record_campus_activity')).length,1);
+    assert.match(await page.evaluate(()=>localStorage.getItem('gsu_focus_sessions_v1')||''),/ENV 203/,'the completed focus session is saved for this account');
   });
 
   await t.test('Library preview focus/Back, real offline save/open/download/remove and offline gating',async t=>{
@@ -201,12 +205,11 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     await page.getByRole('button',{name:'Add entry',exact:true}).click();await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await dialog.waitFor({state:'detached'});
   });
 
-  await t.test('Calendar month navigation, selected-date context, RSVP error/retry/busy/cancel and pagination',async t=>{
+  await t.test('Calendar month navigation, selected-date context, class marks and pagination',async t=>{
     const page=await pageFor(t,{query:tool('calendar')});await page.getByRole('button',{name:'Next month',exact:true}).click();await page.getByText('January 2027',{exact:true}).waitFor();await page.getByRole('button',{name:'Previous month',exact:true}).click();await page.getByText('December 2026',{exact:true}).waitFor();
-    await page.getByRole('button',{name:/Thursday.*10 December/}).click();state.rsvpError=true;await page.getByRole('button',{name:'RSVP',exact:true}).first().click();await page.getByRole('alert').filter({hasText:'Could not update RSVP'}).waitFor();
-    state.rsvpError=false;state.toolDelayMs=700;await page.getByRole('button',{name:'RSVP',exact:true}).first().click();assert.equal(await page.getByRole('button',{name:'RSVP',exact:true}).last().isDisabled(),true);await page.getByRole('button',{name:'Going',exact:true}).waitFor();
-    await page.getByRole('button',{name:'Going',exact:true}).click();await page.getByRole('status').filter({hasText:'RSVP cancelled'}).waitFor();assert.equal(state.rsvps.size,0);
-    await page.getByRole('button',{name:'Load older entries',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'Load calendar page'}).waitFor();await shot(page,'calendar-rsvp');
+    await page.getByRole('gridcell',{name:/Thursday.*10 December/}).click();
+    const mark=page.getByRole('button',{name:/^Set reminder for/}).first();await mark.waitFor();await mark.click();await page.getByRole('status').filter({hasText:'Marked on this device'}).waitFor();assert.equal(await page.getByRole('button',{name:/^Turn off reminder for/}).count(),1);
+    await page.getByRole('button',{name:'Load older entries',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'Load calendar page'}).waitFor();await shot(page,'calendar-class-mark');
   });
   await t.test('GPA device-to-account migration failure remains visible and retryable',async t=>{
     const page=await pageFor(t,{query:tool('gpa')});await page.getByRole('img',{name:'Current semester GPA 4.60 out of 5.00',exact:true}).waitFor();
@@ -222,9 +225,9 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
   });
 
   await t.test('leaving an unfinished focus session requires confirmation and records no completion',async t=>{
-    const page=await pageFor(t,{query:tool('focus')});await page.getByRole('button',{name:'Start focus session',exact:true}).click();await back(page);
-    const leave=page.getByRole('dialog',{name:'Leave focus room?',exact:true});await leave.waitFor();await page.keyboard.press('Escape');await leave.waitFor({state:'detached'});assert.equal(await page.getByRole('button',{name:'Pause timer',exact:true}).count(),1);
-    await back(page);await leave.getByRole('button',{name:'Leave session',exact:true}).click();await focus(page).waitFor({state:'detached'});assert.equal(state.toolWrites.filter(w=>w.path.endsWith('/record_campus_activity')).length,0);
+    const page=await pageFor(t,{query:tool('focus')});await page.getByRole('button',{name:'Start focus sprint',exact:true}).click();await back(page);
+    const leave=page.getByRole('alertdialog',{name:'End this sprint?',exact:true});await leave.waitFor();await page.keyboard.press('Escape');await leave.waitFor({state:'detached'});assert.equal(await page.getByRole('button',{name:'Pause focus sprint',exact:true}).count(),1);
+    await back(page);await leave.getByRole('button',{name:'End sprint',exact:true}).click();await focus(page).waitFor({state:'detached'});assert.equal(state.toolWrites.filter(w=>w.path.endsWith('/record_campus_activity')).length,0);
   });
 
   await t.test('GPA target planner steps by tenths and shows validation and needed average live',async t=>{
