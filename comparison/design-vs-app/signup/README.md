@@ -202,8 +202,10 @@ the token itself stays **open** until those rows are reviewed.
 found the review door going nowhere (`ScreenDoor` passed `noop`). `?screen=getstarted` now walks
 Create account → `?signup=role` ("Who are you at GSU?"), I already have an account →
 `?screen=signin&auth` ("Welcome back") and Just looking around → `?screen=guest-home`, verified
-by driving all three in Chromium. The row's four captures are unchanged — this is a handler, not
-paint. The **live** launch still sends Create account to `AuthScreen`'s details step ("Your
+by driving all three in Chromium. Row 5's four captures were then **re-shot through the new
+wiring** (`node comparison/tools/signup/batch-rows.mjs 5`, into a scratch directory) and are
+**pixel-identical to the shipped files — 0.000 % over threshold, maximum channel delta 0 on all
+four**, because a click target is not paint. No row 5 tile was recut for the site patch. The **live** launch still sends Create account to `AuthScreen`'s details step ("Your
 details · STEP 1 OF 3 · Student/Staff toggle"): the real form owns validation, the Turnstile
 challenge and the submit path, so pointing it at the Book's four-role picker is a product change,
 not a pixel fix, and it is recorded here as a deliberate difference awaiting the user's call. The
