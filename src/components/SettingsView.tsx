@@ -23,6 +23,7 @@ import {
   Megaphone,
   MessageCircle,
   Moon,
+  Play,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -83,6 +84,7 @@ import { useAndroidBack } from '../lib/backButton';
 import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import { liteModeReason, useLiteMode, type LiteModeSetting } from '../lib/liteMode';
+import { useVideoAutoplay, videoAutoplayReason, type VideoAutoplaySetting } from '../lib/postVideoPrefs';
 import { clearOfflineLibrary, useOfflineLibrary } from '../lib/offlineLibrary';
 import { readSavedPostIds } from '../lib/postEngagement';
 import { fetchMutedUserIds, setMuted } from '../services/postEngagementService';
@@ -241,6 +243,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const passwordModalTitleId = React.useId();
   const { setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
+  const { setting: videoAutoplay, setSetting: setVideoAutoplay } = useVideoAutoplay();
   const offlineLibrary = useOfflineLibrary(currentUser.uid);
   const display = useDisplayPrefs();
   // Appearance → Accent: four swatches plus the Clear→Tinted slider. Both
@@ -1467,6 +1470,31 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             {liteModeReason(liteSetting)}. Large photos wait for a tap and story videos only play
             on tap. Auto turns on at 2G/3G.
           </p>
+        </section>
+
+        {/* Row 087, design p.87: "Autoplay is an opt-in choice in Settings > Data and storage
+            and is never used when Reduce Motion is on." The feed asks one function that
+            question (src/lib/postVideoPrefs.ts); this switch only writes the answer, and the
+            line under it states which rule currently outranks it. */}
+        <section>
+          <GroupLabel>Video autoplay</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={Play}
+              tone="green"
+              title="Autoplay video in the feed"
+              subtitle="Plays a clip quietly when most of it is on screen, on Wi-Fi only."
+              wrap
+              trailing={
+                <Toggle
+                  checked={videoAutoplay === 'on'}
+                  onChange={(value: boolean) => setVideoAutoplay((value ? 'on' : 'off') as VideoAutoplaySetting)}
+                  label="Autoplay video in the feed"
+                />
+              }
+            />
+          </ListGroup>
+          <p className="mt-2 px-1 text-[13px] leading-snug text-ink-2">{videoAutoplayReason(videoAutoplay)}</p>
         </section>
 
         <section>

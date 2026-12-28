@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {AnonymousComments, AnonymousCommentReview} from './AnonymousComments';
 import { DoubleTapHeart } from './feed/DoubleTapHeart';
+import { PostVideo } from './feed/PostVideo';
 import { useDoubleTap } from '../lib/useDoubleTap';
 import { DataSaverImg } from './DataSaverImg';
 import { HeroZoomViewer } from './ui/HeroZoomViewer';
@@ -1934,6 +1935,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       !serverPoll &&
       !legacyPoll &&
       !postMedia[post.id] &&
+      !(gallery[post.id] && gallery[post.id].length) &&
       !options.detail;
     const hue = whisperHue(post.id);
     const daysLeft = whisperDaysLeft(post);
@@ -1953,6 +1955,13 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
        one. One photo stays the ordinary card, untouched.
        Geometry is inline styles, for the reason every overlay in this chapter now has: the
        stylesheet is 4 bytes from its cap, and nothing here needs a rule. */
+    /* Row 087: a video attachment is not a photo. It gets its own frame — a poster with a play
+       button, in place, muted, with the autoplay rules decided in src/lib/postVideoPrefs.ts —
+       and it comes first, because the panel's card leads with the moving thing. A post carrying
+       both draws the clip and then the strip. */
+    const galleryVideos = (gallery[post.id] || []).filter((item) => item.kind === 'video');
+    const galleryClips = galleryVideos.slice(0, 1);
+    const galleryAudios = (gallery[post.id] || []).filter((item) => item.kind === 'audio');
     const galleryPhotos = (gallery[post.id] || []).filter((item) => item.kind === 'image');
     const renderGallery = () => {
       if (galleryPhotos.length < 2) return null;
@@ -2409,6 +2418,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               it; here it used to open the post, which navigated away on the
               first tap and made the double tap impossible to perform. The
               caption and the comment count still open the post. */}
+          {galleryClips.map((clip) => (
+            <PostVideo key={clip.url} src={clip.url} posterUrl={clip.posterUrl} durationSeconds={clip.durationSeconds} alt={clip.altText} />
+          ))}
           {galleryPhotos.length > 1 ? (
             renderGallery()
           ) : postMedia[post.id] && (
@@ -2649,6 +2661,13 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             </p>
           )}
         </div>
+
+        {/* Row 087 in the other card variant too. The Home feed draws the scope-switcher
+            variant and this one is what the anonymous feed and My-posts draw, so a video post
+            would otherwise show its poster in one list and nothing in the other. */}
+        {galleryClips.map((clip) => (
+          <PostVideo key={clip.url} src={clip.url} posterUrl={clip.posterUrl} durationSeconds={clip.durationSeconds} alt={clip.altText} />
+        ))}
 
         {galleryPhotos.length > 1 ? (
           renderGallery()

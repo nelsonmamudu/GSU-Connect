@@ -56,6 +56,12 @@ const GLYPHS: Record<string, string> = {
   file: "<path d=\"M6 3h8l5 5v13H6z\"/><path d=\"M14 3v5h5\"/>",
   download: "<path d=\"M12 4v11M7 11l5 5 5-5M5 20h14\"/>",
   upload: "<path d=\"M12 16V5M7 9l5-5 5 5M5 20h14\"/>",
+  /* Row 087 (design p.87): the video card's expand/collapse pair. Drawn on the same 24 grid
+     and 1.9 pt weight as the rest of the family — corners that open outward, and the same
+     corners pulled inward. Nothing else in the set says "full screen", and reusing the share
+     mark for a different verb is how row 094's plate got a button that meant the wrong thing. */
+  expand: "<path d=\"M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7\"/>",
+  collapse: "<path d=\"M4 10V4h6M20 14v6h-6M10 10 4 4M14 14l6 6\"/>",
   qr: "<rect x=\"4\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"4\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"M14 14h3v3M20 14v6M14 20h3\"/>",
   wifioff: "<path d=\"M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 3.4-2M10 5.2A15 15 0 0 1 22 9M2 9a15 15 0 0 1 3-2M12 20h.01\"/>",
   hourglass: "<path d=\"M6 3h12M6 21h12M7 3c0 6 5 6 5 9s-5 3-5 9M17 3c0 6-5 6-5 9s5 3 5 9\"/>",
@@ -116,6 +122,8 @@ function icon(name: string, glyph: string, rotate?: number) {
 
 export const Activity = icon('Activity', 'pulse');
 export const ChartPie = icon('ChartPie', 'pie');
+export const Maximize2 = icon('Maximize2', 'expand');
+export const Minimize2 = icon('Minimize2', 'collapse');
 export const ScanQrCode = icon('ScanQrCode', 'scanqr');
 export const AlertCircle = icon('AlertCircle', 'info');
 export const AlertTriangle = icon('AlertTriangle', 'info');

@@ -20,6 +20,12 @@ create table if not exists public.confession_media (
   id uuid primary key default gen_random_uuid(),
   confession_id uuid not null references public.confessions(id) on delete cascade,
   url text not null,
+  -- A still for a video, stored alongside it. Without one the card cannot promise the poster
+  -- costs less than the clip: measured on row 087's fixture, `preload="metadata"` fetched all
+  -- 58,768 bytes of the file before anything was tapped, because a browser that has the header
+  -- of a WebM has every reason to keep reading. A jpg is 22,604 bytes and the clip costs none
+  -- until the student asks.
+  poster_url text,
   kind text not null check (kind in ('image', 'video', 'audio')),
   position smallint not null default 0,
   duration_seconds smallint,

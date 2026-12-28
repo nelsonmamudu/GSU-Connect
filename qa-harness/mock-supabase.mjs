@@ -206,6 +206,8 @@ const confessions = [
      row does not reorder the feed to match one panel. */
   { id: 'g1', content: envelope('Campus Gist', 'Convocation rehearsal, three angles.'), status: 'approved', post_as: 'named', author_id: 'u-halima', author_name: 'Halima Garba', author_department: 'Mass Communication', created_at: iso(19), expires_at: null, media_url: null, media_type: null, parent_confession_id: null },
   { id: 'g2', content: envelope('Campus Gist', 'One photo stays the ordinary card, with no chip and no dots.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(9), expires_at: null, media_url: null, media_type: null, parent_confession_id: null },
+  /* Row 87's card: a video post. Nothing about it plays by itself until the student asks. */
+  { id: 'v1', content: envelope('Campus Gist', 'LT2 taps are fixed. Proof, twenty minutes after the plumber left.'), status: 'approved', post_as: 'named', author_id: 'u-fatima', author_name: 'Fatima Bello', author_department: 'Mass Communication', created_at: iso(14), expires_at: null, media_url: null, media_type: null, parent_confession_id: null },
 ];
 
 /* Row 86 (The Door Book, design p.86) — a post with several photos. `confession_media`
@@ -215,10 +217,15 @@ const confessions = [
    other on a project that has both. `g2` has exactly one attachment and must stay the
    ordinary card — no chip, no dots, no strip. */
 const confessionMedia = [
-  { id: 'cm1', confession_id: 'g1', url: '/post-photo-campus.jpg', kind: 'image', position: 0, duration_seconds: null, transcript: null, alt_text: 'Students revising on the lawn before convocation' },
-  { id: 'cm2', confession_id: 'g1', url: '/post-photo-campus-2.jpg', kind: 'image', position: 1, duration_seconds: null, transcript: null, alt_text: 'The same group from the side, notebooks open' },
-  { id: 'cm3', confession_id: 'g1', url: '/post-photo-campus-3.jpg', kind: 'image', position: 2, duration_seconds: null, transcript: null, alt_text: 'The clearing they were sitting in' },
-  { id: 'cm4', confession_id: 'g2', url: '/post-photo-campus.jpg', kind: 'image', position: 0, duration_seconds: null, transcript: null, alt_text: 'One photo, no strip' },
+  { id: 'cm1', confession_id: 'g1', url: '/post-photo-campus.jpg', poster_url: null, kind: 'image', position: 0, duration_seconds: null, transcript: null, alt_text: 'Students revising on the lawn before convocation' },
+  { id: 'cm2', confession_id: 'g1', url: '/post-photo-campus-2.jpg', poster_url: null, kind: 'image', position: 1, duration_seconds: null, transcript: null, alt_text: 'The same group from the side, notebooks open' },
+  { id: 'cm3', confession_id: 'g1', url: '/post-photo-campus-3.jpg', poster_url: null, kind: 'image', position: 2, duration_seconds: null, transcript: null, alt_text: 'The clearing they were sitting in' },
+  { id: 'cm4', confession_id: 'g2', url: '/post-photo-campus.jpg', poster_url: null, kind: 'image', position: 0, duration_seconds: null, transcript: null, alt_text: 'One photo, no strip' },
+  /* Row 87: a video attachment. `duration_seconds` is what the media table stores, and the
+     card prints it on the poster before the file's own metadata arrives. The clip and the
+     voice note are generated placeholders (see public/qa-placeholder-*.webm) — no student
+     media is in this repository. */
+  { id: 'cm5', confession_id: 'v1', url: '/qa-placeholder-clip.webm', poster_url: '/qa-placeholder-poster.jpg', kind: 'video', position: 0, duration_seconds: 3, transcript: null, alt_text: 'The fountain outside the library, running again' },
 ];
 
 

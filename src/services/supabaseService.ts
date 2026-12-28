@@ -5210,6 +5210,9 @@ export async function fetchReshareSummaries(
  */
 export interface PostMediaItem {
   url: string;
+  /** A stored still for a video, so the feed can show a poster without downloading the clip.
+   *  Null on rows written before 20261345 grew the column, and on photos and voice notes. */
+  posterUrl: string | null;
   kind: 'image' | 'video' | 'audio';
   durationSeconds: number | null;
   transcript: string | null;
@@ -5224,7 +5227,7 @@ export async function fetchPostGallery(
   if (ids.length === 0) return out;
   const { data, error } = await supabase
     .from('confession_media')
-    .select('confession_id, url, kind, position, duration_seconds, transcript, alt_text')
+    .select('confession_id, url, poster_url, kind, position, duration_seconds, transcript, alt_text')
     .in('confession_id', ids)
     .order('position', { ascending: true })
     .limit(2000);
@@ -5232,6 +5235,7 @@ export async function fetchPostGallery(
   for (const row of (data || []) as Array<{
     confession_id: string;
     url: string;
+    poster_url?: string | null;
     kind?: string | null;
     position?: number | null;
     duration_seconds?: number | null;
@@ -5242,6 +5246,7 @@ export async function fetchPostGallery(
     const list = out.get(row.confession_id) || [];
     list.push({
       url: row.url,
+      posterUrl: row.poster_url ?? null,
       kind,
       durationSeconds: typeof row.duration_seconds === 'number' ? row.duration_seconds : null,
       transcript: row.transcript ?? null,

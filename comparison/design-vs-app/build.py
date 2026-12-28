@@ -673,7 +673,83 @@ CURATED += [
      "P#110 `feed-order` — the one ADD on The Door Book’s Chapter 04/05 control list, built and shot at 375 and 320, light and dark. What the book draws and the app now has: the three tabs left-aligned 24 px apart with the underline following the label’s own width (63 px of rule under a 63 px word, not the tab’s box), and at the right end of that strip a pill — `--fill`, 13/600, radius full, 72×30 inside a 44 px hit box — printing the current choice with a 14 px chevron after the word. Tap opens ‘Order posts by’ as a chromeless sheet: two `role=radio` rows (Top on a brand Sparkles tile, Newest on a sky Clock tile, a hairline between, the chosen row carrying a 28 px brand check), each 84 px tall, then ‘Choose what my feed shows ›’ on an indigo SlidersHorizontal tile — that tile closes the sheet and opens the real feed-setup picker, which is the door the book wires it to. Default is Top and the choice is remembered per device (localStorage `gsu:feed-order`, `src/lib/feedOrder.ts`): proven by reload, the chip still reads ‘Newest’ and the feed is in the same order. The reorder is real, not a label — the ANONYMOUS confession that sits third under Top moves to second under Newest, because the store ranks by `upvoteCount + 2 × replies` with recency as the tie-break. The chip is on For You only: Connections and Campus draw no chip, as the book requires. DEC-13 at 320 px drops the word and keeps a 44×30 square with `aria-label` ‘Feed order: Top’, and the strip overflows by nothing at either width. One store now backs both places that order a feed: the Whisper header’s chip reads and writes the same key where it used to keep a private top/newest state, so a phone has one idea of how its posts are ordered. Differences and gaps, stated: the book’s Top sub-line reads ‘What matters to you first’ and the app prints ‘Most liked and discussed’ — nothing in this app knows what matters to a student (no interest profile, no ranking signal beyond the votes students cast), so the book’s sentence would be a promise with no code behind it and the honest one was kept. The book measures its pill at x=296 in its own 390-wide frame and its sheet tiles at 46 px with 14 px radii; the app’s tile is 44 px at radius 12 and the 84 px rows are set inline, because the stylesheet is at its 42.0 KB budget cap, arbitrary utility values are not in the shipped CSS, and `.gx-row` shorthand padding outranks a utility class on the same element — the sizes the eye judges are in the capture and measured; the ones that would cost a new rule reuse the app’s existing tile. At 320 px the Top row grows to 89 px because its sub-line wraps at that width, which the 390 frame never has to show. Not verified: this is the local double’s handful of posts — the rule is proven to change the order of that data, and ‘Top’ over a real term’s feed has not been looked at by a student."),
 ]
 
+
+# Row 87, the video post (The Door Book, chapter 04 P#087 `post-video`).  Written last so it
+# supersedes the "Not built" line the chapter-04 pass left for the same design name.
+CURATED += [
+    ('post-video', S4 + '87-video-sheet.png', 'New',
+     "Built to design p.87 at 375 and 320, light and dark.  The card is the panel's argument in "
+     "one sentence: a video arrives as a POSTER, not as motion.  `confession_media` (migration "
+     "20261345, branch only, applied nowhere) grew a `poster_url` column for exactly this, and "
+     "the card plays it with `preload` set to none when a still exists.  Measured against the "
+     "local double: 0 bytes of the clip fetched before the tap, against a 58,768-byte file.  "
+     "Why a column instead of letting the browser paint the first frame: `preload=metadata` was "
+     "the first attempt and it is not a data promise.  Counting the responses on the same page "
+     "load, Chromium had taken all 58,768 bytes before anything was tapped, because a browser "
+     "that has read a WebM header has every reason to keep reading.  The panel's own reason for "
+     "the poster is 'it saves data on campus Wi-Fi', so a poster that downloads the clip is not "
+     "the frame's poster.  After the tap the same run shows 117,536 bytes, which is the file "
+     "twice: the card's element and the full-screen element each pull it, and the second is a "
+     "ranged read the dev server does not mark cacheable.  Stated, not smoothed over.  "
+     "Everything else the frame lists is in the card and was driven in the capture: tap the "
+     "poster plays IN PLACE and MUTED (the step fails if `currentTime` moves while `muted` is "
+     "false), tap again brings sound, holding the finger 420 ms pauses and swallows the tap that "
+     "would otherwise follow, expand opens a full-screen player whose scrubber is what makes it "
+     "worth having (commanding 60 percent moved the clip to within the placeholder's own two-"
+     "second keyframe interval, and the printed elapsed time follows the playhead), and the "
+     "progress bar exists ONLY while it is playing - the resting frame is asserted to have no "
+     "`progressbar` at all.  Autoplay is opt-in and decided in one function, "
+     "`decideVideoAutoplay` in src/lib/postVideoPrefs.ts, which is the only place the four rules "
+     "are written down: the switch (Settings > Data and storage, `gsu_video_autoplay`, off at "
+     "launch), Lite Mode, a cellular link, and Reduce Motion, which outranks the switch because "
+     "a moving picture is motion.  The step measures both directions: with Reduce Motion on it "
+     "asserts the clip is NOT moving, and after turning the switch on and dropping the motion "
+     "preference it asserts a card that crosses the half-visible line starts by itself, quietly "
+     "- and that scrolling it out of view stops it again.  The four frames are shot in the first "
+     "of those states, Reduce Motion on and the switch off, which is what a student sees on "
+     "day one.  One deviation from the drawing, and it is measured: the panel's play disc is a "
+     "dark translucent circle, and computed over this fixture's own pixels the bare 0.62-alpha "
+     "disc separates from the picture behind it by 1.19:1 - on a night shot there is no button.  "
+     "The disc is therefore 84 CSS px of `rgba(14,21,19,0.88)` with a 2 px light ring and the "
+     "existing drop shadow.  Sampled off the painted card: triangle on disc 18.56:1, badge edge "
+     "on footage 4.09:1, disc face on footage 4.51:1, badge face luminance 0.007 against a "
+     "surround of 0.017 to 0.205.  The step re-computes those numbers on every run and fails "
+     "below 4.5:1 for the mark and 1.6:1 for the edge, so a future fixture cannot quietly make "
+     "the button invisible.  The media box is 343 by 429 CSS px at 375 - the same 4:5 the "
+     "accepted row-86 strip uses, and the panel's own proportions.  The length printed on the "
+     "poster is `duration_seconds` from the media row (0:03), because with nothing fetched the "
+     "file's own clock is not known yet; the drawing prints 0:24 for its longer clip.  Both card "
+     "variants draw it, the one Home renders and the one the anonymous feed and My-posts render, "
+     "which is the trap row 94 already caught.  A post with a clip AND photos draws the clip "
+     "first and then the strip.  Room for the component came from deleting dead CSS, not from "
+     "raising the cap: ten unused rules, 3,705 uncompressed bytes, and the shipped bundle is at "
+     "42,694 of 43,008 gzipped bytes, 314 under a cap this pass did not move.  Open and stated: "
+     "the clip and the still are GENERATED placeholders - public/qa-placeholder-clip.webm, "
+     "58,768 bytes, 576 by 720, 3.17 s of vp8/opus, and public/qa-placeholder-poster.jpg, "
+     "22,604 bytes, drawn with canvas and recorded with MediaRecorder inside the kit Chromium, "
+     "because this box has no ffmpeg - and both are labelled QA PLACEHOLDER CLIP on their face.  "
+     "No student media is in this repository.  Not verified, said plainly: an MP4 straight from a "
+     "phone has not been through this (no encoder here), so the second request behaviour above is "
+     "measured on a WebM only; the Settings row that writes the switch is in the code and shares "
+     "the store the card reads, but this row's frames are the feed, not that screen; the design "
+     "puts the caption UNDER the media and the app puts it above, which is the card order row 86 "
+     "shipped with and this row did not change; and the poster is a stored still rather than a "
+     "frame the client decoded, so it is only as faithful to the clip as whatever wrote that row.  "
+     "Re-running rows 86, 92, 93 and 94 after this landed kept all sixteen of their captures "
+     "green, and the plates moved for a reason worth recording: the double recomputes its "
+     "relative timestamps when it restarts, so the minute labels shift between processes - two "
+     "runs inside one process are byte-identical (checked: 07beaed4b1fa twice).  The earlier "
+     "belief that those plates were byte-stable across the whole pass was wrong, and it was wrong "
+     "because the comparison compared a capture with itself: the harness copies its frames into "
+     "the plates directory before anything is hashed.  Compare against git, not against the "
+     "directory."),
+]
+
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
+SHEET_CAPTION['post-video'] = ('Chapter 04 \u00b7 87 \u2014 the video post as the panel draws it: '
+  'a poster with a play button, zero bytes of clip before the tap, and the disc sampled off the '
+  'painted card at 18.56:1.')
+
 
 VERDICT_ORDER = ['Keep', 'Extend', 'Rebuild', 'Move', 'New', 'Flag', 'Fix']
 FLOW_ORDER = ['onboard', 'auth', 'setup', 'home', 'post', 'pulse', 'create', 'moments', 'explore', 'chats',

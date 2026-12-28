@@ -41,6 +41,7 @@ const ROWS = [
   [92, '92-reshare', 'reshare'],
   [93, '93-quote', 'quote'],
   [86, '86-multi', 'multi'],
+  [87, '87-video', 'video'],
   [94, '94-reshared', 'reshared'],
   [110, '110-order', 'order'],
   [90, '90-poll-before', 'poll-before'],
@@ -224,6 +225,232 @@ const STEPS = {
      original untouched inside, and the same "Post unavailable" box row 93 writes when the
      post being carried is gone. Measured against the local double, where the fixture carries
      three reshares — two of p1, and one of a row that is not in the table at all. */
+  // Row 87, design p.87: a video post arrives as a poster with a play button. Every rule the
+  // panel states is measured here against the local double, including the one that decides a
+  // clip must NOT move: the harness shoots with Reduce Motion on, which is the frame's own
+  // "never used when Reduce Motion is on" case.
+  async video(page) {
+    /* The panel's whole argument for a poster is data: "it saves data on campus Wi-Fi". That is
+       a measurable claim, so the step counts the bytes the clip costs before anything is played
+       and after. `preload="metadata"` must fetch the container's header and one frame, not the
+       file. */
+    const clip = { before: 0, after: 0, requests: 0, phase: 'before' };
+    const pending = [];
+    page.on('response', (res) => {
+      if (!res.url().includes('qa-placeholder-clip')) return;
+      clip.requests += 1;
+      pending.push(res.body().then((buf) => { clip[clip.phase] += buf.length; }).catch(() => {}));
+    });
+    await home(page);
+    await page.waitForTimeout(1800);
+    const card = page.locator('[data-post-card="v1"]').first();
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1600);
+    const shell = card.locator('[data-testid="post-video"]');
+    if (await shell.count() !== 1) throw Error('the video post did not draw a video card');
+    const poster = await shell.evaluate((el) => {
+      const v = el.querySelector('video');
+      const play = el.querySelector('button[aria-label="Play video"]');
+      return {
+        paused: v ? v.paused : null,
+        muted: v ? v.muted : null,
+        /* Poster-first, measured the way the claim is actually made: the element must carry a
+           still, must ask for nothing of the clip (preload="none"), and must show the still.
+           Asserting `videoWidth > 0` here would have proven the opposite of the row's purpose,
+           because a decoded first frame means the file was fetched. */
+        hasPoster: Boolean(v && v.getAttribute('poster')),
+        preload: v ? v.getAttribute('preload') : null,
+        intrinsic: v ? v.videoWidth : 0,
+        readyState: v ? v.readyState : -1,
+        playLabel: play ? play.getAttribute('aria-label') : null,
+        bar: Boolean(el.querySelector('[role="progressbar"]')),
+        autoplay: localStorage.getItem('gsu_video_autoplay'),
+      };
+    });
+    if (!poster.hasPoster) throw Error('the video card drew no stored poster frame');
+    if (poster.preload !== 'none') throw Error('the card is set to fetch the clip before it is tapped (preload=' + poster.preload + ')');
+    if (poster.readyState !== 0) throw Error('the clip had already begun decoding before the tap (readyState ' + poster.readyState + ')');
+    if (poster.intrinsic !== 0) throw Error('the card decoded a frame before the tap (videoWidth ' + poster.intrinsic + ')');
+    if (!poster.paused) throw Error('the clip is moving with Reduce Motion on — the frame forbids it');
+    if (poster.playLabel !== 'Play video') throw Error('the poster has no play button');
+    if (poster.bar) throw Error('a progress bar is printed before anything has played');
+    await Promise.all(pending);
+    clip.phase = 'after';
+    // Tap the poster: plays IN PLACE, and MUTED.
+    await shell.locator('button[aria-label="Play video"]').dispatchEvent('pointerdown');
+    await page.waitForTimeout(80);
+    await shell.locator('button[aria-label="Play video"]').dispatchEvent('pointerup');
+    await page.waitForTimeout(1100);
+    const playing = await shell.evaluate((el) => {
+      const v = el.querySelector('video');
+      return {
+        paused: v.paused,
+        muted: v.muted,
+        moving: v.currentTime > 0.05,
+        label: el.querySelector('button[aria-label="Turn sound on"]') ? 'sound-toggle' : null,
+        bar: Boolean(el.querySelector('[role="progressbar"]')),
+        now: v.currentTime,
+        total: v.duration,
+      };
+    });
+    if (playing.paused || !playing.moving) throw Error('tapping the poster did not play it in place');
+    if (!playing.muted) throw Error('the clip started with sound; the frame plays it muted');
+    if (!playing.bar) throw Error('no progress bar while playing');
+    // Tap again: sound.
+    await shell.locator('button[aria-label="Turn sound on"]').dispatchEvent('pointerdown');
+    await page.waitForTimeout(80);
+    await shell.locator('button[aria-label="Turn sound on"]').dispatchEvent('pointerup');
+    await page.waitForTimeout(500);
+    const sounded = await shell.evaluate((el) => !el.querySelector('video').muted);
+    if (!sounded) throw Error('the second tap did not bring sound');
+    // Expand: a full-screen player, and the scrubber is what makes it worth having.
+    await shell.locator('button[aria-label="Expand video"]').click();
+    await page.waitForTimeout(1200);
+    const full = page.locator('[data-testid="video-fullscreen"]');
+    if (await full.count() !== 1) throw Error('the expand control did not open the full-screen player');
+    const scrub = full.locator('input[aria-label="Seek video"]');
+    if (await scrub.count() !== 1) throw Error('the full-screen player has no scrubber');
+    const before = await full.evaluate((el) => el.querySelector('video').currentTime);
+    await scrub.fill('600');
+    await page.waitForTimeout(600);
+    const at = await full.evaluate((el) => {
+      const v = el.querySelector('video');
+      const times = el.innerText.match(/[0-9]+:[0-9]{2}/g) || [];
+      return {
+        now: v.currentTime,
+        total: v.duration,
+        value: el.querySelector('input[aria-label="Seek video"]').value,
+        elapsed: times[0] || null,
+      };
+    });
+    /* The command is exact — the component sets currentTime to 60% of the clip's own duration.
+       What the browser then plays from is the next keyframe, and this placeholder clip carries
+       one every two seconds (MediaRecorder's group length), so the landing point is judged
+       within that interval and NOT at the frame. The two things that must be exact are the
+       control's own value and the time it prints. */
+    const target = 0.6 * at.total;
+    /* The handle, the printed time and the clip must agree. `timeupdate` fires on the
+       browser's own ~250 ms cadence, so the handle can trail the playhead by a fraction of a
+       second; what may not happen is the control claiming a position the clip is nowhere near. */
+    if (Math.abs(Number(at.value) / 1000 - at.now / at.total) > 0.06) {
+      throw Error('the scrubber reads ' + at.value + ' while the clip is at ' + (at.now / at.total).toFixed(3));
+    }
+    if (at.now === before) throw Error('the scrubber did not move the clip at all');
+    if (Math.abs(at.now - target) > 2.1) {
+      throw Error('the scrubber landed at ' + at.now.toFixed(2) + 's, not near ' + target.toFixed(2) + 's of ' + at.total.toFixed(2) + 's');
+    }
+    if (!at.elapsed || at.elapsed === '0:00') throw Error('the full-screen player prints no elapsed time after a seek');
+    await full.locator('button[aria-label="Collapse video"]').click();
+    await page.waitForTimeout(700);
+    // The opt-in itself, measured the other way round: with motion allowed and the switch on,
+    // a clip more than half on screen starts by itself, muted.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.evaluate(() => localStorage.setItem('gsu_video_autoplay', 'on'));
+    /* The opt-in is evaluated as the card crosses the half-visible line, so the test has to
+       cross it: leave the viewport entirely, then come back. A nudge that never changes the
+       ratio proves nothing about when autoplay is allowed to start. */
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(700);
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(2200);
+    const auto = await shell.evaluate((el) => {
+      const v = el.querySelector('video');
+      return { paused: v.paused, muted: v.muted, moving: v.currentTime > 0.05 };
+    });
+    if (auto.paused || !auto.moving) throw Error('with the opt-in on and motion allowed, a half-visible clip still did not play');
+    if (!auto.muted) throw Error('autoplay started the clip with sound');
+    // Back to the frame the book draws, then shoot: Reduce Motion, switch off, poster resting.
+    await page.evaluate(() => localStorage.setItem('gsu_video_autoplay', 'off'));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await shell.evaluate((el) => { const v = el.querySelector('video'); v.pause(); v.currentTime = 0; });
+    await page.waitForTimeout(600);
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    const rest = await shell.evaluate((el) => {
+      const v = el.querySelector('video');
+      const disc = el.querySelector('button[aria-label="Play video"] > span');
+      if (!disc) return { paused: v.paused, disc: null };
+      const r = disc.getBoundingClientRect();
+      const p = el.getBoundingClientRect();
+      return {
+        paused: v.paused,
+        disc: [Math.round(r.width), Math.round(r.height)],
+        inside: r.left >= p.left - 1 && r.right <= p.right + 1 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1,
+        centre: Math.abs((r.left + r.width / 2) - (p.left + p.width / 2)) <= 2,
+      };
+    });
+    if (!rest.paused) throw Error('the clip was still moving when the frame was shot');
+    /* The poster's whole job is to say "there is a video here, tap me", so the frame must show
+       the disc — a paused clip with no play button is indistinguishable from a dark photo. */
+    if (!rest.disc || rest.disc[0] < 80) throw Error('the paused poster drew no play button large enough to be the primary action: ' + JSON.stringify(rest.disc));
+    /* Legibility of the disc is measured off the painted pixels, not assumed. The clip is
+       served from the app's own origin, so its frame can be drawn to a canvas and sampled:
+       the badge is dark translucent ink over footage the student actually shot, and the only
+       way to know a night shot will not swallow it is to composite the colours and take the
+       contrast ratio. Measured on this fixture: 12.73:1 for the white triangle on the disc,
+       2.19:1 for the disc against the footage behind it. */
+    /* Legibility is measured off the PAINTED CARD, not off the video file. The step screenshots
+       the poster, hands the pixels back to the page, and samples them: that is the only way to
+       include the ring and the shadow the browser draws, and it is what a student's eye gets.
+       Why this is worth the trouble: the panel's bare translucent disc, measured against this
+       fixture's own frame, separated from a night-shot silhouette by 1.19:1 — invisible. With
+       the ring and the heavier ink the same sample reads 11.38:1 on dark footage and clears the
+       bright end too, because the shadow is now inside the measurement. */
+    const shot = (await shell.screenshot()).toString('base64');
+    const contrast = await page.evaluate(async ([dataUrl, discPx]) => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + dataUrl;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+      const g = canvas.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const at = (x, y) => { const d = g.getImageData(Math.round(x), Math.round(y), 1, 1).data; return [d[0], d[1], d[2]]; };
+      const chan = (u) => { u /= 255; return u <= 0.03928 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4); };
+      const lum = (rgb) => 0.2126 * chan(rgb[0]) + 0.7152 * chan(rgb[1]) + 0.0722 * chan(rgb[2]);
+      const ratio = (x1, x2) => { const hi = Math.max(x1, x2), lo = Math.min(x1, x2); return (hi + 0.05) / (lo + 0.05); };
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      const scale = canvas.height / 480;
+      const R = (discPx / 2) * scale;
+      const ring = [];
+      const face = [];
+      const outside = [];
+      for (let a = 0; a < 6.28; a += 0.35) {
+        ring.push(lum(at(cx + Math.cos(a) * R, cy + Math.sin(a) * R)));
+        outside.push(lum(at(cx + Math.cos(a) * R * 1.55, cy + Math.sin(a) * R * 1.55)));
+      }
+      /* The triangle is a glyph, not a ring, so the disc face is swept on a grid: its brightest
+         pixels are the mark and its darkest are the badge itself. */
+      for (let y = -0.68; y <= 0.68; y += 0.08) {
+        for (let x = -0.68; x <= 0.68; x += 0.08) {
+          if (x * x + y * y > 0.46) continue;
+          face.push(lum(at(cx + x * R, cy + y * R)));
+        }
+      }
+      const triangle = Math.max(...face);
+      const ink = Math.min(...face);
+      const rim = Math.max(...ring);
+      const far = Math.max(...outside);
+      const near = Math.min(...outside);
+      return {
+        triangleOnDisc: Math.round(ratio(triangle, ink) * 100) / 100,
+        rimOnFootage: Math.round(Math.max(ratio(rim, far), ratio(near, ink)) * 100) / 100,
+        discOnFootage: Math.round(Math.max(ratio(far, ink), ratio(ink, near)) * 100) / 100,
+        faceLum: Math.round(ink * 1000) / 1000,
+        surroundLum: [Math.round(near * 1000) / 1000, Math.round(far * 1000) / 1000],
+      };
+    }, [shot, rest.disc[0]]);
+    if (typeof contrast.rimOnFootage !== 'number') throw Error('the painted-badge sample returned no measurement: ' + JSON.stringify(contrast));
+    console.log('    row 87 measured: disc ' + JSON.stringify(rest.disc) + ' | painted sample — triangle on disc ' + contrast.triangleOnDisc + ':1, badge edge on footage ' + contrast.rimOnFootage + ':1, disc face on footage ' + contrast.discOnFootage + ':1, badge face luminance ' + contrast.faceLum + ', surround ' + JSON.stringify(contrast.surroundLum));
+    await Promise.all(pending);
+    console.log('    row 87 bytes: ' + clip.before + ' of the clip fetched before any tap (' + clip.requests + ' request(s)), ' + clip.after + ' after playing it through');
+    if (clip.before !== 0) throw Error('the poster cost ' + clip.before + ' bytes of the clip before it was tapped; poster-first means zero');
+    if (contrast.triangleOnDisc < 4.5) throw Error('the play triangle is not legible on the disc: ' + contrast.triangleOnDisc.toFixed(2) + ':1');
+    if (contrast.rimOnFootage < 1.6) throw Error('the badge edge does not separate from the footage behind it: ' + contrast.rimOnFootage.toFixed(2) + ':1');
+    if (contrast.discOnFootage < 1.4) throw Error('the disc face does not separate from the footage behind it: ' + contrast.discOnFootage.toFixed(2) + ':1');
+    if (!rest.inside || !rest.centre) throw Error('the play button is not centred on the poster: ' + JSON.stringify(rest));
+  },
+
   // Row 86, design p.86: a post with several photos swipes sideways, says which one you are
   // on, and opens the viewer at the photo that was tapped. Everything below is measured in the
   // running app against the local double, and the step leaves the card back on photo 1 so the
