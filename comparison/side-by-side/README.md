@@ -5,28 +5,51 @@ The site is `nelsonmamudu/gsu-connect-side-by-side` (public, static, no build st
 
 **Pushing to that repo from this sandbox is refused.** Reading it works; every write returns
 403 - `remote: Permission to nelsonmamudu/gsu-connect-side-by-side.git denied to nelsonmamudu` -
-for `main`, for a new branch, for `gh`, so the change is carried here as a patch instead:
-`outline-rebuild.patch` (45,640,467 bytes, 972 paths). It supersedes the row-89 captures patch
-that was here before: the rebuild already contains `post-cards` and `deal-detail`.
+for `main`, for a new branch, for `gh`, and still on the third attempt on 28 December 2026. So
+the work is carried here as patches instead.
 
-## Apply it
+**The outline rebuild landed.** `main` is now `ca542d2 Outline rebuild: 25 groups, 198 flows and
+667 Door Book screens`, with `8090cb9 Add Vercel build script to publish the static site folder`
+on top of it. `outline-rebuild.patch` (45,640,467 bytes, 907 paths) stays here as the provenance
+record of what was handed over — **do not apply it to today's `main`**, it will conflict with the
+commit that already landed. The live artefact is the small one below.
+
+## Apply it — the launch tiles (book round 32)
+
+`launch-round32.patch`, 1,668,177 bytes, 17 paths: the four chapter-01 GSU tiles at their four
+sizes (16 WebP) plus the matching lines of `site/pictures.sha256`. Cut against `8090cb9` and
+verified with `git apply --check --binary` in a fresh clone.
 
 ```
 git clone https://github.com/nelsonmamudu/gsu-connect-side-by-side.git
-cd gsu-connect-side-by-side            # main at a95b292, the commit the patch was cut against
-git apply --binary /path/to/outline-rebuild.patch
+cd gsu-connect-side-by-side            # main at 8090cb9, the commit the patch was cut against
+git apply --binary /path/to/launch-round32.patch
 git add -A
-git commit -m "Outline rebuild: 25 groups, 198 flows and 667 Door Book screens"
-git push origin HEAD:refs/heads/freebuff/site-flow-outline
+git commit -m "Launch tiles re-shot (book round 32): the app draws its own Instrument Sans"
+git push origin HEAD:refs/heads/freebuff/launch-round32
 ```
 
-Then open the PR into `main` from that branch, and replace `site/pdf/Design against the app.pdf`
-by hand with `comparison/design-vs-app/design-vs-app.pdf` from this repo (311 pages, 74,772,358
-bytes, 28 December 2026). The PDF is not in the patch because it is 75 MB; `data.json` states its
-page count in the drawer note, so the two should move together.
+Then open the PR into `main`, and replace `site/pdf/Design against the app.pdf` by hand with
+`comparison/design-vs-app/design-vs-app.pdf` from this repo (311 pages, 74,733,893 bytes,
+md5 `32825e1a7efdb45a79a5976309efb106`, 28 December 2026). Drive holds the same bytes: file
+`1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS`, version 224, md5 verified against the local file. The PDF is
+not in the patch because it is 75 MB; `data.json` states its page count in the drawer note, so the
+two should move together.
 
-The branch the work was made on is `freebuff/site-flow-outline`, commit `b0f3178`, parent
-`a95b292`. No PR exists: the push that would have created it was refused.
+The branch this pass was made on is `freebuff/launch-round32`, commit `fe2ef5c`, parent `8090cb9`.
+No PR exists: the push that would have created it was refused.
+
+## How a tile is rebuilt
+
+So the next pass does not have to re-derive it — the recipe reproduces the committed bytes exactly:
+
+- Light capture → `site/i/l/g/<id>.webp` at 780 × 1690 and `site/i/s/g/<id>.webp` at 400 × 866.
+- Dark capture → the same two sizes under `site/i/d/l/g/` and `site/i/d/s/g/` (`i/d/` is the dark
+  theme, not the detail view; `i/s/` is the small light one).
+- Source: `comparison/design-vs-app/<chapter>/app/<n>-<label>-375{,-dark}.png`, through LANCZOS,
+  saved `WEBP quality=82, method=6`.
+- `site/pictures.sha256` is one line per file under `site/i` (11,370), keyed and ordered as the
+  repo's own build step writes it — rewrite only the lines whose bytes changed.
 
 ## What the patch does
 
