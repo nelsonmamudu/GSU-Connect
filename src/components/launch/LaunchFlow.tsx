@@ -520,7 +520,12 @@ export const GetStartedScreen: React.FC<{
         <BrandCap className="h-[64px] w-[64px]" cap="#ffffff" />
       </span>
       <div className="mt-5 text-[34px] font-bold tracking-[-0.04em]">GSU Connect</div>
-      <div className="mt-1 px-6 text-center text-[16px] text-ink-2">
+      {/* The design's line carries no inset because its frame is 390 wide and the
+          sentence measures 335 px in our own face. A 24 px inset here is what made the
+          375 capture break it across two lines ('... Gombe State / University') while the
+          Book's frame keeps one; 16 px keeps one line at 390 and 375 and still leaves the
+          320 capture off the glass. */}
+      <div className="mt-1 px-4 text-center text-[16px] text-ink-2">
         The social network of Gombe State University
       </div>
     </div>

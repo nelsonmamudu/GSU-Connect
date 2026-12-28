@@ -108,6 +108,23 @@ because the shout and connect cards use `shadow-card`.
 4. **The Registry glyph** is drawn to the design's columns (`LandmarkGlyph`); the
    app's icon set has no landmark.
 
+## Deliberate differences added by the row-5 review (round 34)
+
+5. **Text colour roles.** The Book draws secondary copy as iOS secondary label —
+   `rgba(60,60,67,.62)`, which composites to `#86868A` on white (3.4:1) — and its accent
+   text as `#00875A`. The app prints `--ink-2 #5F6367` (7.0:1) and `--brand #007A51`
+   (5.38:1) instead, because RULE 2 of `src/styles/tokens.css` keeps every text role over
+   WCAG AA and `tests/palette.test.ts` enforces it. Both are one deliberate step deeper
+   than the drawing, in both themes, and the dark accent matches the Book exactly
+   (`#2BD68C`). The headline colour differs the same way (`--ink #0B0F0D` vs the Book's
+   pure `#000000`).
+6. **No global −0.012 em.** The Book's `.gc` root sets `letter-spacing: -0.012em`, so every
+   line on its frame carries −0.192 px at 16 px. The app carries tracking per type role
+   (`.t-title -0.028em`, `.t-t1 -0.022em`, …) and leaves body/label roles at `normal`. It is
+   a whole-app rule, not a screen's; changing it here would move every other app panel in
+   the book by a fraction of a percent while leaving their captures stale, so it is measured
+   and logged instead (see round 34).
+
 ## Round 31 — the mark goes back
 
 The supplied tile was reverted: the splash, the welcome hero, the Get started
@@ -189,10 +206,62 @@ default, and they were not re-shot here. A full re-shoot from this commit is a
 pass of its own, and it is worth doing, because the difference runs through the
 whole book rather than one screen.
 
+## Round 33 — the book-wide re-shoot touched row 5 only
+
+Round 32 re-shot screens 1–4; the other 210 app panels in the book were still printed in the
+platform default. They were re-shot from `8d6d7fb` through the chapter doors
+(`comparison/design-vs-app/recapture-2026-12-28.md`), and screen 5 was re-shot with them.
+Screens 1–4 were deliberately left alone, so the clean stacked `onb-2` cards and the cap mark
+on the splash survive unchanged, and their tiles are the ones already on the site.
+
+## Round 34 — Get started, reviewed detail by detail
+
+One screen, the Book's page 5 (`auth-welcome`, "Get started"), compared element by element at
+one shared viewport — 390 × 844, both sides, both in the same face so the geometry is not
+blamed on the type — and then in the four captures the door writes.
+
+**What already matched, measured:** the 104 px mark tile at x 143 / y 162.5 in both themes
+with the design's own radius (size × 0.27 = 28) and its own shadow string, the 64 px glyph
+against the design's 64.5; `GSU Connect` at 34/700, −0.04em, y 286.5, 205 px wide against the
+design's 206; the wash — sampled at device rows 30/160/400 it reads (225,241,235),
+(228,242,236), (230,243,238) on the Book's frame and (227,242,236), (228,242,236),
+(230,243,238) in the capture, and in dark (6,33,21/18) against (6,33,22/19), i.e. the same
+`rgba(0,135,90,.12)` / `rgba(43,214,140,.16)` wash; `Create account` at x 20 y 612.5 350 × 52,
+17/600 on `#00875A`; `I already have an account` at y 674.5 on the design's
+`rgba(120,120,128,.12)`; `Just looking around` at y 736.5, 15 px; the legal line at y 773,
+12 px over 16.5, 37 px tall in both. Copy is word for word the Book's, including
+"Independent product, not affiliated with GSU". The three doors were driven and land where the
+state notes say: Create account → the role/details step ("Your details · STEP 1 OF 3 ·
+Student/Staff"), I already have an account → "Welcome back · Sign in with your matric number
+or staff ID", Just looking around → the read-only preview ("You're looking around. Join to
+like, chat and post.").
+
+**What differed, and the fix:** the line under the wordmark. The app carried `px-6`; the
+sentence measures 335 px in the app's own face, so the **375 capture broke it across two
+lines** ("The social network of Gombe State / University") while the Book's frame keeps one.
+`GetStartedScreen` now insets it `px-4`, which keeps one line at 390 and at 375 and still
+keeps the 320 capture off the glass. Re-shot through the door: at 375 the subtitle band prints
+at device rows 697–720 against the Book's 696–720, the hero block sits on the Book's own
+y-coordinates (title 286.5, line 341.5, one line), and the 320 pair came back
+**byte-identical** — the wrap there is arithmetic, not styling, so only the two 375 files
+changed and only those two tiles were re-cut.
+
+**What was not touched, with the reason:** the design's `Page` draws a fake status bar, the
+Dynamic Island and a home indicator, and pushes its content down 54 px; the app draws its own
+chrome, so it reproduces the 54 px inset and lets its wash reach the top of the frame — which
+is why rows 1–4 were approved on the same convention, and why the content lines up to 0.2 px.
+The AA colour roles and the missing global −0.012 em are logged as deliberate differences 5
+and 6 above; the first is test-enforced, the second is an app-wide type rule that belongs in a
+pass of its own, not smuggled into one screen.
+
 ## What is left
 
 - Chapter 02: the full guest view (screens 6–8) — header, tabs, the real public
   feed, the shared-link signed-out screen.
-- A book-wide re-capture from this commit, so every app panel is printed in the
-  app's own face (round 32).
+- ~~A book-wide re-capture from this commit~~ done in round 33, and screens 1–5 reviewed
+  detail by detail in round 34.
+- The 99 rows in chapters 07–25 and the 15 check-in rows still carry pre-fix panels: their
+  capture harnesses are positional (phone-7way) or were scratch files (check-in), listed with
+  reasons in `comparison/design-vs-app/recapture-2026-12-28.md`.
+- The global −0.012 em, if it is ever wanted, is one base rule and a whole-book re-shoot.
 - Nothing else in screens 1–5. The real-device pass is the only check left.

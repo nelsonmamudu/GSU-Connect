@@ -146,3 +146,23 @@ python3 comparison/tools/check_pdf_chars.py /tmp/ck/dv4.pdf
 git clone https://github.com/nelsonmamudu/gsu-connect-side-by-side /tmp/sbs7
 python3 comparison/tools/site/recut_tiles.py --plan /tmp/ck/gplan.json --site /tmp/sbs7 --base 8d6d7fb --write
 ```
+
+---
+
+## Addendum — pass 2, row 5 `auth-welcome` (Get started)
+
+The book-wide pass re-shot row 5 with the pre-round-34 code, so the tallies above (408
+captures, 102 sheets, 384 tiles, site `91f3de3`) describe that run. Pass 2 then reviewed that
+one screen against the Book's frame and found a single visible defect: the app's subtitle inset
+(`px-6`) wrapped the line at 375, where the Book keeps one line.
+
+| item | value |
+|---|---|
+| app change | `src/components/launch/LaunchFlow.tsx` — subtitle inset `px-6` → `px-4` |
+| captures replaced | 2 of 4 (`5-get-started-375.png`, `5-get-started-375-dark.png`); the 320 pair returned **byte-identical** |
+| sheets rebuilt | 1 (`5-get-started-sheet.png`, design panels verified pixel-identical) |
+| tiles re-cut | 4 (`auth-welcome` at `l`/`s`, light and dark) + 4 `pictures.sha256` lines |
+| site base | `91f3de3` (confirmed by fresh clone; its tile tree and manifest equal the previous patch exactly) |
+| site patch | `comparison/side-by-side/get-started-pass2.patch` — 219,733 bytes, 5 file diffs, no PDF, `git apply --check --binary` clean, applied tree byte-identical to reference commit `8f02b32` |
+| measures that matched | mark tile 104 @ (143, 162.5), radius 28, design shadow string; title 34/700 −0.04em @ y 286.5 (205 px vs the Book's 206); wash within 2–3/255 in both themes; buttons 350×52 @ y 612.5 / 674.5 on `#00875A` and `rgba(120,120,128,.12)`; look-around @ y 736.5; legal @ y 773, 12/16.5, 37 px; copy word for word; all three doors land on the states the notes name |
+| measured, not changed | the Book's global `letter-spacing: -0.012em`; the AA text roles `#5F6367` / `#007A51` / `#0B0F0D`; no fake status bar (the app reproduces the 54 px inset instead) — logged as deliberate differences 5 and 6 in `launch/README.md` |
