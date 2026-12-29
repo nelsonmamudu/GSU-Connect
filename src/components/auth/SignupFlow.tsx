@@ -1,13 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Check,
   Eye,
   Info,
   EyeOff,
   AlertCircle as DsCircleAlert,
+  CheckCircle2,
+  RotateCcw,
+  Trash2,
 } from 'lucide-react';
 import { DsChevronLeft, DsChevronRight, DsCheck, DsCamera, DsImage, DsSearch, DsPlus, DsArrowUp, DsSmilePlus, DsMic } from '../system/icons';
 import { haptic } from '../../lib/haptics';
+import { SU_MOTION_CSS, SU_ROUTES, routeMotion, suDirection } from '../../lib/signupMotion';
 
 /**
  * Chapter 02 · design 15–56 — the sign-up and account-gate screens.
@@ -136,6 +140,10 @@ const NEUTRAL_CSS =
   '.su-fill-blue{background:#007aff}html.dark .su-fill-blue{background:#0a84ff}' +
   '.su-fill-red{background:#ff3b30}html.dark .su-fill-red{background:#ff453a}' +
   '.su-fill-orange{background:#ff9500}html.dark .su-fill-orange{background:#ff9f0a}' +
+  /* 36 · the pad's own panel: the frame's `bg-fill/60` flattened over the page. */
+  '.su-numpad{background:#f5f5f6}html.dark .su-numpad{background:#111112}' +
+  /* 39 · the wheel's selected row: the frame's `bg-fill2` over its own `bg-fill` card. */
+  '.su-fill2n{background:#d7d7da}html.dark .su-fill2n{background:#454549}' +
   /* 24, 25 · the chapter's indigo callout and badge. The Book lifts --indigo from
      #5856d6 to #7d7aff in dark; tokens.css has no dark override for it yet (logged as
      open), so the chapter carries its own pair until the rows that use the token in
@@ -238,6 +246,9 @@ const DsSparkle = shape('M10.8 4 12.7 9.6 18.3 11.5 12.7 13.4 10.8 19 8.9 13.4 3
 const DsCap = shape('M2.5 9 12 4.5 21.5 9 12 13.5zM6.5 11v4.7c0 1.8 2.5 3.1 5.5 3.1s5.5-1.3 5.5-3.1V11');
 /* 24 · person and document */
 const DsPerson = shape('M12 4.5a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5ZM4.5 20.5c1-3.6 3.8-5.4 7.5-5.4s6.5 1.8 7.5 5.4');
+/* 39 · the frame's `I.HeartHandshake` at 20 px: a heart resting in an open hand. */
+const DsHeartHand = shape('M11.5 8.4c-.9-1.6-3.4-1.3-3.4.7 0 1.6 2.1 2.9 3.4 3.9 1.3-1 3.4-2.3 3.4-3.9 0-2-2.5-2.3-3.4-.7zM2.8 14.6c.9-.9 2.2-.9 3.2 0l2 1.8h3.4c.6 0 1.1.5 1.1 1.1 0 .3-.1.5-.3.7l-1.6 1.5c-.5.5-1.2.8-1.9.8H7.6c-.8 0-1.6-.3-2.2-.9l-2.6-2.6c-.4-.4-.4-1 0-1.4z',
+  <path d="M19.2 12.6c.7.5 1.2 1.2 1.4 2.1" />);
 const DsDoc = shape('M6.5 3.5h7l4.5 4.5v12.5h-11.5zM13.5 3.5V8H18M9.2 12.2h5.4M9.2 15.2h5.4M9.2 18.2h3.4');
 
 /* ------------------------------------------------------------------ */
@@ -267,12 +278,15 @@ const Screen: React.FC<{
   /** Row 31's nav carries the frame's `<Text>` control instead of the chapter's bolder
    *  back label; the flag keeps that chrome difference out of every other row. */
   navFrame?: boolean;
+  /** Row 39 and the under-18 notice are Still (safety): the tier allows opacity and nothing
+   *  else, so the root opts the whole screen out of the press scales. */
+  still?: boolean;
 }> = ({
   children, onBack, header, count, top, foot, back = true, footStyle, backLabel,
-  navTop, navPad = 20, countSize = 16, headerSize, backSize, backFlush, navFrame,
+  navTop, navPad = 20, countSize = 16, headerSize, backSize, backFlush, navFrame, still,
 }) => (
-  <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: INK, fontFamily: FONT }}>
-    <style>{NEUTRAL_CSS}</style>
+  <div className={still ? 'su-m-still' : undefined} style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: INK, fontFamily: FONT }}>
+    <style>{NEUTRAL_CSS + SU_MOTION_CSS}</style>
     <div style={{ margin: '0 auto', display: 'flex', minHeight: 0, flex: 1, width: '100%', maxWidth: 576, flexDirection: 'column' }}>
       <div style={{ display: 'flex', flex: 1, minHeight: 0, flexDirection: 'column', overflowY: 'auto' }}>
       {back ? (
@@ -284,8 +298,8 @@ const Screen: React.FC<{
                  44 pt target comes from `.hit-44`'s pseudo-element, not from box growth. */
               <button
                 type="button"
-                onClick={onBack}
-                className="hit-44"
+                onClick={() => { haptic('light'); onBack?.(); }}
+                className="su-m-surf su-m-surf-sm hit-44"
                 style={{ ...ROW, justifyContent: 'flex-start', height: 44, marginLeft: navFrame ? 0 : -4, paddingInline: navFrame ? 0 : 4, border: 'none', background: 'transparent', color: BRAND_TEXT, fontFamily: FONT, fontSize: navFrame ? 17 : 18, fontWeight: navFrame ? 400 : 600, lineHeight: navFrame ? '25.5px' : undefined, cursor: 'pointer' }}
               >
                 {backLabel}
@@ -317,7 +331,7 @@ const Screen: React.FC<{
 const Btn: React.FC<{
   children: React.ReactNode;
   onClick?: () => void;
-  tone?: 'fill' | 'link' | 'white' | 'tint' | 'gray' | 'plain';
+  tone?: 'fill' | 'link' | 'white' | 'tint' | 'gray' | 'plain' | 'danger';
   icon?: React.ReactNode;
   disabled?: boolean;
   /** The Book's Btn is 17 px on a 52 px pill; the chapter's other screens grew theirs
@@ -329,10 +343,11 @@ const Btn: React.FC<{
   <button
     type="button"
     onClick={onClick}
+    onPointerDown={() => haptic('light')}
     disabled={disabled}
     /* `hit-44` for the guardrail: its ::after is the button's own 100 %×100 % box with a
        44 px floor, and a 52 px CTA never grows, so nothing stacks closer than before. */
-    className={tone === 'tint' ? 'su-soft hit-44' : tone === 'gray' ? 'su-n hit-44' : undefined}
+    className={`su-m-surf hit-44${tone === 'tint' ? ' su-soft' : tone === 'gray' || tone === 'danger' ? ' su-n' : ''}`}
     style={{
       ...ROW,
       justifyContent: 'center',
@@ -344,8 +359,8 @@ const Btn: React.FC<{
       /* `tint` and `gray` are painted by their classes and an inline background would win over
          them — which is how row 28's two pills printed white on the plate — so those two tones
          leave the property unset. Every other tone keeps the shipped value. */
-      background: tone === 'tint' || tone === 'gray' ? undefined : tone === 'fill' ? BRAND : tone === 'white' ? '#fff' : 'transparent',
-      color: tone === 'fill' ? ON_BRAND : tone === 'white' ? '#000' : tone === 'gray' ? INK : BRAND_TEXT,
+      background: tone === 'tint' || tone === 'gray' || tone === 'danger' ? undefined : tone === 'fill' ? BRAND : tone === 'white' ? '#fff' : 'transparent',
+      color: tone === 'fill' ? ON_BRAND : tone === 'white' ? '#000' : tone === 'gray' ? INK : tone === 'danger' ? RED : BRAND_TEXT,
       ...(tone === 'link' ? LINK_TEXT : BTN_TEXT),
       ...(text ? { fontSize: text, lineHeight: `${Math.round(text * 1.5 * 10) / 10}px` } : null),
       cursor: 'pointer',
@@ -356,6 +371,35 @@ const Btn: React.FC<{
   </button>
 );
 
+/** Row 37's "New code sent": the pack's `toast` — y +40 → 0 and scale .96 → 1 on SP.snappy, a
+ *  3 s hold, then 180 ms out. It is never stacked and an error toast never dismisses itself. */
+const Toast: React.FC<{ text: string; out?: boolean }> = ({ text, out }) => (
+  <div
+    className={out ? 'su-m-toast-out' : 'su-m-toast'}
+    role="status"
+    style={{ position: 'fixed', left: 20, right: 20, bottom: 'max(34px, env(safe-area-inset-bottom, 0px))', zIndex: 92, display: 'flex', alignItems: 'center', gap: 10, borderRadius: 16, padding: '12px 14px', background: '#1c1c1e', color: '#fff', fontFamily: FONT, fontSize: 15, lineHeight: '20px' }}
+  >
+    <CheckCircle2 size={18} style={{ flexShrink: 0, color: '#2bd68c' }} />
+    <span style={{ minWidth: 0 }}>{text}</span>
+  </div>
+);
+
+/** Row 42's Remove, which the chapter says asks first: the pack's `modal` — the scrim to 0.40
+ *  over DUR.base, the dialog up from scale .94 on SP.snappy, out at .97 and 160 ms. */
+const Confirm: React.FC<{ onCancel: () => void; onConfirm: () => void; children: React.ReactNode; title: string }> = ({ onCancel, onConfirm, children, title }) => (
+  <div style={{ position: 'fixed', inset: 0, zIndex: 92, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingInline: 32 }}>
+    <div className="su-m-scrim" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)' }} onClick={onCancel} />
+    <div className="su-m-modal" style={{ position: 'relative', width: '100%', maxWidth: 320, borderRadius: 22, padding: '20px 20px 16px', background: 'var(--surface)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }}>
+      <p style={{ margin: 0, fontFamily: FONT, fontSize: 17, fontWeight: 600, lineHeight: '25.5px', color: INK, textAlign: 'center' }}>{title}</p>
+      <p style={{ margin: '6px 0 16px', fontFamily: FONT, fontSize: 15, lineHeight: '22px', color: INK2, textAlign: 'center' }}>{children}</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <Btn text={17} tone="danger" onClick={onConfirm}>Remove photo</Btn>
+        <Btn text={17} tone="plain" onClick={onCancel}>Keep it</Btn>
+      </div>
+    </div>
+  </div>
+);
+
 /** The bare green chevron the design draws — no circle, no glass.
  *  `flush` puts the glyph's ink on the button's own left edge (the design's chevron starts
  *  at x 8, where centring a 44 px hit box would put it at x 17); the box stays 44 pt wide. */
@@ -364,9 +408,9 @@ export const BareBack: React.FC<{ onClick?: () => void; size?: number; flush?: b
 }) => (
   <button
     type="button"
-    onClick={onClick}
+    onClick={() => { haptic('light'); onClick?.(); }}
     aria-label="Back"
-    className="hit-44"
+    className="su-m-surf su-m-surf-sm hit-44"
     style={{ ...ROW, justifyContent: flush ? 'flex-start' : 'center', height: 48, width: 44, marginLeft: offset, border: 'none', background: 'transparent', color: BRAND_TEXT, cursor: 'pointer' }}
   >
     <DsChevronLeft size={size} />
@@ -379,7 +423,7 @@ export const BareBack: React.FC<{ onClick?: () => void; size?: number; flush?: b
 const Bar: React.FC<{ segments: number; done: number; mt?: number; mb?: number; frame?: boolean }> = ({ segments, done, mt = 0, mb = 0, frame }) => (
   <div style={{ display: 'flex', gap: 6, marginTop: mt, marginBottom: mb }}>
     {Array.from({ length: segments }, (_, i) => (
-      <span key={i} style={{ height: 4, flex: 1, borderRadius: frame ? 999 : 2, background: i < done ? BRAND : 'var(--fill-2)' }} />
+      <span key={i} className={frame ? 'su-m-seg' : undefined} style={{ height: 4, flex: 1, borderRadius: frame ? 999 : 2, background: i < done ? BRAND : 'var(--fill-2)' }} />
     ))}
   </div>
 );
@@ -567,8 +611,8 @@ const PickWell: React.FC<{ label: string; value: string; onClick?: () => void; l
     <span style={{ ...LABEL, display: 'block', ...(frame ? { fontSize: 13, lineHeight: '19.5px', marginBottom: 6, paddingInline: 4 } : null) }}>{label}</span>
     <button
       type="button"
-      onClick={onClick}
-      className="su-n hit-44"
+      onClick={() => { haptic('light'); onClick?.(); }}
+      className="su-n su-m-surf hit-44"
       style={{ ...ROW, justifyContent: 'space-between', width: '100%', marginTop: frame ? 0 : 8, height, borderRadius: 16, paddingInline: frame ? 16 : 17, gap: 12, border: 'none', cursor: 'pointer', textAlign: 'left' }}
     >
       <span style={{ fontFamily: FONT, fontSize: frame ? 17 : 18, lineHeight: '20px', color: INK, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</span>
@@ -580,14 +624,17 @@ const PickWell: React.FC<{ label: string; value: string; onClick?: () => void; l
 
 /** The selected tick the design puts inside the matric and level wells. */
 const Tick: React.FC<{ size?: number }> = ({ size = 26 }) => (
-  <span style={{ display: 'grid', placeItems: 'center', height: size, width: size, flexShrink: 0, borderRadius: '50%', background: BRAND, color: ON_BRAND }}>
+  /* The pack's `stamp` for a confirm — the disc arrives on SP.snappy from scale 1.35 at −8° and
+     throws one ripple that ends at zero opacity. Rows 23 and 31 print this tick. */
+  <span className="su-m-stamp" style={{ position: 'relative', display: 'grid', placeItems: 'center', height: size, width: size, flexShrink: 0, borderRadius: '50%', background: BRAND, color: ON_BRAND }}>
+    <span className="su-m-ripple" aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', boxShadow: `0 0 0 2px ${BRAND}` }} />
     <Check size={size * 0.55} strokeWidth={3} aria-hidden="true" />
   </span>
 );
 
 /** The red ring-and-mark error line rows 27 and 33 print. */
-const ErrLine: React.FC<{ children: React.ReactNode; mt?: number }> = ({ children, mt = 8 }) => (
-  <p style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: mt, fontFamily: FONT, fontSize: 15.5, lineHeight: '20px', color: RED }}>
+const ErrLine: React.FC<{ children: React.ReactNode; mt?: number; shake?: boolean }> = ({ children, mt = 8, shake }) => (
+  <p className={shake ? 'su-m-shake' : undefined} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: mt, fontFamily: FONT, fontSize: 15.5, lineHeight: '20px', color: RED }}>
     <span style={{ display: 'grid', placeItems: 'center', height: 18, width: 18, flexShrink: 0, marginTop: 1, borderRadius: '50%', border: `1.6px solid ${RED}`, fontWeight: 700, fontSize: 12, lineHeight: '12px' }}>!</span>
     <span>{children}</span>
   </p>
@@ -630,10 +677,10 @@ const SkeletonList: React.FC<{ rows?: number; narrow?: boolean; frame?: boolean 
   <div style={{ paddingTop: narrow ? 20 : 64 }}>
     {Array.from({ length: rows }, (_, i) => (
       <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-        <span className="su-n su-skel" style={{ height: 46, width: 46, flexShrink: 0, borderRadius: '50%' }} />
+        <span className="su-n su-skel su-m-skel" style={{ height: 46, width: 46, flexShrink: 0, borderRadius: '50%' }} />
         <span style={{ display: 'flex', flex: 1, flexDirection: 'column', gap: 8 }}>
-          <span className="su-n su-skel" style={{ height: 12, width: '66.667%', borderRadius: 8 }} />
-          <span className="su-n su-skel" style={{ height: 12, width: '50%', borderRadius: 8 }} />
+          <span className="su-n su-skel su-m-skel" style={{ height: 12, width: '66.667%', borderRadius: 8 }} />
+          <span className="su-n su-skel su-m-skel" style={{ height: 12, width: '50%', borderRadius: 8 }} />
         </span>
       </div>
     ))}
@@ -660,8 +707,13 @@ const Sheet: React.FC<{ children: React.ReactNode; title: string; h?: number; na
   }
   return (
   <div style={{ position: 'fixed', inset: 0, zIndex: 80 }}>
-    <div className="su-scrim" style={{ position: 'absolute', inset: 0 }} />
-    <div style={{ position: 'absolute', left: narrow ? 20 : 8, right: narrow ? 20 : 8, bottom: narrow ? 20 : 8, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: narrow ? 28 : 40, background: 'var(--bg)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', height: narrow ? undefined : h, maxHeight: narrow ? '80%' : undefined, overflowY: narrow ? 'auto' : 'hidden' }}>
+    <div className="su-scrim su-m-scrim" style={{ position: 'absolute', inset: 0 }} />
+    <div
+      className="su-m-sheet"
+      /* the pack fires a rigid impact where the sheet meets its detent; @capacitor/haptics only
+         exposes Light / Medium / Heavy, so the chapter fires medium (logged gap). */
+      onAnimationEnd={() => haptic('medium')}
+      style={{ position: 'absolute', left: narrow ? 20 : 8, right: narrow ? 20 : 8, bottom: narrow ? 20 : 8, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: narrow ? 28 : 40, background: 'var(--bg)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', height: narrow ? undefined : h, maxHeight: narrow ? '80%' : undefined, overflowY: narrow ? 'auto' : 'hidden' }}>
       <span className="su-l3" style={{ margin: '8px auto 0', height: 5, width: narrow ? 40 : 38, flexShrink: 0, borderRadius: 999 }} />
       <p style={{ height: 50, margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontFamily: FONT, fontSize: narrow ? 20 : 17, fontWeight: 600, lineHeight: narrow ? '26px' : '25.5px', color: INK }}>{title}</p>
       {children}
@@ -698,8 +750,8 @@ const Choice: React.FC<{ tile?: React.ReactNode; tileBg?: string; tileClass?: st
   return (
   <button
     type="button"
-    onClick={onClick}
-    className="hit-44"
+    onClick={() => { haptic('selection'); onClick?.(); }}
+    className="su-m-row hit-44"
     style={{ ...ROW, gap: frame && !narrow ? 12 : compact ? 12 : 14, width: '100%', minHeight: frame && !narrow ? 52 : compact ? 44 : 52, paddingInline: frame && !narrow ? 16 : 20, paddingBlock: frame && !narrow ? 8 : compact ? 4 : 6, border: 'none', borderTop: frame && !narrow && !first ? '1px solid var(--line)' : 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
   >
     {tile ? (
@@ -873,7 +925,90 @@ const Note = ({ children, icon, mt = 22, tone = 'grey' }: { children: React.Reac
 );
 
 /** The 6-well code input on 35–37 and 45: grey wells, and one white ringed active well. */
-const KeyRow = ({ value, caret, error, muted, mt = 22, size = 50, focusIndex }: { value: string; caret?: boolean; error?: boolean; muted?: boolean; mt?: number; size?: number; focusIndex?: number }) => (
+const KeyRow = ({ value, caret, error, muted, mt = 22, size = 50, focusIndex, frame, dim, sepRing, shake }: {
+  value: string; caret?: boolean; error?: boolean; muted?: boolean; mt?: number; size?: number; focusIndex?: number;
+  /** 35–37 · the frame's cells are fixed 46 × 58 at 14 px radius with 26 px digits, centred on
+   *  the design's own pitch (10 px for `formScreen`'s extra, 8 px inside `Cells`). The ring is
+   *  inset, because Tailwind's `ring-*` is. `dim` is row 37's `opacity-40` wrapper and `sepRing`
+   *  the `ring-1 ring-sep` the same helper leaves on an empty box. */
+  /** Row 36's boxes shake as the screen arrives: the flow has no persistent cell, so the shake
+   *  is asked for by the route rather than derived from a change. */
+  frame?: boolean; dim?: boolean; sepRing?: boolean; shake?: boolean;
+}) => {
+  /* The chapter's code rules, from row 35's own line in `04-screen-motion`: a digit drops in on
+     the tap spring, the focus ring slides to the next box in 120 ms, and a wrong code shakes
+     ±6 px once. Each one answers a *change*, so a plate whose value never moves — every plate in
+     the Book — paints none of them and is captured exactly as before. */
+  const was = useRef<string | null>(null);
+  const errWas = useRef<boolean | null>(null);
+  const [fresh, setFresh] = useState(-1);
+  const [bad, setBad] = useState(false);
+  useLayoutEffect(() => {
+    const last = was.current;
+    was.current = value;
+    if (last === null || value.length <= last.length) return undefined;
+    haptic('selection');
+    setFresh(value.length - 1);
+    const t = window.setTimeout(() => setFresh(-1), 420);
+    return () => window.clearTimeout(t);
+  }, [value]);
+  useLayoutEffect(() => {
+    const last = errWas.current;
+    errWas.current = !!error;
+    if (last === null || last || !error) return undefined;
+    haptic('warning');
+    setBad(true);
+    const t = window.setTimeout(() => setBad(false), 320);
+    return () => window.clearTimeout(t);
+  }, [error]);
+  if (frame) {
+    const pitch = error || sepRing ? 8 : 10;
+    return (
+      <div
+        className={bad || shake ? 'su-m-shake' : undefined}
+        style={{
+          position: 'relative',
+          display: 'flex',
+          justifyContent: 'center',
+          gap: pitch,
+          marginTop: mt,
+          paddingInline: error || sepRing ? 24 : 20,
+          ...(dim ? { opacity: 0.4 } : null),
+        }}
+      >
+        {Array.from({ length: 6 }, (_, i) => (
+          <span
+            key={i}
+            className={error ? 'su-bad' : focusIndex === i ? 'su-focus' : 'su-n'}
+            style={{
+              display: 'grid',
+              placeItems: 'center',
+              width: 46,
+              height: 58,
+              flexShrink: 0,
+              borderRadius: 14,
+              fontFamily: FONT,
+              fontSize: 26,
+              fontWeight: error || sepRing ? 700 : 600,
+              color: error ? RED : INK,
+              ...(sepRing && !error && i >= value.length ? { boxShadow: 'inset 0 0 0 1px var(--line)' } : null),
+            }}
+          >
+            {i === fresh && value[i] ? <span className="su-m-digit">{value[i]}</span> : (value[i] ?? '')}
+          </span>
+        ))}
+        {focusIndex != null && !error ? (
+          /* the ring the design paints on the active box, drawn once and slid along the row */
+          <span
+            className="su-m-ring"
+            aria-hidden="true"
+            style={{ left: `calc(50% - ${((6 * 46 + 5 * pitch) / 2).toFixed(1)}px)`, transform: `translateX(${focusIndex * (46 + pitch)}px)` }}
+          />
+        ) : null}
+      </div>
+    );
+  }
+  return (
   <div style={{ display: 'flex', gap: 9, marginTop: mt }}>
     {Array.from({ length: 6 }, (_, i) => {
       const filled = i < value.length;
@@ -907,6 +1042,43 @@ const KeyRow = ({ value, caret, error, muted, mt = 22, size = 50, focusIndex }: 
         </span>
       );
     })}
+  </div>
+  );
+};
+
+/** 36 · the pad the frame draws under a wrong code: not row 26's iOS keyboard but the design's
+ *  own 3 × 4 grid — `bg-fill/60 px-3 pt-2 pb-8`, keys 48 px tall at 10 px radius on `bg-card`
+ *  with `shadow-sm` and a 22 px mark, on an 8 px pitch. The panel is the frame's translucent
+ *  fill flattened over the page: (245,245,246) light, (17,17,18) dark. */
+const NumPad: React.FC<{ onKey?: (key: string) => void }> = ({ onKey }) => (
+  <div className="su-numpad" style={{ paddingInline: 12, paddingTop: 8, paddingBottom: 32, userSelect: 'none' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+      {['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '↵'].map((key) => (
+        <button
+          type="button"
+          key={key}
+          onClick={() => onKey?.(key)}
+          aria-label={key === '⌫' ? 'Delete' : key === '↵' ? 'Verify' : `Digit ${key}`}
+          className="su-m-surf su-m-surf-sm hit-44"
+          style={{
+            height: 48,
+            borderRadius: 10,
+            display: 'grid',
+            placeItems: 'center',
+            padding: 0,
+            border: 'none',
+            background: 'var(--surface)',
+            boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)',
+            color: INK,
+            fontFamily: FONT,
+            fontSize: 22,
+            cursor: 'pointer',
+          }}
+        >
+          {key}
+        </button>
+      ))}
+    </div>
   </div>
 );
 
@@ -1111,7 +1283,53 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
   const [code, setCode] = useState('');
   const narrow = useNarrow();
   const patch = (next: Partial<SignupRecord>) => setRecord((prev) => ({ ...prev, ...next }));
-  const go = (next: SignupState) => onState(next);
+  /* Rows 35–37: the door has no service to check a code against, so a completed entry runs the
+     wrong-code branch the rows print — the boxes shake once, clear after 400 ms (the chapter's
+     own rule), and a fifth try takes the person to Too many attempts (row 237). `note` is the
+     pack's toast, `confirm` row 42's remove dialog. All three are empty at rest, so every plate
+     in the Book paints what it painted before motion was wired. */
+  const tries = useRef(0);
+  const [codeBad, setCodeBad] = useState(false);
+  const [note, setNote] = useState<{ text: string; out: boolean } | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  /* `leave` holds the state being moved away from for as long as its transition runs. The
+     chapter has no router of its own — `onState` is the door's — so the screen that is leaving
+     is not kept mounted, and the pack's page transitions need it. It is re-rendered from the
+     same `tree` for the length of the animation and then dropped. */
+  const [leave, setLeave] = useState<SignupState | null>(null);
+  const enterRef = useRef<HTMLDivElement | null>(null);
+  const leaveRef = useRef<HTMLDivElement | null>(null);
+  const go = (next: SignupState) => {
+    if (next !== state && SU_ROUTES[next]) setLeave(state);
+    onState(next);
+  };
+  /* a code the door cannot accept: shake, then the chapter's 400 ms clear, five strikes to 237 */
+  const rejectCode = () => {
+    setCodeBad(true);
+    window.setTimeout(() => {
+      setCodeBad(false);
+      setEdit((prev) => ({ ...prev, code: '' }));
+    }, 400);
+    tries.current += 1;
+    if (tries.current >= 5) window.setTimeout(() => go('locked'), 420);
+  };
+  const pushCode = (key: string) => {
+    setEdit((prev) => {
+      const cur = prev.code ?? '48210';
+      if (key === '⌫') return { ...prev, code: cur.slice(0, -1) };
+      if (key === '↵' || cur.length >= 6) { rejectCode(); return prev; }
+      const next = cur + key;
+      if (next.length === 6) window.setTimeout(rejectCode, 140);
+      return { ...prev, code: next };
+    });
+  };
+  /* the pattern's own hold (3 s) and exit (180 ms), from `toast` in the library */
+  const toast = (text: string) => {
+    haptic('light');
+    setNote({ text, out: false });
+    window.setTimeout(() => setNote((n) => (n ? { ...n, out: true } : n)), 3000);
+    window.setTimeout(() => setNote(null), 3180);
+  };
   const password = passwordProblems(record.password);
   /* 38 and 39 keep their own small state: the eye, and the terms tick. */
   const [consent, setConsent] = useState(true);
@@ -1121,6 +1339,9 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
   };
   const deptList = departments.length ? departments : ['Computer Science'];
 
+  /* One tree per state. Taking the state as a parameter — and shadowing the prop with it — is
+     what lets a transition draw the screen being left underneath the one arriving. */
+  const tree = (state: SignupState): React.ReactNode => {
   switch (state) {
     /* ---- 15 · Lock GSU Connect with Face ID ------------------------- */
     case 'faceid-offer':
@@ -2306,6 +2527,9 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
 
     /* ---- 35 · the 6-digit email code -------------------------------- */
     case 'code':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
       return (
         <Screen onBack={() => go('recovery')} header="Verify email" foot={<Btn onClick={() => go('password')}>Verify</Btn>}>
           <h1 style={{ ...title(34), marginTop: 14 }}>Enter the 6-digit code</h1>
@@ -2313,9 +2537,39 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
           <KeyRow value="482" caret />
         </Screen>
       );
+      }
+
+      /* 35 on the frame's own coordinates. The design draws this one as `formScreen` with no
+         fields: NavBar (title 17/600, chevron 28 with its ink at x 8), Head at px-6 pt-2 — so
+         32/700 on a 35.2 line, tracking −0.03em, x 24 — then the six cells of its `extra`
+         (`w-[46px] h-[58px] rounded-[14px] text-[26px] font-semibold`, `gap-2.5 px-5`, centred)
+         with the fourth in `bg-card ring-2 ring-acc`, and a Foot pinned 34 px off the page.
+         The frame gives this row no keyboard and no caret: the focus is the ring alone. */
+      return (
+        <Screen
+          onBack={() => go('recovery')}
+          header="Verify email"
+          navTop={54}
+          navPad={16}
+          headerSize={17}
+          backSize={28}
+          backFlush
+          foot={<Btn text={17} onClick={() => { if (val('code', '482').length < 6) rejectCode(); else go('password'); }}>Verify</Btn>}
+          footStyle={{ paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div style={{ paddingInline: 4, paddingTop: 8 }}>
+            <h1 style={{ ...title(32, 35.2), letterSpacing: '-0.03em' }}>Enter the 6-digit code</h1>
+            <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: '22px', color: INK2, margin: '8px 0 0', textWrap: 'wrap' }}>We sent it to i•••••@gmail.com</p>
+            <KeyRow value={val('code', '482')} frame focusIndex={Math.min(val('code', '482').length, 5)} error={codeBad} mt={24} />
+          </div>
+        </Screen>
+      );
 
     /* ---- 36 · a wrong code ------------------------------------------ */
     case 'code-wrong':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
       return (
         <Screen onBack={() => go('code')} foot={<Keypad onKey={() => undefined} />}>
           <h1 style={{ ...title(34), marginTop: 14 }}>Check your email</h1>
@@ -2330,9 +2584,48 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
           </p>
         </Screen>
       );
+      }
+
+      /* 36 · the frame draws this one as `Page keyboard`: the same Head, then `Cells err` at
+         mt-8 on an 8 px pitch inside px-6, the 14/600 red line with its 16 px alert mark, the
+         15 px "Didn't get it?" line, and the pad as an overlay of its own — `bg-fill/60 px-3
+         pt-2 pb-8`, a 3 × 4 grid on an 8 px pitch, keys 48 px tall at 10 px radius on `bg-card`
+         with `shadow-sm` and 22 px marks. The pad is not the one row 26 prints. */
+      return (
+        <Screen
+          onBack={() => go('code')}
+          navTop={54}
+          navPad={16}
+          backSize={28}
+          backFlush
+          foot={<NumPad onKey={pushCode} />}
+          footStyle={{ paddingInline: 0, paddingBottom: 0 }}
+        >
+          <div style={{ paddingInline: 4, paddingTop: 8 }}>
+            <h1 style={{ ...title(32, 35.2), letterSpacing: '-0.03em' }}>Check your email</h1>
+            <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: '22px', color: INK2, margin: '8px 0 0', textWrap: 'wrap' }}>We sent a 6-digit code to i••••m@gmail.com</p>
+            {/* the shake is the arrival, never the plate: `?signup=code-wrong` deep-links straight
+                here for the Book's capture, and must paint the settled boxes */}
+            <KeyRow value={val('code', '48210')} error frame shake={leave === 'code'} mt={32} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 16, fontFamily: FONT, fontSize: 14, fontWeight: 600, lineHeight: '21px', color: RED }}>
+              <DsCircleAlert size={16} style={{ flexShrink: 0 }} />
+              That code is wrong. 2 tries left.
+            </div>
+            <p style={{ fontFamily: FONT, fontSize: 15, lineHeight: '22.5px', color: INK2, margin: '24px 0 0', textAlign: 'center', textWrap: 'wrap' }}>
+              Didn&rsquo;t get it?{' '}
+              <button type="button" onClick={() => go('code')} style={{ border: 'none', background: 'transparent', padding: 0, fontFamily: FONT, fontSize: 15, fontWeight: 600, lineHeight: '22.5px', color: BRAND_TEXT, cursor: 'pointer' }}>
+                Send a new code
+              </button>
+            </p>
+          </div>
+        </Screen>
+      );
 
     /* ---- 37 · an expired code --------------------------------------- */
     case 'code-expired':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
       return (
         <Screen
           onBack={() => go('code')}
@@ -2349,9 +2642,42 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
           <KeyRow value="48210" muted />
         </Screen>
       );
+      }
+
+      /* 37 · no keyboard, and the cells are greyed by the design's own `opacity-40` wrapper
+         rather than by a colour of ours. The Foot is three lines on the frame's 10 px pitch:
+         the fill CTA with its 20 px send mark, `Btn v="plain"` (still a 52 px box, green ink,
+         no background) and the 13 px countdown line. */
+      return (
+        <Screen
+          onBack={() => go('code')}
+          navTop={54}
+          navPad={16}
+          backSize={28}
+          backFlush
+          foot={
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <Btn text={17} icon={<DsSend size={20} />} onClick={() => { setEdit((prev) => ({ ...prev, code: '' })); toast('New code sent'); go('code'); }}>Send a new code</Btn>
+              <Btn text={17} tone="plain" onClick={() => go('recovery')}>Use a different email</Btn>
+              <p style={{ fontFamily: FONT, fontSize: 13, lineHeight: '19.5px', color: INK2, margin: 0, textAlign: 'center' }}>You can ask for a new code again in 0:42</p>
+            </div>
+          }
+          footStyle={{ paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div style={{ paddingInline: 4, paddingTop: 8 }}>
+            <h1 style={{ ...title(32, 35.2), letterSpacing: '-0.03em' }}>That code has expired</h1>
+            <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: '22px', color: INK2, margin: '8px 0 0', textWrap: 'wrap' }}>Codes only work for 10 minutes. We can send a fresh one.</p>
+            <KeyRow value="48210" frame dim sepRing mt={32} />
+          </div>
+          {note ? <Toast text={note.text} out={note.out} /> : null}
+        </Screen>
+      );
 
     /* ---- 38 · create a password ------------------------------------- */
     case 'password':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
       return (
         <Screen onBack={() => go('code')} count="5 of 6" foot={<Btn onClick={() => go('age')}>Continue</Btn>}>
           <Bar segments={6} done={5} />
@@ -2383,9 +2709,67 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
           </div>
         </Screen>
       );
+      }
+
+      /* 38 · the frame's `Progress` is 6 px tall on `bg-fill` with an 85 % accent fill for the
+         design's strong password, and its rule list is three filled 19 px discs drawn in the
+         page's own ink — not the 20 px tile with a check our TickLine prints. The well is the
+         frame's focused one: `bg-card ring-2 ring-acc`, 20 px lock at x 36, 17 px value at x 68,
+         the 2 × 22 caret and the 20 px eye at the right edge. */
+      return (
+        <Screen
+          onBack={() => go('code')}
+          count="5 of 6"
+          navTop={54}
+          navPad={16}
+          countSize={13}
+          backSize={28}
+          backFlush
+          foot={<Btn text={17} onClick={() => go('age')}>Continue</Btn>}
+          footStyle={{ paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          <Bar segments={6} done={5} mt={0} frame />
+          <div style={{ paddingInline: 4, marginTop: 16, paddingTop: 8 }}>
+            <h1 style={{ ...title(32, 35.2), letterSpacing: '-0.03em' }}>Create a password</h1>
+            <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: '22px', color: INK2, margin: '8px 0 0', textWrap: 'wrap' }}>Make it hard to guess, easy to remember.</p>
+          </div>
+          <div style={{ marginInline: 4, marginTop: 20 }}>
+            <Field
+              frame
+              focus
+              icon={<DsLock size={20} />}
+              label=""
+              type={showPassword ? 'text' : 'password'}
+              value={val('pw', 'campus123!')}
+              onChange={(v) => patchPassword(v)}
+              labelMt={0}
+              right={<EyeToggle on={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
+              <span style={{ display: 'block', flex: 1, height: 6, borderRadius: 3, background: 'var(--fill)', overflow: 'hidden' }}>
+                <span style={{ display: 'block', height: '100%', width: password.length === 0 ? '2%' : password.length === 1 ? '56%' : '85%', borderRadius: 3, background: BRAND }} />
+              </span>
+              <span style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, lineHeight: '21px', color: BRAND_TEXT }}>
+                {record.password.length === 0 ? 'Too short' : record.password.length < 8 ? 'Good' : 'Strong'}
+              </span>
+            </div>
+            <div style={{ marginTop: 16 }}>
+              {['At least 8 characters', 'A number and a symbol', 'Not your name or matric number'].map((rule, i) => (
+                <div key={rule} style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: i ? 10 : 0, fontFamily: FONT, fontSize: 15, lineHeight: '22.5px', color: INK }}>
+                  <CheckCircle2 size={19} strokeWidth={2} fill="currentColor" stroke="var(--bg)" style={{ flexShrink: 0, color: BRAND_TEXT }} />
+                  {rule}
+                </div>
+              ))}
+            </div>
+          </div>
+        </Screen>
+      );
 
     /* ---- 39 · the age gate ------------------------------------------ */
     case 'age':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
       return (
         <Screen
           onBack={() => go('password')}
@@ -2431,9 +2815,79 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
           </div>
         </Screen>
       );
+      }
+
+      /* 39 · the frame draws the date wheel as one filled plate — `mx-5 mt-5 rounded-[22px]
+         bg-fill p-1` with a 150 px window, a `bg-fill2` band 40 px tall across the middle and
+         three columns of 22 px lines on an 8 px pitch, the outer two in `--l3`. Its promises are
+         15 px lines with a 20 px heart-in-hand in the accent, 12 px apart. The Head sits under a
+         step bar, so it starts at 16 + its own 8, as rows 38 and 26 do. */
+      return (
+        <Screen
+          onBack={() => go('password')}
+          count="6 of 6"
+          navTop={54}
+          navPad={16}
+          countSize={13}
+          backSize={28}
+          backFlush
+          still
+          foot={
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => setConsent((v) => !v)}
+                className="su-m-row hit-44"
+                style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', paddingBottom: 4, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: FONT, fontSize: 14, lineHeight: '21px', color: INK2 }}
+              >
+                <span style={{ display: 'grid', placeItems: 'center', height: 24, width: 24, flexShrink: 0, borderRadius: 8, background: BRAND, color: ON_BRAND }}>
+                  <Check size={16} strokeWidth={3.5} aria-hidden="true" />
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  I agree to the <span style={{ color: BRAND_TEXT }}>Terms</span> and <span style={{ color: BRAND_TEXT }}>Guidelines</span>
+                </span>
+              </button>
+              <Btn text={17} onClick={() => go('proof')}>Create account</Btn>
+            </div>
+          }
+          footStyle={{ paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          <Bar segments={6} done={6} mt={0} frame />
+          <div style={{ paddingInline: 4, marginTop: 16, paddingTop: 8 }}>
+            <h1 style={{ ...title(32, 35.2), letterSpacing: '-0.03em' }}>One last thing</h1>
+            <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: '22px', color: INK2, margin: '8px 0 0', textWrap: 'wrap' }}>Confirm your birthday and our community promise.</p>
+          </div>
+          <div className="su-n" style={{ marginTop: 20, borderRadius: 22, padding: 4 }}>
+            <div style={{ position: 'relative', display: 'flex', height: 150, alignItems: 'center', justifyContent: 'center', gap: 24, overflow: 'hidden', fontFamily: FONT, fontSize: 22, lineHeight: 'normal' }}>
+              <span className="su-fill2n" style={{ position: 'absolute', left: 8, right: 8, top: '50%', height: 40, marginTop: -20, borderRadius: 12 }} />
+              {/* the frame's own columns — days, then months, then years — each value on a 33 px
+                  line (22 px at the frame's 1.5) on an 8 px pitch, the group centred on a 24 px
+                  gap so the day column lands at x 98.5 exactly as the plate prints it */}
+              {[['14', '15', '16'], ['March', 'April', 'May'], ['2002', '2003', '2004']].map((col, i) => (
+                <span key={i} style={{ position: 'relative', zIndex: 10, display: 'flex', flexDirection: 'column', gap: 8, textAlign: 'center', lineHeight: '33px' }}>
+                  <span className="su-l3i">{col[0]}</span>
+                  <span style={{ fontWeight: 600, color: INK }}>{col[1]}</span>
+                  <span className="su-l3i">{col[2]}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+          <div style={{ marginTop: 20, fontFamily: FONT, fontSize: 15, lineHeight: '22.5px', color: INK }}>
+            {['Be kind. No harassment, hate or doxxing.', 'Anonymous never means consequence-free.', 'Report anything that feels wrong. Real students review it.'].map((line, i) => (
+              <div key={line} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginTop: i ? 12 : 0 }}>
+                <DsHeartHand size={20} style={{ flexShrink: 0, marginTop: 1, color: BRAND_TEXT }} />
+                <span style={{ minWidth: 0 }}>{line}</span>
+              </div>
+            ))}
+          </div>
+        </Screen>
+      );
 
     /* ---- 40 · pick your proof --------------------------------------- */
     case 'proof':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
       return (
         <Screen
           onBack={() => go('age')}
@@ -2454,12 +2908,51 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
           </div>
         </Screen>
       );
+      }
+
+      /* 40 · the frame's `formScreen` with a `Group` of three `Row`s as its extra: the card is
+         `mt-6 px-4` — x 16, 358 wide, 22 px radius on the card colour — with 52 px rows on
+         border-top hairlines, a 30 px tile at 8 px radius holding an 18 px mark, the title at
+         17/400 and the chevron 18 px in --l3, pulled 4 px back. Its Foot has a plain second
+         line. Same three marks and colours the frame prints: id card in --blue, letter in
+         --orange, vouch in --green. */
+      return (
+        <Screen
+          onBack={() => go('age')}
+          header="Proof"
+          navTop={54}
+          navPad={16}
+          headerSize={17}
+          backSize={28}
+          backFlush
+          foot={
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <Btn text={17} onClick={() => go('proof-camera')}>Continue</Btn>
+              <Btn text={17} tone="plain" onClick={() => go('pending')}>Continue without proof</Btn>
+            </div>
+          }
+          footStyle={{ paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div style={{ paddingInline: 4, paddingTop: 8 }}>
+            <h1 style={{ ...title(32, 35.2), letterSpacing: '-0.03em' }}>Show you&rsquo;re one of us</h1>
+            <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: '22px', color: INK2, margin: '8px 0 0', textWrap: 'wrap' }}>Pick one. It&rsquo;s only seen by reviewers and deleted after approval.</p>
+          </div>
+          <div className="su-photo-card" style={{ marginInline: -4, marginTop: 24 }}>
+            <Choice frame first tile={<DsIdCard size={18} />} tileBg={BLUE} onClick={() => go('proof-camera')}>Student ID card photo</Choice>
+            <Choice frame tile={<DsDoc size={18} />} tileBg={ORANGE} onClick={() => go('proof-camera')}>Admission letter</Choice>
+            <Choice frame tile={<DsPersonTick size={18} />} tileBg={GREEN_TILE} onClick={() => go('vouch')}>A classmate vouches for me</Choice>
+          </div>
+        </Screen>
+      );
 
     /* ---- 41 · the camera, drawn dark in both themes ------------------ */
     case 'proof-camera':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
       return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: '#111113', color: '#fff', fontFamily: FONT }}>
-          <style>{NEUTRAL_CSS}</style>
+          <style>{NEUTRAL_CSS + SU_MOTION_CSS}</style>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 'max(58px, calc(env(safe-area-inset-top, 0px) + 6px))', paddingInline: 20 }}>
             <button type="button" onClick={() => go('proof')} aria-label="Close" className="hit-44" style={{ display: 'grid', placeItems: 'center', height: 36, width: 36, marginLeft: -6, borderRadius: '50%', border: 'none', background: 'rgba(255,255,255,0.14)', color: '#fff', cursor: 'pointer' }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -2494,9 +2987,71 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
           </div>
         </div>
       );
+      }
+
+      /* 41 · the frame draws this one `full`: nothing is offset by a status bar, every piece is
+         placed by its own inset — the ✕ at top 60 on a 38 px white/15 disc with a 20 px cross,
+         flash and flip at 22 px on a 12 px gap; the card guide at inset-x-8, top 250, 230 tall,
+         22 px radius, a 3 px dashed white/80 border, its caption on −36; the three tip chips at
+         top 510 on the 12 px pitch, 12.5 px in white/80, 6 px × 12 px on white/12; and the bottom
+         row at bottom 44 with px-10 — a 48 px gallery tile at 12 px radius on white/15 with a
+         22 px mark, and the 78 px shutter ringed 5 px in white around a 5 px inset. The page is
+         #111 under the frame's own radial wash. */
+      return (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 70, background: '#111111', color: '#fff', fontFamily: FONT, overflow: 'hidden' }}>
+          <style>{NEUTRAL_CSS + SU_MOTION_CSS}</style>
+          <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(90% 60% at 50% 40%, #2a2f2c, #0b0d0c)' }} />
+          <div style={{ position: 'absolute', left: 0, right: 0, top: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingInline: 20 }}>
+            <button
+              type="button"
+              onClick={() => go('proof')}
+              aria-label="Close"
+              className="hit-44"
+              style={{ display: 'grid', placeItems: 'center', height: 38, width: 38, borderRadius: '50%', border: 'none', background: 'rgba(255,255,255,0.15)', color: '#fff', cursor: 'pointer' }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+            <div style={{ display: 'flex', gap: 12, color: '#fff' }}>
+              <DsFlash size={22} />
+              <DsRotate size={22} />
+            </div>
+          </div>
+          <div className="su-m-view" style={{ position: 'absolute', left: 32, right: 32, top: 250, height: 230, borderRadius: 22, border: '3px dashed rgba(255,255,255,0.8)' }}>
+            <div style={{ position: 'absolute', top: -36, left: 0, right: 0, textAlign: 'center', fontFamily: FONT, fontSize: 15, fontWeight: 600, lineHeight: '21px', color: '#fff' }}>
+              Fit your student ID inside the frame
+            </div>
+          </div>
+          <div style={{ position: 'absolute', left: 0, right: 0, top: 510, display: 'flex', justifyContent: 'center', gap: 8, paddingInline: 24, fontFamily: FONT, fontSize: 12.5, lineHeight: '18px', color: 'rgba(255,255,255,0.8)' }}>
+            {['Lay it flat', 'Good light', 'All 4 corners'].map((chip) => (
+              <span key={chip} style={{ display: 'flex', alignItems: 'center', gap: 4, borderRadius: 999, background: 'rgba(255,255,255,0.12)', padding: '6px 12px' }}>
+                <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+                {chip}
+              </span>
+            ))}
+          </div>
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-around', paddingInline: 40 }}>
+            <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', height: 48, width: 48, borderRadius: 12, background: 'rgba(255,255,255,0.15)', color: '#fff' }}>
+              <DsImage size={22} />
+            </span>
+            <button
+              type="button"
+              onClick={() => go('proof-review')}
+              aria-label="Take photo"
+              className="hit-44"
+              style={{ display: 'grid', placeItems: 'center', height: 78, width: 78, borderRadius: '50%', border: '5px solid #fff', background: 'transparent', padding: 5, cursor: 'pointer' }}
+            >
+              <span style={{ height: '100%', width: '100%', borderRadius: '50%', background: '#fff' }} />
+            </button>
+            <span style={{ width: 48 }} />
+          </div>
+        </div>
+      );
 
     /* ---- 42 · check the photo --------------------------------------- */
     case 'proof-review':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
       return (
         <Screen
           onBack={() => go('proof-camera')}
@@ -2537,6 +3092,72 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
           <Note tone="green" icon={<DsShield size={15} />} mt={14}>
             Only the GSU Connect approvals team can see this. It is deleted 30 days after they decide.
           </Note>
+        </Screen>
+      );
+      }
+
+      /* 42 · the frame's review card is `mx-5 mt-3` — x 20, 358 ... 350 wide, 230 tall, 22 px
+         radius on its own #1e2a24, `shadow-xl` — centring the photo itself at 270 × 170, 14 px
+         radius, white with 12 px of padding: a 58 × 72 placeholder at 8 px radius in #cfd8d3,
+         then the card's three 10 px lines on a 6 px pitch (the name medium, the number in the
+         frame's mono) and three 6 px bars at 4 px on 90 / 70 / 80 %. The note under it is the
+         frame's `Note tone="acc"`: 16 px radius, 14 px padding, 18 px eye-off, 13.5 px on a snug
+         line in the accent. Its Foot is three lines on a 10 px pitch, the bottom two sharing one
+         row on an 8 px gap — `v="gray"` and `v="danger"`, both `bg-fill` at 52 px. */
+      return (
+        <Screen
+          onBack={() => go('proof-camera')}
+          header="Check your photo"
+          navTop={54}
+          navPad={16}
+          headerSize={17}
+          backSize={28}
+          backFlush
+          foot={
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <Btn text={17} onClick={() => go('pending')}>Use this photo</Btn>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Btn text={17} tone="gray" icon={<RotateCcw size={20} strokeWidth={2.4} />} onClick={() => go('proof-camera')}>Retake</Btn>
+                <Btn text={17} tone="danger" icon={<Trash2 size={20} strokeWidth={2.4} />} onClick={() => setConfirmRemove(true)}>Remove</Btn>
+              </div>
+            </div>
+          }
+          footStyle={{ paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          {confirmRemove ? (
+            <Confirm
+              title="Remove this photo?"
+              onCancel={() => setConfirmRemove(false)}
+              onConfirm={() => { setConfirmRemove(false); go('proof'); }}
+            >
+              The reviewer sees nothing until you send a photo again.
+            </Confirm>
+          ) : null}
+          <div style={{ marginTop: 12, height: 230, borderRadius: 22, background: '#1e2a24', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <div style={{ height: 170, width: 270, borderRadius: 14, background: '#fff', padding: 12, color: '#111111', fontFamily: FONT }}>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <span style={{ display: 'block', height: 72, width: 58, flexShrink: 0, borderRadius: 8, background: '#cfd8d3' }} />
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 10, fontWeight: 700, lineHeight: 'normal' }}>
+                  <span>GOMBE STATE UNIVERSITY</span>
+                  <span style={{ fontWeight: 500 }}>IBRAHIM MUSA</span>
+                  <span style={{ fontWeight: 500, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{val('id', 'GSU/21/CSC/1042')}</span>
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 12 }}>
+                {[90, 70, 80].map((w) => (
+                  <span key={w} style={{ display: 'block', height: 6, width: `${w}%`, borderRadius: 3, background: '#e5e9e7' }} />
+                ))}
+              </div>
+            </div>
+          </div>
+          {/* the frame nests its Note (`mx-5`) inside the caller's `mx-5` box, so the tinted card
+              sits 40 px in from the page edge and the copy breaks on three lines */}
+          <div style={{ marginInline: 20, marginTop: 16 }}>
+            <div className="su-soft" style={{ display: 'flex', gap: 10, marginInline: 20, borderRadius: 16, padding: 14, fontFamily: FONT, fontSize: 13.5, lineHeight: '18.5px', color: BRAND_TEXT }}>
+              <EyeOff size={18} strokeWidth={2} style={{ flexShrink: 0, marginTop: 1 }} />
+              <span style={{ minWidth: 0 }}>Only the GSU Connect approvals team can see this. It is deleted 30 days after they decide.</span>
+            </div>
+          </div>
         </Screen>
       );
 
@@ -2871,7 +3492,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
     case 'approved':
       return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'linear-gradient(162deg,#16a06c 0%,#0a6b45 100%)', color: '#fff', fontFamily: FONT, overflow: 'hidden' }}>
-          <style>{NEUTRAL_CSS}</style>
+          <style>{NEUTRAL_CSS + SU_MOTION_CSS}</style>
           {CONFETTI.map(([top, left, colour, size], i) => (
             <span
               key={i}
@@ -2971,6 +3592,32 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
         </Screen>
       );
   }
+  };
+
+  useLayoutEffect(() => {
+    if (!leave) return undefined;
+    const recipe = SU_ROUTES[state] ?? 'push';
+    /* Still (safety) screens — the age gate and the under-18 notice — move on opacity only, and
+       the chapter's tier caps them at 180 ms. Everything else takes its row's own enter. */
+    const still = state === 'age' || state === 'under18' || state === 'under16' || state === 'locked';
+    const ms = routeMotion(enterRef.current, leaveRef.current, recipe, { dir: suDirection(leave, state), still });
+    const t = window.setTimeout(() => setLeave(null), ms + 80);
+    return () => window.clearTimeout(t);
+  }, [state, leave]);
+
+  /* At rest the flow returns exactly the tree it returned before motion was wired: no wrapper,
+     no extra element, so the Book's plates and the aligned residuals are untouched. */
+  if (!leave) return tree(state);
+  return (
+    <>
+      <div ref={leaveRef} aria-hidden="true" inert style={{ position: 'fixed', inset: 0, zIndex: 70 }}>
+        {tree(leave)}
+      </div>
+      <div ref={enterRef} style={{ position: 'fixed', inset: 0, zIndex: 71 }}>
+        {tree(state)}
+      </div>
+    </>
+  );
 };
 
 type IconShape = React.ComponentType<{ size?: number; className?: string; style?: React.CSSProperties; colour?: string }>;

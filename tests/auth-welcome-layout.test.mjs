@@ -60,8 +60,12 @@ test('Welcome matches the final zip: floating glass cards, hero and copy', () =>
   ]) {
     assert.ok(!auth.includes(old), `old Welcome copy must be gone: ${old}`);
   }
-  assert.match(css, /\.welcome-float \{[\s\S]*?animation: drift 7s/);
-  assert.match(css, /\.welcome-icon \{[\s\S]*?animation: drift 8s/);
+  /* Motion pack rev 1.2, row 5 (Get started): the screen's only patterns are `flow-step` and
+     `push`. The hero cards and the app icon used to drift on 7s / 8s loops, which is animation
+     the row does not list, so the loops are gone and the guard now pins their absence. */
+  assert.doesNotMatch(css, /\.welcome-float \{[^}]*animation:/);
+  assert.doesNotMatch(css, /\.welcome-icon \{[^}]*animation:/);
+  assert.doesNotMatch(css, /@keyframes drift/);
   assert.match(auth, /data-lens|welcome-icon/);
   assert.doesNotMatch(auth, /data-lens/);
 });

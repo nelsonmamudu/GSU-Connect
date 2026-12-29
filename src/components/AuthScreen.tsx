@@ -50,6 +50,7 @@ import { useFeature } from '../lib/featureFlags';
 import { isNativeShell } from '../lib/platform';
 import { biometricCopy, biometricKind, biometricsAvailable, probeBiometrics, verifyBiometrics } from '../lib/biometrics';
 import { withTimeout } from '../utils/timeout';
+import { routeMotion } from '../lib/signupMotion';
 import {
   clearSignupDraft,
   prefillResetIdentifier,
@@ -564,7 +565,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   useLayoutEffect(() => {
     if (focusedModeRef.current === mode) return;
+    const moved = focusedModeRef.current !== null;
     focusedModeRef.current = mode;
+    /* Row 5 (Get started) prints `flow-step` and `push`, and the door's enter is `push`: the page
+       arrives at x 100 % and slides in over 340 ms on EASE.ios, and going back to the welcome runs
+       the mirror. The Book's page being left is not kept mounted here, so only the arriving half
+       moves; under Reduce Motion the same call plays the pattern's cross-fade twin (160 ms). */
+    if (moved) routeMotion(scrollContainerRef.current, null, 'push', { dir: mode === 'welcome' ? 'back' : 'fwd' });
     const target =
       mode === 'welcome'
         ? welcomeHeadingRef.current
@@ -1453,7 +1460,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         height: 4,
                         borderRadius: 2,
                         background: i <= step ? 'var(--tint2)' : 'var(--fill2)',
-                        transition: 'background .4s',
+                        /* flow-step: the progress bar tweens over 320 ms on EASE.standard */
+                        transition: 'background 320ms cubic-bezier(0.2, 0, 0, 1)',
                       }}
                     />
                   ))}
