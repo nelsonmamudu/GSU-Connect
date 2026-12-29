@@ -5,6 +5,11 @@ import { NotoEmoji } from '../ui/NotoEmoji';
 import { BRAND_GREEN } from '../ui/brandPaths';
 import { haptic } from '../../lib/haptics';
 import { GuestGateSheet, GuestHome, type GateAction } from '../auth/GuestScreens';
+import type { LiveSignupRole } from '../auth/SignupFlow';
+
+/** The Book's role picker (Chapter 02 row 21), pulled from the sign-up door's own chunk so the
+ *  live funnel and the plate are the same component. */
+const LazyRoleStep = React.lazy(() => import('../auth/SignupDoor').then((m) => ({ default: m.LiveRoleStep })));
 
 
 import './launch.css';
@@ -556,15 +561,16 @@ export const GetStartedScreen: React.FC<{
 /* The flow                                                            */
 /* ------------------------------------------------------------------ */
 
-export type LaunchStage = 'splash' | 'welcome' | 'getstarted' | 'auth' | 'guest';
+export type LaunchStage = 'splash' | 'welcome' | 'getstarted' | 'rolepick' | 'auth' | 'guest';
 
 export const LaunchFlow: React.FC<{
   /** Render the app's own sign-in / sign-up screen for the chosen door. */
-  renderAuth: (mode: 'signin' | 'signup') => React.ReactNode;
+  renderAuth: (mode: 'signin' | 'signup', role?: LiveSignupRole) => React.ReactNode;
 }> = ({ renderAuth }) => {
   const [stage, setStage] = useState<LaunchStage>('splash');
   const [slide, setSlide] = useState(0);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [signupRole, setSignupRole] = useState<LiveSignupRole | undefined>(undefined);
   const [gate, setGate] = useState<GateAction | null>(null);
 
   // The splash holds while the offline shell loads; never longer than the
@@ -581,7 +587,9 @@ export const LaunchFlow: React.FC<{
     () => (mode: 'signin' | 'signup') => {
       setAuthMode(mode);
       setGate(null);
-      setStage('auth');
+      /* A new account answers the Book's question first — who are you at GSU — and the
+         answer preselects the role on the real form. Sign-in keeps its own door. */
+      setStage(mode === 'signup' ? 'rolepick' : 'auth');
     },
     [],
   );
@@ -592,7 +600,20 @@ export const LaunchFlow: React.FC<{
   }, []);
 
   if (stage === 'splash') return <SplashScreen />;
-  if (stage === 'auth') return <>{renderAuth(authMode)}</>;
+  if (stage === 'rolepick') {
+    return (
+      <React.Suspense fallback={<div className="fixed inset-0 z-[70] bg-canvas" aria-hidden="true" />}>
+        <LazyRoleStep
+          onRole={(role) => {
+            setSignupRole(role);
+            setStage('auth');
+          }}
+          onBack={() => setStage(hasSeenWelcome() ? 'getstarted' : 'welcome')}
+        />
+      </React.Suspense>
+    );
+  }
+  if (stage === 'auth') return <>{renderAuth(authMode, authMode === 'signup' ? signupRole : undefined)}</>;
 
   if (stage === 'guest') {
     return (

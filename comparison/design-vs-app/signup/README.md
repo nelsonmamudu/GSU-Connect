@@ -241,3 +241,82 @@ clean and the applied tree byte-equal to that commit.
 26–34 still sit on plate coordinates, 10 px low, and this row family is now on frame coordinates;
 rows 26–34 and 15–20 have not been measured against the frame DOM; the global dark `--indigo`;
 the live sign-up's missing role step; and `ScreenDoor` rows 6–7's inert doors.
+
+## Round 37 — pass 5, rows 26–34 measured against the frame DOM, and the 320 gate
+
+Rows 26–34 were rebuilt on the **frame's DOM at 390** (`comparison/tools/signup/renderer`, port
+3111) instead of on plate coordinates, which is what round 36 opened as the chapter's last
+unmeasured family. `n01_access.tsx` owns 27, 28 and 33 (one `formScreen` factory), 30 and 32 are
+`sheet()` screens, 31 is `S()`, and 26, 29 and 34 live in `s1.tsx`; `kit.tsx` and `h2.tsx` carry
+the primitives. The numbers the chapter now uses for this family:
+
+| element | the frame (`kit.tsx` / `h2.tsx`) | the app before this pass | now |
+|---|---|---|---|
+| `NavBar` | `h-[48px] px-4`, chevron 28 at x 8, title 17/600 on 21.3 at −0.01em, count 13/600 | 18/600 on 27, chevron 26 inset, count 16 | 17/600, flush chevron, count 13 (`navFrame`, `navPad`, `countSize`, `backFlush`) |
+| page inset | `Page` `pt-[54px]` | 64 | 54 |
+| `Head` | `px-6`, title 32/700 on 35.2 at −0.03em, sub 16/22 | 35/700 on ~38, sub 18/22 | 32/700 at x 24 y 130, sub 16/22 |
+| `StepBar` | `mt-1`, 4 px capsule, x 20 | 4 px at y 193 | y 102, 53.3 px segments, pitch 59.3 |
+| `Field` | `h-[54px] rounded-[16px] bg-fill px-4 gap-3 text-[17px]`, icon 20, label `mb-1.5 px-1 text-[13px] font-semibold`, hint/error `mt-1.5 px-1 text-[13px]` | 58 px well, 22 px icon, value 18/22, hint 15/20 | 54 px well, icon 20 at x 36, value 17 at x 68, label and helper 13/19.5 |
+| focused well | `bg-card ring-2 ring-acc` + `h-[22px] w-[2px] translate-y-[5px] bg-acc` caret | 2 px outline offset, no caret | `su-focus` inset ring, caret 2 × 22 at the measured ink edge, 1.4 px below centre |
+| error well | `bg-red/10 ring-2 ring-red` + 14 px `CircleAlert` line | outline offset, 15.5 px line | `su-bad` inset ring, 13/19.5 line with the 14 px mark |
+| `Rows` (sheet) | `rounded-[22px] bg-card`, 52 px rows on `border-t`, 30 px tile r 7.36, 18 px mark, text 17/25.5 at x 82, chevron 18 at x 336 | 78 px inset, 24 px tiles, 19/20 type | the frame's metrics exactly (`Choice frame`, `su-photo-card`, `su-fill-*`) |
+| `Sheet` | `inset-x-8 bottom-8 rounded-[40px] bg-card`, 38 × 5 grabber, 50 px title row | centred card, 32 px radius | `Sheet frame` on the frame's box, grabber in `su-l3i` |
+| `Lbl` + list (31) | full-bleed 13/600 uppercase at 0.05em on 45.5, `S()` search well `mx-4 h-[38px] rounded-xl px-3 text-[16px]`, rows 52 px | 13.5/600, 46 px search, 19/22 rows | 38 px search at x 16 w 358, `Lbl` 390 × 45.5, rows x 32 w 326 |
+| keyboard (26) | `<Page overlay={<Keyboard mode="num"/>}>`, `kit.tsx:584` | the system pad, a text foot | `NumKeyboard`: digits, the `- / : ; ( ) ₦ & @ "` row, shift/delete, `123`, space, `return` |
+
+Aligned against the Book's own panels at 390 (offset −10/−10 CSS, the crop round 36 established),
+both themes: **p.26 6.98 / 5.13 %, p.27 7.62 / 5.73, p.28 6.59 / 4.71, p.29 3.86 / 2.63, p.30 3.52 / 7.06, p.31 7.53 / 23.62, p.32 4.08 / 4.16, p.33 7.58 / 5.19, p.34 7.28 / 5.71.** Two of those are not geometry and are said so in their notes: p.31's dark 23.62 % is the department fixture — the app's list carries 7 names where the page prints 38, so the page's rows card runs 10 rows past the app's and everything below is the black page — and p.30's dark 7.06 % is twelve bands that are each exactly one ghost-bar box in the dimmed list behind the sheet, while that screen's sheet, which is its subject, pairs at dx 0.0 row for row. Every other band is a text row (the accepted face difference), the status bar and home indicator the app deliberately does not print, or the tracking note below. Every residual band is a text row (the accepted face difference), the
+status bar and home indicator the app deliberately does not print, or one of the three data
+differences stated below.
+
+**The 320 leak, and the gate that closed it.** The first pass-5 build put the frame's numbers
+into the shared primitives themselves — `Field`, `PickWell`, `SkeletonList`, `Sheet`, `Choice`,
+`Screen` and `NEUTRAL_CSS` are used by every row in the chapter. Re-shooting the nine rows moved
+**11–38 % of the pixels of their 320 captures**, which this pass must not touch: those plates are
+approved and shipped. Diagnosed with a `git stash` control (HEAD's tree, same doors, same
+widths: 18 rows re-shot, 0 % movement) and a per-definition difflib of the file, then fixed by
+**gating, not editing**: every primitive now takes a `frame` prop and returns the shipped markup
+verbatim when it is unset, and each of the nine cases returns HEAD's JSX under `if (narrow)`. The
+gate bodies were transcribed mechanically from `git show HEAD:` so no wording changed. After the
+fix, **16 of the 18 320 captures are byte-identical to HEAD** (`maxΔ 0`). The two exceptions are
+rows 26 and 34, and in both the difference is **88 pixels inside a 2 × 44 device column** — the
+frame's own caret box, on the two rows whose well carries `autoFocus`: a blink phase between two
+captures of the same code, not a paint change. The proof is the control: the untouched collateral
+rows re-shot after the fix (18, 20, 21–25, 35, 40, 42, 43, 45, 46, 49, 50 — 75 captures) are
+0.000 % except rows 18 and 20, which moved by the same 88 pixels in the same 2 × 44 column.
+
+**Two defects only a pixel diff finds.** (1) `Btn` set `background` inline for every tone, and an
+inline style beats a class: the frame's `tint` and `gray` tones therefore painted **white** pills
+on row 28 where the Book sets `bg-accsoft` (224,240,235) and `bg-fill` (239,239,240) — the plate
+residual was 17.02 %, and it is 6.59 % now that those two tones leave the property unset. (2) The
+marks were wrong at the glyph level: row 30's initials tile carried the letters `IM` at 12 px
+inside the indigo square where the frame draws lucide **`case-upper`**, and row 33's handle well
+carried a 19 px text `@` where the frame draws lucide **`at-sign`** as a 20 px icon at x 36. Both
+paths are now copied out of `node_modules/lucide-react` v0.546.0 — the version the frame imports
+— and the tiles pair box-for-box with the design's (30 × 30 at x 40, mark 18 × 18 at x 46).
+
+**The live role step.** Round 36 closed with the note that the real funnel still skipped the
+Book's role question. It no longer does: `GetStartedScreen` → `openAuth('signup')` →
+`LaunchStage 'rolepick'` → `LiveRoleStep`, which *is* this chapter's own `case 'role'` (exported
+from `SignupDoor.tsx`), → `MainShell.authScreen('signup', role)` → `AuthScreen startAs`.
+Lecturer and Staff enter as `staff`; Student and Applicant as `student` — `src/types.ts:106` has
+no applicant account type, so the applicant keeps its own opening screen but the student record.
+Sign-in, guest and the `?signup=` capture doors are untouched (`onRole` is optional and every
+existing call site omits it). Verified in Chromium three times: `Student=true|Staff=false` after
+Student and after Applicant, `Student=false|Staff=true` after Lecturer, no page errors; a
+`test:auth-layout` case was appended for the stage guard.
+
+**Gates.** `npm run lint` clean (the touch-target guardrail needed one honest answer: `Btn`'s
+tone classes are a conditional expression, so it now carries `hit-44`, whose `::after` is the
+button's own box with a 44 px floor — a 52 px CTA cannot grow), `test:auth-layout` 11 pass /
+0 fail, `test:palette` 17 / 0, `npm run build` ✓, `check:budget` **163.2 KB first-load JS**
+(≤ 200) and **41.8 KB stylesheet** (≤ 42).
+
+**Still open after this pass.** Row 31's list is the app's 7-department fixture against the
+page's 38 (`MainShell.tsx:2095–2140`, `effectiveDepartments`), which is why its dark plate differs
+over the row card and the faculty heads read the app's own names; the chapter's tertiary ink is
+`--ink-2` `rgb(95,99,103)` where the frame prints `rgba(60,60,67,.62)` — deliberate, kept for
+contrast, and stated in every row note; the global dark `--indigo` stays chapter-local
+(`.su-indigo`, `.su-fill-indigo`) until the rows that use the token outside this chapter are
+reviewed; and the handle chips' pitch on row 33 is 4.1 px tighter than the page's at the same 14/600,
+which is face width, not geometry. `ScreenDoor` rows 6–7's inert doors are unchanged.

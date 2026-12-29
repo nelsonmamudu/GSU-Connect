@@ -334,6 +334,13 @@ interface AuthScreenProps {
   startInForgot?: boolean;
   /** Chapter 01: the door the person chose on Get started. */
   startIn?: 'signin' | 'signup';
+  /**
+   * Round 37: the answer given on the Book's role picker, which Chapter 01 now asks before
+   * this form opens. It only preselects: `lecturer` and `staff` are the app's `staff` account
+   * type, `student` and `applicant` are its `student` one — `AccountType` has no applicant
+   * (src/types.ts:106), so an applicant lands on the same student form it did before.
+   */
+  startAs?: 'student' | 'lecturer' | 'staff' | 'applicant';
   /** Hold an immediate Supabase session until the completion card is acknowledged. */
   onSignupSessionState?: (state: 'submitting' | 'complete' | 'idle') => void;
 }
@@ -343,6 +350,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   notice,
   startInForgot,
   startIn,
+  startAs,
   onSignupSessionState,
 }) => {
   /* Design 13's marker: App sets this as the notice when a session ended on its
@@ -374,7 +382,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submittingRef] = useState(() => ({ current: false }));
   const challenge = useTurnstile(mode);
-  const [accountType, setAccountType] = useState<AccountType>('student');
+  const [accountType, setAccountType] = useState<AccountType>(
+    startAs === 'lecturer' || startAs === 'staff' ? 'staff' : 'student',
+  );
   const [fullName, setFullName] = useState('');
   const [idNumber, setIdNumber] = useState('');
   const [department, setDepartment] = useState('');

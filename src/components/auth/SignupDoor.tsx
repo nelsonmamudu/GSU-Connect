@@ -1,5 +1,5 @@
 import React from 'react';
-import { SignupFlow, SIGNUP_STATES, type SignupState } from './SignupFlow';
+import { SignupFlow, SIGNUP_STATES, type SignupState, type LiveSignupRole } from './SignupFlow';
 
 /**
  * The `?signup=<state>` door for Chapter 02 (design 15–56).
@@ -37,5 +37,26 @@ export const SignupDoor: React.FC<{
     />
   );
 };
+
+/**
+ * The live role step (round 37). Chapter 01's Create account opens here before the real
+ * sign-up form, because it is the Book's own screen: the same markup the plates were shot
+ * from, mounted without the door's address bar and with `onRole` in place of the chapter's
+ * state machine. Nothing else is reachable from it — the picker's back leaves the flow.
+ */
+export const LiveRoleStep: React.FC<{
+  onRole: (role: LiveSignupRole) => void;
+  onBack: () => void;
+}> = ({ onRole, onBack }) => (
+  <SignupFlow
+    departments={[]}
+    state="role"
+    onState={(next) => {
+      /* the picker's only other move is its back chevron, which returns to Get started */
+      if (next !== 'role') onBack();
+    }}
+    onRole={onRole}
+  />
+);
 
 export default SignupDoor;

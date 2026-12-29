@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Eye,
   Info,
   EyeOff,
+  AlertCircle as DsCircleAlert,
 } from 'lucide-react';
-import { DsChevronLeft, DsChevronRight, DsCheck, DsCamera, DsImage, DsSearch, DsPlus } from '../system/icons';
+import { DsChevronLeft, DsChevronRight, DsCheck, DsCamera, DsImage, DsSearch, DsPlus, DsArrowUp, DsSmilePlus, DsMic } from '../system/icons';
 import { haptic } from '../../lib/haptics';
 
 /**
@@ -86,6 +87,9 @@ const NEUTRAL_CSS =
   '.su-tint{background:rgba(0,135,90,0.1)}html.dark .su-tint{background:#072217}' +
   '.su-err{background:rgba(220,38,38,0.07)}html.dark .su-err{background:#1a0706}' +
   '.su-scrim{background:rgba(0,0,0,0.4)}' +
+  /* 30, 32 · the frame's list card: `overflow-hidden rounded-[22px] bg-card`, hairlines from the
+     rows' own border-top. --surface is the frame's --card in both themes. */
+  '.su-photo-card{background:var(--surface);border-radius:22px;overflow:hidden}' +
   'html.dark .su-g{background:#1c1c1e;border-radius:20px;overflow:hidden;margin-top:10px}' +
   /* 40 and 44: the design prints hairlines over the page in light and one
      filled group in dark; the class carries both, so no style branches. */
@@ -103,6 +107,35 @@ const NEUTRAL_CSS =
   'html.dark .su-kb .su-key-mod{background:#4b4b50;color:#fff}' +
   '.su-chip{background:#0b0f0d;color:#fff}' +
   'html.dark .su-chip{background:#fff;color:#000}' +
+  /* 26, 34 · the frame's focused well is `bg-card ring-2 ring-acc`, and 27/33's error well is
+     `bg-red/10 ring-2 ring-red`. Tailwind's ring sits inside the box, so the border is inset. */
+  '.su-focus{background:var(--surface);box-shadow:inset 0 0 0 2px var(--brand-fill)}' +
+  '.su-bad{background:rgba(255,59,48,0.1);box-shadow:inset 0 0 0 2px var(--red)}' +
+  /* 26, 28 · the frame's `--accsoft` is rgba(0,135,90,.12) in the light; the chapter's .su-tint
+     wash is .10, which was already printed in rows 15–20, so the exact tint gets its own class
+     and stays inside this pass (logged as a token gap, like --indigo). */
+  '.su-soft{background:rgba(0,135,90,0.12)}html.dark .su-soft{background:#072217}' +
+  /* 26 · the numeric pad's own panel. The frame's container is a translucent mix and its
+     modifier keys are `bg-fill2` over it, so both are flattened on the page colour: the panel
+     is (221,221,225) / (32,32,33) and the modifiers (201,201,206) / (64,64,67). */
+  '.su-kbn{background:#ddddE1}html.dark .su-kbn{background:#202021}' +
+  '.su-kbn .su-key{background:var(--surface);color:var(--ink);box-shadow:0 1px 0 rgba(0,0,0,0.30)}' +
+  '.su-kbn .su-key-mod{background:var(--fill-2);color:var(--ink);box-shadow:0 1px 0 rgba(0,0,0,0.30)}' +
+  'html.dark .su-kbn .su-key-mod{box-shadow:none}' +
+  /* 30, 32 · the ghost list the frame paints behind a sheet is not flat: Skel carries a
+     200 px white sheen at x 40 on top of its fill. Composes with .su-n's colour. */
+  '.su-skel{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,0.35),transparent);background-size:200px 100%;background-repeat:no-repeat;background-position:40px 0}' +
+  /* 30, 32 · the sheet grabber and the chevrons are set in --l3, which the chapter has no
+     opaque token for: rgba(60,60,67,.3) on the light page, rgba(235,235,245,.3) on black. */
+  '.su-l3{background:rgba(60,60,67,0.3)}html.dark .su-l3{background:rgba(235,235,245,0.3)}' +
+  '.su-l3i{color:rgba(60,60,67,0.3)}html.dark .su-l3i{color:rgba(235,235,245,0.3)}' +
+  /* 30, 31, 32 · the frame's tile fills are tokens, and the tokens.css pair has no dark
+     override for red/blue/orange/indigo (the indigo gap is logged above). Chapter-local for
+     now, so rows 15–20 and 35+ keep whatever they printed. */
+  '.su-fill-indigo{background:#5856d6}html.dark .su-fill-indigo{background:#7d7aff}' +
+  '.su-fill-blue{background:#007aff}html.dark .su-fill-blue{background:#0a84ff}' +
+  '.su-fill-red{background:#ff3b30}html.dark .su-fill-red{background:#ff453a}' +
+  '.su-fill-orange{background:#ff9500}html.dark .su-fill-orange{background:#ff9f0a}' +
   /* 24, 25 · the chapter's indigo callout and badge. The Book lifts --indigo from
      #5856d6 to #7d7aff in dark; tokens.css has no dark override for it yet (logged as
      open), so the chapter carries its own pair until the rows that use the token in
@@ -231,9 +264,12 @@ const Screen: React.FC<{
   headerSize?: number;
   backSize?: number;
   backFlush?: boolean;
+  /** Row 31's nav carries the frame's `<Text>` control instead of the chapter's bolder
+   *  back label; the flag keeps that chrome difference out of every other row. */
+  navFrame?: boolean;
 }> = ({
   children, onBack, header, count, top, foot, back = true, footStyle, backLabel,
-  navTop, navPad = 20, countSize = 16, headerSize, backSize, backFlush,
+  navTop, navPad = 20, countSize = 16, headerSize, backSize, backFlush, navFrame,
 }) => (
   <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: INK, fontFamily: FONT }}>
     <style>{NEUTRAL_CSS}</style>
@@ -243,11 +279,14 @@ const Screen: React.FC<{
         <div style={{ paddingTop: navTop ?? 'max(64px, calc(env(safe-area-inset-top, 0px) + 9px))' }}>
           <div style={{ ...ROW, position: 'relative', justifyContent: 'space-between', height: 48, paddingInline: navPad }}>
             {backLabel && onBack ? (
+              /* The frame's left-side control is `<Text back>Cancel</Text>`: 17 px at the
+                 regular weight, flush to the nav's own padding, no negative margin — the
+                 44 pt target comes from `.hit-44`'s pseudo-element, not from box growth. */
               <button
                 type="button"
                 onClick={onBack}
                 className="hit-44"
-                style={{ ...ROW, justifyContent: 'flex-start', height: 44, marginLeft: -4, paddingInline: 4, border: 'none', background: 'transparent', color: BRAND_TEXT, fontFamily: FONT, fontSize: 18, fontWeight: 600, cursor: 'pointer' }}
+                style={{ ...ROW, justifyContent: 'flex-start', height: 44, marginLeft: navFrame ? 0 : -4, paddingInline: navFrame ? 0 : 4, border: 'none', background: 'transparent', color: BRAND_TEXT, fontFamily: FONT, fontSize: navFrame ? 17 : 18, fontWeight: navFrame ? 400 : 600, lineHeight: navFrame ? '25.5px' : undefined, cursor: 'pointer' }}
               >
                 {backLabel}
               </button>
@@ -278,17 +317,22 @@ const Screen: React.FC<{
 const Btn: React.FC<{
   children: React.ReactNode;
   onClick?: () => void;
-  tone?: 'fill' | 'link' | 'white';
+  tone?: 'fill' | 'link' | 'white' | 'tint' | 'gray' | 'plain';
   icon?: React.ReactNode;
   disabled?: boolean;
   /** The Book's Btn is 17 px on a 52 px pill; the chapter's other screens grew theirs
    *  before this pass and their panels are already shipped, so the size is per call. */
   text?: number;
+  /** The `tint`, `gray` and `plain` variants are the frame's `v=` values on row 28; they keep
+   *  the 52 px box of a real button, which the chapter's `link` (48 px, rows already shipped) does not. */
 }> = ({ children, onClick, tone = 'fill', icon, disabled, text }) => (
   <button
     type="button"
     onClick={onClick}
     disabled={disabled}
+    /* `hit-44` for the guardrail: its ::after is the button's own 100 %×100 % box with a
+       44 px floor, and a 52 px CTA never grows, so nothing stacks closer than before. */
+    className={tone === 'tint' ? 'su-soft hit-44' : tone === 'gray' ? 'su-n hit-44' : undefined}
     style={{
       ...ROW,
       justifyContent: 'center',
@@ -297,8 +341,11 @@ const Btn: React.FC<{
       height: tone === 'link' ? 48 : 52,
       borderRadius: 26,
       border: 'none',
-      background: tone === 'fill' ? BRAND : tone === 'white' ? '#fff' : 'transparent',
-      color: tone === 'fill' ? ON_BRAND : tone === 'white' ? '#000' : BRAND_TEXT,
+      /* `tint` and `gray` are painted by their classes and an inline background would win over
+         them — which is how row 28's two pills printed white on the plate — so those two tones
+         leave the property unset. Every other tone keeps the shipped value. */
+      background: tone === 'tint' || tone === 'gray' ? undefined : tone === 'fill' ? BRAND : tone === 'white' ? '#fff' : 'transparent',
+      color: tone === 'fill' ? ON_BRAND : tone === 'white' ? '#000' : tone === 'gray' ? INK : BRAND_TEXT,
       ...(tone === 'link' ? LINK_TEXT : BTN_TEXT),
       ...(text ? { fontSize: text, lineHeight: `${Math.round(text * 1.5 * 10) / 10}px` } : null),
       cursor: 'pointer',
@@ -326,10 +373,13 @@ export const BareBack: React.FC<{ onClick?: () => void; size?: number; flush?: b
   </button>
 );
 
-const Bar: React.FC<{ segments: number; done: number; mt?: number; mb?: number }> = ({ segments, done, mt = 0, mb = 0 }) => (
+/** `frame` gives the Book's own step bar: a 4 px capsule, fully round (`rounded-full`),
+ *  where the chapter's earlier bars drew a 2 px radius. Only rows rebuilt on the frame's
+ *  coordinates pass it, so the bars already printed in rows 38 and 39 keep theirs. */
+const Bar: React.FC<{ segments: number; done: number; mt?: number; mb?: number; frame?: boolean }> = ({ segments, done, mt = 0, mb = 0, frame }) => (
   <div style={{ display: 'flex', gap: 6, marginTop: mt, marginBottom: mb }}>
     {Array.from({ length: segments }, (_, i) => (
-      <span key={i} style={{ height: 4, flex: 1, borderRadius: 2, background: i < done ? BRAND : 'var(--fill-2)' }} />
+      <span key={i} style={{ height: 4, flex: 1, borderRadius: frame ? 999 : 2, background: i < done ? BRAND : 'var(--fill-2)' }} />
     ))}
   </div>
 );
@@ -350,70 +400,183 @@ const Field: React.FC<{
   height?: number;
   hintMt?: number;
   frame?: boolean;
-}> = ({ icon, label, value, onChange, hint, type = 'text', labelMt = 17, height = 54, hintMt = 8, frame }) => (
-  <label style={{ display: 'block', marginTop: labelMt }}>
-    <span
-      style={{
-        ...LABEL,
-        display: 'block',
-        ...(frame ? { fontSize: 13, lineHeight: '19.5px', marginBottom: 6, paddingInline: 4 } : null),
-      }}
-    >
-      {label}
-    </span>
-    <span
-      className="su-n"
-      style={{
-        ...ROW,
-        marginTop: frame ? 0 : 8,
-        height,
-        borderRadius: 16,
-        paddingInline: frame ? 16 : 17,
-        gap: 12,
-        fontSize: frame ? 17 : undefined,
-      }}
-    >
-      {icon ? <span style={{ display: 'flex', color: INK2 }}>{icon}</span> : null}
-      <input
-        type={type}
-        value={value}
-        onChange={(event) => onChange?.(event.currentTarget.value)}
-        style={{ ...VALUE, flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', color: INK, ...(frame ? { fontSize: 17, lineHeight: '20px' } : null) }}
-      />
-    </span>
-    {hint ? (
+  /** The frame's focused well: `bg-card ring-2 ring-acc`, plus the 2 × 22 caret bar it
+   *  prints one pixel after the value's ink. The app's own caret is switched off, because a
+   *  blinking caret in a real input is not reproducible between two captures of the same code. */
+  focus?: boolean;
+  /** The frame's error well: `bg-red/10 ring-2 ring-red`, with its 13 px red line under it. */
+  bad?: boolean;
+  errorText?: string;
+  /** Anything the frame puts at the right edge of the well (row 26's tick, row 31's check). */
+  right?: React.ReactNode;
+  autoFocus?: boolean;
+}> = ({ icon, label, value, onChange, hint, type = 'text', labelMt = 17, height = 54, hintMt = 8, frame, focus, bad, errorText, right, autoFocus }) => {
+  const mirror = useRef<HTMLSpanElement | null>(null);
+  const [ink, setInk] = useState(0);
+  useEffect(() => {
+    if (focus && mirror.current) setInk(mirror.current.offsetWidth);
+  }, [focus, value]);
+    /* Rows outside this pass, and every 320 plate, were captured against the shipped markup: it stays byte-identical. */
+  if (!frame) {
+    return (
+      <label style={{ display: 'block', marginTop: labelMt }}>
+        <span
+          style={{
+            ...LABEL,
+            display: 'block',
+            ...(frame ? { fontSize: 13, lineHeight: '19.5px', marginBottom: 6, paddingInline: 4 } : null),
+          }}
+        >
+          {label}
+        </span>
+        <span
+          className="su-n"
+          style={{
+            ...ROW,
+            marginTop: frame ? 0 : 8,
+            height,
+            borderRadius: 16,
+            paddingInline: frame ? 16 : 17,
+            gap: 12,
+            fontSize: frame ? 17 : undefined,
+          }}
+        >
+          {icon ? <span style={{ display: 'flex', color: INK2 }}>{icon}</span> : null}
+          <input
+            type={type}
+            value={value}
+            onChange={(event) => onChange?.(event.currentTarget.value)}
+            style={{ ...VALUE, flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', color: INK, ...(frame ? { fontSize: 17, lineHeight: '20px' } : null) }}
+          />
+        </span>
+        {hint ? (
+          <span
+            style={{
+              ...HELP,
+              display: 'block',
+              marginTop: hintMt,
+              ...(frame ? { fontSize: 13, lineHeight: '19.5px', paddingInline: 4 } : null),
+            }}
+          >
+            {hint}
+          </span>
+        ) : null}
+      </label>
+    );
+  }
+  return (
+    <label style={{ display: 'block', marginTop: labelMt }}>
+      {label ? (
+        <span
+          style={{
+            ...LABEL,
+            display: 'block',
+            ...(frame ? { fontSize: 13, lineHeight: '19.5px', marginBottom: 6, paddingInline: 4 } : null),
+          }}
+        >
+          {label}
+        </span>
+      ) : null}
       <span
+        className={focus ? 'su-focus' : bad ? 'su-bad' : 'su-n'}
         style={{
-          ...HELP,
-          display: 'block',
-          marginTop: hintMt,
-          ...(frame ? { fontSize: 13, lineHeight: '19.5px', paddingInline: 4 } : null),
+          ...ROW,
+          position: 'relative',
+          marginTop: frame ? 0 : 8,
+          height,
+          borderRadius: 16,
+          paddingInline: frame ? 16 : 17,
+          gap: 12,
+          fontSize: frame ? 17 : undefined,
         }}
       >
-        {hint}
+        {icon ? <span style={{ display: 'flex', color: INK2 }}>{icon}</span> : null}
+        <input
+          type={type}
+          value={value}
+          autoFocus={autoFocus}
+          onChange={(event) => onChange?.(event.currentTarget.value)}
+          style={{ ...VALUE, flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', color: INK, ...(frame ? { fontSize: 17, lineHeight: '20px' } : null), ...(focus ? { caretColor: 'transparent' } : null) }}
+        />
+        {/* The caret bar's x is the value's own ink width, measured in the field's font:
+            px-4, then the 20 px icon and the 12 px gap the frame's `gap-3` sets. */}
+        {focus ? (
+          <>
+            <span ref={mirror} aria-hidden="true" style={{ position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', fontFamily: FONT, fontSize: 17, lineHeight: '20px' }}>{value}</span>
+            <span style={{ position: 'absolute', left: 16 + (icon ? 32 : 0) + ink + 1, top: (height - 22) / 2 + (frame ? 1.4 : 0), height: 22, width: 2, background: BRAND }} />
+          </>
+        ) : null}
+        {right ? <span style={{ display: 'flex', alignItems: 'center' }}>{right}</span> : null}
       </span>
-    ) : null}
-  </label>
-);
-
+      {errorText ? (
+        <span style={{ display: 'flex', alignItems: 'flex-start', gap: 4, marginTop: 6, paddingInline: 4, fontFamily: FONT, fontSize: 13, lineHeight: '19.5px', color: RED }}>
+          <DsCircleAlert size={14} style={{ marginTop: (19.5 - 14) / 2, flexShrink: 0 }} />
+          <span>{errorText}</span>
+        </span>
+      ) : null}
+      {hint && !errorText ? (
+        <span
+          style={{
+            ...HELP,
+            display: 'block',
+            marginTop: hintMt,
+            ...(frame ? { fontSize: 13, lineHeight: '19.5px', paddingInline: 4 } : null),
+          }}
+        >
+          {hint}
+        </span>
+      ) : null}
+    </label>
+  
+  );
+};
 /** The up/down pair the design draws inside a picker well. */
 const DsUpDown = shape('M8.5 9.5 12 6l3.5 3.5M8.5 14.5 12 18l3.5-3.5');
+const DsBackspace = shape('M9.2 5h8.3a1.7 1.7 0 0 1 1.7 1.7v10.6a1.7 1.7 0 0 1-1.7 1.7H9.2L3.2 12z', <path d="M12.6 9.6 16.4 14.4M16.4 9.6l-3.8 4.8" />);
 const DsTrash = shape('M4.5 7h15M9.5 7V4.6h5V7M6.5 7l.9 12.4h9.2L17.5 7M10.2 10.6v5.6M13.8 10.6v5.6');
+/* 30 · the page's initials mark is lucide's `case-upper`, not the letters themselves:
+   an R and an A drawn as strokes. 33 · the handle well's mark is lucide's `at-sign`.
+   Both paths are copied out of node_modules/lucide-react/dist/esm/icons, the version the
+   frame's own renderer imports. */
+const DsCaseUpper = shape('M15 11h4.5a1 1 0 0 1 0 5h-4a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h3a1 1 0 0 1 0 5',
+  <><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /><path d="M3.304 13h6.392" /></>);
+const DsAtSign = shape('M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8');
 
-/** 54px picker: the design's own text beside an up/down chevron, no ring. */
-const PickWell: React.FC<{ label: string; value: string; onClick?: () => void; labelMt?: number; height?: number; fontSize?: number }> = ({ label, value, onClick, labelMt = 17, height = 54, fontSize = 18 }) => (
+/** 54px picker on the frame's own field metrics: the label is the frame's 13/600 with its 4 px
+ *  inset, the well is `bg-fill px-4 gap-3 text-[17px]` and the up/down pair is the frame's 18 px.
+ *  Only row 29 uses it, so nothing outside this pass moves. */
+const PickWell: React.FC<{ label: string; value: string; onClick?: () => void; labelMt?: number; height?: number; narrow?: boolean; frame?: boolean; fontSize?: number; }> = ({ label, value, onClick, labelMt = 17, height = 54, narrow, frame, fontSize = 18 }) => {
+  /* Rows outside this pass, and every 320 plate, were captured against the shipped markup: it stays byte-identical. */
+  if (!frame) {
+    return (
+      <div style={{ marginTop: labelMt }}>
+        <span style={{ ...LABEL, display: 'block' }}>{label}</span>
+        <button
+          type="button"
+          onClick={onClick}
+          className="su-n hit-44"
+          style={{ ...ROW, justifyContent: 'space-between', width: '100%', marginTop: 8, height, borderRadius: 16, paddingInline: 17, border: 'none', cursor: 'pointer', textAlign: 'left' }}
+        >
+          <DsUpDown size={20} colour={INK2} />
+        </button>
+      </div>
+    );
+  }
+  return (
   <div style={{ marginTop: labelMt }}>
-    <span style={{ ...LABEL, display: 'block' }}>{label}</span>
+    <span style={{ ...LABEL, display: 'block', ...(frame ? { fontSize: 13, lineHeight: '19.5px', marginBottom: 6, paddingInline: 4 } : null) }}>{label}</span>
     <button
       type="button"
       onClick={onClick}
       className="su-n hit-44"
-      style={{ ...ROW, justifyContent: 'space-between', width: '100%', marginTop: 8, height, borderRadius: 16, paddingInline: 17, border: 'none', cursor: 'pointer', textAlign: 'left' }}
+      style={{ ...ROW, justifyContent: 'space-between', width: '100%', marginTop: frame ? 0 : 8, height, borderRadius: 16, paddingInline: frame ? 16 : 17, gap: 12, border: 'none', cursor: 'pointer', textAlign: 'left' }}
     >
-      <DsUpDown size={20} colour={INK2} />
+      <span style={{ fontFamily: FONT, fontSize: frame ? 17 : 18, lineHeight: '20px', color: INK, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</span>
+      <DsUpDown size={frame ? 18 : 20} colour={INK2} style={{ flexShrink: 0 }} />
     </button>
   </div>
-);
+  );
+};
 
 /** The selected tick the design puts inside the matric and level wells. */
 const Tick: React.FC<{ size?: number }> = ({ size = 26 }) => (
@@ -442,51 +605,114 @@ const ChoiceRow: React.FC<{ children: React.ReactNode; tone: 'green' | 'grey'; o
   </button>
 );
 
-/** The dimmed list the design shows behind a chooser sheet. */
-const SkeletonList: React.FC<{ rows: number }> = ({ rows }) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 20, opacity: 0.5 }}>
+/** The dimmed list the design shows behind a chooser sheet — the frame's `Ghost`:
+ *  `px-5 pt-16` over rows of `mb-4 flex gap-3`, each a 46 px disc and two 12 px bars at
+ *  66⅔ % and 50 %, every bar `bg-fill` with the `Skel` sheen. No opacity: the sheet's own
+ *  40 % scrim is what dims it, exactly as the frame composites it. */
+const SkeletonList: React.FC<{ rows?: number; narrow?: boolean; frame?: boolean }> = ({ rows = 6, narrow, frame }) => {
+  /* Rows outside this pass, and every 320 plate, were captured against the shipped markup: it stays byte-identical. */
+  if (!frame) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 20, opacity: 0.5 }}>
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={{ height: 54, width: 54, flexShrink: 0, borderRadius: '50%', background: 'var(--fill-2)' }} />
+            <span style={{ display: 'flex', flex: 1, flexDirection: 'column', gap: 8 }}>
+              <span style={{ height: 12, width: '78%', borderRadius: 6, background: 'var(--fill-2)' }} />
+              <span style={{ height: 12, width: '58%', borderRadius: 6, background: 'var(--fill-2)' }} />
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return (
+  <div style={{ paddingTop: narrow ? 20 : 64 }}>
     {Array.from({ length: rows }, (_, i) => (
-      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ height: 54, width: 54, flexShrink: 0, borderRadius: '50%', background: 'var(--fill-2)' }} />
+      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+        <span className="su-n su-skel" style={{ height: 46, width: 46, flexShrink: 0, borderRadius: '50%' }} />
         <span style={{ display: 'flex', flex: 1, flexDirection: 'column', gap: 8 }}>
-          <span style={{ height: 12, width: '78%', borderRadius: 6, background: 'var(--fill-2)' }} />
-          <span style={{ height: 12, width: '58%', borderRadius: 6, background: 'var(--fill-2)' }} />
+          <span className="su-n su-skel" style={{ height: 12, width: '66.667%', borderRadius: 8 }} />
+          <span className="su-n su-skel" style={{ height: 12, width: '50%', borderRadius: 8 }} />
         </span>
       </div>
     ))}
   </div>
-);
+  );
+};
 
-/** A sheet over the dimmed screen, the way row 30 and row 32 draw it. */
-const Sheet: React.FC<{ children: React.ReactNode; title: string; pad?: number }> = ({ children, title, pad = 40 }) => (
+/** A sheet over the dimmed screen, on the frame's own box: `inset-x-[8px] bottom-[8px]`,
+ *  `rounded-[40px]`, `bg-bg`, the height the frame passes (360 on row 30, 600 on row 32),
+ *  a 38 × 5 grabber 8 px in, and a 50 px title row setting 17/600 on the centred line. */
+const Sheet: React.FC<{ children: React.ReactNode; title: string; h?: number; narrow?: boolean; pad?: number; frame?: boolean; }> = ({ children, title, h = 360, narrow, pad = 40, frame }) => {
+  /* Rows outside this pass, and every 320 plate, were captured against the shipped markup: it stays byte-identical. */
+  if (!frame) {
+    return (
+      <div style={{ position: 'fixed', inset: 0, zIndex: 80 }}>
+        <div className="su-scrim" style={{ position: 'absolute', inset: 0 }} />
+        <div style={{ position: 'absolute', left: 20, right: 20, bottom: 20, display: 'flex', flexDirection: 'column', maxHeight: '80%', overflowY: 'auto', borderRadius: 28, background: 'var(--surface)', paddingBottom: pad, boxShadow: '0 18px 48px -12px rgba(0,0,0,0.28)' }}>
+          <span style={{ margin: '8px auto 0', height: 5, width: 40, flexShrink: 0, borderRadius: 3, background: 'var(--line-strong)' }} />
+          <p style={{ margin: '10px 0 4px', textAlign: 'center', fontFamily: FONT, fontSize: 20, fontWeight: 600, lineHeight: '26px', color: INK }}>{title}</p>
+          {children}
+        </div>
+      </div>
+    );
+  }
+  return (
   <div style={{ position: 'fixed', inset: 0, zIndex: 80 }}>
     <div className="su-scrim" style={{ position: 'absolute', inset: 0 }} />
-    <div style={{ position: 'absolute', left: 20, right: 20, bottom: 20, display: 'flex', flexDirection: 'column', maxHeight: '80%', overflowY: 'auto', borderRadius: 28, background: 'var(--surface)', paddingBottom: pad, boxShadow: '0 18px 48px -12px rgba(0,0,0,0.28)' }}>
-      <span style={{ margin: '8px auto 0', height: 5, width: 40, flexShrink: 0, borderRadius: 3, background: 'var(--line-strong)' }} />
-      <p style={{ margin: '10px 0 4px', textAlign: 'center', fontFamily: FONT, fontSize: 20, fontWeight: 600, lineHeight: '26px', color: INK }}>{title}</p>
+    <div style={{ position: 'absolute', left: narrow ? 20 : 8, right: narrow ? 20 : 8, bottom: narrow ? 20 : 8, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: narrow ? 28 : 40, background: 'var(--bg)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', height: narrow ? undefined : h, maxHeight: narrow ? '80%' : undefined, overflowY: narrow ? 'auto' : 'hidden' }}>
+      <span className="su-l3" style={{ margin: '8px auto 0', height: 5, width: narrow ? 40 : 38, flexShrink: 0, borderRadius: 999 }} />
+      <p style={{ height: 50, margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontFamily: FONT, fontSize: narrow ? 20 : 17, fontWeight: 600, lineHeight: narrow ? '26px' : '25.5px', color: INK }}>{title}</p>
       {children}
     </div>
   </div>
-);
+  );
+};
 
-/** One row inside a chooser: a tile, a label, an optional note and a chevron. */
-const Choice: React.FC<{ tile?: React.ReactNode; tileBg?: string; children: React.ReactNode; sub?: string; red?: boolean; chevron?: boolean; onClick?: () => void; selected?: boolean; compact?: boolean }> = ({ tile, tileBg, children, sub, red, chevron = true, onClick, selected, compact = false }) => (
+/** One row inside a chooser. `frame` switches to the Book's `Row`: a 52 px min-height, 16 px
+ *  sides, 8 px top and bottom, a 12 px gap, the 30 px rounded-8 tile with its 18 px mark, the
+ *  title at 17 on 25.5, the note at 13 on 19.5, and the 18 px chevron pulled 4 px past the
+ *  padding — with the card's own hairline (`border-t border-sep`, none on the first row). */
+const Choice: React.FC<{ tile?: React.ReactNode; tileBg?: string; tileClass?: string; children: React.ReactNode; sub?: string; red?: boolean; chevron?: boolean; onClick?: () => void; selected?: boolean; compact?: boolean; frame?: boolean; first?: boolean; narrow?: boolean }> = ({ tile, tileBg, tileClass, children, sub, red, chevron = true, onClick, selected, compact = false, frame, first, narrow }) => {
+  /* Rows outside this pass, and every 320 plate, were captured against the shipped markup: it stays byte-identical. */
+  if (!frame) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="hit-44"
+        style={{ ...ROW, gap: compact ? 12 : 14, width: '100%', minHeight: compact ? 44 : 52, paddingInline: 20, paddingBlock: compact ? 4 : 6, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
+      >
+        {tile ? (
+          <span style={{ display: 'grid', placeItems: 'center', height: compact ? 38 : 44, width: compact ? 38 : 44, flexShrink: 0, borderRadius: 12, background: tileBg, color: '#fff' }}>{tile}</span>
+        ) : null}
+        <span style={{ minWidth: 0, flex: 1 }}>
+          <span style={{ display: 'block', fontFamily: FONT, fontSize: compact ? 18 : 19, lineHeight: '24px', color: red ? RED : INK }}>{children}</span>
+          {sub ? <span style={{ display: 'block', marginTop: 1, fontFamily: FONT, fontSize: 16, lineHeight: '21px', color: INK2 }}>{sub}</span> : null}
+        </span>
+        {selected ? <DsCheck size={22} color={BRAND_TEXT} /> : chevron ? <DsChevronRight size={20} color="var(--line-strong)" /> : null}
+      </button>
+    );
+  }
+  return (
   <button
     type="button"
     onClick={onClick}
     className="hit-44"
-    style={{ ...ROW, gap: compact ? 12 : 14, width: '100%', minHeight: compact ? 44 : 52, paddingInline: 20, paddingBlock: compact ? 4 : 6, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
+    style={{ ...ROW, gap: frame && !narrow ? 12 : compact ? 12 : 14, width: '100%', minHeight: frame && !narrow ? 52 : compact ? 44 : 52, paddingInline: frame && !narrow ? 16 : 20, paddingBlock: frame && !narrow ? 8 : compact ? 4 : 6, border: 'none', borderTop: frame && !narrow && !first ? '1px solid var(--line)' : 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
   >
     {tile ? (
-      <span style={{ display: 'grid', placeItems: 'center', height: compact ? 38 : 44, width: compact ? 38 : 44, flexShrink: 0, borderRadius: 12, background: tileBg, color: '#fff' }}>{tile}</span>
+      <span className={tileClass} style={{ display: 'grid', placeItems: 'center', height: frame && !narrow ? 30 : compact ? 38 : 44, width: frame && !narrow ? 30 : compact ? 38 : 44, flexShrink: 0, borderRadius: frame && !narrow ? 8 : 12, background: tileBg, color: '#fff' }}>{tile}</span>
     ) : null}
     <span style={{ minWidth: 0, flex: 1 }}>
-      <span style={{ display: 'block', fontFamily: FONT, fontSize: compact ? 18 : 19, lineHeight: '24px', color: red ? RED : INK }}>{children}</span>
-      {sub ? <span style={{ display: 'block', marginTop: 1, fontFamily: FONT, fontSize: 16, lineHeight: '21px', color: INK2 }}>{sub}</span> : null}
+      <span style={{ display: 'block', fontFamily: FONT, fontSize: frame && !narrow ? 17 : compact ? 18 : 19, lineHeight: frame && !narrow ? '25.5px' : '24px', color: red ? RED : INK }}>{children}</span>
+      {sub ? <span style={{ display: 'block', marginTop: 1, fontFamily: FONT, fontSize: frame && !narrow ? 13 : 16, lineHeight: frame && !narrow ? '19.5px' : '21px', color: INK2 }}>{sub}</span> : null}
     </span>
-    {selected ? <DsCheck size={22} color={BRAND_TEXT} /> : chevron ? <DsChevronRight size={20} color="var(--line-strong)" /> : null}
+    {selected ? <DsCheck size={frame && !narrow ? 20 : 22} color={BRAND_TEXT} strokeWidth={3} /> : chevron ? <DsChevronRight size={frame && !narrow ? 18 : 20} className="su-l3i" style={{ marginRight: frame && !narrow ? -4 : 0 }} /> : null}
   </button>
-);
+  );
+};
 
 /** 58px ringed field: rows 18 and 20 print this one, white with a 2px ring. */
 const RingField: React.FC<{
@@ -739,6 +965,40 @@ const Keyboard = () => (
   </div>
 );
 
+/** 26 · the numeric pad the frame draws under the matric field (`Keyboard mode="num"`).
+ *  Laid out to the frame's own boxes: a 277 px panel, 6 px above, 30 px below, rows 44 px tall
+ *  on an 11 px pitch, 34 px keys at x 3 that flex down to 33 and 29.8, 42 px modifiers, a
+ *  92 px return and the 24 px mark pair 28 px in from the edges. The container colour is the
+ *  frame's translucent mix flattened over the page: (221,221,225) light, (32,32,33) dark. */
+const NUM_ROWS = [['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'], ['-', '/', ':', ';', '(', ')', '₦', '&', '@', '"'], ['.', ',', '?', '!', "'"]];
+const NumKeyboard = () => (
+  <div className="su-kbn" aria-hidden="true" style={{ paddingTop: 6, paddingBottom: 30, userSelect: 'none' }}>
+    <div style={{ paddingInline: 3 }}>
+      {NUM_ROWS.map((row, r) => (
+        <div
+          key={r}
+          style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: r === 0 ? 0 : 11, paddingInline: r === 1 ? 16 : 0 }}
+        >
+          {r === 2 ? <span className="su-key su-key-mod" style={{ width: 42, height: 44, borderRadius: 8, display: 'grid', placeItems: 'center' }}><DsArrowUp size={20} /></span> : null}
+          {row.map((key) => (
+            <span key={key} className="su-key" style={{ width: 34, height: 44, borderRadius: 8, display: 'grid', placeItems: 'center', fontFamily: FONT, fontSize: 22, flexShrink: 1 }}>{key}</span>
+          ))}
+          {r === 2 ? <span className="su-key su-key-mod" style={{ width: 42, height: 44, borderRadius: 8, display: 'grid', placeItems: 'center' }}><DsBackspace size={20} /></span> : null}
+        </div>
+      ))}
+      <div style={{ display: 'flex', gap: 6, marginTop: 11 }}>
+        <span className="su-key su-key-mod" style={{ width: 44, height: 44, borderRadius: 8, display: 'grid', placeItems: 'center', fontFamily: FONT, fontSize: 15 }}>ABC</span>
+        <span className="su-key" style={{ flex: 1, height: 44, borderRadius: 8, display: 'grid', placeItems: 'center', fontFamily: FONT, fontSize: 16 }}>space</span>
+        <span style={{ width: 92, height: 44, borderRadius: 8, display: 'grid', placeItems: 'center', fontFamily: FONT, fontSize: 16, background: BRAND, color: ON_BRAND }}>return</span>
+      </div>
+    </div>
+    <div style={{ display: 'flex', justifyContent: 'space-between', paddingInline: 28, marginTop: 8, color: INK2 }}>
+      <DsSmilePlus size={24} />
+      <DsMic size={24} />
+    </div>
+  </div>
+);
+
 /** A green tick line: 38's rules and 39's promises. */
 const TickLine = ({ icon, children, mt = 14, colour }: { icon?: React.ReactNode; children: React.ReactNode; mt?: number; colour?: string }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: mt }}>
@@ -816,9 +1076,15 @@ interface Props {
    * the frame asks for it the way row 14 asks for Face ID.
    */
   keyboard?: boolean;
+  /**
+   * Live mount (Chapter 01's Create account): the role picker hands its choice back to the
+   * app instead of walking the chapter's own states, so the real form — validation, Turnstile,
+   * submit — stays the only path that writes anything. The capture doors never pass it.
+   */
+  onRole?: (role: LiveSignupRole) => void;
 }
 
-export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onState, onSubmit, keyboard = false }) => {
+export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onState, onSubmit, keyboard = false, onRole }) => {
   const [record, setRecord] = useState<SignupRecord>({
     role: 'student',
     matric: 'GSU/ST/0457',
@@ -1157,7 +1423,7 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
             countSize={narrow ? 16 : 13}
             backSize={narrow ? undefined : 28}
             backFlush={!narrow}
-            foot={<Btn text={narrow ? undefined : 17} onClick={() => go('matric')}>Continue</Btn>}
+            foot={<Btn text={narrow ? undefined : 17} onClick={() => (onRole ? onRole('student') : go('matric'))}>Continue</Btn>}
             /* the frame's Foot is bottom-[34px]; 34 is also the real iOS bottom inset */
             footStyle={narrow ? undefined : { paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
           >
@@ -1189,7 +1455,9 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
                     onClick={() => {
                       /* the frame's note: 'Tap a card to select (haptic).' */
                       haptic('light');
-                      if (role.key === 'student') go('matric'); else go(`role-${role.key}` as SignupState);
+                      if (onRole) onRole(role.key);
+                      else if (role.key === 'student') go('matric');
+                      else go(`role-${role.key}` as SignupState);
                     }}
                     style={{
                       display: 'flex',
@@ -1358,110 +1626,385 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
       );
 
     /* ---- 26 · Your matric number ----------------------------------- */
+    /* ---- 26 · Matric number (s1 `su-id`: keyboard up, no foot) ------ */
     case 'matric':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
+                return (
+          <Screen onBack={() => go('role')} count="2 of 6" footStyle={{ paddingBottom: 0 }} back>
+            <Bar segments={6} done={2} mt={0} />
+            <h1 style={{ ...title(35), marginTop: 22 }}>Your matric number</h1>
+            <p style={{ ...SUB, marginTop: 8 }}>Exactly as on your student ID card.</p>
+            <RingField
+              icon={<DsIdCard size={22} />}
+              label=""
+              value={val('id', 'GSU/21/CSC/1042')}
+              onChange={set('id')}
+              labelMt={22}
+              height={58}
+              autoFocus
+              trailing={<Tick />}
+            />
+            <p className="su-tint" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, borderRadius: 16, paddingBlock: 11, paddingInline: 11, fontFamily: FONT, fontSize: 15, lineHeight: '20px', fontWeight: 600, color: BRAND_TEXT }}>
+              <DsSparkle size={18} />
+              Looks like Computer Science · 2021 intake
+            </p>
+            <div style={{ marginTop: 24 }}>
+              <Btn onClick={() => go('details')}>Continue</Btn>
+            </div>
+          </Screen>
+        );
+
+            /* ---- 27 · Matric looks wrong ----------------------------------- */
+      }
+
       return (
-        <Screen onBack={() => go('role')} count="2 of 6" footStyle={{ paddingBottom: 0 }} back>
-          <Bar segments={6} done={2} mt={0} />
-          <h1 style={{ ...title(35), marginTop: 22 }}>Your matric number</h1>
-          <p style={{ ...SUB, marginTop: 8 }}>Exactly as on your student ID card.</p>
-          <RingField
-            icon={<DsIdCard size={22} />}
-            label=""
-            value={val('id', 'GSU/21/CSC/1042')}
-            onChange={set('id')}
-            labelMt={22}
-            height={58}
-            autoFocus
-            trailing={<Tick />}
-          />
-          <p className="su-tint" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, borderRadius: 16, paddingBlock: 11, paddingInline: 11, fontFamily: FONT, fontSize: 15, lineHeight: '20px', fontWeight: 600, color: BRAND_TEXT }}>
-            <DsSparkle size={18} />
-            Looks like Computer Science · 2021 intake
-          </p>
-          <div style={{ marginTop: 24 }}>
-            <Btn onClick={() => go('details')}>Continue</Btn>
+        <Screen
+          onBack={() => go('role')}
+          count="2 of 6"
+          /* the frame: Page pt-54, NavBar h-48 px-4, chevron ink at x 8, the count at 13 px */
+          navTop={narrow ? undefined : 54}
+          navPad={narrow ? 20 : 16}
+          countSize={narrow ? 16 : 13}
+          backSize={narrow ? undefined : 28}
+          backFlush={!narrow}
+          /* the frame draws the pad as a Page overlay, not as a foot */
+          foot={keyboard && !narrow ? <NumKeyboard /> : undefined}
+          footStyle={keyboard && !narrow ? { paddingInline: 0, paddingBottom: 0 } : undefined}
+        >
+          <Bar segments={6} done={2} mt={0} frame={!narrow} />
+          <div style={{ paddingInline: narrow ? 0 : 4, marginTop: narrow ? 22 : 16, paddingTop: narrow ? 0 : 8 }}>
+            <h1 style={{ ...title(narrow ? 35 : 32, narrow ? undefined : 35.2), ...(narrow ? null : { letterSpacing: '-0.03em' }) }}>Your matric number</h1>
+            <p style={{ ...SUB, ...(narrow ? null : { fontSize: 16, marginTop: 8 }) }}>Exactly as on your student ID card.</p>
+          </div>
+          {/* the frame's `mt-5 px-5` block: field, then the tint, then the button — no foot */}
+          <div style={{ marginTop: narrow ? 22 : 20 }}>
+            {narrow ? (
+              <RingField
+                icon={<DsIdCard size={22} />}
+                label=""
+                value={val('id', 'GSU/21/CSC/1042')}
+                onChange={set('id')}
+                labelMt={0}
+                height={58}
+                autoFocus
+                trailing={<Tick />}
+              />
+            ) : (
+              <Field
+                frame
+                focus
+                icon={<DsIdCard size={20} />}
+                label=""
+                value={val('id', 'GSU/21/CSC/1042')}
+                onChange={set('id')}
+                labelMt={0}
+                right={<Tick size={22} />}
+              />
+            )}
+            <p className="su-soft" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, borderRadius: narrow ? 16 : 14, paddingBlock: narrow ? 11 : 10, paddingInline: narrow ? 11 : 12, fontFamily: FONT, fontSize: narrow ? 15 : 14, lineHeight: narrow ? '20px' : '21px', fontWeight: 600, color: BRAND_TEXT }}>
+              <DsSparkle size={narrow ? 18 : 16} />
+              Looks like Computer Science · 2021 intake
+            </p>
+            <div style={{ marginTop: narrow ? 24 : 20 }}>
+              <Btn text={narrow ? undefined : 17} onClick={() => go('details')}>Continue</Btn>
+            </div>
           </div>
         </Screen>
       );
 
-    /* ---- 27 · Matric looks wrong ----------------------------------- */
+    /* ---- 27 · Matric looks wrong (h2 formScreen, error state) ------- */
     case 'matric-wrong':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
+                return (
+          <Screen onBack={() => go('matric')} header="Your matric number" foot={<Btn onClick={() => go('details')}>Continue</Btn>}>
+            <h1 style={{ ...title(35), marginTop: 4 }}>What’s your matric number?</h1>
+            <p style={{ ...SUB, marginTop: 10 }}>It’s printed on your student ID card.</p>
+            <RingField
+              icon={<DsIdCard size={22} />}
+              label="Matric number"
+              value={val('bad-id', 'GSU/21/CSC/104')}
+              onChange={set('bad-id')}
+              labelMt={21}
+              height={58}
+              error
+            />
+            <ErrLine>Check the format: GSU/21/CSC/1042 (school / year / dept / number)</ErrLine>
+            <button type="button" onClick={() => go('matric-taken')} className="hit-44" style={{ display: 'block', marginTop: 20, border: 'none', background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: FONT, fontSize: 18, fontWeight: 600, color: BRAND_TEXT }}>
+              I don’t have a matric number
+            </button>
+            <p style={{ marginTop: 4, fontFamily: FONT, fontSize: 18, lineHeight: '24px', color: INK2 }}>Where do I find it?</p>
+          </Screen>
+        );
+
+            /* ---- 28 · This ID already has an account ----------------------- */
+      }
+
       return (
-        <Screen onBack={() => go('matric')} header="Your matric number" foot={<Btn onClick={() => go('details')}>Continue</Btn>}>
-          <h1 style={{ ...title(35), marginTop: 4 }}>What’s your matric number?</h1>
-          <p style={{ ...SUB, marginTop: 10 }}>It’s printed on your student ID card.</p>
-          <RingField
-            icon={<DsIdCard size={22} />}
-            label="Matric number"
-            value={val('bad-id', 'GSU/21/CSC/104')}
-            onChange={set('bad-id')}
-            labelMt={21}
-            height={58}
-            error
-          />
-          <ErrLine>Check the format: GSU/21/CSC/1042 (school / year / dept / number)</ErrLine>
-          <button type="button" onClick={() => go('matric-taken')} className="hit-44" style={{ display: 'block', marginTop: 20, border: 'none', background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: FONT, fontSize: 18, fontWeight: 600, color: BRAND_TEXT }}>
+        <Screen
+          onBack={() => go('matric')}
+          header="Your matric number"
+          headerSize={narrow ? undefined : 17}
+          backSize={narrow ? undefined : 28}
+          backFlush={!narrow}
+          navTop={narrow ? undefined : 54}
+          navPad={narrow ? 20 : 16}
+          foot={<Btn text={narrow ? undefined : 17} onClick={() => go('details')}>Continue</Btn>}
+          footStyle={narrow ? undefined : { paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div style={{ paddingInline: narrow ? 0 : 4, paddingTop: narrow ? 4 : 8 }}>
+            <h1 style={{ ...title(narrow ? 35 : 32, narrow ? undefined : 35.2), ...(narrow ? null : { letterSpacing: '-0.03em' }) }}>What’s your matric number?</h1>
+            <p style={{ ...SUB, ...(narrow ? { marginTop: 10 } : { fontSize: 16, marginTop: 8 }) }}>It’s printed on your student ID card.</p>
+          </div>
+          <div style={{ marginTop: narrow ? 21 : 20 }}>
+            <Field
+              frame={!narrow}
+              bad={!narrow}
+              icon={narrow ? <DsIdCard size={22} /> : <DsIdCard size={20} />}
+              label="Matric number"
+              value={val('bad-id', 'GSU/21/CSC/104')}
+              onChange={set('bad-id')}
+              labelMt={0}
+              height={narrow ? 58 : 54}
+              errorText={narrow ? undefined : 'Check the format: GSU/21/CSC/1042 (school / year / dept / number)'}
+            />
+            {narrow ? <ErrLine>Check the format: GSU/21/CSC/1042 (school / year / dept / number)</ErrLine> : null}
+          </div>
+          {/* the frame's `extra`: mt-4, space-y-1, px-5 — a 15/600 link over a 14 px line */}
+          <button type="button" onClick={() => go('matric-taken')} className="hit-44" style={{ display: 'block', marginTop: narrow ? 20 : 16, border: 'none', background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: FONT, fontSize: narrow ? 18 : 15, fontWeight: 600, lineHeight: narrow ? '27px' : '22.5px', color: BRAND_TEXT }}>
             I don’t have a matric number
           </button>
-          <p style={{ marginTop: 4, fontFamily: FONT, fontSize: 18, lineHeight: '24px', color: INK2 }}>Where do I find it?</p>
+          <p style={{ marginTop: 4, fontFamily: FONT, fontSize: narrow ? 18 : 14, lineHeight: narrow ? '24px' : '21px', color: INK2 }}>Where do I find it?</p>
         </Screen>
       );
 
     /* ---- 28 · This ID already has an account ----------------------- */
     case 'matric-taken':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
+                return (
+          <Screen onBack={() => go('matric')} header="Your matric number">
+            <h1 style={{ ...title(35), marginTop: 4 }}>You may already have an account</h1>
+            <p style={{ ...SUB, marginTop: 10 }}>GSU/21/CSC/1042 is already registered.</p>
+            <Field icon={<DsIdCard size={22} />} label="Matric number" value={val('taken-id', 'GSU/21/CSC/1042')} labelMt={21} />
+            <ChoiceRow tone="green" mt={22}>Sign in instead</ChoiceRow>
+            <ChoiceRow tone="grey" mt={10}>Reset my password</ChoiceRow>
+            <p style={{ marginTop: 22, textAlign: 'center', fontFamily: FONT, fontSize: 18, fontWeight: 600, color: BRAND_TEXT }}>This isn’t me</p>
+          </Screen>
+        );
+
+            /* ---- 29 · Your details ----------------------------------------- */
+      }
+
       return (
-        <Screen onBack={() => go('matric')} header="Your matric number">
-          <h1 style={{ ...title(35), marginTop: 4 }}>You may already have an account</h1>
-          <p style={{ ...SUB, marginTop: 10 }}>GSU/21/CSC/1042 is already registered.</p>
-          <Field icon={<DsIdCard size={22} />} label="Matric number" value={val('taken-id', 'GSU/21/CSC/1042')} labelMt={21} />
-          <ChoiceRow tone="green" mt={22}>Sign in instead</ChoiceRow>
-          <ChoiceRow tone="grey" mt={10}>Reset my password</ChoiceRow>
-          <p style={{ marginTop: 22, textAlign: 'center', fontFamily: FONT, fontSize: 18, fontWeight: 600, color: BRAND_TEXT }}>This isn’t me</p>
+        <Screen
+          onBack={() => go('matric')}
+          header="Your matric number"
+          headerSize={narrow ? undefined : 17}
+          backSize={narrow ? undefined : 28}
+          backFlush={!narrow}
+          navTop={narrow ? undefined : 54}
+          navPad={narrow ? 20 : 16}
+        >
+          <div style={{ paddingInline: narrow ? 0 : 4, paddingTop: narrow ? 4 : 8 }}>
+            <h1 style={{ ...title(narrow ? 35 : 32, narrow ? undefined : 35.2), ...(narrow ? null : { letterSpacing: '-0.03em' }) }}>You may already have an account</h1>
+            <p style={{ ...SUB, ...(narrow ? { marginTop: 10 } : { fontSize: 16, marginTop: 8 }) }}>GSU/21/CSC/1042 is already registered.</p>
+          </div>
+          <div style={{ marginTop: narrow ? 21 : 20 }}>
+            <Field frame={!narrow} icon={<DsIdCard size={narrow ? 22 : 20} />} label="Matric number" value={val('taken-id', 'GSU/21/CSC/1042')} labelMt={0} height={narrow ? 58 : 54} />
+          </div>
+          {/* the frame's `extra`: mx-5 mt-5 space-y-2 with three 52 px pills — the third is
+              `v="plain"`, which keeps the box of a real button and paints only ink */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: narrow ? 22 : 20 }}>
+            {narrow ? (
+              <>
+                <ChoiceRow tone="green">Sign in instead</ChoiceRow>
+                <ChoiceRow tone="grey">Reset my password</ChoiceRow>
+                <p style={{ marginTop: 12, textAlign: 'center', fontFamily: FONT, fontSize: 18, fontWeight: 600, color: BRAND_TEXT }}>This isn’t me</p>
+              </>
+            ) : (
+              <>
+                <Btn tone="tint" text={17}>Sign in instead</Btn>
+                <Btn tone="gray" text={17}>Reset my password</Btn>
+                <Btn tone="plain" text={17}>This isn’t me</Btn>
+              </>
+            )}
+          </div>
         </Screen>
       );
 
-    /* ---- 29 · Your details ----------------------------------------- */
+    /* ---- 29 · Your details (s1: photo tile, four fields, no Head) --- */
     case 'details':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
+                return (
+          <Screen onBack={() => go('matric')} count="3 of 6" foot={<Btn onClick={() => go('photo')}>Continue</Btn>}>
+            <Bar segments={6} done={3} mt={0} />
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: narrow ? 6 : 10 }}>
+              <div style={{ position: 'relative', height: narrow ? 62 : 95, width: narrow ? 62 : 95 }}>
+                <span style={{ display: 'grid', placeItems: 'center', height: narrow ? 62 : 95, width: narrow ? 62 : 95, borderRadius: '50%', background: 'var(--fill-2)', color: INK2 }}>
+                  <DsCamera size={narrow ? 20 : 25} />
+                </span>
+                <span style={{ position: 'absolute', right: narrow ? -2 : -4, bottom: narrow ? -2 : -4, display: 'grid', placeItems: 'center', height: narrow ? 34 : 40, width: narrow ? 34 : 40, borderRadius: '50%', background: BRAND, color: ON_BRAND, boxShadow: '0 0 0 4px var(--surface)' }}>
+                  <DsPlus size={narrow ? 18 : 22} />
+                </span>
+              </div>
+            </div>
+            <Field label="Full name" value={val('full-name', 'Ibrahim Musa')} onChange={set('full-name')} labelMt={narrow ? 10 : 14} height={narrow ? 46 : 54} />
+            <Field label="Display handle" value={val('handle', 'ibro_m')} onChange={set('handle')} labelMt={narrow ? 9 : 17} height={narrow ? 46 : 54} />
+            <p style={{ marginTop: narrow ? 5 : 7, fontFamily: FONT, fontSize: narrow ? 13.5 : 15, lineHeight: narrow ? '18px' : '20px', color: INK2 }}>gsuconnect.com/{val('handle', 'ibro_m')}</p>
+            <PickWell label="Department" value={val('dept', 'Computer Science')} onClick={() => go('departments')} labelMt={narrow ? 8 : 19} height={narrow ? 46 : 54} fontSize={narrow ? 16 : 18} />
+            <PickWell label="Level" value={val('level', '200 Level')} onClick={() => go('levels')} labelMt={narrow ? 8 : 17} height={narrow ? 46 : 54} fontSize={narrow ? 16 : 18} />
+          </Screen>
+        );
+
+            /* ---- 30 · Profile photo chooser -------------------------------- */
+      }
+
       return (
-        <Screen onBack={() => go('matric')} count="3 of 6" foot={<Btn onClick={() => go('photo')}>Continue</Btn>}>
-          <Bar segments={6} done={3} mt={0} />
-          <div style={{ display: 'flex', justifyContent: 'center', marginTop: narrow ? 6 : 10 }}>
-            <div style={{ position: 'relative', height: narrow ? 62 : 95, width: narrow ? 62 : 95 }}>
-              <span style={{ display: 'grid', placeItems: 'center', height: narrow ? 62 : 95, width: narrow ? 62 : 95, borderRadius: '50%', background: 'var(--fill-2)', color: INK2 }}>
-                <DsCamera size={narrow ? 20 : 25} />
+        <Screen
+          onBack={() => go('matric')}
+          count="3 of 6"
+          navTop={narrow ? undefined : 54}
+          navPad={narrow ? 20 : 16}
+          countSize={narrow ? 16 : 13}
+          backSize={narrow ? undefined : 28}
+          backFlush={!narrow}
+          foot={<Btn text={narrow ? undefined : 17} onClick={() => go('photo')}>Continue</Btn>}
+          footStyle={narrow ? undefined : { paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          <Bar segments={6} done={3} mt={0} frame={!narrow} />
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: narrow ? 6 : 20 }}>
+            <div style={{ position: 'relative', height: narrow ? 62 : 96, width: narrow ? 62 : 96 }}>
+              <span className="su-n" style={{ display: 'grid', placeItems: 'center', height: narrow ? 62 : 96, width: narrow ? 62 : 96, borderRadius: '50%', color: INK2 }}>
+                <DsCamera size={narrow ? 20 : 32} />
               </span>
-              <span style={{ position: 'absolute', right: narrow ? -2 : -4, bottom: narrow ? -2 : -4, display: 'grid', placeItems: 'center', height: narrow ? 34 : 40, width: narrow ? 34 : 40, borderRadius: '50%', background: BRAND, color: ON_BRAND, boxShadow: '0 0 0 4px var(--surface)' }}>
-                <DsPlus size={narrow ? 18 : 22} />
+              {/* the frame pins the 32 px plus-disc to the tile's own bottom-right corner */}
+              <span style={{ position: 'absolute', right: narrow ? -2 : 0, bottom: narrow ? -2 : 0, display: 'grid', placeItems: 'center', height: narrow ? 34 : 32, width: narrow ? 34 : 32, borderRadius: '50%', background: BRAND, color: ON_BRAND, boxShadow: narrow ? '0 0 0 4px var(--surface)' : 'none' }}>
+                <DsPlus size={narrow ? 18 : 18} strokeWidth={3} />
               </span>
             </div>
           </div>
-          <Field label="Full name" value={val('full-name', 'Ibrahim Musa')} onChange={set('full-name')} labelMt={narrow ? 10 : 14} height={narrow ? 46 : 54} />
-          <Field label="Display handle" value={val('handle', 'ibro_m')} onChange={set('handle')} labelMt={narrow ? 9 : 17} height={narrow ? 46 : 54} />
-          <p style={{ marginTop: narrow ? 5 : 7, fontFamily: FONT, fontSize: narrow ? 13.5 : 15, lineHeight: narrow ? '18px' : '20px', color: INK2 }}>gsuconnect.com/{val('handle', 'ibro_m')}</p>
-          <PickWell label="Department" value={val('dept', 'Computer Science')} onClick={() => go('departments')} labelMt={narrow ? 8 : 19} height={narrow ? 46 : 54} fontSize={narrow ? 16 : 18} />
-          <PickWell label="Level" value={val('level', '200 Level')} onClick={() => go('levels')} labelMt={narrow ? 8 : 17} height={narrow ? 46 : 54} fontSize={narrow ? 16 : 18} />
+          {/* the frame's `mt-5 space-y-3.5 px-5` — one 14 px pitch, no per-field margins */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: narrow ? 0 : 14, marginTop: narrow ? 0 : 20 }}>
+            {narrow ? (
+              <>
+                <Field label="Full name" value={val('full-name', 'Ibrahim Musa')} onChange={set('full-name')} labelMt={10} height={46} />
+                <Field label="Display handle" value={val('handle', 'ibro_m')} onChange={set('handle')} labelMt={9} height={46} />
+                <p style={{ marginTop: 5, fontFamily: FONT, fontSize: 13.5, lineHeight: '18px', color: INK2 }}>gsuconnect.com/{val('handle', 'ibro_m')}</p>
+                <PickWell label="Department" value={val('dept', 'Computer Science')} onClick={() => go('departments')} labelMt={8} height={46} narrow />
+                <PickWell label="Level" value={val('level', '200 Level')} onClick={() => go('levels')} labelMt={8} height={46} narrow />
+              </>
+            ) : (
+              <>
+                <Field frame label="Full name" value={val('full-name', 'Ibrahim Musa')} onChange={set('full-name')} labelMt={0} />
+                <Field frame label="Display handle" value={val('handle', 'ibro_m')} onChange={set('handle')} labelMt={0} hint={`gsuconnect.com/${val('handle', 'ibro_m')}`} hintMt={6} />
+                <PickWell frame label="Department" value={val('dept', 'Computer Science')} onClick={() => go('departments')} labelMt={0} />
+                <PickWell frame label="Level" value={val('level', '200 Level')} onClick={() => go('levels')} labelMt={0} />
+              </>
+            )}
+          </div>
         </Screen>
       );
 
-    /* ---- 30 · Profile photo chooser -------------------------------- */
+    /* ---- 30 · Profile photo chooser (sheet h-360 over the ghost) ---- */
     case 'photo':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
+                return (
+          <Screen back={false} top={0}>
+            <SkeletonList rows={6} />
+            <Sheet title="Profile photo" pad={44}>
+              <Choice tile={<DsCamera size={24} />} tileBg="#0E9F6E" onClick={() => go('departments')}>Take photo</Choice>
+              <div style={{ height: 1, marginLeft: 78, background: 'var(--line)' }} />
+              <Choice tile={<DsImage size={24} />} tileBg="#2F80ED" onClick={() => go('departments')}>Choose from library</Choice>
+              <div style={{ height: 1, marginLeft: 78, background: 'var(--line)' }} />
+              <Choice tile={<span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 700, letterSpacing: '0.02em' }}>AB</span>} tileBg="var(--indigo)" sub="Green circle with IM" onClick={() => go('departments')}>Use my initials</Choice>
+              <div style={{ height: 8 }} />
+              <Choice tile={<DsTrash size={24} />} tileBg="#FF3B30" red chevron={false} onClick={() => go('photo')}>Remove photo</Choice>
+            </Sheet>
+          </Screen>
+        );
+
+            /* ---- 31 · Department list -------------------------------------- */
+      }
+
       return (
-        <Screen back={false} top={0}>
-          <SkeletonList rows={6} />
-          <Sheet title="Profile photo" pad={44}>
-            <Choice tile={<DsCamera size={24} />} tileBg="#0E9F6E" onClick={() => go('departments')}>Take photo</Choice>
-            <div style={{ height: 1, marginLeft: 78, background: 'var(--line)' }} />
-            <Choice tile={<DsImage size={24} />} tileBg="#2F80ED" onClick={() => go('departments')}>Choose from library</Choice>
-            <div style={{ height: 1, marginLeft: 78, background: 'var(--line)' }} />
-            <Choice tile={<span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 700, letterSpacing: '0.02em' }}>AB</span>} tileBg="var(--indigo)" sub="Green circle with IM" onClick={() => go('departments')}>Use my initials</Choice>
-            <div style={{ height: 8 }} />
-            <Choice tile={<DsTrash size={24} />} tileBg="#FF3B30" red chevron={false} onClick={() => go('photo')}>Remove photo</Choice>
+        <Screen back={false} top={narrow ? 0 : 54}>
+          <SkeletonList frame rows={6} />
+          <Sheet frame title="Profile photo" h={360}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingInline: narrow ? 20 : 16, paddingTop: narrow ? 0 : 4 }}>
+              <div className="su-photo-card">
+                <Choice frame narrow={narrow} first tile={<DsCamera size={narrow ? 24 : 18} strokeWidth={narrow ? undefined : 2.2} />} tileBg={narrow ? '#0E9F6E' : BRAND} onClick={() => go('departments')}>Take photo</Choice>
+                <Choice frame narrow={narrow} tile={<DsImage size={narrow ? 24 : 18} strokeWidth={narrow ? undefined : 2.2} />} tileBg={narrow ? '#2F80ED' : undefined} tileClass={narrow ? undefined : 'su-fill-blue'} onClick={() => go('departments')}>Choose from library</Choice>
+                <Choice frame narrow={narrow} tile={narrow ? <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 700, letterSpacing: '0.02em' }}>IM</span> : <DsCaseUpper size={18} colour="#fff" />} tileBg={narrow ? 'var(--indigo)' : undefined} tileClass={narrow ? undefined : 'su-fill-indigo'} sub="Green circle with IM" onClick={() => go('departments')}>Use my initials</Choice>
+              </div>
+              <div className="su-photo-card">
+                <Choice frame narrow={narrow} first tile={<DsTrash size={narrow ? 24 : 18} />} tileBg={narrow ? '#FF3B30' : undefined} tileClass={narrow ? undefined : 'su-fill-red'} red chevron={false} onClick={() => go('photo')}>Remove photo</Choice>
+              </div>
+            </div>
           </Sheet>
         </Screen>
       );
 
-    /* ---- 31 · Department list -------------------------------------- */
+    /* ---- 31 · Department list (frame `S`: search + Lbl + Rows) ------ */
     case 'departments': {
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
+                const facOf = (name: string, i: number) => {
+          const f = faculties && faculties[i] ? faculties[i] : '';
+          if (!f) return 'Departments';
+          return /faculty/i.test(f) ? f : `Faculty of ${f}`;
+        };
+        const groups: { faculty: string; names: string[] }[] = [];
+        deptList.forEach((name, i) => {
+          const f = facOf(name, i);
+          const last = groups[groups.length - 1];
+          if (last && last.faculty === f) last.names.push(name);
+          else groups.push({ faculty: f, names: [name] });
+        });
+        const chosenDept = val('dept', 'Computer Science');
+        return (
+          <Screen onBack={() => go('details')} header="Department" backLabel="Cancel">
+            <div className="su-n" style={{ ...ROW, gap: 10, height: 46, marginTop: 2, borderRadius: 16, paddingInline: 16, color: INK2 }}>
+              <DsSearch size={20} />
+              <span style={{ fontFamily: FONT, fontSize: 18, color: INK2 }}>Search {deptList.length} departments</span>
+            </div>
+            {groups.map((group) => (
+              <div key={group.faculty}>
+                <p style={{ margin: '18px 0 0', fontFamily: FONT, fontSize: 13.5, fontWeight: 600, letterSpacing: '0.055em', color: INK2, textTransform: 'uppercase' }}>{group.faculty}</p>
+                <div className="su-g">
+                {group.names.map((name, i) => (
+                  <div key={name}>
+                    {i > 0 ? <div style={{ height: 1, background: 'var(--line)' }} /> : null}
+                    <button
+                      type="button"
+                      onClick={() => { set('dept')(name); go('details'); }}
+                      className="hit-44"
+                      style={{ ...ROW, justifyContent: 'space-between', width: '100%', minHeight: 52, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: FONT, fontSize: 19, color: INK }}
+                    >
+                      <span>{name}</span>
+                      {name === chosenDept ? <DsCheck size={22} color={BRAND_TEXT} /> : null}
+                    </button>
+                  </div>
+                ))}
+                </div>
+              </div>
+            ))}
+            <div className="su-g" style={{ marginTop: 26, paddingBottom: 26 }}>
+              <Choice tile={<DsPlus size={24} />} tileBg="#F59E0B">My department isn’t listed</Choice>
+            </div>
+          </Screen>
+        );
+      }
+
       const facOf = (name: string, i: number) => {
         const f = faculties && faculties[i] ? faculties[i] : '';
         if (!f) return 'Departments';
@@ -1476,81 +2019,202 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
       });
       const chosenDept = val('dept', 'Computer Science');
       return (
-        <Screen onBack={() => go('details')} header="Department" backLabel="Cancel">
-          <div className="su-n" style={{ ...ROW, gap: 10, height: 46, marginTop: 2, borderRadius: 16, paddingInline: 16, color: INK2 }}>
-            <DsSearch size={20} />
-            <span style={{ fontFamily: FONT, fontSize: 18, color: INK2 }}>Search {deptList.length} departments</span>
+        <Screen
+          onBack={() => go('details')}
+          header="Department"
+          backLabel="Cancel"
+          navFrame={!narrow}
+          headerSize={narrow ? undefined : 17}
+          navTop={narrow ? undefined : 54}
+          navPad={narrow ? 20 : 16}
+        >
+          {/* `mx-4` on a page whose own column is 20 wide: the card is 4 px wider on each side */}
+          <div className="su-n" style={{ ...ROW, gap: 8, height: narrow ? 46 : 38, marginTop: narrow ? 2 : 0, borderRadius: narrow ? 16 : 12, marginInline: narrow ? 0 : -4, paddingInline: narrow ? 16 : 12, color: INK2 }}>
+            <DsSearch size={narrow ? 20 : 17} />
+            <span style={{ fontFamily: FONT, fontSize: narrow ? 18 : 16, lineHeight: '24px', color: INK2 }}>Search {deptList.length} departments</span>
           </div>
           {groups.map((group) => (
             <div key={group.faculty}>
-              <p style={{ margin: '18px 0 0', fontFamily: FONT, fontSize: 13.5, fontWeight: 600, letterSpacing: '0.055em', color: INK2, textTransform: 'uppercase' }}>{group.faculty}</p>
-              <div className="su-g">
-              {group.names.map((name, i) => (
-                <div key={name}>
-                  {i > 0 ? <div style={{ height: 1, background: 'var(--line)' }} /> : null}
-                  <button
-                    type="button"
-                    onClick={() => { set('dept')(name); go('details'); }}
-                    className="hit-44"
-                    style={{ ...ROW, justifyContent: 'space-between', width: '100%', minHeight: 52, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: FONT, fontSize: 19, color: INK }}
-                  >
-                    <span>{name}</span>
-                    {name === chosenDept ? <DsCheck size={22} color={BRAND_TEXT} /> : null}
-                  </button>
-                </div>
-              ))}
+              {/* the frame's `Lbl`: full-bleed, pt-5 pb-1.5, 13/600 uppercase at 0.05em */}
+              <p style={{ margin: 0, marginInline: narrow ? 0 : -20, paddingInline: narrow ? 0 : 24, paddingTop: narrow ? 18 : 20, paddingBottom: narrow ? 0 : 6, fontFamily: FONT, fontSize: 13, fontWeight: 600, letterSpacing: narrow ? '0.055em' : '0.05em', lineHeight: narrow ? '20.25px' : '19.5px', textTransform: 'uppercase', color: INK2 }}>{group.faculty}</p>
+              <div className={narrow ? 'su-g' : 'su-photo-card'} style={narrow ? undefined : { marginInline: -4 }}>
+                {group.names.map((name, i) => (
+                  narrow ? (
+                    <div key={name}>
+                      {i > 0 ? <div style={{ height: 1, background: 'var(--line)' }} /> : null}
+                      <button
+                        type="button"
+                        onClick={() => { set('dept')(name); go('details'); }}
+                        className="hit-44"
+                        style={{ ...ROW, justifyContent: 'space-between', width: '100%', minHeight: 52, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: FONT, fontSize: 19, color: INK }}
+                      >
+                        <span>{name}</span>
+                        {name === chosenDept ? <DsCheck size={22} color={BRAND_TEXT} /> : null}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => { set('dept')(name); go('details'); }}
+                      className="hit-44"
+                      style={{ ...ROW, justifyContent: 'space-between', width: '100%', minHeight: 52, paddingInline: 16, paddingBlock: 8, borderTop: i > 0 ? '1px solid var(--line)' : 'none', borderRight: 'none', borderLeft: 'none', borderBottom: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: FONT, fontSize: 17, lineHeight: '25.5px', color: INK }}
+                    >
+                      <span style={{ minWidth: 0, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+                      {name === chosenDept ? <DsCheck size={20} color={BRAND_TEXT} strokeWidth={3} style={{ flexShrink: 0 }} /> : null}
+                    </button>
+                  )
+                ))}
               </div>
             </div>
           ))}
-          <div className="su-g" style={{ marginTop: 26, paddingBottom: 26 }}>
-            <Choice tile={<DsPlus size={24} />} tileBg="#F59E0B">My department isn’t listed</Choice>
+          <div className={narrow ? 'su-g' : 'su-photo-card'} style={narrow ? { marginTop: 26, paddingBottom: 26 } : { marginInline: -4, marginTop: 16 }}>
+            <Choice frame={!narrow} narrow={narrow} first tile={narrow ? <DsPlus size={24} /> : <DsPlus size={18} strokeWidth={2.2} />} tileBg={narrow ? '#F59E0B' : undefined} tileClass={narrow ? undefined : 'su-fill-orange'} onClick={() => go('details')}>My department isn’t listed</Choice>
           </div>
         </Screen>
       );
     }
 
-    /* ---- 32 · Level list ------------------------------------------- */
+    /* ---- 32 · Level list (sheet h-600, one 9-row card) -------------- */
     case 'levels':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
+                return (
+          <Screen back={false} top={0}>
+            <SkeletonList rows={2} />
+            <Sheet title="Your level" pad={88}>
+              {['100 level', '200 level', '300 level', '400 level', '500 level', '600 level (Medicine, Pharmacy)', 'Postgraduate', 'Graduate · finished at GSU', 'Staff'].map((level, i) => (
+                <div key={level}>
+                  {i > 0 ? <div style={{ height: 1, marginLeft: 20, background: 'var(--line)' }} /> : null}
+                  <Choice chevron={false} selected={level.toLowerCase() === val('level', '200 Level').toLowerCase()} onClick={() => { set('level')(level); go('details'); }}>{level}</Choice>
+                </div>
+              ))}
+            </Sheet>
+          </Screen>
+        );
+
+            /* ---- 33 · Pick your @handle ------------------------------------ */
+      }
+
       return (
-        <Screen back={false} top={0}>
-          <SkeletonList rows={2} />
-          <Sheet title="Your level" pad={88}>
-            {['100 level', '200 level', '300 level', '400 level', '500 level', '600 level (Medicine, Pharmacy)', 'Postgraduate', 'Graduate · finished at GSU', 'Staff'].map((level, i) => (
-              <div key={level}>
-                {i > 0 ? <div style={{ height: 1, marginLeft: 20, background: 'var(--line)' }} /> : null}
-                <Choice chevron={false} selected={level.toLowerCase() === val('level', '200 Level').toLowerCase()} onClick={() => { set('level')(level); go('details'); }}>{level}</Choice>
-              </div>
-            ))}
+        <Screen back={false} top={narrow ? 0 : 54}>
+          <SkeletonList frame rows={9} />
+          <Sheet frame title="Your level" h={600}>
+            <div className="su-photo-card" style={{ marginInline: narrow ? 20 : 16 }}>
+              {['100 level', '200 level', '300 level', '400 level', '500 level', '600 level (Medicine, Pharmacy)', 'Postgraduate', 'Graduate · finished at GSU', 'Staff'].map((level, i) => (
+                narrow ? (
+                  <div key={level}>
+                    {i > 0 ? <div style={{ height: 1, marginLeft: 20, background: 'var(--line)' }} /> : null}
+                    <Choice chevron={false} selected={level.toLowerCase() === val('level', '200 Level').toLowerCase()} onClick={() => { set('level')(level); go('details'); }}>{level}</Choice>
+                  </div>
+                ) : (
+                  <Choice key={level} frame first={i === 0} chevron={false} selected={level.toLowerCase() === val('level', '200 Level').toLowerCase()} onClick={() => { set('level')(level); go('details'); }}>{level}</Choice>
+                )
+              ))}
+            </div>
           </Sheet>
         </Screen>
       );
 
-    /* ---- 33 · Pick your @handle ------------------------------------ */
+    /* ---- 33 · Pick your @handle (formScreen, two fields + chips) ---- */
     case 'handle':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
+                return (
+          <Screen onBack={() => go('details')} header="Your details" foot={<Btn onClick={() => go('recovery')}>Continue</Btn>}>
+            <h1 style={{ ...title(35), marginTop: 4 }}>Pick your @handle</h1>
+            <p style={{ ...SUB, marginTop: 10 }}>This is how people find you.</p>
+            <RingField
+              icon={<span style={{ fontFamily: FONT, fontSize: 21, fontWeight: 500 }}>@</span>}
+              label="Handle"
+              value={val('bad-handle', 'ibro_m')}
+              onChange={set('bad-handle')}
+              labelMt={21}
+              height={58}
+              error
+            />
+            <ErrLine mt={7}>@ibro_m is taken</ErrLine>
+            <Field icon={<DsSparkle size={22} />} label="Or try this" value={val('suggest', 'ibro.m_csc')} onChange={set('suggest')} labelMt={19} />
+            <p style={{ ...HELP, marginTop: 8 }}>Letters, numbers, dot and underscore only</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9, marginTop: 14 }}>
+              {['ibro.m_csc', 'ibrahim.musa', 'ibro_gsu'].map((chip, i) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => set('suggest')(chip)}
+                  className={i === 0 ? 'su-chip hit-44' : 'su-n hit-44'}
+                  style={{ height: 25, borderRadius: 999, paddingInline: 13, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 16, fontWeight: i === 0 ? 600 : 400, color: i === 0 ? undefined : INK }}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          </Screen>
+        );
+
+            /* ---- 34 · Add a recovery email --------------------------------- */
+      }
+
       return (
-        <Screen onBack={() => go('details')} header="Your details" foot={<Btn onClick={() => go('recovery')}>Continue</Btn>}>
-          <h1 style={{ ...title(35), marginTop: 4 }}>Pick your @handle</h1>
-          <p style={{ ...SUB, marginTop: 10 }}>This is how people find you.</p>
-          <RingField
-            icon={<span style={{ fontFamily: FONT, fontSize: 21, fontWeight: 500 }}>@</span>}
-            label="Handle"
-            value={val('bad-handle', 'ibro_m')}
-            onChange={set('bad-handle')}
-            labelMt={21}
-            height={58}
-            error
-          />
-          <ErrLine mt={7}>@ibro_m is taken</ErrLine>
-          <Field icon={<DsSparkle size={22} />} label="Or try this" value={val('suggest', 'ibro.m_csc')} onChange={set('suggest')} labelMt={19} />
-          <p style={{ ...HELP, marginTop: 8 }}>Letters, numbers, dot and underscore only</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9, marginTop: 14 }}>
+        <Screen
+          onBack={() => go('details')}
+          header="Your details"
+          headerSize={narrow ? undefined : 17}
+          backSize={narrow ? undefined : 28}
+          backFlush={!narrow}
+          navTop={narrow ? undefined : 54}
+          navPad={narrow ? 20 : 16}
+          foot={<Btn text={narrow ? undefined : 17} onClick={() => go('recovery')}>Continue</Btn>}
+          footStyle={narrow ? undefined : { paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div style={{ paddingInline: narrow ? 0 : 4, paddingTop: narrow ? 4 : 8 }}>
+            <h1 style={{ ...title(narrow ? 35 : 32, narrow ? undefined : 35.2), ...(narrow ? null : { letterSpacing: '-0.03em' }) }}>Pick your @handle</h1>
+            <p style={{ ...SUB, ...(narrow ? { marginTop: 10 } : { fontSize: 16, marginTop: 8 }) }}>This is how people find you.</p>
+          </div>
+          {/* `space-y-4 px-5 mt-5` — a 16 px pitch between the two wells */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: narrow ? 0 : 16, marginTop: narrow ? 0 : 20 }}>
+            {narrow ? (
+              <>
+                <RingField
+                  icon={<span style={{ fontFamily: FONT, fontSize: 21, fontWeight: 500 }}>@</span>}
+                  label="Handle"
+                  value={val('bad-handle', 'ibro_m')}
+                  onChange={set('bad-handle')}
+                  labelMt={21}
+                  height={58}
+                  error
+                />
+                <ErrLine mt={7}>@ibro_m is taken</ErrLine>
+                <Field icon={<DsSparkle size={22} />} label="Or try this" value={val('suggest', 'ibro.m_csc')} onChange={set('suggest')} labelMt={19} />
+                <p style={{ ...HELP, marginTop: 8 }}>Letters, numbers, dot and underscore only</p>
+              </>
+            ) : (
+              <>
+                <Field
+                  frame
+                  bad
+                  icon={<DsAtSign size={20} />}
+                  label="Handle"
+                  value={val('bad-handle', 'ibro_m')}
+                  onChange={set('bad-handle')}
+                  labelMt={0}
+                  errorText="@ibro_m is taken"
+                />
+                <Field frame icon={<DsSparkle size={20} />} label="Or try this" value={val('suggest', 'ibro.m_csc')} onChange={set('suggest')} labelMt={0} hint="Letters, numbers, dot and underscore only" hintMt={6} />
+              </>
+            )}
+          </div>
+          {/* the frame's `mt-3 flex gap-2 px-5`: 34 px chips, 14/600, the first inverted */}
+          <div style={{ display: 'flex', gap: narrow ? 9 : 8, marginTop: narrow ? 14 : 12 }}>
             {['ibro.m_csc', 'ibrahim.musa', 'ibro_gsu'].map((chip, i) => (
               <button
                 key={chip}
                 type="button"
                 onClick={() => set('suggest')(chip)}
-                className={i === 0 ? 'su-chip hit-44' : 'su-n hit-44'}
-                style={{ height: 25, borderRadius: 999, paddingInline: 13, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 16, fontWeight: i === 0 ? 600 : 400, color: i === 0 ? undefined : INK }}
+                className={`${narrow ? (i === 0 ? 'su-chip hit-44' : 'su-n hit-44') : i === 0 ? 'su-chip' : 'su-n'} ${narrow ? 'hit-44' : ''}`}
+                style={{ ...ROW, height: narrow ? 25 : 34, borderRadius: 999, paddingInline: narrow ? 13 : 14, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: narrow ? 16 : 14, fontWeight: narrow && i !== 0 ? 400 : 600, color: narrow ? (i === 0 ? undefined : INK) : i === 0 ? 'var(--bg)' : INK, lineHeight: narrow ? undefined : '21px' }}
               >
                 {chip}
               </button>
@@ -1559,28 +2223,83 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
         </Screen>
       );
 
-    /* ---- 34 · Add a recovery email --------------------------------- */
+    /* ---- 34 · Add a recovery email (s1: field + shield note) -------- */
     case 'recovery':
+      if (narrow) {
+        /* Under 360 the shipped tree is the one every 320 plate was captured with, and it is
+           approved: this pass cannot move a 320 plate. */
+                return (
+          <Screen onBack={() => go('handle')} count="4 of 6" foot={<Btn onClick={() => go('password')}>Continue</Btn>}>
+            <Bar segments={6} done={4} mt={0} />
+            <h1 style={{ ...title(35), marginTop: 18 }}>Add a recovery email</h1>
+            <p style={{ ...SUB, marginTop: 8 }}>Only used if you forget your password. We never share it and never send promotions.</p>
+            <RingField
+              icon={<DsEnvelope size={22} />}
+              label="Email"
+              value={val('email', 'ibrahim.musa@gmail.com')}
+              onChange={set('email')}
+              labelMt={21}
+              height={58}
+              autoFocus
+            />
+            <div className="su-n" style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginTop: 18, borderRadius: 16, paddingBlock: 14, paddingInline: 14 }}>
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }}>
+                <path d="M12 3 18.4 5.6v5.9c0 3.8-2.6 6.6-6.4 7.7-3.8-1.1-6.4-3.9-6.4-7.7V5.6z" fill="none" stroke={BRAND_TEXT} strokeWidth="1.7" strokeLinejoin="round" />
+                <path d="M9.2 11.7l2 2 3.5-3.8" fill="none" stroke={BRAND_TEXT} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <p style={{ ...CARD_BODY, fontSize: 15.5, lineHeight: '20px', maxWidth: 236, color: INK2 }}>Your matric number stays hidden from other students. Only your name and department show.</p>
+            </div>
+          </Screen>
+        );
+
+            /* ---- 35 · the 6-digit email code -------------------------------- */
+      }
+
       return (
-        <Screen onBack={() => go('handle')} count="4 of 6" foot={<Btn onClick={() => go('password')}>Continue</Btn>}>
-          <Bar segments={6} done={4} mt={0} />
-          <h1 style={{ ...title(35), marginTop: 18 }}>Add a recovery email</h1>
-          <p style={{ ...SUB, marginTop: 8 }}>Only used if you forget your password. We never share it and never send promotions.</p>
-          <RingField
-            icon={<DsEnvelope size={22} />}
-            label="Email"
-            value={val('email', 'ibrahim.musa@gmail.com')}
-            onChange={set('email')}
-            labelMt={21}
-            height={58}
-            autoFocus
-          />
-          <div className="su-n" style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginTop: 18, borderRadius: 16, paddingBlock: 14, paddingInline: 14 }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }}>
-              <path d="M12 3 18.4 5.6v5.9c0 3.8-2.6 6.6-6.4 7.7-3.8-1.1-6.4-3.9-6.4-7.7V5.6z" fill="none" stroke={BRAND_TEXT} strokeWidth="1.7" strokeLinejoin="round" />
-              <path d="M9.2 11.7l2 2 3.5-3.8" fill="none" stroke={BRAND_TEXT} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <p style={{ ...CARD_BODY, fontSize: 15.5, lineHeight: '20px', maxWidth: 236, color: INK2 }}>Your matric number stays hidden from other students. Only your name and department show.</p>
+        <Screen
+          onBack={() => go('handle')}
+          count="4 of 6"
+          navTop={narrow ? undefined : 54}
+          navPad={narrow ? 20 : 16}
+          countSize={narrow ? 16 : 13}
+          backSize={narrow ? undefined : 28}
+          backFlush={!narrow}
+          foot={<Btn text={narrow ? undefined : 17} onClick={() => go('password')}>Continue</Btn>}
+          footStyle={narrow ? undefined : { paddingBottom: 'max(34px, env(safe-area-inset-bottom, 0px))' }}
+        >
+          <Bar segments={6} done={4} mt={0} frame={!narrow} />
+          <div style={{ paddingInline: narrow ? 0 : 4, marginTop: narrow ? 18 : 16, paddingTop: narrow ? 0 : 8 }}>
+            <h1 style={{ ...title(narrow ? 35 : 32, narrow ? undefined : 35.2), ...(narrow ? null : { letterSpacing: '-0.03em' }) }}>Add a recovery email</h1>
+            <p style={{ ...SUB, ...(narrow ? null : { fontSize: 16, marginTop: 8 }) }}>Only used if you forget your password. We never share it and never send promotions.</p>
+          </div>
+          <div style={{ marginTop: narrow ? 21 : 20 }}>
+            {narrow ? (
+              <RingField
+                icon={<DsEnvelope size={22} />}
+                label="Email"
+                value={val('email', 'ibrahim.musa@gmail.com')}
+                onChange={set('email')}
+                labelMt={0}
+                height={58}
+                autoFocus
+              />
+            ) : (
+              <Field
+                frame
+                focus
+                icon={<DsEnvelope size={20} />}
+                label="Email"
+                value={val('email', 'ibrahim.musa@gmail.com')}
+                onChange={set('email')}
+                labelMt={0}
+              />
+            )}
+          </div>
+          {/* the frame's note: `mx-5 mt-4 gap-3 rounded-[18px] bg-fill p-4 text-[14px] leading-snug`
+              — no width cap, so the Book's three lines are the column's own break */}
+          <div className="su-n" style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginTop: narrow ? 18 : 16, borderRadius: narrow ? 16 : 18, paddingBlock: narrow ? 14 : 16, paddingInline: narrow ? 14 : 16 }}>
+            <DsShieldTick size={22} style={{ flexShrink: 0, marginTop: narrow ? 1 : 0, color: BRAND_TEXT }} />
+            <p style={{ fontFamily: FONT, fontSize: narrow ? 15.5 : 14, lineHeight: narrow ? '20px' : '19.25px', letterSpacing: narrow ? '-0.2px' : 'normal', margin: 0, ...(narrow ? { maxWidth: 236 } : null), color: INK2 }}>Your matric number stays hidden from other students. Only your name and department show.</p>
           </div>
         </Screen>
       );
@@ -2273,6 +2992,8 @@ export const SIGNUP_STATES = [
 ] as const;
 
 export type SignupState = (typeof SIGNUP_STATES)[number];
+
+export type LiveSignupRole = 'student' | 'lecturer' | 'staff' | 'applicant';
 
 export interface SignupRecord {
   role: 'student' | 'lecturer' | 'staff' | 'applicant' | 'graduate';

@@ -153,6 +153,8 @@ const LazyCreateSheet = lazyChunk(() =>
   'cover'
 );
 
+import type { LiveSignupRole } from '../../components/auth/SignupFlow';
+
 const LazySignupDoor = lazyChunk(() =>
   import('../../components/auth/SignupDoor').then((m) => ({ default: m.SignupDoor }))
 );
@@ -2092,7 +2094,7 @@ export function MainShell() {
 
   /* One signed-out sign-in/sign-up screen, drawn for whichever door opened it:
      a link, a share preview, or the launch flow. */
-  const authScreen = (mode?: 'signin' | 'signup') => (
+  const authScreen = (mode?: 'signin' | 'signup', role?: LiveSignupRole) => (
     <React.Suspense fallback={<BootScreen />}>
       <LazyAuthScreen
         departments={effectiveDepartments}
@@ -2100,6 +2102,7 @@ export function MainShell() {
         startInForgot={offerForgot}
         onSignupSessionState={handleSignupSessionState}
         startIn={mode}
+        startAs={role}
       />
     </React.Suspense>
   );

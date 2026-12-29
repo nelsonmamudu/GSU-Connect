@@ -228,3 +228,33 @@ test('Terms and Privacy sheets are summary-first and keep the full legal wording
   assert.match(html, /button:not\(\[disabled\]\), summary/);
   assert.match(html, /el\.tagName === 'SUMMARY' \|\| !details \|\| details\.open/);
 });
+
+test('Chapter 01 Create account asks the Book role picker before the real form', () => {
+  const flow = read('src/components/launch/LaunchFlow.tsx');
+  const door = read('src/components/auth/SignupDoor.tsx');
+  const steps = read('src/components/auth/SignupFlow.tsx');
+  const auth = read('src/components/AuthScreen.tsx');
+  const shell = read('src/components/shell/MainShell.tsx');
+
+  // the funnel: signup answers the role question first, signin keeps its own door
+  assert.match(flow, /'splash' \| 'welcome' \| 'getstarted' \| 'rolepick' \| 'auth' \| 'guest'/);
+  assert.match(flow, /setStage\(mode === 'signup' \? 'rolepick' : 'auth'\)/);
+  assert.match(flow, /if \(stage === 'rolepick'\)/);
+  assert.match(flow, /renderAuth\(authMode, authMode === 'signup' \? signupRole : undefined\)/);
+
+  // the picker is the chapter's own screen, not a re-draw: it comes from the sign-up door chunk
+  assert.match(flow, /import\('\.\.\/auth\/SignupDoor'\)\.then\(\(m\) => \(\{ default: m\.LiveRoleStep \}\)\)/);
+  assert.match(door, /export const LiveRoleStep/);
+  assert.match(door, /state="role"/);
+  assert.match(door, /onRole=\{onRole\}/);
+
+  // onRole only redirects the picker's own taps; the capture doors keep walking the chapter states
+  assert.match(steps, /if \(onRole\) onRole\(role\.key\);/);
+  assert.match(steps, /else if \(role\.key === 'student'\) go\('matric'\);/);
+
+  // the answer preselects the real form; validation, Turnstile and submit stay there
+  assert.match(shell, /startAs=\{role\}/);
+  assert.match(auth, /startAs\?: 'student' \| 'lecturer' \| 'staff' \| 'applicant'/);
+  assert.match(auth, /startAs === 'lecturer' \|\| startAs === 'staff' \? 'staff' : 'student'/);
+  assert.ok(!/startAs[\s\S]{0,400}onSubmit=\{handleSignup\}/.test(auth), 'startAs must not touch the submit path');
+});

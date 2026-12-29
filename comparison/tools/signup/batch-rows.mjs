@@ -54,7 +54,9 @@ const ROWS = [
   [23, 'signup', '23-su-staff', 'signup=role-staff'],
   [24, 'signup', '24-su-applicant', 'signup=role-applicant'],
   [25, 'signup', '25-su-graduate', 'signup=role-graduate'],
-  [26, 'signup', '26-su-id', 'signup=matric'],
+  /* 26: the frame draws the numeric pad over this screen (`Page keyboard` + `Keyboard mode="num"`),
+     and a web page cannot raise a real one, so the door asks for the chapter's drawn pad. */
+  [26, 'signup', '26-su-id', 'signup=matric&kb=1'],
   [27, 'signup', '27-su-id-format', 'signup=matric-wrong'],
   [28, 'signup', '28-su-id-exists', 'signup=matric-taken'],
   [29, 'signup', '29-su-details', 'signup=details'],
