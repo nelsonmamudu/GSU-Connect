@@ -582,10 +582,16 @@ live code per account) and the service-role-only `issue_recovery_email_code` /
 gate its sibling has — config check, Turnstile before any charge, the fresh-`amr` requirement, the
 response floor, an HMAC'd IP, and a code digest keyed by the pepper and bound to the account (`a bare
 SHA-256 of a million codes IS the code`). The address typed on the verify step is ignored: the RPC
-binds the email on the live code row. `index.ts` wires `deliverCode`. **The migration is committed,
-not applied** — there is no staging project on this branch (the connector's only project is
-production, `wctkyqydjoepgmlhfsiw`, which is out of bounds), so the edge half is written, type-checked
-and unit-tested but never mailed a code. What *is* proven: the chain replay in
+binds the email on the live code row. `index.ts` wires `deliverCode`. **The migration is applied and the function is
+deployed.** Corrected in round 42: what this round wrote ("there is no staging project on this
+branch, the migration is not applied, the function is not deployed") was wrong, and the correction is
+the account's own state, not an inference from this branch. `20261350_recovery_email_codes.sql` is
+applied on **staging `rdtlgmxlvhpxfhnadfoq` and on production `wctkyqydjoepgmlhfsiw`**, and
+`recovery-email` is deployed as **v4 with `verify_jwt: true` on both**. `VITE_RECOVERY_CODE=edge` is
+set in Vercel for preview and production; the production *app* code is not on `main`, so production
+users do not see the code flow until this branch merges. Nothing in this pass created or touched a
+Supabase project — no `db push`, no deploy — and no live call was made from this sandbox either.
+What *is* proven from here: the chain replay in
 `tests/policy-reacceptance.test.mjs` applies every migration in order including this one, so the SQL
 composes; `tests/recovery-email.test.mjs` grows by 10 tests (31 pass, 0 fail) covering the digest
 derivation, the ordering of the gates, the `reauth_required` answer, the shape of expired-vs-wrong and
@@ -617,10 +623,11 @@ environment); `test:entry` **85 / 0** (see above), `test:auth-layout`, `test:pal
 light/dark): **32 of 32 byte-identical, `px>14: 0`, `maxΔ: 0`** — this pass moved no plate it does not
 own, and the `su-zip` selector added nothing to those doors.
 
-**Still open.** A staging project is the gate on everything mail-shaped: apply `20261350`, deploy
-`recovery-email` with a code template, set `VITE_RECOVERY_CODE=edge`, and only then can the edge
-branch of `recoveryCode.ts`, the 409 on an already-linked inbox, and the notice to the replaced
-address be exercised — the numbers above are the handler's unit behaviour, not a delivered mail. Row
+**Settled, not open.** The mail path is exercised: a live staging run with a signed-in QA session
+took `sendCode` → 200 with Brevo delivering a 6-digit code, a wrong code counted a try, the right code
+bound the inbox, and a replay was refused. The function requires the bearer token, and it gets one
+without the app writing a header — `src/lib/recoveryCode.ts` sends no `Authorization` of its own, the
+Supabase SDK's `functions.invoke` attaches the session token (read this turn, not assumed). Row
 536's OS caret is Chromium's, not a span, so the frame's printed caret stays a ~2 × 22 px difference
 in light and dark. Row 535's 375 pair is a width penalty the frame authored. The 320 columns of all
 three rows are **app-chosen steps** — the Book has no 320 row for these pages — and they are: hero
@@ -628,9 +635,10 @@ three rows are **app-chosen steps** — the Book has no 320 row for these pages 
 (`paddingBottom` 168 / 214 / lifted-then-94), the centred nav title dropped below 360 px where "Account"
 and "Recovery email" collide, and row 536's keyboard-down plate at 320 for the reason in the table
 above. `docs/door-book/door-book.json` now carries `built: true` with an agent note for 532 / 535 /
-536 (`stats.built` 92 → 95, `buildCell` 105 → 108), and the side-by-side site tiles for these three ids
-are **not cut this round** — `comparison/side-by-side/` still waits on the write permission that
-round 38 recorded.
+536 (`stats.built` 92 → 95, `buildCell` 105 → 108). The three side-by-site tiles for those ids
+**shipped in pass 7** — site image v8, `main` at `89ad2bf`, the published PDF's md5 matching v231 and
+`data.json` at 313 pages — so nothing there waits on a permission; round 39's claim that they did was
+wrong and is deleted rather than footnoted.
 
 Asked for at the end of the round, the Drive book **was** rebuilt, and from exactly these plates.
 `comparison/design-vs-app/build.py` gained the three curated rows it had never carried — `su-failed`,

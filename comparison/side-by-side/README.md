@@ -101,3 +101,41 @@ Chromium (Playwright, the same launcher as the app's QA harness) then drove the 
 
 One name to know about: `del-account` is not a Door Book screen. The atlas calls it
 `delete-account` (p.539), so that is the id the site uses.
+
+## Apply it — chapter 03's status line (pass 8, 29 December 2026)
+
+`feed-chapter03-pass8.patch`, **467,247 bytes, 1 path** (`site/data.json`). Cut against
+`89ad2bf Publish Design against the app PDF v231 (313 pages)` and verified twice in a fresh clone of
+that commit: `git apply --check` passes, and after applying, a walk of `chapters[].topics[].r` finds
+**0** rows among the twelve chapter-03 ids still carrying the words "not in GSU Connect".
+
+What it changes: seven design-column rows — `setup-courses`, `setup-interests` + `setup-follow`,
+`setup-notifs`, `setup-done`, `perm-push` + `perm-camera` + `perm-photos` + `perm-location`,
+`perm-denied-set`, `add-to-home` — had `· not in GSU Connect` in their title, twice on three of them.
+All twelve ids are listed in that same file's `G` array, and all twelve have GSU tiles at every size
+under `site/i/*/g/`, so the annotation was stale. The patch removes the suffix and nothing else: no id
+moves, no group changes, `perm-push-off`'s `· partly` stays because row 67 is still a screen of its own
+rather than Home's banner.
+
+```
+git clone https://github.com/nelsonmamudu/gsu-connect-side-by-side.git
+cd gsu-connect-side-by-side            # main at 89ad2bf, the commit the patch was cut against
+git apply /path/to/feed-chapter03-pass8.patch
+git add site/data.json
+git commit -m "Chapter 03 rows: the flow is in GSU Connect (data.json status line, pass 8)"
+git push origin HEAD:refs/heads/freebuff/feed-chapter03-pass8
+```
+
+**No tile bytes move in this pass, so `site/pictures.sha256` is untouched.** Pass 8 wired chapter 03's
+motion pack (`src/lib/feedMotion.ts`) and then re-shot all 48 plates and rebuilt all 12 sheets:
+`git status --short comparison/` came back with **0 changed files**, so the images already on `main`
+are the current build. The Home rows the same driver owns (69–73) drifted on their relative dates and
+were reverted, not published — they belong to their own pass.
+
+**The PDF still moves by hand.** Replace `site/pdf/Design against the app.pdf` with this repo's
+`Design against the app.pdf` at the working-tree root — git-ignored, so it is not in the clone, and it
+is the file Drive also holds: **313 pages, 75,363,812 bytes, md5 `fad7071984d4ccd374975b5e2f0fe041`**,
+printed 29 December 2026 from `comparison/design-vs-app/build.py` → `build.mjs`. Drive holds the same bytes under the same file id
+(`1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS`) at **version 232** — the content was replaced in place, no second
+document was created. `site/data.json` needs no page-count edit for it: `pdfs[0].n` already reads
+"313 pages · GSU Connect design against the app (29 December 2026)" and the deck is still 313 pages.

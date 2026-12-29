@@ -6,10 +6,15 @@
  *
  *  · `edge` — posts to the `recovery-email` function with `action: 'sendCode'` / `action: 'verifyCode'`.
  *    Both actions are written in `supabase/functions/recovery-email/handler.ts` and both call the two
- *    RPCs in `supabase/migrations/20261350_recovery_email_codes.sql`. None of it has been RUN: there is
- *    no staging project on this branch (the only one the connector can see is production, which is out
- *    of bounds), the migration is not applied, and the function is not deployed. Written, reviewed,
- *    type-checked — not exercised. The pass's report says so in as many words.
+ *    RPCs in `supabase/migrations/20261350_recovery_email_codes.sql`. That migration is **applied** on
+ *    staging (`rdtlgmxlvhpxfhnadfoq`) and on production (`wctkyqydjoepgmlhfsiw`), and the function is
+ *    **deployed as v4 with `verify_jwt: true` on both** — corrected in pass 8, which also removes the
+ *    note here claiming none of it had been run. A live staging pass with a signed-in QA session took
+ *    `sendCode` → 200 with Brevo delivering the code, counted a wrong code, bound the inbox on the
+ *    right one and refused a replay. Nothing in this file sends an `Authorization` header: lines 88 and
+ *    127 go through `supabase.functions.invoke`, which attaches the session's bearer token itself.
+ *    Vercel carries `VITE_RECOVERY_CODE=edge` for preview and production; the production *app* is not
+ *    on `main` yet, so production users keep the link-based flow until this branch merges.
  *  · `staging` — a deterministic local pair used when no staging project is wired up: the code is
  *    fixed, kept in sessionStorage with an expiry, and nothing leaves the device. The UI is identical,
  *    which is the point: the screen and its states can be built and captured while the mail path is
