@@ -840,6 +840,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           composeIntent={composeIntent}
           room={segment === 'connections' ? 'named' : 'all'}
           onlyAuthorNames={segment === 'connections' ? connectionNames : undefined}
+          onlyAuthorIds={segment === 'connections' ? connections : undefined}
           hideScopeSwitcher
           onOpenOwnProfile={onOpenOwnProfile}
           feedSlot={feedSlot}

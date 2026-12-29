@@ -134,10 +134,12 @@ loop); the dock's pill reads `0.421s`; the anonymous card runs `hm-veil`. Under
 `prefers-reduced-motion: reduce` the same reads come back `animation: none` / `0deg` / the 140 ms
 fade twins, and every plate is byte-identical to the Book's.
 
-One limit on that evidence: the signed-in fixture's moment rail paints no unseen ring at all
-(`.gx-story-ring` counts 0 — every moment in it is seen), so the ring rule is proven by injecting a
-ring element into the mounted `.hm-root` rather than by a fixture element. It is also why the rail's
-pixels are the only thing the ring could ever have moved, and they read 0 px across all twenty panels.
+**Corrected in Round 35 (below): that limit is gone.** The sentence above was written from a probe
+that navigated to Home without the capture's frozen page clock, and expired moments are what that
+looks like: the rail had only its own-moment chip. Run through the capture's own session the fixture
+rail paints **6 `.gx-story-ring` chips, 3 of them `hm-m-ring-spin`, 0 `gx-story-ring-seen`** — every
+moment in `qa-harness/mock-supabase.mjs:300` carries `viewed_by: []`, so they are all unseen — and the
+rotation is measured on those elements rather than on an injected one.
 
 ### Not wired, and why
 
@@ -155,10 +157,16 @@ prints no live-status pattern, and deleting the loop would change what the row s
    `maxΔ 0` against the committed plates. What the frame really measures is a 390 px wide canvas (the
    geometry section below), so its ink is 1.5 px wider and 4 px taller than the flow's 288 px box by
    construction, not by defect.
-2. **Row 57 draws nine course rows, the frame six** — the list is `knownCodes`, not a constant; the
-   disc, pitch and rule geometry now match (below), the row count is fixture content.
-3. **Row 71 (Connections) shows the same posts as row 69** — the filter is applied
-   (`onlyAuthorNames`), and the connected fixture authors happen to be the authors of the top posts.
+2. ~~**Row 57 draws nine course rows, the frame six**~~ — **closed in Round 35.** The card is six rows
+   tall and the rest scroll on inside it (below), which is what the frame draws.
+3. ~~**Row 71 (Connections) shows the same posts as row 69**~~ — **that was wrong, and Round 35
+   measures it.** The shipped panels are different pictures: `69-foryou-375.png` against
+   `71-following-375.png` (both 750 x 1688) differ by **735,905 px** with maxΔ 255 over the band
+   y 55 → 843.5. In the capture's session the For You room lists 19 cards and Connections 10 — the
+   anonymous confessions, Halima Garba's posts and the two other re-shares drop out. What was true is
+   that the join was fragile: it matched on the author *name*, so a post whose card credits a spelling
+   the directory does not use would have vanished from its own author's room. The join is by
+   `named_author_id` now, with the name kept as the fallback.
 4. **Relative times** — a frozen clock makes `Up next · tomorrow` / `11:28 am` stable, but the
    design's `38m` / `9m` / `2m ago` labels are not producible from `formatShortTime`
    (`src/types.ts:1182`); matching them is a formatter change, not a capture change, and needs
@@ -208,3 +216,116 @@ signup 45 = 110, every one still byte-identical to HEAD.
 Not re-captured, and why: rows 55/56 are the signup chapter's staff-email doors (not in
 `batch-setup.mjs`'s row table) and `68-refused-location` / `68-refused-photos` have no `setup=` door
 in that harness either — all three sets of sheets therefore stay exactly as committed.
+
+---
+
+## Round 35 — row 57's six visible rows, and the rail's rings are real (rows 57, 69–73 only)
+
+Nothing outside these rows was re-captured, and the budgets were not raised.
+
+### Row 57 — the card holds six rows and the rest scroll on
+
+The frame is not a nine-row list. `57-setup-courses(-dark).png` draws a card containing **exactly six
+rows**, the sixth (PHY 201, unticked) sitting against the card's own bottom edge — the list continues
+past it. The app printed the whole register in one card, so the card was capped rather than the fixture
+trimmed: `catalogueFor('Computer Science', '200')` offers 6 courses, `preselectedCodes` returns
+*offered ∪ profile* codes, and `FillMyFeed.tsx:411` adds the three "On your profile" extras on top, so
+`knownCodes` is 9 and a row-count change would have hidden real data.
+
+| what | frame | app before | app after |
+|---|---|---|---|
+| `.ff-m-row` box | 64.5 pitch | `padding: 13.5px 16px` (measured 65) | **`height: 65`, `padding: 0 16px`**, content centred — plate hairlines 366/367 → 431/432 → 496/497 → 561/562 = **65.0** |
+| card height | 6 rows, cut at the edge | 9 rows, ends at y 757 (below the fold) | **`max-height: 390`**, card ends at y 690/691 = 389 inner |
+| rows beyond six | scroll on | visible, pushing the fold | **scroll inside the card** (`overflow-y: auto`, `overscroll-behavior: contain`, `no-scrollbar` kept) |
+
+Read in the mounted page (`/tmp/ck/p11/list.mjs`, `?setup=courses`, dark, the harness's own seed):
+**DOM rows 10** (9 courses + the add-a-code field), **visible 6**, `clientHeight 390`,
+`scrollHeight 630`, `scrollTop 0 → 240`, and at the bottom of that scroll the last visible rows are
+STA 211, GST 212, PHY 201, ENV 201, ENV 203, CSC 205 — the four rows that used to push the card past
+the fold. The cap is a style *prop* because the stylesheet is at 41.7 KB of its 42.0 KB cap.
+
+Cost, stated: the dark plate's card bottom moves from y 757 to y 691. That is the point of the row —
+the card ends where a six-row card ends — and it is the only home/setup pixel this round changes.
+The frame's own cut is slightly deeper still: its card runs 370 → 744.5 (374.5 css), so PHY 201's title
+is clipped by its bottom edge and only 5.8 rows fit. The app shows six **complete** rows, because a
+row that is cut mid-line is not a tap target; the 15.5 px difference is the deliberate part of this fix.
+Row 57 was re-shot into the repo (`/tmp/ck/p11/geo6`) and its sheet rebuilt; rows 58/59 are untouched.
+
+### Rows 69–73 — re-captured on this tree
+
+**20 panels, 0 px, maxΔ 0** against the committed files (`/tmp/ck/p11/home2` vs `git show HEAD:…`),
+with the row-57 cap, the `onlyAuthorIds` join and the `CONNS` seed in place. The Connections fix moves
+no pixels on this fixture — the fixture's connected authors were already spelled the way their cards
+spell them — so it is a robustness fix, recorded as such rather than as a re-shoot.
+
+The two rooms are nevertheless different pictures and now provably so:
+
+| | For You | Connections |
+|---|---|---|
+| committed panels at 375 | `69-foryou-375.png` | `71-following-375.png` |
+| pixels apart | **735,905** apart from 71 (maxΔ 255, changed band y 55 → 843.5) | |
+| cards in the capture's session | 19 | 10 |
+| what drops out | — | the anonymous confessions, Halima Garba's posts, the two re-shares by people this phone did not connect with |
+| what stays | everything campus-wide | only posts whose `named_author_id` is in the connected set, plus the phone's own post |
+
+`batch-setup.mjs`'s seed takes **`CONNS`** now (comma-separated uids, default the shipped three), so
+the room is a knob and not an accident. Setting `CONNS=u-halima` moves row 71 by **375,366 px**
+(375 light), 370,911 (375 dark), 73,876 / 79,059 (320) and the room lists Halima's two posts and her
+re-share instead — measured, then reverted, so the Book keeps its committed plate.
+
+### The rings
+
+The fixture already marks every moment unseen (`qa-harness/mock-supabase.mjs:300`, `viewed_by: []` on
+all seven, and `gsu_moments_seen_*` is absent from `localStorage` in the capture's session), so the
+rail paints real unseen rings: **7 chips, 6 `.gx-story-ring`, 3 with `hm-m-ring-spin`, 0
+`.gx-story-ring-seen`**. Read on those elements (`/tmp/ck/p11/rail.mjs`, :3021, page clock at the
+capture anchor 2026-12-28T12:50:05.704Z):
+
+| | value |
+|---|---|
+| box | 58 x 58 css, `padding: 2.5px` → a 2.5 px annulus over a 2.5 px `bg-bg` gap over a 48 px avatar |
+| background | `conic-gradient(from var(--hm-angle), rgb(245,163,0), rgb(18,165,108), …)` |
+| spinning three | `animation-name: hm-ring-turn`, `6s`, `linear`, `infinite` |
+| `--hm-angle` | 74.994deg → 134.994deg → 194.994deg over 1000 ms steps = **60.000 deg/s**, 360° per loop |
+| still three | `animation-name: none`, `--hm-angle: 0deg`, background with no `from` clause |
+| under `reduce` | all six read `none` / `0deg` at t0, +1000 ms, +2000 ms → **0.000 deg/s** — which is why the panels above stay at 0 px |
+
+Against the design's rail:
+
+| | frame 69 / 71 | app |
+|---|---|---|
+| tile | 68 css outer (column groups 98–165.5, 180–247.5, 262–329.5) | 58 outer |
+| pitch | 82 | 74 |
+| ring hue | varies per story — gold on the Registry story, cyan and blue on the middle two, red on the clipped one | one gold→green conic on every unseen story, so the hue a row shows depends on the angle it is read at |
+| own chip | green `+` badge at the bottom right | same, same corner |
+| order | Your moment, Ibrahim, Fatima, Yusuf, Halima | same five, same order |
+
+So the ring is the right object in the right place with the right badge, and two numbers are genuinely
+different: the tile is 10 px smaller than the frame's and the app does not vary the hue per story.
+Both are shape/scale departures of the same family as rows 58/59 in chapter 03, and neither is
+changed this round: the rail's size is what rows 69–73 and the moment viewer were fitted to.
+
+Still open, deliberately untouched: `v1` credits "Fatima Bello · Mass Communication" while `u-fatima`'s
+profile is "Fatima Abdullahi · Law 300" (`mock-supabase.mjs:105` against `:233`) — the id join is what
+keeps that post in her room, and renaming the card would move rows 86–88; and design 71's hero is
+"Hauwa Yusuf · Nursing Science · 400L", a person the fixture has no profile for, so the app's
+Connections plate cannot show that post and does not claim to.
+
+### Controls run on this round
+
+| control | result |
+|---|---|
+| `npx tsc -p tsconfig.json --noEmit` | clean in `src/` (only the pre-existing `docs/motion/code/demos` TS2305) |
+| rows 69–73, 20 panels | **0 px, maxΔ 0** vs the committed files |
+| row 57, 4 panels + sheet | re-shot; card 389 inner, 6 visible rows, 10 in the DOM |
+| ring census, motion allowed | 6 rings / 3 spinning / 0 seen, 60.000 deg/s |
+| ring census, `reduce` | 6 rings / 0 animating, 0.000 deg/s |
+
+| `npm run build` | ok; release stamp `467b9d2` |
+| `npm run check:budget` | **162.7 KB** first-load JS of 200.0 KB (37.3 KB under), **41.7 KB** stylesheet of 42.0 KB — no ceiling raised |
+| `npx tsc -p tsconfig.json --noEmit` | clean in `src/` |
+| rows 58, 59, 60, 61 (16 panels) re-shot on this tree | **0 px, maxΔ 0** — the `.ff-m-row` height change is scoped to the courses block |
+| rows 57, 58 after the touch-target comment (8 panels) | **0 px, maxΔ 0** — the comment is JSX-only |
+| `node scripts/check-hit-targets.mjs` | passes. **Correction to pass 10:** its report ran a 42-test subset and said "2 failures". The whole suite (`tests/*.test.ts` + `tests/*.test.mjs`, 865 tests) has **66 failures at HEAD `467b9d2`**, one of which is this guardrail on `FillMyFeed.tsx:1019` — introduced by pass 10's row-58 tile fix, which moved the tile to 100 x 100 in a *style prop* the class-based scanner cannot read. It is now recorded with a `target-allow:` note rather than by growing a utility at the stylesheet cap. |
+| the same suite on this tree | **865 tests, 797 pass, 64 fail** — the 66 → 64 difference is this guardrail plus `tests/download-redirect.test.mjs` (a server-spawning test that flips between runs); the name-by-name diff against a fresh `git archive HEAD` export shows **no test this pass breaks** |
+| `CONNS` control on row 71 | **375,366 px** (375 light), 370,911 (375 dark), 73,876 / 79,059 (320) vs the committed panels — the room follows the connected set; the capture was reverted so the Book keeps its shipped plate. (An earlier reading of "0 px" from this control was invalid: `batch-setup.mjs` copies every plate into the repo as it writes `OUT`, so that comparison asked a file to differ from its own copy. It is repeated here against `git show HEAD:`.) |

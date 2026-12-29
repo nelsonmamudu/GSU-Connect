@@ -148,11 +148,16 @@ interface ConfessionsViewProps {
   /**
    * Connections tab: only signed posts by the people this phone connected with.
    *
-   * A post carries no author uid (`CampusConfession` is deliberately without
-   * one), so the join is on the author's name from the approved directory.
-   * That is the honest limit of the current schema and the PDF row says so.
+   * The join is on `authorId` — migration 20261347 derives it from `named_author_id`
+   * for every named post, which is the only kind this room shows. A card stamps the
+   * name its author chose at publish time, and that can differ from the profile name
+   * (the fixture's `v1` is Fatima Bello on the post, Fatima Abdullahi in the directory),
+   * so a name-only join silently drops a connected author's own post. The name list
+   * stays as the fallback for a payload without the derived column.
    */
   onlyAuthorNames?: string[];
+  /** Connection uids from the outer Pulse shell — the same set the badge counts. */
+  onlyAuthorIds?: string[];
   /** Outer Pulse segmented already scopes the room; hide legacy feed chrome. */
   hideScopeSwitcher?: boolean;
   onOpenOwnProfile?: () => void;
@@ -371,6 +376,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   composeIntent = null,
   room = 'all',
   onlyAuthorNames,
+  onlyAuthorIds,
   deptOnly = false,
   hideScopeSwitcher = false,
   onOpenOwnProfile,
@@ -839,10 +845,18 @@ const approvedRolesByNameAndDept = useMemo(() => {
     const myDept = (currentUser.department || '').trim();
     if (viewMode === 'feed' && room === 'named') {
       filtered = filtered.filter((c) => c.postAs === 'named');
-      if (onlyAuthorNames && onlyAuthorNames.length) {
-        const wanted = new Set(onlyAuthorNames.map((name) => name.trim().toLowerCase()));
+      /* An author owns their post: the connection's uid is the key, and the name list
+         only catches a post whose derived id is missing. Without this the Connections
+         room is a name search, and a card published under a spelling the directory does
+         not use disappears from the room its own author is in. */
+      if ((onlyAuthorNames && onlyAuthorNames.length) || (onlyAuthorIds && onlyAuthorIds.length)) {
+        const wanted = new Set((onlyAuthorNames || []).map((name) => name.trim().toLowerCase()));
+        const wantedIds = new Set(onlyAuthorIds || []);
         filtered = filtered.filter(
-          (c) => myPostIds.has(c.id) || wanted.has((c.authorName || '').trim().toLowerCase()),
+          (c) =>
+            myPostIds.has(c.id) ||
+            (typeof c.authorId === 'string' && wantedIds.has(c.authorId)) ||
+            wanted.has((c.authorName || '').trim().toLowerCase()),
         );
       }
       if (deptOnly) {
@@ -902,6 +916,7 @@ const approvedRolesByNameAndDept = useMemo(() => {
     reports,
     room,
     onlyAuthorNames,
+    onlyAuthorIds,
     deptOnly,
     currentUser.department,
     myPostIds,

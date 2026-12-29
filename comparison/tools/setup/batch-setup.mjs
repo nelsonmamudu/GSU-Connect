@@ -99,7 +99,11 @@ async function session(width, theme, { clock = '' } = {}) {
     courses: ['CSC 201', 'CSC 203', 'MTH 201', 'STA 211', 'GST 212'],
     interests: ['football', 'music', 'memes', 'tech'],
     hostel: '',
-    connections: ['u-ibrahim', 'u-fatima', 'u-yusuf'],
+    /* Row 71 is the Connections plate, so the seed is the fixture: which authors
+       are connected decides which posts the room shows. `CONNS` overrides it
+       (comma-separated profile ids) so a re-capture can be pointed at the authors
+       a design frame credits; the default is the shipped three. */
+    connections: (process.env.CONNS || 'u-ibrahim,u-fatima,u-yusuf').split(',').map((s) => s.trim()).filter(Boolean),
   }));
   /* The policy gate is a one-time notice on a real account; the double does not
      keep it, so the capture answers it the way a student who accepted would. */

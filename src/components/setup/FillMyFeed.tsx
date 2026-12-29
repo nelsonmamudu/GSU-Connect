@@ -1016,6 +1016,8 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
             {INTERESTS.map((interest) => {
               const on = interests.includes(interest.id);
               return (
+              /* target-allow: the tile is 100 x 100 (row 58's measured frame box) and the size is a
+                 style prop, which the class-based guardrail cannot read — 5x the 44 pt minimum. */
                 <button
                   key={interest.id}
                   type="button"
@@ -1093,7 +1095,15 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
           )}
         </div>
 
-        <div className="ff-course-list mx-5 mt-2 shrink-0 overflow-hidden rounded-[20px]">
+        {/* Design 57's card is six rows tall — five ticked plus PHY 201 unticked, cut
+            off by the card's own bottom edge — and the list goes on below it. The rows
+            are a fixed 65 px (the measured pitch, vertically centred), so six of them
+            are exactly 390 px; the register's remaining courses and the add-a-code row
+            scroll inside the card. Sizes are inline because the stylesheet is at cap. */}
+        <div
+          className="ff-course-list no-scrollbar mx-5 mt-2 shrink-0 overflow-x-hidden rounded-[20px]"
+          style={{ maxHeight: 390, overflowY: 'auto', overscrollBehavior: 'contain' }}
+        >
           {knownCodes.length === 0 && (
             <p className="px-1 py-5 text-sm leading-snug" style={{ color: L2 }}>
               We don’t hold a register for {currentUser.department || 'your department'} yet. Type the course
@@ -1118,7 +1128,10 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
                    the stylesheet is at its 42.0 KB cap; `ff-course-list` is what
                    gives this block its dark-revision card (see FF_SHELL_CSS). */
                 className="ff-m-row flex w-full items-center text-left"
-                style={{ gap: 14, padding: '13.5px 16px', borderBottom: `0.5px solid ${LINE}` }}
+                /* height, not padding: the six-row card above needs an exact pitch, and
+                   65 px with the content centred inside is the pitch this block measured
+                   on the frame (64.5) and on the previous plate (65). */
+                style={{ gap: 14, height: 65, padding: '0 16px', borderBottom: `0.5px solid ${LINE}` }}
               >
                 <span
                   className="grid shrink-0 place-items-center rounded-full border-[1.75px]"
