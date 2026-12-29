@@ -320,3 +320,18 @@ contrast, and stated in every row note; the global dark `--indigo` stays chapter
 (`.su-indigo`, `.su-fill-indigo`) until the rows that use the token outside this chapter are
 reviewed; and the handle chips' pitch on row 33 is 4.1 px tighter than the page's at the same 14/600,
 which is face width, not geometry. `ScreenDoor` rows 6–7's inert doors are unchanged.
+
+**Capture and tile deltas.** All nine rows were re-shot through the gated code at both widths and
+both themes: the 36 375-quad captures differ from the shipped ones (that is the fix), and the 18
+320 captures are byte-identical except rows 26 and 34, which carry the caret's 88 pixels. The
+sheets were re-spliced with `splice.py` from the shipped originals, and for all nine rows its two
+design panels are pixel-identical to HEAD's — the plates in `signup/design/` were never touched.
+The collateral re-shoot of the 15 rows outside this range (18, 20–25, 35, 40, 42, 43, 45, 46, 49,
+50 — 75 captures, into a scratch directory) came back **0.000 % over threshold, maximum channel
+delta 0**, on every file but rows 18 and 20's 320 pair and 18's 375-dark, where the same 88-pixel
+caret column appears — those rows autofocus a well too and this pass never edited them.
+`comparison/side-by-side/su-id-flow-pass5.patch` carries the 36 tiles for the nine ids and 36
+`pictures.sha256` lines, nothing else: base `56aad73`, `git apply --check` clean from a fresh
+clone, and the applied tree byte-equal to the cut commit. The Book rebuilt with these rows is
+**311 pages, 74,316,207 bytes**, `check_pdf_chars.py` failing 0, and it replaced the content of
+the Drive copy at **version 229**.
