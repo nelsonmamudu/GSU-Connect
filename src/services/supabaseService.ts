@@ -5529,13 +5529,9 @@ export async function deleteConfession(confessionId: string): Promise<void> {
  */
 export async function restoreConfession(confessionId: string): Promise<void> {
   if (!confessionId) throw new Error('Post not found.');
-  const { data, error } = await supabase
-    .from('confessions')
-    .update({ deleted_at: null, deleted_by: null })
-    .eq('id', confessionId)
-    .select('id');
+  const { data, error } = await supabase.rpc('restore_own_confession', { p_post: confessionId });
   if (error) throw new Error(error.message);
-  if (!Array.isArray(data) || data.length !== 1) {
+  if (data !== true) {
     throw new Error('That post could not be restored. It may have been deleted for good.');
   }
   emitTableSync('confessions');
