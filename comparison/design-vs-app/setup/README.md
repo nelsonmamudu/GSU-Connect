@@ -120,7 +120,9 @@ survive. The old hand-tuned rules went as the pack arrived: `Btn`'s `transition 
 → `.ff-m-press`, the hostel `Chip`'s `transition` → `.ff-m-chip`, the interest tile's `transition` →
 `.ff-m-tile`, and `.ff-m-row` / `.ff-m-back` / `.ff-m-link` / `.ff-m-seg` / `.ff-m-stamp` /
 `.ff-m-shake` / `.ff-m-toast` added. `grep -n "transition \|active:scale\|animate-" src/components/setup/FillMyFeed.tsx`
-now returns nothing: one motion system per screen, no residue of the old one.
+now matches one line only, and it is a sentence of prose (line 342, "A transition needs the screen that
+is leaving…") — no Tailwind motion utility is left in the file: one motion system per screen, no residue
+of the old one.
 
 **Proof that it runs, and proof that nothing blinks.** `/tmp/ck/p9/motion.mjs` drives the same
 session as `batch-setup.mjs` at 375 × 844 but with `reducedMotion: 'no-preference'`, and asks the
