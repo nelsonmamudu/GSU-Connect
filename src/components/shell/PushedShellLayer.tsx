@@ -31,6 +31,7 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   /* Design p.99's own title, and the back label above it reads "Settings", which is
      where the row that opens this lives. */
   deleted: 'Recently deleted',
+  recovery: 'Recovery email',
   help: 'Help & FAQ',
   about: 'About',
 };

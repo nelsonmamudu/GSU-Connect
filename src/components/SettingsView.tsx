@@ -79,6 +79,11 @@ import { SUPPORT_EMAIL } from '../lib/constants';
 import { saveFileToDevice } from '../lib/saveFile';
 import { friendlyEntryError } from '../utils/entryErrors';
 import { maskEmail } from '../utils/maskEmail';
+/* Door Book p.536 — the code-confirmed recovery email page. Behind `VITE_RECOVERY_CODE`, which is
+   unset in production: with the flag off this import pulls in the screen but no row offers it, and
+   `settings/security` keeps the link-based flow that ships today. */
+import { RecoveryLaterScreen } from './auth/RecoveryLaterScreen';
+import { recoveryCodeMode, sendRecoveryCode, verifyRecoveryCode } from '../lib/recoveryCode';
 import { haptic, isHapticsEnabled, setHapticsEnabled } from '../lib/haptics';
 import { useAndroidBack } from '../lib/backButton';
 import { topModal, useDialogFocus } from '../lib/dialogFocus';
@@ -406,6 +411,9 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   };
 
   // Recovery email
+  /* Staging switch (never flipped from this repo): 'off' keeps the link flow below, 'staging' runs
+     the deterministic local code path, 'edge' posts to recovery-email's sendCode/verifyCode. */
+  const recoveryCodesOn = recoveryCodeMode() !== 'off';
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [recoveryStatus, setRecoveryStatus] = useState<{
     verified: boolean;
@@ -424,7 +432,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const [reauthRequiredRecovery, setReauthRequiredRecovery] = useState(false);
 
   useEffect(() => {
-    if (page !== 'security') return;
+    if (page !== 'security' && page !== 'recovery') return;
     let active = true;
     const load = () => {
       setLoadingRecovery(true); setRecoveryLoadError(false);
@@ -483,7 +491,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   };
 
   useEffect(() => {
-    if (page !== 'security') { setRecoveryPassword(''); setEditingRecovery(false); setRecoveryError(null); }
+    if (page !== 'security' && page !== 'recovery') { setRecoveryPassword(''); setEditingRecovery(false); setRecoveryError(null); }
   }, [page]);
 
   // Change password
@@ -802,8 +810,22 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   };
 
   if (page === 'root') {
-    const accountRows = [
+    const accountRows: { title: string; subtitle?: string; icon: SettingsIcon; color: string; destination: AppTab }[] = [
       { title: 'Account security', subtitle: 'Recovery email, password, sessions', icon: Lock, color: '#0A84FF', destination: 'settings/security' },
+      /* The Book gives the recovery email its own row on the account page (p.500 pushes it from
+         both settings-account and settings-devices). Only offered when the code path is switched on,
+         so the shipped production list is untouched. */
+      ...(recoveryCodesOn
+        ? [{
+            title: 'Recovery email',
+            subtitle: recoveryStatus?.verified
+              ? recoveryStatus.maskedEmail || 'Confirmed'
+              : recoveryEmail ? 'Not confirmed yet' : 'Add one so we can reach you',
+            icon: Mail,
+            color: '#30B0C7',
+            destination: 'settings/recovery' as AppTab,
+          }]
+        : []),
       { title: 'Privacy & access', subtitle: 'Who can see what', icon: Eye, color: '#30B0C7', destination: 'settings/privacy' },
       { title: 'Notifications', subtitle: 'Push and quiet hours', icon: Bell, color: '#FF3B30', destination: 'settings/notifications' },
     ] as const;
@@ -1289,6 +1311,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                       type="button"
                       disabled={loadingRecovery || recoveryLoadError}
                       onClick={() => {
+                        if (recoveryCodesOn) { haptic('light'); onNavigate('settings/recovery'); return; }
                         setRecoveryInput(recoveryEmail);
                         setRecoveryPassword('');
                         setRecoveryError(null);
@@ -1749,6 +1772,33 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           })}
         </ListGroup>
       );
+  } else if (page === 'recovery') {
+    /* Door Book p.536, in the app's own drill-down: the screen draws the same page the frame
+       prints, and the code steps that the plate does not show. `layout='flow'` so the Settings
+       scroll container and the tab bar stay where the app puts them. */
+    body = (
+      <RecoveryLaterScreen
+        layout="flow"
+        status={recoveryStatus?.verified ? 'confirmed' : recoveryEmail ? 'pending' : 'unconfirmed'}
+        maskedEmail={recoveryStatus?.maskedEmail || (recoveryEmail ? maskEmail(recoveryEmail) : '')}
+        initialEmail={recoveryEmail || ''}
+        onBack={() => onNavigate('settings/security')}
+        onSend={async (email) => {
+          const captchaToken = await recoveryCheck.consume().catch(() => undefined);
+          const res = await sendRecoveryCode(email, captchaToken);
+          if (res.ok) setPendingRecovery(email.trim().toLowerCase());
+          return res;
+        }}
+        onVerify={async (code) => verifyRecoveryCode(pendingRecovery || recoveryEmail, code)}
+        onConfirmed={(email) => {
+          showSavedToast('Recovery email set');
+          setRecoveryEmail(email);
+          setPendingRecovery('');
+          setRecoveryRetry((n) => n + 1);
+          window.dispatchEvent(new Event('gsu-recovery-verified'));
+        }}
+      />
+    );
   } else if (page === 'deleted') {
     body =
       deletedLoadError ? (

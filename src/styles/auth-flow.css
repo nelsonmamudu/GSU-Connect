@@ -255,7 +255,8 @@
 }
 /* shake: +/-6px, three cycles, 320ms, once per error -- the pack's own numbers. */
 .auth-zip .shake,
-.gate-zip .shake { animation: shake 320ms ease-in-out 1; }
+.gate-zip .shake,
+.su-zip .shake { animation: shake 320ms ease-in-out 1; }
 .auth-zip .spin { animation: spin 0.8s linear infinite; }
 
 /* ---- segmented control -------------------------------------------------- */

@@ -1106,7 +1106,7 @@ Matric/staff-ID sign-in, Face ID, recovery, and a six-step sign-up with verifica
 
 ---
 ### P#532 · A#315 · `su-failed` · Sign-up · couldn’t send
-**NEW** · nothing in the app yet · state: Error
+**NEW** · agent says built · state: Error
 
 **Purpose.** Network lost at the last step. Everything typed is kept on the phone and sending is retried automatically when the signal returns.
 
@@ -1155,7 +1155,7 @@ Matric/staff-ID sign-in, Face ID, recovery, and a six-step sign-up with verifica
 
 ---
 ### P#535 · A#323 · `terms-new` · New terms to accept
-**NEW** · nothing in the app yet
+**NEW** · agent says built
 
 **Purpose.** Shown once when the Terms or Privacy change. A summary of what changed, with a link to the full text. People can’t use the app until they accept, but can download their data or sign out.
 
@@ -1172,7 +1172,7 @@ Matric/staff-ID sign-in, Face ID, recovery, and a six-step sign-up with verifica
 
 ---
 ### P#536 · A#324 · `recovery-later` · Recovery email · add later
-**NEW** · nothing in the app yet
+**NEW** · agent says built
 
 **Purpose.** People who skipped the recovery email at sign-up can add it from Account. It must be confirmed by a code; until then it is marked Unconfirmed.
 

@@ -10,6 +10,9 @@ import {
   Trash2,
 } from 'lucide-react';
 import { DsChevronLeft, DsChevronRight, DsCheck, DsCamera, DsImage, DsSearch, DsPlus, DsArrowUp, DsSmilePlus, DsMic } from '../system/icons';
+import { SuFailedScreen } from './SuFailedScreen';
+import { TermsNewScreen } from './TermsNewScreen';
+import { RecoveryLaterScreen } from './RecoveryLaterScreen';
 import { haptic } from '../../lib/haptics';
 import { SU_MOTION_CSS, SU_ROUTES, routeMotion, suDirection } from '../../lib/signupMotion';
 
@@ -1311,7 +1314,11 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
       setEdit((prev) => ({ ...prev, code: '' }));
     }, 400);
     tries.current += 1;
+    /* Two strikes stay on row 35 — shake, clear, retype. The third one moves to row 36, which is
+       the frame's own wrong-code page ("2 tries left"), so that row has a real arrival instead of
+       only the capture deep link; a fifth strike is row 237. */
     if (tries.current >= 5) window.setTimeout(() => go('locked'), 420);
+    else if (tries.current === 3) window.setTimeout(() => go('code-wrong'), 420);
   };
   const pushCode = (key: string) => {
     setEdit((prev) => {
@@ -2565,6 +2572,35 @@ export const SignupFlow: React.FC<Props> = ({ departments, faculties, state, onS
         </Screen>
       );
 
+    /* ---- rows 52 / 55 / 56 · the three app screens, shared with the flow ---- */
+    case 'su-failed':
+      /* p.532, exactly as the app shows it after a submit the network never carried. The Book's
+         two doors are live here too: "Try again" runs onRetry (which the real flow uses to resend)
+         and "Finish later" leaves the draft where Welcome's resume card can find it. */
+      return (
+        <SuFailedScreen
+          capture
+          email="ibrahim.musa@gmail.com"
+          onRetry={() => go('pending')}
+          onFinishLater={() => undefined}
+        />
+      );
+    case 'terms-new':
+      /* p.535. The two design controls are an accept and a legal-sheet link; the app adds the
+         third one ("Not now" → sign out) only when a sign-out handler exists, which a capture
+         door does not pass, so the plate carries the design's two. */
+      return <TermsNewScreen onAccept={() => undefined} />;
+    case 'recovery-later':
+      /* p.536, keyboard up: the frame paints a 300 px placeholder sheet, so the CTA sits at
+         y 462 rather than on the safe area, and the caret is live in the field. */
+      return (
+        <RecoveryLaterScreen
+          mode="capture"
+          initialEmail="ibrahim.musa@gmail.com"
+          onBack={() => go('recovery')}
+        />
+      );
+
     /* ---- 36 · a wrong code ------------------------------------------ */
     case 'code-wrong':
       if (narrow) {
@@ -3636,6 +3672,11 @@ export const SIGNUP_STATES = [
   'proof', 'proof-camera', 'proof-review', 'vouch', 'under18', 'invite', 'invite-errors',
   'pending', 'not-approved', 'more-info', 'edit-while-waiting', 'approved',
   'under16', 'vouch-waiting', 'vouch-no', 'staff-email', 'staff-email-expired',
+  /* Door Book 02 · rows 52, 55 and 56. These three are the app's own screens — mounted by
+     `AuthScreen` (a sign-up the network ate), by the policy gate in `MainShell` (a terms version
+     the account has not accepted) and by `SettingsView` (a recovery email confirmed with a code) —
+     so the door renders those components rather than drawing copies of them. */
+  'su-failed', 'terms-new', 'recovery-later',
 ] as const;
 
 export type SignupState = (typeof SIGNUP_STATES)[number];

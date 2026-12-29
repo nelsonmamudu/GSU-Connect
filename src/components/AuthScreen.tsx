@@ -53,11 +53,18 @@ import { withTimeout } from '../utils/timeout';
 import { routeMotion } from '../lib/signupMotion';
 import {
   clearSignupDraft,
+  persistSignupDraft,
   prefillResetIdentifier,
   readSignupDraft,
+  readSurvivingSignupDraft,
   rememberResetIdentifier,
   writeSignupDraft,
+  type SignupDraft,
 } from '../utils/signupDraft';
+import { SuFailedScreen, type SuFailReason } from './auth/SuFailedScreen';
+import { TermsNewScreen, type PolicyChange } from './auth/TermsNewScreen';
+import { SU, suBtn as suBtnLike, suScreen as suScreenLike, suTitle as suTitleLike } from '../lib/suChrome';
+import { fetchPolicySummary } from '../lib/policySummary';
 
 type AuthMode = 'welcome' | 'login' | 'signup' | 'forgot';
 type LevelSelection = AcademicLevel | 'graduate' | '';
@@ -418,6 +425,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [shake, setShake] = useState(false);
   const [duplicateIdError, setDuplicateIdError] = useState('');
   const [signupNotice, setSignupNotice] = useState('');
+  /* Door Book p.532. A submit that the network ate is not a form error: the answers are already
+     on the phone, so the screen is "we couldn't send", not a red line over the fields. `null`
+     while nothing failed; otherwise why the send did not land. */
+  const [sendFailed, setSendFailed] = useState<{ reason: SuFailReason; message: string } | null>(null);
+  /* The proof choice the failed send was made with, so "Try again" resends the same request. */
+  const lastProofSkip = useRef(false);
+  /* p.532's other half: answers this phone kept through an app kill, offered on Welcome. */
+  const [resumeDraft, setResumeDraft] = useState<SignupDraft | null>(null);
   const [inviteToken] = useState(() => new URLSearchParams(location.search).get('invite') || '');
   const [inviteDept, setInviteDept] = useState('');
   const [ageConfirmed, setAgeConfirmed] = useState(false);
@@ -783,6 +798,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           ? graduationLevelLabel()
           : (level as AcademicLevel);
     const file = skipProof ? null : idCardFile;
+    lastProofSkip.current = skipProof;
     submittingRef.current = true;
     setSubmitting(true);
     setError(null);
@@ -812,7 +828,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           ? { isGraduate: true, graduationClassYear: getGraduationClassYear() }
           : {}),
       });
+      // It landed. Both copies go: p.532's promise only holds while the send is unsent.
       clearSignupDraft();
+      setResumeDraft(null);
+      setSendFailed(null);
       trackFunnel('signup_submitted', {
         accountType,
         level: submittedLevel,
@@ -828,6 +847,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       onSignupSessionState?.('idle');
       const message = formatAuthError(err);
       trackFunnel('auth_error', { mode: 'signup', message });
+      /* Door Book p.532: a send the network never carried, or a request that timed out, is not a
+         mistake in the form. The answers go to the phone's storage first — the screen is allowed
+         to say "saved on this phone" only because this line runs before it is drawn — and the
+         person gets the failure screen instead of a red line over fields they filled correctly. */
+      const rawMessage = String((err as Error | null)?.message ?? '');
+      const offline = isOnline === false || (typeof navigator !== 'undefined' && navigator.onLine === false);
+      const dropped =
+        offline ||
+        err instanceof TypeError ||
+        /Failed to fetch|NetworkError|Network request failed|timeout|timed out|ERR_INTERNET|enotfound|econn/i.test(rawMessage);
+      if (dropped) {
+        persistSignupDraft({ step: 2, fullName, idNumber, department, level: level as string, email, phone: '', accountType });
+        setSendFailed({ reason: offline ? 'offline' : 'server', message });
+        return;
+      }
       setError(message);
       setShake(true);
       if (
@@ -845,6 +879,53 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       try { challenge.reset(); } catch { /* widget not mounted */ }
     }
   };
+
+  /* p.532's two doors. "Try again" re-runs the same submit with the same answers; because the
+     password is never written to storage, a return after an app kill cannot resend silently — it
+     lands on the step where the password is typed again and says why. "Finish later" keeps the
+     draft and hands Welcome the card. */
+  const retrySend = () => {
+    setSendFailed(null);
+    if (password) {
+      void submitSignup(lastProofSkip.current);
+      return;
+    }
+    setStep(2);
+    setError('For your safety this phone never keeps your password. Type it again, then press Create account.');
+    window.setTimeout(() => document.getElementById('password')?.focus(), 120);
+  };
+
+  const finishLater = () => {
+    persistSignupDraft({ step: 2, fullName, idNumber, department, level: level as string, email, phone: '', accountType });
+    setResumeDraft(readSurvivingSignupDraft());
+    setSendFailed(null);
+    setPassword('');
+    setIdCardFile(null);
+    switchMode('welcome');
+  };
+
+  const resumeSignup = () => {
+    const draft = readSurvivingSignupDraft();
+    if (!draft) {
+      setResumeDraft(null);
+      return;
+    }
+    if (draft.fullName) setFullName(draft.fullName);
+    if (draft.idNumber) setIdNumber(draft.idNumber);
+    if (draft.department) setDepartment(draft.department);
+    if (draft.level) setLevel(draft.level as LevelSelection);
+    if (draft.email) setEmail(draft.email);
+    if (draft.accountType === 'staff') setAccountType('staff');
+    setStep(1);
+    switchMode('signup');
+    setError('Your answers are still on this phone. Your password and your ID photo are not — we never store those, so both are asked for again.');
+  };
+
+  /* Welcome has to know before it paints whether this phone is holding a half-finished sign-up. */
+  useEffect(() => {
+    if (mode !== 'welcome') return;
+    setResumeDraft(readSurvivingSignupDraft());
+  }, [mode]);
 
   /* The same working sign-in path as before: client cooldown, captcha token,
      `signInUser`, the signup session hold release. What changed is the words it
@@ -1101,12 +1182,56 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   ) : null;
 
   return (
+    <>
+      {/* Door Book p.532 owns the whole viewport when it is up — the send failed, and there is
+          nothing else to reach for until it is retried or set aside. */}
+      {sendFailed ? (
+        <SuFailedScreen
+          email={email}
+          reason={sendFailed.reason}
+          onRetry={retrySend}
+          onFinishLater={finishLater}
+          onBack={sendFailed.reason === 'server' ? () => { setSendFailed(null); setStep(1); } : undefined}
+        />
+      ) : null}
     <div className={`auth-zip${mode === 'welcome' ? '' : ' flat'}`}>
       <div className="scroll canvas" ref={scrollContainerRef}>
         <div className="auth-shell">
           {mode === 'welcome' && (
             <div className="welcome-wrap">
               {offlinePill}
+              {/* Door Book p.532's other half. "Finish later" leaves the answers on the phone, so
+                  Welcome has to offer them again — including after the app has been killed, which
+                  is the only reason this card reads from localStorage rather than the tab draft.
+                  It appears when a draft exists and never otherwise, so the Book's Welcome plates
+                  (rows 5–7, locked) are painted from a clean device exactly as they were. */}
+              {resumeDraft ? (
+                <div
+                  className="glass"
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 18, marginBottom: 12 }}
+                >
+                  <span className="itile" style={{ background: 'var(--tint)', width: 34, height: 34, borderRadius: '50%' }} aria-hidden="true">
+                    <FileText size={17} />
+                  </span>
+                  <span style={{ minWidth: 0, flex: 1 }}>
+                    <span style={{ display: 'block', fontSize: 15, fontWeight: 700, letterSpacing: '-0.011em' }}>Resume sign-up</span>
+                    <span className="l2" style={{ display: 'block', fontSize: 13, lineHeight: '17px' }}>
+                      {(resumeDraft.fullName || '').trim()
+                        ? `${(resumeDraft.fullName || '').trim().split(/\s+/)[0]}’s answers are still on this phone. `
+                        : 'Your answers are still on this phone. '}
+                      We’ll ask for your password and your ID photo again.
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn hit-44 p"
+                    style={{ height: 38, paddingInline: 14, fontSize: 14, flexShrink: 0 }}
+                    onClick={resumeSignup}
+                  >
+                    Resume
+                  </button>
+                </div>
+              ) : null}
               <div className="welcome-hero">
                 <div
                   className="welcome-float glass"
@@ -1798,6 +1923,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         </div>
       )}
     </div>
+    </>
   );
 };
 
@@ -1812,11 +1938,13 @@ export const PolicyReacceptanceScreen: React.FC<{
   onSignOut?: () => void;
 }> = ({ userId, onAccepted, onSignOut }) => {
   useDisplayPrefs();
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
-  const [termsAccepted, setTermsAccepted] = useState(false);
   const [policyVersion, setPolicyVersion] = useState(SIGNUP_POLICY_FALLBACK_VERSION);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /* p.535's change summary for the version being offered. null = nothing stored for it, in which
+     case the screen keeps the Book's own two cards rather than showing an empty gate. */
+  const [summary, setSummary] = useState<{ lead?: string; changes: PolicyChange[] } | null>(null);
+  const [declined, setDeclined] = useState(false);
   const submittingRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -1837,21 +1965,29 @@ export const PolicyReacceptanceScreen: React.FC<{
       .maybeSingle()
       .then(({ data }) => {
         const value = (data as { value?: unknown } | null)?.value;
-        if (active && typeof value === 'string' && value.trim()) setPolicyVersion(value.trim());
+        if (!active || typeof value !== 'string' || !value.trim()) return;
+        setPolicyVersion(value.trim());
+        /* p.535 asks the screen to say what changed. The rows live in app_settings under
+           `policy_change_summary`, keyed by version; with no row the Book's own two cards stay on
+           screen, so the gate is never blank. A read failure is not an error state — accepting the
+           version is still possible. */
+        void fetchPolicySummary(value.trim()).then((found) => {
+          if (active && found) setSummary({ lead: found.lead, changes: found.changes });
+        });
       });
     return () => {
       active = false;
     };
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  /* p.535 replaced the two checkboxes with one "I accept". The version still has to be the current
+     one — the RPC refuses anything else — and the two statements the checkboxes used to carry are
+     now printed on the screen as the words the button agrees to, so nothing is accepted silently.
+     Sign-up (the Book's row 42 path) still ticks both boxes before it can submit; only this
+     returning-user gate moved to the single button, because that is what p.535 draws. */
+  const handleSubmit = async () => {
     if (submittingRef.current) return;
     setError(null);
-    if (!ageConfirmed || !termsAccepted) {
-      setError('Please accept both statements to continue.');
-      return;
-    }
     if (!policyVersion.trim()) {
       setError('Unable to load the current policy. Please refresh and try again.');
       return;
@@ -1874,104 +2010,55 @@ export const PolicyReacceptanceScreen: React.FC<{
     }
   };
 
-  const errorLine = error ? (
-    <div className="err-t" role="alert">{error}</div>
-  ) : null;
+  if (declined) {
+    /* "Not now" is a real answer, and the answer has consequences. Stated plainly, with the two
+       things the person can still do: sign out (their account and data are not deleted by this
+       decision) or come back and accept. Nothing here reaches the app's surfaces — that is the
+       gate's whole job — and the download path stays inside Settings once they are back in. */
+    return (
+      <div style={{ ...suScreenLike, padding: '0 24px', justifyContent: 'center', gap: 10 }}>
+        <h1 style={{ ...suTitleLike(26), textAlign: 'center' }}>You have not accepted the terms</h1>
+        <p style={{ fontFamily: 'var(--font-display)', fontSize: 16, lineHeight: '22px', color: 'var(--ink-2)', textAlign: 'center', margin: '0 0 6px' }}>
+          GSU Connect stays locked until you do. Your account, your posts and your data are not
+          deleted by this — they are kept, and you can export them from Settings once you are back in.
+        </p>
+        <button
+          type="button"
+          className="hit-44"
+          style={suBtnLike('primary')}
+          onClick={() => setDeclined(false)}
+        >
+          Go back and read them
+        </button>
+        <button
+          type="button"
+          className="hit-44"
+          style={{ ...suBtnLike('plain'), color: 'var(--red)' }}
+          onClick={() => onSignOut?.()}
+        >
+          Sign out
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className="auth-zip">
-      <div className="scroll canvas">
-        <div className="auth-shell">
-          <form onSubmit={handleSubmit} noValidate className="auth-form">
-            <div className="step step-anim">
-              <h1 ref={headingRef} tabIndex={-1} className="t-title signup-title" style={{ outline: 'none' }}>
-                Terms and Privacy Policy
-              </h1>
-            </div>
-            <div className="pad">
-              <p className="t-body l2" style={{ margin: '-4px 2px 18px' }}>
-                Confirm both statements to continue using GSU Connect.
-              </p>
-              <div className="grp flush">
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={ageConfirmed}
-                  className="row hit-44"
-                  style={{ alignItems: 'flex-start', textAlign: 'left' }}
-                  onClick={() => { haptic('light'); setAgeConfirmed((v) => !v); setError(null); }}
-                >
-                  <span
-                    className="rcheck"
-                    style={ageConfirmed
-                      ? { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, background: 'var(--tint2)', color: '#fff' }
-                      : { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, boxShadow: 'inset 0 0 0 1.8px var(--label3)' }}
-                  >
-                    {ageConfirmed && <Check size={14} strokeWidth={3.4} aria-hidden="true" />}
-                  </span>
-                  <span className="t-sub" style={{ flex: 1 }}>
-                    I’m a current or former GSU student, graduate or staff member aged 18 or over.
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={termsAccepted}
-                  className="row hit-44"
-                  style={{ alignItems: 'flex-start', textAlign: 'left' }}
-                  onClick={() => { haptic('light'); setTermsAccepted((v) => !v); setError(null); }}
-                >
-                  <span
-                    className="rcheck"
-                    style={termsAccepted
-                      ? { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, background: 'var(--tint2)', color: '#fff' }
-                      : { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, boxShadow: 'inset 0 0 0 1.8px var(--label3)' }}
-                  >
-                    {termsAccepted && <Check size={14} strokeWidth={3.4} aria-hidden="true" />}
-                  </span>
-                  <span className="t-sub" style={{ flex: 1 }}>
-                    I accept the Terms and the Privacy Policy.
-                  </span>
-                </button>
-              </div>
-              {/* target-allow: inline legal link in a sentence */}
-              <p className="t-cap l2 welcome-legal" style={{ marginTop: 12 }}>
-                By continuing you accept the{' '}
-                {/* target-allow: inline legal link in a sentence */}
-                <button type="button" className="inline-link" data-sheet="terms">Terms</button>
-                {' '}and{' '}
-                {/* target-allow: inline legal link in a sentence */}
-                <button type="button" className="inline-link" data-sheet="privacy">Privacy Policy</button>.
-              </p>
-              <div id="su-err">{errorLine}</div>
-            </div>
-            <div className="pad signup-cta">
-              <button
-                type="submit"
-                className="btn hit-44 p"
-                style={{ marginTop: 16, height: 54 }}
-                disabled={submitting}
-              >
-                {submitting ? 'Submitting…' : 'Continue'}
-              </button>
-              {onSignOut && (
-                <button
-                  type="button"
-                  className="btn hit-44 g"
-                  style={{ marginTop: 10, height: 54 }}
-                  disabled={submitting}
-                  onClick={onSignOut}
-                >
-                  Sign out
-                </button>
-              )}
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
+    <TermsNewScreen
+      changes={summary?.changes}
+      lead={summary?.lead}
+      versionLabel={`Version ${policyVersion}`}
+      busy={submitting}
+      error={error ?? undefined}
+      confirmations={[
+        'You confirm you are a current or former GSU student, graduate or staff member.',
+        'Accepting records your agreement to the Terms and the Privacy Policy at this version.',
+      ]}
+      onAccept={() => void handleSubmit()}
+      onDecline={onSignOut ? () => setDeclined(true) : undefined}
+    />
   );
 };
+
 
 /**
  * Set-new-password screen shown after the user clicks a password reset link.

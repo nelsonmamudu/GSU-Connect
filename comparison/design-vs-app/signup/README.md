@@ -1,9 +1,12 @@
 # Chapter 02 · Sign in & Sign up — the Door Book against the app
 
-Rows 15–34 of the Book: the app-lock offer, the forgotten-password pair, the new-password
-screen, the role picker and its three branches, the matric entry and its two error states, and
-the details step. Captured through the signup door (`?signup=<state>`), one screen at a time, at
-375 × 844 and 320 × 640, light and dark.
+The chapter, as far as it has been taken: rows 15–34 (the app-lock offer, the forgotten-password
+pair, the new-password screen, the role picker and its three branches, the matric entry and its two
+error states, the details step), rows 35–42 and 50–56, and — from round 39 — the three tail pages
+that had no app screen at all: **532 `su-failed`**, **535 `terms-new`**, **536 `recovery-later`**.
+Captured through the signup door (`?signup=<state>`), one screen at a time, at 375 × 844 and
+320 × 640, light and dark. Each round's section below says which rows it moved and what its residual
+numbers are made of.
 
     CHROMIUM_PATH=/tmp/chromium LD_LIBRARY_PATH=/tmp/al2023/lib BASE=http://127.0.0.1:3020/ \
       node comparison/tools/signup/batch-rows.mjs 21        # rows 1–56, one id per line
@@ -456,3 +459,177 @@ at 16.7 × 14.2 against the frame's 10.3 × 10.9; the `--ink-2` / sub-token colo
 y 766–841 on every row — the status bar and home indicator the app does not print. Rows 1–34 and 43+
 keep the partial wiring: their routes are in `SU_ROUTES` and their primitives are gated, but they
 were not re-shot this pass.
+
+## Round 39 — pass 7, chapter-02's tail rows 532 / 535 / 536 become real screens, and the plate cheats come out
+
+Three pages of chapter 02's tail were `built: false` in `docs/door-book/door-book.json` and are now
+screens the app actually renders: **p.532 `su-failed`** ("We couldn't send your sign-up"), **p.535
+`terms-new`** ("We updated our terms"), **p.536 `recovery-later`** ("Add a recovery email"). They are
+not drawings of the app: `?signup=su-failed|terms-new|recovery-later` mounts
+`src/components/auth/SuFailedScreen.tsx`, `TermsNewScreen.tsx` and `RecoveryLaterScreen.tsx` — the
+same components `AuthScreen` uses when a sign-up POST dies on the network, `MainShell` uses for the
+policy gate, and `SettingsView` uses for `settings/recovery`. A plate that renders a copy of a screen
+proves nothing, so the door renders the screen.
+
+**The design plates had to be made first.** `comparison/design-vs-app/signup/design/` has no PNG for
+these three pages — the rows were never shot — so both themes were rendered out of the Book's own
+frame (`shot.html?id=532-su-failed` etc. at 390 × 844, DPR 2 → 780 × 1688) together with a geometry
+dump of every box (`x, y, w, fs, bg, c`), which is where the numbers in the table below come from.
+Twelve app plates (3 ids × 375/320 × light/dark, 750 × 1688 / 640 × 1280), three sheets at 2076 × 754
+from `comparison/tools/signup/sheet.py`, and the 390 inner pairs used for measurement only.
+
+**What the frame says, and what the app now does** (design at 390; css px):
+
+| element | the frame (`h2.tsx`, dumped from the render) | the app |
+|---|---|---|
+| page band | `Page` is `pt-54`: the status bar occupies y 0–54 and content starts at 54 | `suScreen` `paddingTop: max(54px, env(safe-area-inset-top, 0px))`. This was `suTop(0)` — a real bug, not a plate problem: with it every row on all three pages sat 54 px above the frame |
+| foot | `Foot` `bottom-[34px]`, primary at y 696 (52 px pill), plain row at y 758 | `suFoot`, buttons at y 696 / 758 at both 375 and 390 |
+| plain link ink | `rgb(0, 135, 90)` light / `rgb(43, 214, 140)` dark — that is `--brand-fill`, not `--brand-text` | `suBtn('plain')` now prints `var(--brand-fill)`; the per-screen `color: SU.ink2` overrides are gone |
+| p.532 | hero tile, 26/700 head at y 238–246, 16/22 sub, **word-only** foot rows | `SuHero`, `suTitle(26, 32.5)`, `Try again` / `Finish later`. The `RefreshCw` glyph that was in the pill is deleted — the frame draws no icon on either row |
+| p.535 | cards `rounded-[20px] bg-card p-3.5`, tile `36 × 36 rounded-[11px] bg-accsoft` with a 19 px glyph, title 15.5/600, body 13.5 | radius 22 → **20**, tile 12 → **11**. `lucide-react` is aliased to `src/components/system/icons/final.tsx`, which carries no `VenetianMask` (the frame's mark on card 1): `Ghost` stands in, and the substitution is said in the file, in the row's note here, and in the report |
+| p.536 | `<Page keyboard>`: 48 px nav, 32 px head, **one** `Email` field, helper, `Foot className="!bottom-[330px]"`, then `absolute inset-x-0 bottom-0 h-[300px] bg-fill/70` | nav, `suTitle(32, 35)`, one field, helper, CTA at y 462 — from the app's own focus state, see below |
+
+**Five things were painted into the app only for the screenshot. All five are gone.** The first cut of
+row 536 got its y 462 by *pretending*: a `capture`-gated caret span after the address, a
+`capture`-gated 300 px `SU.fill`/0.7 block standing in for the keyboard, a `capture`-gated fixed
+`lift = 318`, and a `capture`-gated **suppression of a password field the app really renders**. The
+last one is the tell: the plate matched the design because the plate hid a row. The four pretences are
+deleted, and what replaces them is app behaviour:
+
+- `focused` is real state (`onFocus` / `onBlur` on the field). The frame's `Field focus` puts the
+  accent on the border, so the border comes from `focused` — the plate shows it because the field is
+  focused, not because a span was drawn.
+- The keyboard reserve is real: **the page's live area is cut to the space above the sheet**
+  (`bottom: <sheet>` on the root) and the CTA is `sticky` inside it with the frame's own 30 px
+  clearance. That is why the button is at y 462 — on iOS the layout viewport does not shrink when the
+  keyboard opens, so this is also the only way the CTA stays above the sheet on a phone. The sheet
+  height is the greater of what `visualViewport` reports and the frame's 300 px once the field has
+  focus, and the estimate is only taken where the page can hold its form above it: under the narrow
+  door a 320 × 640 screen has ~340 px of live area for a ~470 px form, so there the button keeps its
+  resting place and the 320 plate is the keyboard-down state.
+- **Nothing paints the keyboard.** The frame's grey block is the frame's fiction; the app leaves that
+  band empty page, which is why row 536's dark residual is reported as two numbers instead of one
+  faked one.
+- **The password field is deleted, not hidden.** p.536 draws one input, and its lead says what the
+  code is for ("If you ever lose your password, this is how we know it's you"). It also could not be
+  honoured: no migration verifies a typed current password server-side, so the field was collecting a
+  secret nothing could check. The proof of "it's me" is the one `recovery-email` already uses — a
+  session, and a fresh `amr` claim when an inbox is being *replaced*, answered `reauth_required` and
+  handled by `RequireAuthModal`. `sendRecoveryCode(email, captchaToken)` no longer takes a password,
+  and `SettingsView`'s call site changed with it.
+- `mode='capture'` survives for two things only, both of which are honesty about clocks and I/O: the
+  door steps without calling anything, and the expiry countdown does not advance mid-capture (a
+  ticking clock in a plate cannot be byte-stable). It paints nothing.
+
+The capture harness (`/tmp/ck/p8/s.mjs`) drives this the way a user does: it *clicks* the field
+(`[aria-label="Recovery email address"]`) and then shoots. It prints what it found —
+`{"active":"INPUT[Recovery email address]","cta":{"x":20,"y":462,"w":335,"h":52}}` — so the state the
+plate claims is asserted in the same run that makes the plate.
+
+**Residuals against the Book's own design plates** (`aligndiff.py`, % px>14 at best offset, light /
+dark). Row 536 is given twice because of the band above: *whole* is the plate as captured, *rows*
+counts only the band the app draws (css y 54–544):
+
+| row | 375 | 390 | 390 rows the app draws |
+|---|---|---|---|
+| 532 `su-failed` | 5.45 / 3.98 | 5.23 / 3.91 | — |
+| 535 `terms-new` | 9.24 / 16.23 | 8.00 / 8.87 | — |
+| 536 `recovery-later` | 7.16 / 41.00 | 6.71 / 40.31 | 9.04 / 8.83 (375), 8.09 / 7.48 (390) |
+
+Every remaining band is one of four things, and no more: the text rows' face difference (the accepted
+`--ink-2` / sub-token gap the previous rounds documented), the status bar and home indicator the app
+does not print (~21,793 px at css y 0–51 and y 766–841 on every row), 535's width penalty (the frame
+is authored at 390, so its 375 dark pair reads 16.23 against 8.87 at 390), and 536's 300 px keyboard
+band — `rgb(20,20,22)` on black in dark, which is 100 % of that band and 0.76 % of the same band in
+light, because `rgb(243,243,244)` against white is under the 14 threshold. Row 536's 375 dark went
+from the 41.09 % that the painted block used to hide to 41.00 % *honestly*: the block is gone and the
+number says so.
+
+**Every plate in the Book is this tree's output.** All twelve were re-captured from the working tree
+after the keyboard rewrite and compared to the installed files: **`px>14: 0, maxΔ 0` on all twelve**,
+twice over for row 536 (independent captures of the same door also agree byte for byte). A plate that
+only its author's machine can reproduce is not evidence, so the claim is checked in both directions —
+capture → file, and file → capture. Control on the tool: rebuilding row 56's sheet from its committed
+quad reproduces the committed sheet exactly (`px>14: 0, max 0`), so a stable sheet means stable plates
+and not a lenient comparison.
+
+**Behaviour the chapter asked for.** p.532 keeps the sign-up's answers: localStorage
+`gsu_signup_survive_v1`, 30-day TTL, `{fullName, idNumber, department, level, email, phone,
+accountType, needsPassword, needsProof, savedAt}` — never the password, the confirmation code, the ID
+photo or the Turnstile token, and a record that *names* one of those fields is deleted on read rather
+than trusted. "Finish later" persists it and Welcome's resume card reads it, only at
+`mode === 'welcome'`; "Try again" resends only while the password is still in memory, otherwise it
+returns to step 2 focused on `#password` and says why. Server rejections still `setError` — only
+connection drops and timeouts reach this screen. p.535's cards are **content, not copy**:
+`app_settings` key `policy_change_summary` holds
+`{"current": v, "versions": {v: {lead, changes: [{icon, title, body}]}}}`, read by
+`src/lib/policySummary.ts` (cached, never throws); `POLICY_CHANGES_FALLBACK` is the Book's own two
+cards, so a version with no row shows the plate instead of an empty gate. Accepting calls
+`accept_current_policy`, which records both consent events for the version. "Read the full terms" is
+`href="#sheet-terms"` + `data-sheet="terms"` — the real overlay, per product-invariants rule 5, never
+a `#legal` route. p.536 gives the states the Book lists beyond the plate: six 58 px boxes with
+auto-advance, paste and backspace, a 15-minute countdown, expired → "Send again", confirmed → green
+check row and the "Recovery email set" toast, and the `Account → Recovery email` pushed title in
+`PushedShellLayer`.
+
+**The server half, and what is proven.** `recoveryCode.ts` picks the implementation from
+`VITE_RECOVERY_CODE` (`off` / `staging` / `edge`), and production leaves it unset → `off` → no
+`settings/recovery` row and the shipped link-based editor unchanged: this pass cannot alter a
+production behaviour by drifting into the code path. `20261350_recovery_email_codes.sql` adds
+`phase1_private.recovery_email_codes` (digest only, 15 minutes, five tries, four sends an hour, one
+live code per account) and the service-role-only `issue_recovery_email_code` /
+`verify_recovery_email_code`; `recovery-email` gains `action: 'sendCode' | 'verifyCode'` keeping every
+gate its sibling has — config check, Turnstile before any charge, the fresh-`amr` requirement, the
+response floor, an HMAC'd IP, and a code digest keyed by the pepper and bound to the account (`a bare
+SHA-256 of a million codes IS the code`). The address typed on the verify step is ignored: the RPC
+binds the email on the live code row. `index.ts` wires `deliverCode`. **The migration is committed,
+not applied** — there is no staging project on this branch (the connector's only project is
+production, `wctkyqydjoepgmlhfsiw`, which is out of bounds), so the edge half is written, type-checked
+and unit-tested but never mailed a code. What *is* proven: the chain replay in
+`tests/policy-reacceptance.test.mjs` applies every migration in order including this one, so the SQL
+composes; `tests/recovery-email.test.mjs` grows by 10 tests (31 pass, 0 fail) covering the digest
+derivation, the ordering of the gates, the `reauth_required` answer, the shape of expired-vs-wrong and
+the best-effort change notice.
+
+**Two guards follow the design, and one had been red before this pass touched it.**
+`tests/policy-reacceptance.test.mjs`'s second test pinned the two-checkbox copy `TermsNewScreen`
+replaced — it now asserts p.535's own words, one button, `data-sheet="terms"`, the fallback cards, and
+the *absence* of `type="checkbox"` and of a privacy link (the frame's foot has two rows: `I accept`
+and `Read the full terms`). Reading it also surfaced a pre-existing break unrelated to this pass: the
+policy gate moved out of `src/App.tsx` into `src/components/shell/MainShell.tsx` and the guard was
+still reading App, so `npm run test:policy-reacceptance` was failing at the branch base. It reads
+MainShell now, and passes. `.shake` was inert on this screen — `src/styles/auth-flow.css` scopes it to
+`.auth-zip .shake, .gate-zip .shake`, and a sign-up door carries neither — so the root carries `su-zip`
+and the selector list gained one line: a wrong code shakes now, which is what p.536's flow needs and
+what row 35's motion pack already promised.
+
+**Gates.** `tsc -p tsconfig.json --noEmit` clean in `src/` (the two `docs/motion/code/demos` TS2305s
+are pre-existing and the root `npm run lint` still aborts on them); `tsc -p tsconfig.functions.json`
+clean; `node scripts/check-migrations.mjs` 173 files, 158 versions, names safe;
+`node scripts/check-function-grants.mjs` clean (the two new RPCs are service-role-only, revoked from
+`public, anon, authenticated`, so no manifest row and no allow-list entry are needed);
+`npm run build` ✓; `check:budget` **163.3 KB** first-load JS (≤ 200) and **41.8 KB** stylesheet
+(≤ 42 — the `.su-zip` line fits, and the pack rule that did not is still the one from round 38);
+`test:policy-reacceptance` **2 / 0**; `test:policy-reacceptance-browser` 4 skipped (needs a live
+environment); rows 35–42 re-captured on the working tree against the Book's 32 committed plates (8 ids × 375/320 ×
+light/dark): **32 of 32 byte-identical, `px>14: 0`, `maxΔ: 0`** — this pass moved no plate it does not
+own, and the `su-zip` selector added nothing to those doors.
+
+**Still open.** A staging project is the gate on everything mail-shaped: apply `20261350`, deploy
+`recovery-email` with a code template, set `VITE_RECOVERY_CODE=edge`, and only then can the edge
+branch of `recoveryCode.ts`, the 409 on an already-linked inbox, and the notice to the replaced
+address be exercised — the numbers above are the handler's unit behaviour, not a delivered mail. Row
+536's OS caret is Chromium's, not a span, so the frame's printed caret stays a ~2 × 22 px difference
+in light and dark. Row 535's 375 pair is a width penalty the frame authored. The 320 columns of all
+three rows are **app-chosen steps** — the Book has no 320 row for these pages — and they are: hero
+104 → 92 → 76, head 32 → 28 and 26 → 24, the footer pinned with the column scrolling clear
+(`paddingBottom` 168 / 214 / lifted-then-94), the centred nav title dropped below 360 px where "Account"
+and "Recovery email" collide, and row 536's keyboard-down plate at 320 for the reason in the table
+above. `docs/door-book/door-book.json` now carries `built: true` with an agent note for 532 / 535 /
+536 (`stats.built` 92 → 95, `buildCell` 105 → 108), and the side-by-side site tiles for these three ids
+are **not cut this round** — `comparison/side-by-side/` still waits on the write permission that
+round 38 recorded. The Drive Book is likewise at **version 230 (round 38)**: these three rows are in
+the repository's plates and prose, not yet in that PDF, because the row-536 plates were re-cut after
+version 230 went up and a 74 MB rebuild per pass is not what the branch is for. Rebuilding and
+re-uploading it is one step the user can ask for; it should be done from these plates, not the
+earlier ones.
