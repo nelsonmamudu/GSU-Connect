@@ -49,3 +49,7 @@ google_drive/
 # fresh clone installs whatever npm serves that day. Both were per-machine while the
 # renderer's src/ was missing; now that comparison/tools/signup/renderer/src/ is in
 # the repo, a frame has to be reproducible from a checkout.
+
+# Published copy of the Book lives in Drive (file id 1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS).
+# The build step writes it here only so it can be uploaded; it is not a repo artifact.
+/Design against the app.pdf

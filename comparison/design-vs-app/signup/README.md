@@ -630,8 +630,19 @@ and "Recovery email" collide, and row 536's keyboard-down plate at 320 for the r
 above. `docs/door-book/door-book.json` now carries `built: true` with an agent note for 532 / 535 /
 536 (`stats.built` 92 → 95, `buildCell` 105 → 108), and the side-by-side site tiles for these three ids
 are **not cut this round** — `comparison/side-by-side/` still waits on the write permission that
-round 38 recorded. The Drive Book is likewise at **version 230 (round 38)**: these three rows are in
-the repository's plates and prose, not yet in that PDF, because the row-536 plates were re-cut after
-version 230 went up and a 74 MB rebuild per pass is not what the branch is for. Rebuilding and
-re-uploading it is one step the user can ask for; it should be done from these plates, not the
-earlier ones.
+round 38 recorded.
+
+Asked for at the end of the round, the Drive book **was** rebuilt, and from exactly these plates.
+`comparison/design-vs-app/build.py` gained the three curated rows it had never carried — `su-failed`,
+`terms-new`, `recovery-later`, each naming the sheet installed above — the six design frames went
+through `comparison/tools/signup/thumbs.py`, and `comparison/design-vs-app/build.mjs` printed the
+deck: **version 231 (round 39)**, the same file id (`1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS`) under the same
+name with its content replaced rather than a second document created, **313 pages** (was 311: chapter
+02's three rows need one page each and the new prose costs none), **75,357,825 bytes**, local and Drive
+md5 both `f8e365e1d3d2978e33d1583ea9c632e4`. `comparison/tools/check_pdf_chars.py` runs the page check
+over the finished file: *pages 313, failing 0* — no glyph outside the margin, no caption under a plate —
+and the three rows land on pages 62, 63 and 64, each with its design thumbnail in the left column and its
+full-width sheet below the note. The uploaded copy is again the artifact of record; the build writes it
+to `Design against the app.pdf` in the working tree, which is git-ignored on purpose — a 75 MB PDF cannot
+be a repo artifact, and the recipe that reproduces it (this directory's plates, the atlas frames, the
+builder) is what lives in git.

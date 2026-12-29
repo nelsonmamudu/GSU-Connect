@@ -332,6 +332,53 @@ CURATED += [
      "The staff work email, built to design p.55: the blue mail tile, 'Check your work email', the line naming bursary@gsu.edu.ng, Open Mail in the foot and 'Use a different email' under it. At 320 the title takes two lines and the address keeps its line."),
     ('su-staff-email-expired', S5 + '56-su-staff-email-expired-sheet.png', 'New',
      "The expired staff link, built to design p.56: the orange mail tile with its cross, 'That link has expired', the 24-hour line, 'Send a new link' in the foot and Contact support under it."),
+
+    # ---- chapter 02's tail: three pages that had no screen at all (round 39) ----
+
+    ('su-failed', S5 + '532-su-failed-sheet.png', 'New',
+     "Sign-up the network ate, built to design p.532, and the door draws the real screen: `?signup=su-failed` mounts "
+     "`src/components/auth/SuFailedScreen.tsx`, the component `AuthScreen` shows when a sign-up POST dies, not a copy of it. "
+     "The page is the frame's 54 px band over a 48 px nav, the amber hero tile, 'We couldn\u2019t send your sign-up' at 26/700 on 32.5, "
+     "the saved-answers line at 16/22, then the foot's two rows at y 696 and y 758. 'Try again' is words only \u2014 the first build carried a "
+     "`RefreshCw` glyph the frame does not print, and it is gone. 'Finish later' is plain in `--brand-fill` (rgb(0,135,90) light, rgb(43,214,140) "
+     "dark), which is the ink the frame's foot links are printed in; the earlier plate took `--brand-text` and read grey. The promise the row makes "
+     "is kept in data: localStorage `gsu_signup_survive_v1`, 30-day TTL, holding name, ID, department, level, email, phone, account type and what the "
+     "account still needs \u2014 never the password, the confirmation code, the ID photo or the Turnstile token, and a record that names one of those four is "
+     "deleted on read rather than trusted. Welcome's resume card reads it, at `mode === 'welcome'` only. 'Try again' resends only while the password is still "
+     "in memory; otherwise it goes back to step 2, focuses `#password` and says why. A server rejection stays on the error line \u2014 only a dropped connection "
+     "or a timeout reaches this page, which is the whole reason the page exists. At 320 the tile drops 104 to 92 to 76 and the head 26 to 24, because the Book "
+     "has no 320 row here: those steps are the app's. Residual against the frame's own panel: 5.45 / 3.98 % at 375, 5.23 / 3.91 % at 390 (light / dark), and it is "
+     "the status bar, the home indicator and the text rows' face difference. In dark the tile keeps its amber, the page is black, and the plain row prints the darker green."),
+
+    ('terms-new', S5 + '535-terms-new-sheet.png', 'New',
+     "New terms to accept, built to design p.535, and mounted where it is actually met: this is the policy gate \u2014 `MainShell` holds an approved account here until it "
+     "accepts the version, and the door renders the same `TermsNewScreen`. 26/700 head, the 'Here\u2019s what\u2019s different. It takes 30 seconds.' lead, then the change cards "
+     "at the frame's metrics: `rounded-[20px] bg-card p-3.5` (they were 22), a 36 px tile at `rounded-[11px]` in `bg-accsoft` (the tint was 12) holding a 19 px glyph, the title "
+     "15.5/600 and the body 13.5. The cards are content, not copy: `app_settings` key `policy_change_summary` holds `{current, versions:{v:{lead, changes:[{icon,title,body}]}}}`, "
+     "read by `src/lib/policySummary.ts` \u2014 cached, never throwing \u2014 and the Book's own two cards are the fallback, so a version with no row shows this plate rather than an empty "
+     "gate. The frame draws a Venetian mask on card 1; the app's curated icon set carries no mask glyph, so `Ghost` stands in, and that substitution is recorded here as well as in the file. "
+     "One button replaces the two checkboxes the gate used to carry, because p.535 draws one: accepting calls `accept_current_policy`, which still records both consent events for the version "
+     "(`age_confirmation` and `terms_privacy`) server-side, and what the boxes used to assert is now printed on the page as the cards and the button's own words \u2014 `tests/policy-reacceptance.test.mjs` "
+     "guards the new copy and asserts `type=\"checkbox\"` is absent. 'Read the full terms' opens the real `#sheet-terms` overlay (product-invariants rule 5: the sheets are overlays, never shell history "
+     "entries), so the row has one legal link and not two \u2014 the frame's foot is 'I accept' and 'Read the full terms'. 'Not now' appears only where a sign-out handler exists, which is why the plate "
+     "carries the design's two rows while the live gate offers three. Residual: 9.24 / 16.23 % at 375, 8.00 / 8.87 % at 390 \u2014 the 375 dark number is the width penalty (the frame is authored at 390), "
+     "the rest is the status bar, the fold, and the type face difference."),
+
+    ('recovery-later', S5 + '536-recovery-later-sheet.png', 'New',
+     "Recovery email by code, built to design p.536, in Settings \u203a Account and behind the door `?signup=recovery-later` \u2014 one component, `RecoveryLaterScreen`, in two layouts (the frame's "
+     "full-bleed page for the door, the app's own flow inside Settings). This row is where the round's honesty clause lives. The first cut of this plate matched the design because the capture pretended: "
+     "a `capture`-gated caret span after the address, a `capture`-gated grey block standing in for the keyboard, a `capture`-gated pinned 318 px lift, and a `capture`-gated **hiding of a password field the "
+     "app really rendered**. All four are deleted, and the password field with them: the frame's page has one input, and no migration verifies a typed current password server-side, so the field was collecting a "
+     "secret nothing could check \u2014 the shipped proof of 'it\u2019s me' is a session with a fresh `amr`, answered `reauth_required` and handled by `RequireAuthModal`. What is left is app behaviour: the field's accent "
+     "border and the sheet reserve both come from real focus (the harness clicks it, and the capture prints `{active: 'INPUT[Recovery email address]', cta: {x:20, y:462, w:335, h:52}}`), the page's live area is cut to "
+     "the space above the sheet and the CTA is sticky inside it with the frame's own 30 px clearance \u2014 which is how 'Send code' gets to the design's y 462, and also the only way it stays tappable on iOS, where the "
+     "layout viewport does not shrink. Nothing paints a keyboard: the frame's `bg-fill/70` block stays the frame's fiction, so the app leaves that band empty and the residual is reported in two numbers instead of one "
+     "faked one \u2014 whole plate 7.16 / 41.00 % (375) and 6.71 / 40.31 % (390) light / dark, but counting only the rows the app draws (css y 54\u2013544) 9.04 / 8.83 and 8.09 / 7.48, the dark figure being one band of "
+     "rgb(20,20,22) over black and nothing else. Below the narrow door a 320 \u00d7 640 screen has ~340 px of live area for a ~470 px form, so the estimate is not taken there and the 320 plate is the keyboard-down state with "
+     "the button at its resting y 758; the Book has no 320 row for this page, and the centred nav title is dropped below 360 because 'Account' and 'Recovery email' collide at that width. Beyond the plate the screen carries "
+     "the row's own states: six 58 px boxes with auto-advance, paste and backspace (and a shake that was inert until `su-zip` joined the stylesheet's scope list), the 15-minute countdown, expired \u2192 'Send again', confirmed "
+     "\u2192 the green check row and the 'Recovery email set' toast. Codes are staged by `src/lib/recoveryCode.ts` behind `VITE_RECOVERY_CODE` (`off` | `staging` | `edge`; off in production, so the link-based flow ships unchanged), "
+     "and `20261350_recovery_email_codes.sql` adds the digest-only RPCs the edge function calls \u2014 written, chain-replayed in the test suite, and applied nowhere, because this branch has no staging project."),
 ]
 
 S3 = '/comparison/design-vs-app/setup/app/'
