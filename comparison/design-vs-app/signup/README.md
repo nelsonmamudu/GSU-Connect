@@ -611,7 +611,9 @@ clean; `node scripts/check-migrations.mjs` 173 files, 158 versions, names safe;
 `npm run build` ✓; `check:budget` **163.3 KB** first-load JS (≤ 200) and **41.8 KB** stylesheet
 (≤ 42 — the `.su-zip` line fits, and the pack rule that did not is still the one from round 38);
 `test:policy-reacceptance` **2 / 0**; `test:policy-reacceptance-browser` 4 skipped (needs a live
-environment); rows 35–42 re-captured on the working tree against the Book's 32 committed plates (8 ids × 375/320 ×
+environment); `test:entry` **85 / 0** (see above), `test:auth-layout`, `test:palette`, `test:sheet-gate`,
+`test:consent`, `lint:hooks` (276 files), `check:targets`, `check:selects`, `check:imports`,
+`check:grants`, `check:emoji` all pass; rows 35–42 re-captured on the working tree against the Book's 32 committed plates (8 ids × 375/320 ×
 light/dark): **32 of 32 byte-identical, `px>14: 0`, `maxΔ: 0`** — this pass moved no plate it does not
 own, and the `su-zip` selector added nothing to those doors.
 
