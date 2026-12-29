@@ -1,0 +1,61 @@
+/* GSU Connect · motion.css — generated from motion/tokens.ts. Do not hand-edit.
+ * Springs are CSS linear() curves: Chrome 113+, Safari 17.2+, Firefox 112+.
+ * Fallback (older browsers): transition-timing-function: var(--ease-ios).
+ */
+:root {
+  --dur-instant: 80ms;
+  --dur-quick: 140ms;
+  --dur-base: 220ms;
+  --dur-smooth: 320ms;
+  --dur-calm: 480ms;
+  --dur-hero: 720ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-linear: cubic-bezier(0, 0, 1, 1);
+  --spring-tap: linear(0, 0.0645, 0.1423, 0.2832, 0.3817, 0.5234, 0.6092, 0.7211, 0.7837, 0.8598, 0.8997, 0.9453, 0.9767, 0.9913, 1.0058, 1.0116, 1.0163, 1.0173, 1.017, 1.0159, 1.0137, 1.012, 1.0095, 1.0079, 1.0057, 1.004, 1.003, 1.0019, 1.0013, 1.0006, 1.0003, 1, 0.9999, 0.9997, 0.9997, 1); /* 371 ms · overshoot 1.7% */
+  --spring-tap-ms: 371ms;
+  --spring-snappy: linear(0, 0.0488, 0.1462, 0.2673, 0.3951, 0.4782, 0.594, 0.6956, 0.7811, 0.8505, 0.9048, 0.9458, 0.9755, 0.996, 1.0055, 1.0149, 1.0198, 1.0215, 1.0211, 1.0193, 1.0169, 1.0142, 1.0123, 1.0097, 1.0074, 1.0054, 1.0038, 1.0025, 1.0015, 1.0008, 1.0002, 1, 0.9998, 0.9996, 0.9995, 1); /* 421 ms · overshoot 2.2% */
+  --spring-snappy-ms: 421ms;
+  --spring-smooth: linear(0, 0.0284, 0.1102, 0.1887, 0.3012, 0.3849, 0.4897, 0.561, 0.6452, 0.7, 0.7624, 0.8018, 0.8356, 0.8728, 0.8956, 0.9203, 0.9353, 0.9513, 0.9608, 0.9709, 0.9768, 0.983, 0.9866, 0.9904, 0.9925, 0.9942, 0.9959, 0.9969, 0.9979, 0.9984, 0.9989, 0.9992, 0.9995, 0.9997, 0.9998, 1); /* 504 ms · overshoot 0.0% */
+  --spring-smooth-ms: 504ms;
+  --spring-gentle: linear(0, 0.0266, 0.1007, 0.1779, 0.2618, 0.3676, 0.4486, 0.5241, 0.6089, 0.6687, 0.7213, 0.7671, 0.8155, 0.8478, 0.8752, 0.9034, 0.9218, 0.937, 0.9522, 0.962, 0.9699, 0.9778, 0.9827, 0.9866, 0.9903, 0.9927, 0.9945, 0.9959, 0.9972, 0.998, 0.9986, 0.9991, 0.9994, 0.9997, 0.9999, 1); /* 629 ms · overshoot 0.0% */
+  --spring-gentle-ms: 629ms;
+  --spring-bouncy: linear(0, 0.1339, 0.3597, 0.6717, 0.9494, 1.1183, 1.2316, 1.256, 1.2262, 1.1566, 1.0764, 1.0068, 0.9655, 0.9389, 0.9346, 0.9434, 0.9618, 0.9824, 0.9972, 1.0099, 1.016, 1.0169, 1.0141, 1.0093, 1.0049, 1.0003, 0.9972, 0.9958, 0.9957, 0.9965, 0.9978, 0.9989, 1, 1.0008, 1.0011, 1); /* 829 ms · overshoot 25.7% */
+  --spring-bouncy-ms: 829ms;
+  --spring-rubber: linear(0, 0.0546, 0.1193, 0.2351, 0.3559, 0.4332, 0.5396, 0.6028, 0.6854, 0.7538, 0.7922, 0.8401, 0.8781, 0.8987, 0.9238, 0.9372, 0.9534, 0.9656, 0.972, 0.9796, 0.9852, 0.9881, 0.9915, 0.9932, 0.9952, 0.9966, 0.9974, 0.9982, 0.9988, 0.999, 0.9994, 0.9995, 0.9997, 0.9998, 0.9999, 1); /* 383 ms · overshoot 0.0% */
+  --spring-rubber-ms: 383ms;
+  --stagger-list: 40ms;
+  --stagger-grid: 24ms;
+}
+
+/* usage:  transition: transform var(--spring-snappy-ms) var(--spring-snappy);  */
+
+@keyframes gsu-shimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
+.gsu-skel {
+  background: linear-gradient(90deg, rgba(120,120,128,.12) 25%, rgba(120,120,128,.24) 50%, rgba(120,120,128,.12) 75%);
+  background-size: 200% 100%;
+  animation: gsu-shimmer 1.4s linear infinite;
+}
+@keyframes gsu-flicker { 0%,100% { transform: scale(1,1) } 30% { transform: scale(.96,1.05) } 60% { transform: scale(1.03,.97) } }
+.gsu-flicker { animation: gsu-flicker 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes gsu-wave { 0%,100% { transform: translateY(0) } 30% { transform: translateY(-4px) } 60% { transform: translateY(0) } }
+@keyframes gsu-pulse-ring { 0% { transform: scale(1); opacity: .55 } 100% { transform: scale(2.3); opacity: 0 } }
+@keyframes gsu-spin { to { transform: rotate(360deg) } }
+@keyframes gsu-hand { 0% { transform: translateY(18px); opacity: 0 } 25% { opacity: 1 } 70% { transform: translateY(-34px); opacity: 1 } 100% { transform: translateY(-44px); opacity: 0 } }
+@keyframes gsu-fall { 0% { transform: translate3d(0,-20px,0) } 100% { transform: translate3d(var(--dx, 20px), 440px, 0) } }
+@keyframes gsu-rise { 0% { transform: translate3d(0,0,0); opacity: 0 } 10% { opacity: .9 } 100% { transform: translate3d(var(--dx, 20px), -480px, 0); opacity: 0 } }
+
+.no-scrollbar::-webkit-scrollbar { display: none }
+.no-scrollbar { scrollbar-width: none }
+
+@media (prefers-reduced-motion: reduce) {
+  .gsu-skel, .gsu-flicker { animation: none }
+}
+
+@keyframes fade-only { from { opacity: 0 } to { opacity: 1 } }
+/* Reduced motion: remove travel, scale, parallax, particles, loops. Keep opacity. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
