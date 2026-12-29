@@ -1,10 +1,10 @@
 {
   "version": 1,
   "generatedBy": "scripts/emit-function-grants.mjs",
-  "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review. The two rows for 20261349 (deal_code, report_deal) were reviewed by hand on 2026-12-28 against the migration that grants them; the emitter\u2019s chain recount of unrelated rows is still pending, so counts here move only for those two.",
+  "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review. The two rows for 20261349 (deal_code, report_deal) were reviewed by hand on 2026-12-28 against the migration that grants them; the emitter\u2019s chain recount of unrelated rows is still pending, so counts here move only for those two. restore_own_confession(uuid) was added by hand on 2026-12-29 for the same reason: 20261351_post_flags_live_fixes.sql grants it to authenticated and src/services/supabaseService.ts calls it over rpc(), but the row was never emitted, so the grant check failed the build.",
   "chain": {
     "migrations": 124,
-    "functions": 240
+    "functions": 241
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -14,7 +14,7 @@
   },
   "counts": {
     "anon": 7,
-    "authenticated": 170,
+    "authenticated": 171,
     "serviceRole": 139,
     "noClientGrant": 70,
     "internal": 46,
@@ -4474,6 +4474,28 @@
       "before": {
         "anon": false,
         "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "restore_own_confession(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:5532"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
       },
       "question": null
     },
