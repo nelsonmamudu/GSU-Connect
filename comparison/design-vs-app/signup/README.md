@@ -335,3 +335,122 @@ caret column appears — those rows autofocus a well too and this pass never edi
 clone, and the applied tree byte-equal to the cut commit. The Book rebuilt with these rows is
 **311 pages, 74,316,207 bytes**, `check_pdf_chars.py` failing 0, and it replaced the content of
 the Drive copy at **version 229**.
+
+## Round 38 — pass 6, the chapter's motion pack runs on rows 35–42, and the plates follow
+
+Rows 35–42 (`su-email-code` … `su-proof-review`) were rebuilt on the **frame's own DOM at 390**
+and given the chapter's motion; the collateral was then re-cut — 16 plates, 8 sheets, 32 site
+tiles. `src/lib/signupMotion.ts` (new, 365 lines) is the pack: `SU_MOTION_CSS` with the library's
+tokens copied verbatim (so no screen can hand-write a duration), `SU_ROUTES` (34 doors → their row's
+enter recipe), `suDirection`, `routeMotion()` and the reduce-motion twin. Route motion is **WAAPI**,
+not a stylesheet: the frames that run *are* the pack's numbers.
+
+**What the chapter asked for** (`docs/motion/screen-motion.json`, chapter 02): 35 `[press, shake,
+toast]`, 36 `[shake, push, system-takeover]`, 37 `[toast, flow-step]`, 38 no patterns at all, 39 tier
+`still` with enter `flow-step` and `[system-takeover]`, 40 `[sheet, push, press]`, 41 enter
+`camera-up` / exit `sheet-dismiss` with `[push, press]`, 42 `[push, camera-up, modal]`. **No row in
+the chapter names an ambient loop** — which is why the `.welcome-float` / `.welcome-icon` `drift`
+animation is gone from `src/styles/auth-flow.css`, why `@keyframes drift` is deleted from
+`src/index.css`, and why the two drift assertions in `tests/auth-welcome-layout.test.mjs` are now
+absence guards: the test fails if a loop comes back. `@keyframes shake` was retimed to the pack's
+±6 px once at 320 ms (it was ±9/8/5/3 px), and `--spb-spring` went with it.
+
+**The pack runs** — Chromium 390 × 844, `reducedMotion: 'no-preference'`, driving the real
+controls and sampling `document.getAnimations()` through each flight (`/tmp/ck/p6/motion.mjs`,
+`/tmp/ck/p6/motion2.mjs`; logs in `/tmp/ck/p6/motion/`):
+
+| the flight | what actually ran |
+|---|---|
+| 38 → 39, entering the Still (safety) age gate | 2 × WAAPI, **180 ms** `cubic-bezier(0.2,0,0,1)`, `opacity: 0 → 1` — no travel on either half, which is the tier's whole rule |
+| 39 → 40 push | **340 ms** `cubic-bezier(0.32,0.72,0,1)`: enter `translateX(100%) → 0`, leave `translateX(0%) → −30%`, and the leaving page's dim as an overlay `opacity: 0 → 0.12` (never a brightness filter) |
+| 40 press | `su-m-surf su-m-surf-sm` reads `matrix(0.9187, 0, 0, 0.9187, 0, 0)` 180 ms into the 371 ms `--spring-tap` running to `scale(0.92)` |
+| 40 → 41 | the push trio again, plus `su-view` **140 ms** linear `opacity: 0 → 1` — the viewfinder arriving, row 41's `camera-up` |
+| 42 modal | `su-modal-in` **421 ms** `linear()` `scale(0.94) → scale(1)` and `opacity: 0 → 1` over `su-m-scrim`; the dialog's own copy is present ("Remove this photo?") |
+| 37 toast | `su-toast-in` **421 ms** `translateY(40px) scale(0.96) → translateY(0) scale(1)`, on the same flight as the *mirrored* push back into `code`: enter `translateX(−30%) → 0`, leave `0 → translateX(100%)` |
+| 36 digit | `su-digit` **371 ms** `translateY(-6px) scale(1.08) → 0 / 1`, one mark per tap |
+| 33 sheet | `su-sheet-in` **480 ms** `translateY(100%) → 0` |
+| 35 wrong code | `su-shake` **320 ms** `0 → −6 → +6 → −5 → +5 → −2 → 0 px`, once; the wells are back to `su-n` after the 400 ms clear (`--su-clear`) |
+| 40 selection | `.su-m-row` computes `transform: none` while held — a row tints, it does not scale |
+| welcome → door | 340 ms WAAPI push on `div.scroll.canvas`, `translateX(100%) → 0` |
+| the reduce twin | 2 × WAAPI at **160 ms** ease-standard, `opacity` only — animations with geometry: **0** |
+
+**Nothing moves once a door settles.** Rows 35–42, five seconds after load, with motion allowed:
+`document.getAnimations().filter(playing)` is empty on all sixteen plates — *"nothing running on any
+of rows 35-42"*. The audit was then widened to all 34 doors in `SU_ROUTES`: only `levels` and `photo`
+still animate at rest, and only the pack's `su-shimmer` skeleton loop (37 and 24 marks respectively,
+still there at 12 s), which is those two doors' own loading state, is `animation: none` under
+reduce-motion, and appears on no plate — every plate in the Book is shot with
+`reducedMotion: 'reduce'`.
+
+**Two gates, both with a control.** *320*: `leak320.sh` captures the eight doors at 320 × 640 @2x on
+the working tree, `git stash push -u -- src tests`, re-captures the same doors at HEAD, pops —
+**16 of 16 byte-identical**. Both sets are also pixel-identical to the shipped `-320.png` plates
+(`maxΔ 0`, difference bbox `None`), which proves the capture path and the immovability in one shot:
+the `if (narrow)` branches still return the shipped tree verbatim. *375*: the same control at
+375 × 844 — HEAD's captures reproduce all **16 shipped plates pixel-exactly** (bbox `None`), so the
+tool is the Book's tool; the working tree then differs by **8.5 %–40.9 %** per plate, and that is
+this pass's relayout, not motion leaking (the motion is not running at rest, as just shown). The 16
+`-375[-dark]` plates were therefore re-cut from the gated tree.
+
+**Residuals against the Book's own design plates** (`aligndiff.py`, % px>14, light / dark; the 390
+column is app frame against design frame at dx +0 / dy +0, the cleanest reading of the geometry):
+
+| row | 375 before | 375 after | 390 inner after |
+|---|---|---|---|
+| 35 `su-email-code` | 11.74 / 11.28 | **4.97 / 3.20** | 4.82 / 3.06 |
+| 36 `su-code-wrong` | 22.06 / 18.57 | **7.18 / 4.98** | 6.55 / 4.44 |
+| 37 `su-code-expired` | 10.47 / 12.46 | **5.99 / 4.37** | 5.70 / 4.09 |
+| 38 `su-password` | 9.94 / 9.82 | **7.13 / 5.72** | 6.80 / 5.30 |
+| 39 `su-terms` | 18.12 / 18.90 | **8.85 / 7.21** | 7.14 / 5.45 |
+| 40 `su-proof` | 10.22 / 11.92 | **6.95 / 5.49** | 6.45 / 4.64 |
+| 41 `su-proof-camera` | 44.14 / 44.13 | **5.78 / 5.77** | 2.98 / 2.95 |
+| 42 `su-proof-review` | 15.04 / 21.42 | **8.82 / 7.43** | 5.72 / 4.44 |
+
+Every row improved; row 41's 44 % was the camera door's whole page and is now a text-row difference.
+The `lineHeight: '33px'` on row 39's wheel is the reason that row moved *again* after the motion was
+wired: 7.74 / 6.17 before the pack, 7.14 / 5.45 after. At 375 the rows sit further from the page than
+at 390 — the frame is authored at 390 — so those numbers are a width penalty, not a regression.
+
+**Splice, sheets, tiles.** `splice.py selftest HEAD`: 110 sheets with a full quad, **110 reproduce
+byte-for-byte**. The eight rebuilt sheets are the same 2076 × 754, their two design panels are
+byte-identical to HEAD's (max channel delta 0) and every changed pixel starts at x ≥ 686, past the
+design panels' x 675 — the 320 pair went in from the shipped plates untouched. `sitetiles.py --write`
+against a worktree at `cf96d4f`: **32 tiles for the 8 ids**, 352 of the 384 candidates already
+identical on the site, `site/pictures.sha256` 11,370 lines with exactly 32 hashes rewritten, nothing
+else. `comparison/side-by-side/su-id-flow-pass6.patch` is 1,565,377 bytes over 33 binary file diffs,
+base `cf96d4f`, `git apply --check` clean from a fresh worktree at that commit, and the applied tree
+byte-equal to the cut.
+
+**Behaviour the chapter asked for and the app did not have.** Rows 35–36 take a typed code (live
+`edit.code` against the pad's keys); a wrong code shakes once and clears after 400 ms, and five
+strikes go to `locked`; 37's resend says so in a toast and clears the row; 41's viewfinder fades in
+rather than appearing; 42's Remove asks first, in the pack's `modal`. Row 36's pad keys carry
+`hit-44` for the touch guardrail, and the welcome↔door push in `AuthScreen` tweens the progress bar
+`background` over 320 ms instead of stepping.
+
+**Gates.** `lint:hooks` 276 files clean, `check:targets` clean, `tsc --noEmit` no `src/` errors,
+`test:auth-layout` **11 pass / 0 fail**, `test:palette` **17 / 0**, `npm run build` ✓, `check:budget`
+**163.2 KB first-load JS** (≤ 200) and **41.8 KB stylesheet** (≤ 42). The stylesheet is the binding
+constraint: the pack's own press rule for `.gate-zip .btn` (the 371 ms `linear()` spring replacing
+the shipped `filter: brightness`) was written, measured to overflow the 42 KB ceiling, and reverted —
+rows 6–7 stay as shipped, and `ScreenDoor`'s inert doors are unchanged by decision, not by accident.
+The root `npm run lint` still aborts in `docs/motion/code/demos` on an unrelated `TS2305`.
+
+**The Book.** Rebuilt from these plates and sheets: **311 pages, 74,376,802 bytes** — the same page
+count as round 37, 60,595 bytes larger because eight rows' 375 panels changed inside it.
+`check_pdf_chars.py`: **311 pages, failing 0** (outside 0, under-plate 0). The tracked
+`comparison/design-vs-app/design-vs-app.pdf` stays at
+round 36 by the precedent of round 37 (a 74 MB blob per pass is not what the branch is for) and the
+Drive copy is the artifact of record.
+
+**Still open in this chapter.** Nothing in the flow calls `go('code-wrong')`, so row 36's *arrival*
+shake (`shake={leave === 'code'}`) and `ErrLine`'s `shake` prop are wired but unreachable — the deep
+link `?signup=code-wrong` deliberately never shakes, which is what keeps that plate static, and the
+reachable shake is row 35's, proven above. The geometry notes the residuals are made of are
+unchanged: 36's error ring paints outside the 46 × 58 box on the page while `su-bad` insets it; 38
+prints plaintext `campus123!` where the page masks `••••••••••`; 39's rule glyph is `I.HeartHandshake`
+at 16.7 × 14.2 against the frame's 10.3 × 10.9; the `--ink-2` / sub-token colours and the OTP well's
+`rgb(239,239,240)` against `rgba(120,120,128,0.12)`; and the ~21,793 px bands at css y 0–51 and
+y 766–841 on every row — the status bar and home indicator the app does not print. Rows 1–34 and 43+
+keep the partial wiring: their routes are in `SU_ROUTES` and their primitives are gated, but they
+were not re-shot this pass.
