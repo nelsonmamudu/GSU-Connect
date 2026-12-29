@@ -302,8 +302,12 @@ Against the design's rail:
 
 So the ring is the right object in the right place with the right badge, and two numbers are genuinely
 different: the tile is 10 px smaller than the frame's and the app does not vary the hue per story.
-Both are shape/scale departures of the same family as rows 58/59 in chapter 03, and neither is
-changed this round: the rail's size is what rows 69–73 and the moment viewer were fitted to.
+Both are shape/scale departures of the same family as rows 58/59 in chapter 03. **Signed off at
+`1168a3e`: the rail stays 58 px on a 74 pitch — that size is what rows 69–73 and the moment viewer were
+fitted to — with one turning gold→green ring, and the per-story hue (the frame's gold / cyan / blue /
+red) is deferred to the chapter 08 pass, where the rail's own states are the subject. The chapter 08
+pass carries that deferral forward.** The same sign-off approves row 57's card ending 15.5 px shorter
+than the frame (six complete rows rather than 5.8 cut ones) as a logged exception.
 
 Still open, deliberately untouched: `v1` credits "Fatima Bello · Mass Communication" while `u-fatima`'s
 profile is "Fatima Abdullahi · Law 300" (`mock-supabase.mjs:105` against `:233`) — the id join is what
