@@ -1,0 +1,56 @@
+name: Fix restoreConfession
+on:
+  push:
+    paths:
+      - .github/workflows/fix-restore-confession.yml
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/4b90f860-gsu-connect
+          fetch-depth: 0
+      - name: Replace restoreConfession with the RPC
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('src/services/supabaseService.ts')
+          s = p.read_text()
+          old = """export async function restoreConfession(confessionId: string): Promise<void> {
+            if (!confessionId) throw new Error('Post not found.');
+            const { data, error } = await supabase
+              .from('confessions')
+              .update({ deleted_at: null, deleted_by: null })
+              .eq('id', confessionId)
+              .select('id');
+            if (error) throw new Error(error.message);
+            if (!Array.isArray(data) || data.length !== 1) {
+              throw new Error('That post could not be restored. It may have been deleted for good.');
+            }
+            emitTableSync('confessions');
+          }"""
+          new = """export async function restoreConfession(confessionId: string): Promise<void> {
+            if (!confessionId) throw new Error('Post not found.');
+            const { data, error } = await supabase.rpc('restore_own_confession', { p_post: confessionId });
+            if (error) throw new Error(error.message);
+            if (data !== true) {
+              throw new Error('That post could not be restored. It may have been deleted for good.');
+            }
+            emitTableSync('confessions');
+          }"""
+          if s.count(old) != 1:
+              raise SystemExit('restoreConfession body not found exactly once')
+          p.write_text(s.replace(old, new))
+          PY
+      - name: Remove this workflow
+        run: git rm -q .github/workflows/fix-restore-confession.yml
+      - name: Commit and push
+        run: |
+          git config user.name "nelsongmamudu"
+          git config user.email "nelsongmamudu@gmail.com"
+          git add -A
+          git commit -m "Restore deleted post through restore_own_confession RPC"
+          git push origin HEAD:arena/4b90f860-gsu-connect
