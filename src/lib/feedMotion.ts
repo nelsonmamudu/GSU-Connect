@@ -260,3 +260,15 @@ html[data-reduce-motion="true"] .ff-m-stamp,html[data-reduce-motion="true"] .ff-
 html[data-reduce-motion="true"] .ff-m-seg{transition:none !important;}
 html[data-reduce-motion="true"] .ff-m-toast{animation:ff-fade-in var(--dur-quick) linear 1 none;}
 `;
+/**
+ * FF_SHELL_CSS — not motion. The Door Book draws design 57 in two revisions, and
+ * only the dark one puts the course list on its own card (measured off the frames:
+ * card x 20..370, fill rgb(29,29,29), hairlines rgb(59,59,59); the light frame has
+ * no card at all, just hairlines on the content column). A theme-dependent box
+ * cannot be an inline style, and the stylesheet is at its 42.0 KB cap, so it rides
+ * in the flow's own lazy chunk as a string the component injects.
+ */
+export const FF_SHELL_CSS = `
+.ff-root .ff-course-list { background: transparent; }
+html.dark .ff-root .ff-course-list { background: var(--surface); }
+`;

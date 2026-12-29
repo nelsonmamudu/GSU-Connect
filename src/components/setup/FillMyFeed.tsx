@@ -45,7 +45,7 @@ import { currentPushState, pushEnable, type PushState } from '../../lib/push';
 import { NotoEmoji } from '../ui/NotoEmoji';
 import { TabBar } from '../shell/TabBar';
 import { updateOwnStudyProfile } from '../../services/supabaseService';
-import { FF_MOTION_CSS, FF_TIMING, ffClose, ffRoute } from '../../lib/feedMotion';
+import { FF_MOTION_CSS, FF_SHELL_CSS, FF_TIMING, ffClose, ffRoute } from '../../lib/feedMotion';
 
 /**
  * Chapter 03 · Fill my feed & permissions — design screens 57–68.
@@ -961,10 +961,13 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
               return (
                 <div
                   key={person.uid}
-                  className="ff-m-row flex items-center gap-3 py-[9px]"
-                  style={{ borderBottom: `0.5px solid ${LINE}` }}
+                  className="ff-m-row flex items-center gap-3"
+                  style={{
+                    borderBottom: `0.5px solid ${LINE}`,
+                    padding: '12.5px 0',
+                  }}
                 >
-                  <UserAvatar name={person.fullName} photoURL={person.photoURL} avatarId={person.avatarId} size="md" />
+                  <UserAvatar name={person.fullName} photoURL={person.photoURL} avatarId={person.avatarId} size="feed" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[15px] font-semibold leading-tight">
                       {person.fullName}
@@ -1009,7 +1012,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
           <NavBar onBack={() => go('courses')} onSkip={skipAll} />
           <StepBar index={1} />
           <Head title="What are you into?" sub="Pick at least 3. You can change this anytime." top={16} />
-          <div className="mt-4 grid grid-cols-3 gap-2.5 px-5">
+          <div className="mt-4 grid grid-cols-3 px-5" style={{ gap: 8 }}>
             {INTERESTS.map((interest) => {
               const on = interests.includes(interest.id);
               return (
@@ -1021,12 +1024,16 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
                     haptic('light');
                     toggleInterest(interest.id);
                   }}
-                  className="ff-m-tile flex h-20 flex-col items-center justify-center gap-1 rounded-2xl text-[13px] font-semibold"
-                  style={
-                    on
-                      ? { background: 'var(--brand-soft)', color: 'var(--brand-ink)', boxShadow: `0 0 0 2px ${ACC}` }
-                      : { background: FILL, color: 'var(--ink)' }
-                  }
+                  className="ff-m-tile flex flex-col items-center justify-center text-[13px] font-semibold"
+                  style={{
+                    height: 100,
+                    borderRadius: 20,
+                    ...(on
+                      /* Design 58 keeps the label black on a selected tile: the tick is the
+                         soft fill and the 2 px ring, never the type colour. */
+                      ? { background: 'var(--brand-soft)', color: 'var(--ink)', boxShadow: `0 0 0 2px ${ACC}` }
+                      : { background: FILL, color: 'var(--ink)' }),
+                  }}
                 >
                   <NotoEmoji
                     emoji={INTEREST_EMOJI[interest.id] ?? '\u{2B50}'}
@@ -1086,7 +1093,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
           )}
         </div>
 
-        <div className="mx-5 mt-2 shrink-0">
+        <div className="ff-course-list mx-5 mt-2 shrink-0 overflow-hidden rounded-[20px]">
           {knownCodes.length === 0 && (
             <p className="px-1 py-5 text-sm leading-snug" style={{ color: L2 }}>
               We don’t hold a register for {currentUser.department || 'your department'} yet. Type the course
@@ -1105,28 +1112,41 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
                   haptic('light');
                   toggleCourse(course.code);
                 }}
-                className="flex w-full items-center gap-3 px-1 py-[6px] text-left"
+                /* Design 57's own row metrics, measured off the frame at both
+                   themes: 64.5 px pitch, disc at x 36, code at x 72.5, a hairline
+                   on the content column under every row. Sizes are inline because
+                   the stylesheet is at its 42.0 KB cap; `ff-course-list` is what
+                   gives this block its dark-revision card (see FF_SHELL_CSS). */
+                className="ff-m-row flex w-full items-center text-left"
+                style={{ gap: 14, padding: '13.5px 16px', borderBottom: `0.5px solid ${LINE}` }}
               >
                 <span
-                  className="grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.75px]"
-                  style={
-                    on
+                  className="grid shrink-0 place-items-center rounded-full border-[1.75px]"
+                  style={{
+                    width: 22,
+                    height: 22,
+                    ...(on
                       ? { background: 'var(--brand-fill)', borderColor: 'var(--brand-fill)', color: '#fff' }
-                      : { borderColor: 'var(--line-strong)' }
-                  }
+                      : { borderColor: 'var(--line-strong)' }),
+                  }}
                 >
-                  {on && <Check size={12} strokeWidth={3.4} aria-hidden="true" />}
+                  {on && <Check size={13} strokeWidth={3.4} aria-hidden="true" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold leading-tight">{course.code}</span>
-                  <span className="block text-[11.5px] leading-tight" style={{ color: L2 }}>
+                  <span className="block font-semibold leading-tight" style={{ fontSize: 17 }}>
+                    {course.code}
+                  </span>
+                  <span className="block leading-tight" style={{ fontSize: 13, color: L2 }}>
                     {course.title}
                   </span>
                 </span>
               </button>
             );
           })}
-          <div className="flex items-center gap-2 px-4 py-1.5" style={{ borderTop: `0.5px solid ${LINE}` }}>
+          <div
+            className="ff-m-row flex items-center gap-2 px-4 py-1.5"
+            style={{ borderTop: `0.5px solid ${LINE}` }}
+          >
             <input
               value={typedCode}
               onChange={(event) => setTypedCode(event.target.value)}
@@ -1203,6 +1223,7 @@ export const FillMyFeed: React.FC<FillMyFeedProps> = ({
   return (
     <div className="ff-root" ref={rootRef}>
       <style>{FF_MOTION_CSS}</style>
+      <style>{FF_SHELL_CSS}</style>
       {leave ? (
         <>
           <div ref={leaveRef} aria-hidden="true" inert style={{ position: 'fixed', inset: 0, zIndex: 70 }}>

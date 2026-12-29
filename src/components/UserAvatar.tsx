@@ -44,7 +44,7 @@ const AvatarPhoto: React.FC<{ src: string; alt: string; onFailure: () => void }>
   );
 };
 
-export type UserAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'chat' | 'xl' | '2xl';
+export type UserAvatarSize = 'xs' | 'sm' | 'md' | 'feed' | 'lg' | 'chat' | 'xl' | '2xl';
 
 interface UserAvatarProps {
   name: string;
@@ -62,6 +62,7 @@ const SIZE_CLASSES: Record<UserAvatarSize, string> = {
   xs: 'w-7 h-7 text-[12px]',
   sm: 'w-8 h-8 text-xs',
   md: 'w-10 h-10 text-[16px]',
+  feed: 'w-12 h-12 text-[18px]',
   lg: 'w-11 h-11 text-[18px]',
   chat: 'w-[54px] h-[54px] text-[20px]',
   xl: 'w-16 h-16 text-xl',
@@ -75,6 +76,7 @@ const INITIALS_PX: Record<UserAvatarSize, number> = {
   xs: 12,
   sm: 12,
   md: 16,
+  feed: 18,
   lg: 18,
   chat: 20,
   xl: 20,
@@ -85,6 +87,7 @@ const ICON_SIZE_CLASSES: Record<UserAvatarSize, string> = {
   xs: 'w-3.5 h-3.5',
   sm: 'w-4 h-4',
   md: 'w-5 h-5',
+  feed: 'w-5 h-5',
   lg: 'w-5 h-5',
   chat: 'w-6 h-6',
   xl: 'w-7 h-7',
