@@ -419,7 +419,8 @@ against a worktree at `cf96d4f`: **32 tiles for the 8 ids**, 352 of the 384 cand
 identical on the site, `site/pictures.sha256` 11,370 lines with exactly 32 hashes rewritten, nothing
 else. `comparison/side-by-side/su-id-flow-pass6.patch` is 1,565,377 bytes over 33 binary file diffs,
 base `cf96d4f`, `git apply --check` clean from a fresh worktree at that commit, and the applied tree
-byte-equal to the cut.
+byte-equal to the cut. The patch is the deliverable, not a push: this session is refused (403) when
+it writes to `gsu-connect-side-by-side`, so the tiles land when the user applies it.
 
 **Behaviour the chapter asked for and the app did not have.** Rows 35–36 take a typed code (live
 `edit.code` against the pad's keys); a wrong code shakes once and clears after 400 ms, and five
@@ -438,7 +439,8 @@ The root `npm run lint` still aborts in `docs/motion/code/demos` on an unrelated
 
 **The Book.** Rebuilt from these plates and sheets: **311 pages, 74,376,802 bytes** — the same page
 count as round 37, 60,595 bytes larger because eight rows' 375 panels changed inside it.
-`check_pdf_chars.py`: **311 pages, failing 0** (outside 0, under-plate 0). The tracked
+`check_pdf_chars.py`: **311 pages, failing 0** (outside 0, under-plate 0). It replaced the content of
+the Drive copy ("Design against the app.pdf", same file id) at **version 230**. The tracked
 `comparison/design-vs-app/design-vs-app.pdf` stays at
 round 36 by the precedent of round 37 (a 74 MB blob per pass is not what the branch is for) and the
 Drive copy is the artifact of record.
