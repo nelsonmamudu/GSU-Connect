@@ -175,5 +175,8 @@
     "turbo": "^2.11.17",
     "typescript": "^7.0.2"
   },
-  "packageManager": "npm@11.21.3"
+  "packageManager": "npm@11.21.3",
+  "overrides": {
+    "node-html-parser": "9.0.25"
+  }
 }
