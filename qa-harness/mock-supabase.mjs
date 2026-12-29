@@ -8,6 +8,9 @@
  *
  *   node qa-harness/mock-supabase.mjs          # :54321
  *   MOCK_PORT=54322 node qa-harness/mock-supabase.mjs
+ *   GSU_FIXTURE_NOW=2026-12-28T12:10:05.704Z … # freeze every fixture timestamp
+ *                                              #   (what the comparison kit runs
+ *                                              #    Home rows against)
  */
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -29,10 +32,28 @@ const EMPTY_ACCOUNT = process.env.MOCK_EMPTY === '1';
 const SLOW_CHATS_MS = Math.max(0, Number(process.env.MOCK_SLOW_CHATS_MS || 0));
 const FAIL_CHATS = process.env.MOCK_FAIL_CHATS === '1';
 
-const iso = (minutesAgo) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
-const day = (daysAhead) => new Date(Date.now() + daysAhead * 86_400_000).toISOString();
+/*
+ * GSU_FIXTURE_NOW=<ISO> — freeze every fixture timestamp to one instant.
+ *
+ * Without it the fixture row is `Date.now()` at module load, so the plate a
+ * comparison sheet carries is a photograph of whenever the double last booted:
+ * restart it a day later and Home's Today card moves from "TUE 29 DEC" to
+ * "WED 30 DEC", "Up next · tomorrow" becomes "Today", and 1.79 million pixels
+ * of the chapter-04 sheets change with it. The comparison kit pins this to the
+ * anchor the Book's Home rows were built on (2026-12-28T12:10:05.704Z) and
+ * installs the same clock in the page, which is what makes a re-capture a
+ * re-capture rather than a new reading. Nothing else sets it, so tests and
+ * manual runs keep the live clock.
+ */
+const FIXTURE_NOW = process.env.GSU_FIXTURE_NOW
+  ? Date.parse(process.env.GSU_FIXTURE_NOW)
+  : Date.now();
+if (Number.isNaN(FIXTURE_NOW)) throw new Error(`GSU_FIXTURE_NOW is not an ISO instant: ${process.env.GSU_FIXTURE_NOW}`);
+
+const iso = (minutesAgo) => new Date(FIXTURE_NOW - minutesAgo * 60_000).toISOString();
+const day = (daysAhead) => new Date(FIXTURE_NOW + daysAhead * 86_400_000).toISOString();
 const dateOnly = (daysAhead) =>
-  new Date(Date.now() + daysAhead * 86_400_000).toISOString().slice(0, 10);
+  new Date(FIXTURE_NOW + daysAhead * 86_400_000).toISOString().slice(0, 10);
 
 const departments = [
   { id: 'cs', name: 'Computer Science', faculty: 'Science', duration_years: 4 },
@@ -173,8 +194,10 @@ const resources = [
   { id: 'r4', uploaded_by: 'u-halima', title: resEnvelope('GST 201 Communication Skills past questions', 'Past Questions', 1887436), department: 'General Studies', level: '100', course_code: 'GST 201', downloads: 211, file_url: 'https://example.invalid/gst201.pdf', created_at: iso(60 * 24 * 30), approval_status: 'approved' },
 ];
 
+/* `updatedAt` is part of the fixture, not of the request: the post body renders
+   an "Edited" marker from it, so it has to freeze with everything else. */
 const envelope = (category, text) =>
-  `__GSU_META__:${JSON.stringify({ __gsu: 1, category, text, updatedAt: new Date().toISOString() })}`;
+  `__GSU_META__:${JSON.stringify({ __gsu: 1, category, text, updatedAt: new Date(FIXTURE_NOW).toISOString() })}`;
 
 // Matches migration 20261244: named Pulse posts keep expires_at NULL and carry
 // author_department; whispers are anonymous and expire after 7 days.
@@ -1205,6 +1228,6 @@ const server = createServer(async (req, res) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(
-    `[mock-supabase] listening on http://127.0.0.1:${PORT} (persona: ${persona}, empty: ${EMPTY_ACCOUNT ? 'on' : 'off'}, slowChats: ${SLOW_CHATS_MS}ms, failChats: ${FAIL_CHATS ? 'on' : 'off'})`
+    `[mock-supabase] listening on http://127.0.0.1:${PORT} (persona: ${persona}, empty: ${EMPTY_ACCOUNT ? 'on' : 'off'}, slowChats: ${SLOW_CHATS_MS}ms, failChats: ${FAIL_CHATS ? 'on' : 'off'}, fixtureNow: ${new Date(FIXTURE_NOW).toISOString()})`
   );
 });

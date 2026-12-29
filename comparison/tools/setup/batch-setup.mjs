@@ -22,6 +22,23 @@ const BASE = process.env.BASE || 'http://127.0.0.1:3000/';
 const MOCK = process.env.MOCK_URL || 'http://127.0.0.1:54321';
 const REPO = new URL('../../../', import.meta.url).pathname.replace(/\/$/, '');
 
+/*
+ * Home rows 69–73 are date-sensitive by construction: the Today card prints the
+ * day it thinks it is, the strip's "seen" state and the notice lines all read
+ * `Date.now()`. Two knobs freeze them, and both belong to this kit alone:
+ *
+ *   GSU_FIXTURE_NOW=<ISO>  on the double  — every fixture timestamp (qa-harness/mock-supabase.mjs)
+ *   GSU_HOME_ANCHOR=<ISO>  here          — the clock installed in the page for the Home rows
+ *
+ * The Book's Home rows were built on the anchor 2026-12-28T12:10:05.704Z, forty
+ * minutes before the page clock below, which is the session a student would have
+ * been in when those frames were shot: the notice reads "11:28 am", the next class
+ * reads "Up next · tomorrow", and the Today card reads "TUE 29 DEC". Re-running the
+ * rows against that pair gives the same bytes; running them against a live clock
+ * gave 1,796,665 changed pixels between two runs of identical code.
+ */
+const HOME_CLOCK = process.env.GSU_HOME_ANCHOR || '';
+
 /** row, chapter, capture base name, query, optional interaction list */
 const ROWS = [
   [57, 'setup', '57-setup-courses', 'setup=courses'],
@@ -55,7 +72,7 @@ const browser = await chromium.launch(launchOptions());
 const hashes = new Map();
 
 /** Sign in once per width/theme; every row then opens its own door. */
-async function session(width, theme) {
+async function session(width, theme, { clock = '' } = {}) {
   const height = width <= 320 ? 640 : 844;
   const ctx = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
@@ -91,6 +108,11 @@ async function session(width, theme) {
   await ctx.route('**/rest/v1/rpc/accept_current_policy', (r) => r.fulfill({ json: null, headers: cors }));
   await fetch(`${MOCK}/__persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ persona: 'student' }) });
   const page = await ctx.newPage();
+  /* Freeze the page clock before the first navigation, so nothing in the
+     session — the sign-in, the policy gate, the feed, the Today card — ever sees
+     the wall clock. Only the Home rows run this way; chapter 03 keeps the live
+     clock so its plates stay the plates the Book carries. */
+  if (clock) await page.clock.install({ time: new Date(clock) });
   page.setDefaultTimeout(9000);
   /* `?auth` is the app's own sign-in door (no splash, no carousel), so the
      session is the real one the flow will run on. */
@@ -121,7 +143,8 @@ async function session(width, theme) {
 
 for (const width of [375, 320]) {
   for (const theme of ['light', 'dark']) {
-    const { ctx, page } = await session(width, theme);
+    const homeOnly = pick.every(([, , , door]) => door.startsWith('home='));
+    const { ctx, page } = await session(width, theme, { clock: homeOnly ? HOME_CLOCK : '' });
     for (const [row, chapter, base, door] of pick) {
       const skeleton = door.includes('skeletons=1');
       const home = door.startsWith('home=');
@@ -186,6 +209,12 @@ for (const width of [375, 320]) {
       const file = `${OUT}/${base}-${width}${theme === 'dark' ? '-dark' : ''}.png`;
       await page.screenshot({ path: file });
       copyFileSync(file, `${REPO}/comparison/design-vs-app/${chapter}/app/${base}-${width}${theme === 'dark' ? '-dark' : ''}.png`);
+      /* Design 71 is 'home-following' in the registry and '71-connections' in the
+         book, which has always embedded that name. Write both, so the row in the
+         PDF and the door that shoots it cannot drift apart again. */
+      if (base === '71-following') {
+        copyFileSync(file, `${REPO}/comparison/design-vs-app/${chapter}/app/71-connections-${width}${theme === 'dark' ? '-dark' : ''}.png`);
+      }
       if (skeleton) {
         for (const table of ['confessions', 'moments', 'announcements', 'events']) await page.unroute(`**/rest/v1/${table}**`);
       }
