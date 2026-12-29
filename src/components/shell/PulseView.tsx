@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BellOff, ChevronDown, Clock, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
 import {
@@ -40,6 +40,12 @@ import { lazyChunk } from '../../lib/lazyChunk';
 import { connectedUids, feedSetupEntry, markFeedSetupDone, needsFeedSetup, type FeedSetupStep } from '../../lib/feedSetup';
 import { pushSettingsPath, shouldShowPushBanner, snoozePushBanner } from '../../lib/pushBanner';
 import { currentPushState } from '../../lib/push';
+/* Chapter 04 · Home's motion, from docs/motion. Imported once, used by the tab strip, the pane
+ * swap and every pressed control on rows 69–73; the old shell transitions this replaces are
+ * listed, screen by screen, in comparison/design-vs-app/home/README.md. */
+import { HM_MOTION_CSS, hmFadeThrough, hmPush } from '../../lib/homeMotion';
+
+
 
 // Chapter 03 · “Fill my feed” opens in front of Home the first time. Lazy, so
 // the seven setup screens and their permission alerts never enter Home's chunk.
@@ -143,6 +149,21 @@ export const PulseView: React.FC<PulseViewProps> = ({
   onReplyCountsChange,
 }) => {
   const [segment, setSegment] = useState<PulseSegment>('for-you');
+  /*
+   * fade-through (04-home.md, rows 69–72): the pane that leaves fades out over 140 ms, THEN
+   * the arriving pane fades in with scale 0.98 → 1 over 220 ms. Both panes exist for the first
+   * half, so the outgoing copy is parked here and dropped when the recipe is over; the entering
+   * element is handed the id it is arriving AS, so the very first paint of a tab does not run
+   * the recipe (the pack: "Never re-run the entrance on scroll back").
+   */
+  const paneRef = useRef<HTMLDivElement | null>(null);
+  const ghostRef = useRef<HTMLDivElement | null>(null);
+  const pendingRef = useRef<string | null>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+  const [ghost, setGhost] = useState<PulseSegment | null>(null);
+  const ghostHolder = useRef<HTMLElement | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
   /**
    * The Today card's flame chip is this student's attendance streak for the
    * course on the card. Read once for For You (the only segment that shows the
@@ -237,6 +258,47 @@ export const PulseView: React.FC<PulseViewProps> = ({
     setNewPostCount((count) => count + countArrivedSince(confessions, previous));
   }, [confessions]);
 
+  /*
+   * fade-through, run after the arriving pane is painted. The ghost div React rendered is an
+   * empty shell — the outgoing markup is moved into it here, the animation plays, and both the
+   * node and the pending flag are dropped when it finishes so nothing is left holding a
+   * composited layer into the next plate. Measured with Reduce Motion on, the recipe collapses
+   * to the pack's 160 ms cross-fade; with `prefers-reduced-motion` the CSS twins apply.
+   */
+  useEffect(() => {
+    if (!ghost || !ghostHolder.current) return;
+    const host = ghostRef.current;
+    const enter = paneRef.current;
+    if (!host) { ghostHolder.current = null; setGhost(null); pendingRef.current = null; return; }
+    host.appendChild(ghostHolder.current);
+    ghostHolder.current = null;
+    const ms = hmFadeThrough(enter, host);
+    const done = window.setTimeout(() => {
+      setGhost(null);
+      pendingRef.current = null;
+    }, ms);
+    return () => window.clearTimeout(done);
+  }, [ghost]);
+
+  /* The pill: one shared element under the strip, moved to the active tab's box. Positioned in
+     JS because the labels are left-aligned and unequal in width — the pattern's "ONE shared
+     element that slides between tabs" cannot be done with an inset on the cell. */
+  useEffect(() => {
+    const el = tabRefs.current[segment];
+    const strip = stripRef.current;
+    if (!el || !strip) return;
+    const read = () => {
+      const a = el.getBoundingClientRect();
+      const b = strip.getBoundingClientRect();
+      setPill({ left: a.left - b.left, width: a.width });
+    };
+    read();
+    /* A width change (rotation, the 320 breakpoint) must re-place the pill without a fade. */
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(read) : null;
+    ro?.observe(strip);
+    return () => ro?.disconnect();
+  }, [segment]);
+
   React.useEffect(() => {
     if (!composeIntent) return;
     setSegment(composeIntent.postAs === 'anonymous' ? 'whispers' : 'for-you');
@@ -311,6 +373,33 @@ export const PulseView: React.FC<PulseViewProps> = ({
   const sponsoredOn = useFeature('sponsored_posts');
   const [deals, setDeals] = useState<Deal[]>([]);
   const [openDeal, setOpenDeal] = useState<Deal | null>(null);
+  /*
+   * Row 69's one deeper screen that Home owns: the sponsored card's deal page arrives by `push`
+   * (x 100% → 0, 340 ms, EASE.ios) while Home slides to −30% under the recipe's 0.12 scrim, and
+   * back is the mirror. The screen is held mounted through its own exit — `dealLeaving` — because
+   * the alternative is a detached clone of it in the document, which would put two nodes with the
+   * same test ids on the page for half a second and teach the Playwright runners to flake.
+   */
+  const [dealLeaving, setDealLeaving] = useState(false);
+  const closeDeal = useCallback(() => {
+    if (dealLeaving) return;
+    const leave = document.querySelector<HTMLElement>('[data-testid="deal-detail"]');
+    setDealLeaving(true);
+    const ms = leave ? hmPush(paneRef.current, leave, 'back') : 0;
+    window.setTimeout(() => {
+      setOpenDeal(null);
+      setDealLeaving(false);
+    }, ms + 40);
+  }, [dealLeaving]);
+
+  useEffect(() => {
+    if (!openDeal || dealLeaving) return;
+    const enter = document.querySelector<HTMLElement>('[data-testid="deal-detail"]');
+    if (!enter) return;
+    hmPush(enter, paneRef.current, 'fwd');
+  }, [openDeal, dealLeaving]);
+
+
 
   useEffect(() => {
     if (!sponsoredOn) {
@@ -396,7 +485,8 @@ export const PulseView: React.FC<PulseViewProps> = ({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[720px]">
+    <div className="hm-root mx-auto w-full max-w-[720px]">
+      <style>{HM_MOTION_CSS}</style>
       {liveRadarChat && liveRadarChat.radarStatus && (
         <button
           type="button"
@@ -404,7 +494,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
             haptic('light');
             onOpenChat(liveRadarChat.id);
           }}
-          className="gx-press mb-2.5 flex w-full items-center gap-2.5 rounded-[18px] bg-surface p-2.5 text-left ring-[0.5px] ring-line"
+          className="hm-m-press mb-2.5 flex w-full items-center gap-2.5 rounded-[18px] bg-surface p-2.5 text-left ring-[0.5px] ring-line"
         >
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand">
             <Radio className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -478,36 +568,63 @@ export const PulseView: React.FC<PulseViewProps> = ({
       )}
 
       <div
+        ref={stripRef}
         role="tablist"
         aria-label="Home sections"
-        className="sticky top-[calc(48px+env(safe-area-inset-top,0px))] z-20 -mx-4 flex items-center border-b border-line bg-bar px-4"
+        className="hm-strip sticky top-[calc(48px+env(safe-area-inset-top,0px))] z-20 -mx-4 flex items-center border-b border-line bg-bar px-4"
         style={{ backdropFilter: 'blur(20px) saturate(180%)', WebkitBackdropFilter: 'blur(20px) saturate(180%)' }}
       >
         {/* Control #1 changes the strip itself: the three tabs stop being evenly spaced
             and sit left-aligned 24 px apart, with the rule under the label rather than
             under the cell — the chip needs the right-hand end. */}
+        {/* ONE shared element (tabs): it sits under the strip's label row and moves between
+            tabs — 3 px tall, rounded, on SP.snappy. React never animates it; the browser
+            tweens `transform` and `width` because the element is never re-mounted. At rest the
+            plate sees one 3 px brand rule under the chosen label, exactly as before. */}
+        <span
+          aria-hidden="true"
+          className="hm-m-pill pointer-events-none absolute bottom-0 left-0 h-[3px] rounded-full bg-brand"
+          style={{
+            transform: `translateX(${pill ? Math.round(pill.left) : 0}px)`,
+            width: pill ? Math.round(pill.width) : 0,
+            opacity: pill ? 1 : 0,
+          }}
+        />
         <div className="flex min-w-0 items-center gap-6">
           {HOME_TABS.map((tab) => {
             const active = segment === tab.key;
             return (
               <button
                 key={tab.key}
+                ref={(el) => { tabRefs.current[tab.key] = el; }}
                 type="button"
                 role="tab"
                 aria-selected={active}
                 onClick={() => {
                   if (active) return;
                   haptic('selection');
+                  /* Re-tapping the tab you are on does not reload anything; the pack's own
+                     rule for tabs ("Never reload the content just because the tab was tapped
+                     again"). Only a change of segment parks a ghost. */
+                  const host = paneRef.current;
+                  if (host && host.children.length && !pendingRef.current) {
+                    pendingRef.current = segment;
+                    const copy = host.cloneNode(true) as HTMLElement;
+                    copy.removeAttribute('ref');
+                    ghostHolder.current = copy;
+                    setGhost(tab.key as PulseSegment);
+                  }
                   setSegment(tab.key);
                 }}
-                className={`gx-press relative flex h-11 items-end whitespace-nowrap pb-1.5 text-[15px] font-semibold transition-colors ${focusRing} ${
+                /* Old shell motion removed here: `gx-press` (transform .3s var(--spring)) and
+                   `transition-colors` on the label. The tab is a chip, not a surface, so it
+                   presses at the pack's .92 and its colour fades over 140 ms — the `tabs`
+                   pattern's own numbers, carried by .hm-m-tab. */
+                className={`hm-m-chip hm-m-tab relative flex h-11 items-end whitespace-nowrap pb-1.5 text-[15px] font-semibold ${focusRing} ${
                   active ? 'text-ink' : 'text-ink-2'
                 }`}
               >
                 {tab.label}
-                {active && (
-                  <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-brand" />
-                )}
               </button>
             );
           })}
@@ -528,7 +645,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
             aria-expanded={feedOrderOpen}
             aria-label={`Feed order: ${feedOrderLabel(feedOrder)}`}
             data-testid="feed-order-chip"
-            className={`gx-press hit-44 ml-auto flex shrink-0 items-center ${focusRing}`}
+            className={`hm-m-chip hit-44 ml-auto flex shrink-0 items-center ${focusRing}`}
             style={{ height: 44 }}
           >
             <span
@@ -627,6 +744,24 @@ export const PulseView: React.FC<PulseViewProps> = ({
         />
       )}
 
+      {/*
+       * The pane itself. `key` is the segment, so arriving on a tab mounts a fresh node the
+       * recipe can animate; the ghost below holds the pane that is leaving, taken out of the
+       * document and re-parked here (React owns the live tree, and a WAAPI animation cannot run
+       * on a node it has already removed). Both are children of `.hm-pane-host`, which is the
+       * strip's containing block for the sliding pill.
+       */}
+      <div className="hm-pane-host relative">
+        {/* The pane that is leaving, parked here for the length of the recipe. React owns this
+            element as an empty div and never reconciles what the effect puts inside it; when the
+            transition is over the state flips and the whole copy — clone included — is dropped.
+            It is absolutely positioned so the arriving pane holds the flow, and it sits under the
+            arriving pane, which is what makes the recipe read as one surface dissolving into the
+            next rather than two panels crossing. */}
+        {ghost && (
+          <div aria-hidden="true" ref={ghostRef} className="pointer-events-none absolute inset-x-0 top-0" />
+        )}
+      <div className="relative z-[1]" ref={paneRef} data-segment={segment}>
       {segment === 'for-you' && (
         <TodayCard
           events={calendarEvents}
@@ -717,9 +852,12 @@ export const PulseView: React.FC<PulseViewProps> = ({
         )
       )}
 
-      {openDeal ? (
+      </div>
+      </div>
+
+      {(openDeal || dealLeaving) ? (
         <React.Suspense fallback={null}>
-          <LazyDealDetailScreen deal={openDeal} onBack={() => setOpenDeal(null)} />
+          <LazyDealDetailScreen deal={openDeal!} onBack={closeDeal} />
         </React.Suspense>
       ) : null}
 
@@ -735,7 +873,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
               ? `Show ${newPostCount} new ${newPostCount === 1 ? 'post' : 'posts'}`
               : 'Back to top of Pulse'
           }
-          className="glass-pill gx-press sticky top-[60px] z-20 mx-auto flex min-h-[44px] w-fit items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-brand"
+          className="glass-pill hm-m-chip sticky top-[60px] z-20 mx-auto flex min-h-[44px] w-fit items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-brand"
         >
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
           {newPostCount > 0
@@ -797,7 +935,7 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
       <button
         type="button"
         onClick={onOpen}
-        className="hit-44 gx-press inline-flex h-9 min-h-9 shrink-0 items-center rounded-full bg-brand-fill px-3.5 text-[14px] font-bold text-on-brand"
+        className="hit-44 hm-m-chip inline-flex h-9 min-h-9 shrink-0 items-center rounded-full bg-brand-fill px-3.5 text-[14px] font-bold text-on-brand"
       >
         Read in Campus
       </button>
@@ -877,7 +1015,7 @@ const EventSlot: React.FC<{
           disabled={busy}
           aria-pressed={going}
           onClick={() => void toggle()}
-          className={`hit-44 gx-press inline-flex h-9 min-h-9 w-[76px] shrink-0 items-center justify-center gap-1 rounded-full px-2 text-[15px] font-bold disabled:opacity-60 ${
+          className={`hit-44 hm-m-chip inline-flex h-9 min-h-9 w-[76px] shrink-0 items-center justify-center gap-1 rounded-full px-2 text-[15px] font-bold disabled:opacity-60 ${
             going ? 'bg-tint-bg text-brand' : 'bg-brand-fill text-on-brand'
           }`}
         >

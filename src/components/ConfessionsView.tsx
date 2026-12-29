@@ -246,12 +246,36 @@ async function compressImage(file: File): Promise<File> {
  * Design p.85: "Tap an option → bar fills and percentage counts up."
  *
  * The bar already fills on its own width transition; this is the number doing
- * the same thing over the same 700 ms, easing out the way that transition does.
+ * the same thing over the pattern's 600 ms, easing out the way that transition does.
  * It has to be a leaf component: the percentages are rendered inside a list, so
  * the animation's state cannot live in the feed component. A realtime tally
  * update rolls from the number on screen to the new one rather than replaying
  * from zero, and either reduced-motion setting prints the settled number.
  */
+/*
+ * `skeleton` (docs/motion/02-pattern-library.md) — the row 73 recipe: "data arrives: skeleton
+ * fades out 120 ms; rows enter: opacity 0 → 1, y 8 → 0, 220 ms, stagger 40 ms (row 9+ instant)".
+ * The class is armed for one list only, on the frame where a loading feed becomes a loaded one,
+ * and dropped again 560 ms later: scrolling back to the top or paging the feed must not replay
+ * the entrance, which is the pattern's own "Do NOT". Nothing here changes geometry — an
+ * animation on opacity and transform touches no box.
+ */
+function useFeedStagger(feedLoading: boolean) {
+  const [stagger, setStagger] = useState(false);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (feedLoading) return;
+    setStagger(true);
+    const done = window.setTimeout(() => setStagger(false), 560);
+    return () => window.clearTimeout(done);
+  }, [feedLoading]);
+  return stagger;
+}
+
 function PollPercentage({ value }: { value: number }) {
   const [shown, setShown] = useState(() => (shouldReduceMotion() ? value : 0));
   const from = useRef(0);
@@ -265,7 +289,11 @@ function PollPercentage({ value }: { value: number }) {
     const start = from.current;
     const t0 = performance.now();
     const step = (now: number) => {
-      const t = Math.min(1, (now - t0) / 700);
+      /* docs/motion/02-pattern-library.md · `poll`: "numbers count 0 → pct over 600 ms". The 700 ms
+         this file used was neither the pattern's number nor inside the chapter's 480 ms tier; the
+         600 the pack prints is above that tier, so it is kept as the pack's own value and logged
+         as a pack-vs-tier conflict in comparison/design-vs-app/home/README.md rather than tuned. */
+      const t = Math.min(1, (now - t0) / 600);
       const next = Math.round(start + (value - start) * (1 - Math.pow(1 - t, 3)));
       from.current = next;
       setShown(next);
@@ -352,7 +380,10 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   replyCounts,
   onReplyCountsChange,
 }) => {
-  const approvedRolesByNameAndDept = useMemo(() => {
+    /* Row 73's recipe, armed once per loading→content change. */
+  const stagger = useFeedStagger(feedLoading);
+
+const approvedRolesByNameAndDept = useMemo(() => {
     const directory = new Map<string, AppUser[]>();
     for (const user of approvedUsers) {
       const key = `${user.fullName.trim().toLocaleLowerCase()}\u0000${(user.department || '').trim().toLocaleLowerCase()}`;
@@ -1863,7 +1894,10 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 {showResults && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-y-0 left-0 rounded-[14px] bg-tint-bg transition-[width] duration-700 [transition-timing-function:cubic-bezier(0.2,0.9,0.25,1)] motion-reduce:transition-none"
+                    /* Old motion removed: `transition-[width] duration-700` on a hand-written cubic-bezier, which
+     ran past the chapter's 480 ms ceiling and was not the pack's curve. The bar now grows on
+     the pack's smooth spring over --hm-poll (480 ms), and the rule's twin jumps it to width. */
+ className="hm-m-poll absolute inset-y-0 left-0 rounded-[14px] bg-tint-bg"
                     style={{
                       width: `${pct}%`,
                       /* The design's own two fills: the voted option in its soft green, every
@@ -2213,7 +2247,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         <div key={post.id} data-post-card={post.id} className="px-3 py-2.5">
           <article
             data-pulse-whisper={post.id}
-            className="relative overflow-hidden rounded-[28px] text-white shadow-[0_18px_34px_-18px_rgba(60,40,160,0.75)]"
+            /* docs/motion/04-screen-motion/04-home.md · chapter rule: the anonymous card enters
+               with Veil — blur 10 → 0 and opacity 0 → 1 over 360 ms, no bounce, no travel. The
+               twin the pack prints for Reduce Motion is a 160 ms cross-fade with no blur, and it
+               lives in homeMotion's CSS, so this class carries both. */
+            className="hm-m-veil relative overflow-hidden rounded-[28px] text-white shadow-[0_18px_34px_-18px_rgba(60,40,160,0.75)]"
             style={{ background: 'linear-gradient(150deg,#14112f 0%,#271e6b 55%,#4b2fb8 100%)' }}
           >
             <span
@@ -3190,7 +3228,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           the moderation queue had nothing to act on. The Pulse inserts only belong
           to the discovery feed, hence the slot calls stay behind viewMode. */}
       {visiblePosts.length > 0 && (
-        <div data-pulse-feed={fullBleedFeed ? 'rows' : undefined} className={fullBleedFeed ? '-mx-4' : 'space-y-3'}>
+        <div data-pulse-feed={fullBleedFeed ? 'rows' : undefined} className={`${stagger ? 'hm-m-stagger ' : ''}${fullBleedFeed ? '-mx-4' : 'space-y-3'}`}>
           {viewMode === 'feed' && renderFeedSlot(-1)}
           {visiblePosts.map((post, index) => (
             <React.Fragment key={post.id}>

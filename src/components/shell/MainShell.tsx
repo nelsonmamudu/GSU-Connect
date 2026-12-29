@@ -82,6 +82,7 @@ import {
 import type { ThemePreference } from '../../components/SettingsView';
 import { useGlassBudget } from '../../lib/liteMode';
 import { shouldReduceMotion } from '../../lib/motionPref';
+import { hmFadeIn } from '../../lib/homeMotion';
 import { applyAccentPrefs } from '../../lib/displayPrefs';
 import type { PushedRoutesProps } from '../../components/shell/PushedRoutes';
 import { haptic } from '../../lib/haptics';
@@ -1842,17 +1843,17 @@ export function MainShell() {
     const previous = previousMotionTabRef.current;
     previousMotionTabRef.current = activeTab;
     if (previous === null || previous === activeTab || !activeTab) return;
-    const reduced = document.documentElement.dataset.reduceMotion === 'true' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
-    const activePane = stageScrollRef.current;
-    if (!activePane || typeof activePane.animate !== 'function') return;
-    activePane.getAnimations().forEach((animation) => animation.cancel());
-    const animation = activePane.animate(
-      [{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }],
-      { duration: 260, easing: 'ease-out', fill: 'none' },
-    );
-    return () => animation.cancel();
+    /*
+     * Old shell motion, removed: a 260 ms `ease-out` fade with scale(.985) that only ran when
+     * neither reduced-motion setting was on. The chapter's recipe is fade-through — 0 → 1 with
+     * scale 0.98 → 1 over 220 ms on EASE.standard, and a 160 ms opacity-only twin when motion is
+     * reduced (docs/motion/02-pattern-library.md · foundations, 04-screen-motion/04-home.md rows
+     * 69–72). Handing it to hmFadeIn keeps the number in one place: the reduced check, the curve
+     * and the ceiling now live in lib/homeMotion.ts, and the shell cannot invent a duration.
+     * The outgoing 140 ms half has no copy of the previous tab to fade here, which is the
+     * departure written up in comparison/design-vs-app/home/README.md.
+     */
+    hmFadeIn(stageScrollRef.current);
   }, [activeTab]);
   const pullToRefresh = usePullToRefresh({
     // Root tabs only: a pushed screen keeps its own scroll state, and the chat

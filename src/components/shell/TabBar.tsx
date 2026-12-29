@@ -17,7 +17,6 @@ import { haptic } from '../../lib/haptics';
 import type { PrimaryTab } from '../../lib/tabNavigation';
 import { focusRing } from '../ui/styles';
 import { GlassBend } from '../system/GlassBend';
-import { SPRING_DEFAULT } from '../../lib/motion';
 
 /**
  * The four destinations, in the design's order: Home · Explore · Chats · Campus,
@@ -153,25 +152,32 @@ export const TabBar: React.FC<TabBarProps> = ({
     const previous = previousIndexRef.current;
     previousIndexRef.current = activeIndex;
     if (previous < 0 || activeIndex < 0 || previous === activeIndex) return;
-    const glide = glideRef.current;
-    if (!glide || typeof glide.animate !== 'function') return;
+    /*
+     * Old shell motion, removed: this effect stretched the pill horizontally by a distance-aware
+     * factor over 540 ms on SPRING_DEFAULT. Nothing in docs/motion prints that — a squash of the
+     * selection lens is not one of the pack's two press languages, and 540 ms is over the
+     * chapter's ceiling. The pattern's own bottom-bar half is: "icon pops 1 → 1.22 → 1 and
+     * thickens its stroke", 320 ms (02-pattern-library.md · `tabs`). The stroke thickening the
+     * design already draws (2.2 → 2.4) stays as it is; the pop is this class, added for the
+     * duration of one animation and taken off again so nothing is left holding a layer. Under
+     * either reduced-motion setting the rule resolves to `animation: none` — the twin the pack
+     * prints ("no icon pop"), so the plate never sees a half-played pop either.
+     */
     const reduce =
       document.documentElement.dataset.reduceMotion === 'true' ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) return;
-    const navWidth = navRef.current?.clientWidth ?? 0;
-    const distance = (navWidth / PRIMARY_TAB_ITEMS.length) * Math.abs(activeIndex - previous);
-    const stretch = 1 + Math.min(0.7, distance / 170);
-    glide.getAnimations().forEach((animation) => animation.cancel());
-    const animation = glide.animate(
-      [
-        { transform: 'scale(1, 1)' },
-        { transform: `scale(${stretch}, .9)`, offset: 0.35 },
-        { transform: 'scale(1, 1)' },
-      ],
-      { duration: 540, easing: SPRING_DEFAULT, fill: 'none' },
-    );
-    return () => animation.cancel();
+    const host = navRef.current?.querySelector<HTMLElement>(`[data-tab-icon="${PRIMARY_TAB_ITEMS[activeIndex]?.id}"]`);
+    if (!host) return;
+    const cls = 'hm-m-pop';
+    host.classList.add(cls);
+    const off = () => host.classList.remove(cls);
+    host.addEventListener('animationend', off, { once: true });
+    const timer = window.setTimeout(off, 400);
+    return () => {
+      window.clearTimeout(timer);
+      off();
+    };
   }, [activeIndex]);
 
   useEffect(() => {
@@ -320,7 +326,7 @@ export const TabBar: React.FC<TabBarProps> = ({
       <div
         aria-hidden={hidden || undefined}
         inert={hidden}
-        className={`gx-dock-motion pointer-events-none fixed inset-x-0 bottom-0 z-40 min-[1000px]:hidden ${
+        className={`hm-dock gx-dock-motion pointer-events-none fixed inset-x-0 bottom-0 z-40 min-[1000px]:hidden ${
           hidden ? 'translate-y-[130px] opacity-0' : 'translate-y-0 opacity-100'
         }`}
       >
@@ -332,7 +338,10 @@ export const TabBar: React.FC<TabBarProps> = ({
                  two controls — the tab you are on and Create — so it measures both. It
                  used to be the width of the whole bar with one button in it. */
               width: minimised ? '138px' : 'calc(100% - 28px)',
-              transition: 'width 540ms var(--spring), height 450ms var(--spring), bottom 450ms var(--spring)',
+              /* Old shell motion removed: this inline tween ran width 540 ms / height and bottom
+                 450 ms on the app's hand-tuned --spring, past the chapter's 480 ms ceiling and on
+                 a curve the pack does not print. The rule now lives in homeMotion's dock block,
+                 on SP.smooth over --hm-dock (480) with the pack's reduced twin. */
             }}
             onPointerDown={startThumbDrag}
             onPointerMove={moveThumbDrag}
@@ -351,7 +360,10 @@ export const TabBar: React.FC<TabBarProps> = ({
             <span
               ref={thumbRef}
               aria-hidden="true"
-              className={`absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/5)] rounded-full transition-[transform,width,opacity] duration-[540ms] [transition-timing-function:var(--spring)] motion-reduce:transition-none ${
+              /* Old shell motion removed here too: `duration-[540ms]` on `var(--spring)`. The pack's
+                 `tabs` pattern slides the ONE shared pill on SP.snappy (421 ms), which is what
+                 .hm-dock-thumb now does. */
+              className={`hm-dock-thumb absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/5)] rounded-full ${
                 activeIndex < 0 ? 'opacity-0' : 'opacity-100'
               }`}
               style={{
@@ -444,11 +456,11 @@ export const TabBar: React.FC<TabBarProps> = ({
                      where you are, and Create — so the inactive tabs hide themselves
                      here instead of by a :not(...) rule that could not tell Create
                      apart from a tab. */
-                  className={`gx-press relative z-10 flex min-h-[46px] min-w-[44px] flex-col items-center justify-center gap-[3px] rounded-[28px] transition-colors ${minimised && !active ? 'hidden' : ''} ${focusRing} ${
+                  className={`hm-dock-tab relative z-10 flex min-h-[46px] min-w-[44px] flex-col items-center justify-center gap-[3px] rounded-[28px] ${minimised && !active ? 'hidden' : ''} ${focusRing} ${
                     active ? 'text-brand' : 'text-ink-2 hover:text-ink'
                   }`}
                 >
-                  <span className="relative">
+                  <span className="relative" data-tab-icon={item.id}>
                     <Icon
                       className={minimised ? 'h-[22px] w-[22px]' : 'h-[23px] w-[23px]'}
                       strokeWidth={active ? 2.4 : 2.2}

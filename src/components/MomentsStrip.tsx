@@ -958,21 +958,44 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
             )}
           </div>
 
+          {/*
+             * Chapter rule (04-home.md): "unseen rings rotate their gradient at 6s linear; seen
+             * rings are static grey". The pattern library caps that loop at three rings on screen
+             * at once — "max 3 animated rings visible at once (others static) to protect scroll
+             * performance" — so the loop is granted to the first three unseen rings in reading
+             * order; every ring after them keeps the static gradient the design already draws.
+             * Under either reduced-motion setting the rule resolves to `animation: none`, which is
+             * the pack's own twin ("rings static: gradient fixed, no echo").
+             */}
           {moments.map((moment, index) => {
             /* The own Moment is the head ring (DEC-06); it must not appear twice. */
             if (ownMoment && moment.id === ownMoment.id) return null;
             const isSeen = seen.has(moment.id);
+            const spins = (() => {
+              let count = 0;
+              for (const m of moments) {
+                if (m.id === ownMoment?.id || seen.has(m.id)) continue;
+                if (m.id === moment.id) break;
+                count += 1;
+              }
+              return count < 3;
+            })();
+
             return (
               <button
                 key={moment.id}
                 type="button"
                 onClick={() => setActiveIndex(index)}
-                className="gx-press group flex min-h-[76px] w-[64px] shrink-0 flex-col items-center text-center"
+                className="hm-m-chip group flex min-h-[76px] w-[64px] shrink-0 flex-col items-center text-center"
                 style={{ scrollSnapAlign: 'start' }}
               >
                 <span
-                  className={`relative block h-[58px] w-[58px] shrink-0 rounded-full p-[2.5px] transition-transform group-active:scale-95 ${
-                    isSeen ? 'gx-story-ring-seen' : 'gx-story-ring'
+                  /* Old shell motion removed: `gx-press` + `transition-transform group-active:scale-95`
+                     — .95 is neither of the pack's two press numbers (surfaces .97, icon/chip .92) and
+                     it rode the shell's own spring. The ring is a chip, so it presses at .92 on SP.tap,
+                     and the gradient it carries is the only thing allowed to move. */
+                  className={`relative block h-[58px] w-[58px] shrink-0 rounded-full p-[2.5px] ${
+                    isSeen ? 'gx-story-ring-seen' : spins ? 'gx-story-ring hm-m-ring-spin' : 'gx-story-ring'
                   }`}
                 >
                   <span className="relative block h-full w-full rounded-full bg-bg p-[2.5px]">
