@@ -2,13 +2,15 @@ name: Cloudflare Pages
 
 # Builds the web app and ships it to Cloudflare Pages (gsu-connect.pages.dev,
 # then gsuconnect.com). Replaces Vercel, whose free CI build minutes ran out.
+# main -> production deployment. A pull request -> preview deployment of its branch.
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 concurrency:
-  group: cloudflare-pages
+  group: cloudflare-pages-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -69,7 +71,9 @@ jobs:
       - name: Deploy to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx --yes wrangler@4 pages deploy --branch main --commit-dirty=true
+          # main (and manual runs on main) deploy to production; a PR deploys a preview.
+          PAGES_BRANCH: ${{ github.head_ref || 'main' }}
+        run: npx --yes wrangler@4 pages deploy --branch "$PAGES_BRANCH" --commit-dirty=true
 
       - name: Deploy daily proof cleanup cron
         if: github.ref == 'refs/heads/main'
