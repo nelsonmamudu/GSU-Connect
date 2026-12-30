@@ -91,6 +91,7 @@ import { readStaffDoor, STAFF_TAB_SCREENS, type StaffScreenId } from '../../lib/
 import { readAdmin19Door, ADMIN19_TAB_SCREENS, type Admin19ScreenId } from '../../lib/adminDoor';
 import { readState18Door, STATE18_TAB_SCREENS, type State18ScreenId } from '../../lib/stateDoor';
 import { readSettings17Door, type Settings17ScreenId } from '../../lib/settingsDoor';
+import { readNotifs16Door, NOTIFS16_TAB_SCREENS, type Notifs16ScreenId } from '../../lib/notifsDoor';
 import { TabBar } from '../../components/shell/TabBar';
 import { ScreenHeader } from '../../components/shell/ScreenHeader';
 import { ToastProvider } from '../../components/system/Toast';
@@ -207,6 +208,11 @@ const LazySettings17ChapterView = lazyChunk(() =>
   'cover'
 );
 
+const LazyNotifs16ChapterView = lazyChunk(() =>
+  import('../../components/Notifs16ChapterView').then((m) => ({ default: m.Notifs16ChapterView })),
+  'cover'
+);
+
 const LazyAdminView = lazyChunk(() =>
   import('../../components/AdminView').then((m) => ({ default: m.AdminView })),
   'inline'
@@ -306,6 +312,9 @@ export function MainShell() {
   const tabBeforeState18Ref = useRef<AppTab | null>(null);
   // Chapter 17 stack: null when closed; `?settings17=<id>` opens one Settings & Safety screen directly.
   const [settings17Screen, setSettings17Screen] = useState<Settings17ScreenId | null>(() => readSettings17Door());
+  // Chapter 16 stack: null when closed; `?notifs16=<id>` opens one Notifications & Widgets screen directly.
+  const [notifs16Screen, setNotifs16Screen] = useState<Notifs16ScreenId | null>(() => readNotifs16Door());
+  const tabBeforeNotifs16Ref = useRef<AppTab | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
@@ -1749,6 +1758,14 @@ export function MainShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state18Screen]);
 
+  // Chapter 16 tab states sit over the Home tab bar, as the Book draws them.
+  useEffect(() => {
+    if (!notifs16Screen || !NOTIFS16_TAB_SCREENS.has(notifs16Screen)) return;
+    if (tabBeforeNotifs16Ref.current === null) tabBeforeNotifs16Ref.current = activeTab;
+    if (activeTab !== HOME_TAB) setActiveTab(HOME_TAB);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notifs16Screen]);
+
   // Android hardware back (Blueprint §12). Sheets and dialogs claim priority 100
   // first; this one handler then walks Create → Admin → open chat → pushed
   // sub-view → Pulse, and only steps aside on Pulse with nothing open.
@@ -2408,6 +2425,7 @@ export function MainShell() {
   const staffTabShown = Boolean(staffScreen && STAFF_TAB_SCREENS.has(staffScreen));
   const admin19TabShown = Boolean(admin19Screen && ADMIN19_TAB_SCREENS.has(admin19Screen));
   const state18TabShown = Boolean(state18Screen && STATE18_TAB_SCREENS.has(state18Screen));
+  const notifs16TabShown = Boolean(notifs16Screen && NOTIFS16_TAB_SCREENS.has(notifs16Screen));
   const hideMobileTabBar = staffScreen
     ? !staffTabShown
     : admin19Screen
@@ -2416,7 +2434,9 @@ export function MainShell() {
         ? !state18TabShown
         : settings17Screen
           ? true
-          : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
+          : notifs16Screen
+            ? !notifs16TabShown
+            : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -2509,6 +2529,23 @@ export function MainShell() {
     }
   };
 
+  const closeNotifs16 = (restoreTab = true) => {
+    setNotifs16Screen(null);
+    if (tabBeforeNotifs16Ref.current) {
+      if (restoreTab) setActiveTab(tabBeforeNotifs16Ref.current);
+      tabBeforeNotifs16Ref.current = null;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('notifs16')) {
+        url.searchParams.delete('notifs16');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleSelectPrimaryTab = (tab: PrimaryTab) => {
     setChatSettingsEntry(null);
     setNotificationChatEntry(null);
@@ -2526,6 +2563,10 @@ export function MainShell() {
       closeState18(false);
     }
     if (settings17Screen) closeSettings17();
+    if (notifs16Screen) {
+      tabBeforeNotifs16Ref.current = null;
+      closeNotifs16(false);
+    }
     clearDeepLinkQuery();
     if (activeTab === tab) {
       window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
@@ -2539,6 +2580,7 @@ export function MainShell() {
     if (admin19Screen) closeAdmin19();
     if (state18Screen) closeState18();
     if (settings17Screen) closeSettings17();
+    if (notifs16Screen) closeNotifs16();
     const owner = owningPrimaryTab(activeTab);
     if (owner) setProfileReturnTab(owner);
     setAdminPanelOpen(false);
@@ -2869,7 +2911,7 @@ export function MainShell() {
         ref={primaryStageRef}
         className="gx-primary-stage"
         data-resting="false"
-        style={adminOpen || staffScreen || admin19Screen || state18Screen || settings17Screen ? { display: 'none' } : undefined}
+        style={adminOpen || staffScreen || admin19Screen || state18Screen || settings17Screen || notifs16Screen ? { display: 'none' } : undefined}
       >
         <div
           ref={stageScrollRef}
@@ -3365,7 +3407,7 @@ export function MainShell() {
       <React.Suspense fallback={<ShellSkeleton label="Loading…" rows={6} />}>
         <LazyPushedShellLayer
           activeTab={activeTab}
-          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen) || Boolean(settings17Screen)}
+          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen) || Boolean(settings17Screen) || Boolean(notifs16Screen)}
           routes={pushedRoutes}
           currentUser={currentUser}
           onOpenProfile={openProfile}
@@ -3453,6 +3495,19 @@ export function MainShell() {
             currentUser={{ ...currentUser, grants: grantRoles }}
             onNavigate={setSettings17Screen}
             onClose={closeSettings17}
+            roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
+            onOpenExternal={() => false}
+          />
+        </React.Suspense>
+      )}
+
+      {notifs16Screen && (
+        <React.Suspense fallback={<ShellSkeleton label="Loading notifications…" rows={5} />}>
+          <LazyNotifs16ChapterView
+            screen={notifs16Screen}
+            currentUser={{ ...currentUser, grants: grantRoles }}
+            onNavigate={setNotifs16Screen}
+            onClose={closeNotifs16}
             roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
             onOpenExternal={() => false}
           />
