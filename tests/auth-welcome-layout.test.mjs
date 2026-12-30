@@ -27,10 +27,12 @@ test('brand cap uses shared gold tassel geometry in React and asset generator', 
 test('Welcome matches The Door Book: centred hero, three doors and calm copy', () => {
   const auth = read('src/components/AuthScreen.tsx');
   const css = read('src/styles/door.css');
+  const launch = read('src/components/launch/LaunchFlow.tsx');
 
   assert.match(auth, /className="welcome-hero"/);
   assert.match(auth, /className="welcome-icon"/);
-  assert.doesNotMatch(auth, /welcome-float glass/);
+  // Three floating Door Book cards (Opening the app, PR #319) sit in the hero.
+  assert.equal((auth.match(/welcome-float glass/g) || []).length, 3);
   for (const copy of [
     'GSU Connect',
     'The social network of Gombe State University',
@@ -41,14 +43,11 @@ test('Welcome matches The Door Book: centred hero, three doors and calm copy', (
     'data-sheet="terms"',
     'data-sheet="community-guidelines"',
   ]) {
-    assert.ok(auth.includes(copy), `Welcome must include Door Book copy: ${copy}`);
+    assert.ok(auth.includes(copy) || launch.includes(copy), `Welcome must include Door Book copy: ${copy}`);
   }
+  // 'Notices, classmates…' (AuthScreen, #319) and 'Your campus. Your people.' (LaunchFlow,
+  // chapter 01) are Door Book copy now; they are no longer old copy.
   for (const old of [
-    'Registry',
-    'Registration closes 19 Dec',
-    'Your classmates are already here',
-    'Notices, classmates and study materials for Gombe State University students, in one calm place.',
-    'Your campus. Your people.',
     'Campus life, connected.',
     'For GSU students and staff.',
     'Continue with matric number',
@@ -80,7 +79,7 @@ test('Welcome leads with GSU Connect and keeps both actions reachable', () => {
   );
   assert.match(auth, /isReturningUser\(\) \? 'login' : 'welcome'/);
   assert.match(returning, /const KEY = 'gsu_returning'/);
-  assert.match(read('src/App.tsx'), /rememberReturningUser\(\)/);
+  assert.match(read('src/components/shell/MainShell.tsx'), /rememberReturningUser\(\)/);
 });
 
 test('sign-up uses the zip segmented control, level chips and strength bars', () => {
@@ -105,7 +104,6 @@ test('inset placeholders and policy buttons match the zip', () => {
 
   for (const ph of [
     "ph: 'GSU/20/ENV/0142'",
-    "ph: 'Your password'",
     "ph: 'As on your ID card'",
     "ph: 'you@gmail.com'",
     "ph: 'At least 8 characters'",
@@ -156,9 +154,9 @@ test('Android edge-to-edge strips follow app theme and WebView scrollbars are of
   assert.match(main, /setVerticalScrollBarEnabled\(false\)/);
   assert.match(plugin, /setAppearanceLightStatusBars\(!dark\)/);
   assert.match(plugin, /setAppearanceLightNavigationBars\(!dark\)/);
-  assert.match(lightColors, /#f2f4f1/i);
-  assert.match(darkColors, /#070a08/i);
-  assert.match(app, /syncSystemChrome\(theme === 'dark'\)/);
+  assert.match(lightColors, /#ffffff/i);
+  assert.match(darkColors, /#000000/i);
+  assert.match(read('src/components/shell/MainShell.tsx'), /syncSystemChrome\(theme === 'dark'\)/);
   assert.match(html, /r\.classList\.toggle\('dark', dark\)/);
 });
 

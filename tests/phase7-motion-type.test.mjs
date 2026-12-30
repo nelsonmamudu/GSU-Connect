@@ -59,11 +59,12 @@ test('Final §3.2: --ts scales fonts only, never root rem layout', () => {
 });
 
 test('Final §3.5 / §4.3: lazy PushedShellLayer keeps pop alive and leaves no resting transforms', () => {
-  const app = read('src/App.tsx');
+  // The lazy pushed layer and the primary stage live in the shell (MainShell), not App.
+  const app = read('src/components/shell/MainShell.tsx');
   const layer = read('src/components/shell/PushedShellLayer.tsx');
   const css = stripComments(read('src/index.css'));
 
-  assert.match(app, /lazyChunk\(\(\) =>\s*import\('\.\/components\/shell\/PushedShellLayer'\)/);
+  assert.match(app, /lazyChunk\(\(\) =>\s*import\('\.\.\/\.\.\/components\/shell\/PushedShellLayer'\)/);
   assert.doesNotMatch(app, /^import \{ PushedRoutes \}/m);
   assert.match(app, /className="gx-primary-stage"\s+data-resting="false"/);
   const mainCol = app.match(/<div className="([^"]*min-h-\[100dvh\][^"]*min-\[1000px\]:pl-\[240px\][^"]*)"/);
@@ -114,8 +115,10 @@ test('Final §3.6 haptics: light on tab/chip, medium on send/check-in, warning o
     assert.match(src, /haptic\('light'\)/, `${p} uses light`);
     assert.doesNotMatch(src, /haptic\('selection'\)/, `${p} must not use selection`);
   }
-  const checkin = read('src/components/CampusView.tsx').match(/const doCheckin = \(\) => \{[\s\S]{0,140}/)?.[0] ?? '';
-  assert.match(checkin, /haptic\('medium'\)/);
+  // Check-in is now the lecturer's session start (CheckinLecturer). It confirms with success.
+  // The student check-in screen has no haptic in the redesign; Door Book shows none, so none was added.
+  const checkin = read('src/components/checkin/CheckinLecturer.tsx').match(/const start = async \(\) => \{[\s\S]{0,1200}/)?.[0] ?? '';
+  assert.match(checkin, /haptic\('success'\)/);
   const send = read('src/components/ChatsView.tsx').match(/const textToSend = draft;[\s\S]{0,140}/)?.[0] ?? '';
   assert.match(send, /haptic\('medium'\)/);
   const settings = read('src/components/SettingsView.tsx');
