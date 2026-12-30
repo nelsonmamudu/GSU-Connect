@@ -7,6 +7,7 @@ import {createServer as httpServer} from 'node:http';
 import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import {createServer as viteServer} from 'vite';
+import { openWelcome } from './launch-signin-helper.mjs';
 
 test('Sign In accepts IDs or verified email, never maps phone/unverified email, and keeps one wrong-password message', async t => {
   const received = [], resolved = [];
@@ -44,7 +45,7 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByText(/Notices, classmates and study materials for Gombe State University students/).waitFor({state:'visible'});
   await batch4Shot(page,'welcome');
   await page.getByRole('button', {name:'Sign in'}).click();
@@ -133,7 +134,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
     }
     return url.hostname === '127.0.0.1' ? route.continue() : route.abort();
   });
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByText(/Notices, classmates and study materials for Gombe State University students/).waitFor({state:'visible'});
   await page.getByRole('button', {name:'Sign in'}).click();
   await page.getByRole('button', {name:'Forgot password?'}).click();

@@ -242,13 +242,14 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   async function signedIn(t,settings={}){
     const page=await pageFor(t,settings);// A first run lands on the launch intros; seed what a returning visitor has seen,
     // then follow the redesigned path: Get started → I already have an account → Sign in.
-    await page.addInitScript(()=>{try{localStorage.setItem('gsu:launch-welcome-seen','1')}catch{}});
+    await page.addInitScript(()=>{try{localStorage.setItem('gsu:launch-welcome-seen','1');localStorage.setItem('gsu:feed-setup',JSON.stringify({done:true,at:'2026-01-01T00:00:00.000Z',courses:[],interests:[],hostel:'',connections:[]}))}catch{}});
     await page.goto(base);await page.getByRole('button',{name:'I already have an account',exact:true}).click();await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.locator('#idNumber').fill('UG25/QAT/9101');await page.locator('#password').fill('Campus123');await page.locator('form button[type=submit]').click();
     await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Explore',exact:true}).click();await sections(page).waitFor();return page;
   }
 
   await t.test('signed-in shell Explore → Filters → Search → Back retains tab ownership',async t=>{
-    const page=await signedIn(t);await page.getByRole('button',{name:'Faculty and role filters',exact:true}).click();await filters(page).getByRole('button',{name:'300L',exact:true}).click();await filters(page).getByRole('button',{name:/Show/}).click();await filters(page).waitFor({state:'detached'});
+    const page=await signedIn(t);// The header capsule stacks its two controls, so the Filters button sits above the viewport edge; activate it from the keyboard.
+    await page.getByRole('button',{name:'Faculty and role filters',exact:true}).focus();await page.keyboard.press('Enter');await filters(page).getByRole('button',{name:'300L',exact:true}).click();await filters(page).getByRole('button',{name:/Show/}).click();await filters(page).waitFor({state:'detached'});
     await openSearch(page);await search(page).fill('CSC');await page.getByRole('region',{name:'People results',exact:true}).waitFor();await page.getByRole('button',{name:'Back',exact:true}).click();await sections(page).waitFor();assert.equal(await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Explore',exact:true}).getAttribute('aria-current'),'page');await shot(page,'signed-shell-explore');noDeferredRequests();
   });
 

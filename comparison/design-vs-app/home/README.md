@@ -398,3 +398,39 @@ not something this branch introduced. Logged here as open, not fixed.
 | `check:grants` | 0 (185 migrations, 250-row manifest) |
 | 56-step suite (`/tmp/ck/p16/results.tsv`) | **56 / 56 pass** |
 | rows 1–73 vs HEAD control `fdd3ab95` | 281 of 292 captures at 0 px; 69 (clock), 73 (intended dot), 10 (caret, 0 px on rerun) |
+
+## Round 37 — Explore and Create: the approved departure (launch-flag gating)
+
+### Departure from the Door Book
+
+The Door Book shows the Explore tabs **People · Market · Rides** and the Create tiles **Sell an item** and
+**Offer a ride** as always present. The app keeps them behind two launch switches, and this is an
+**approved departure**, decided by the product owner for the launch scope:
+
+| Switch (`src/config/features.ts`) | Hides at launch | Off at launch |
+|---|---|---|
+| `marketplace` | the **Market** tab on Explore; the **Sell an item** tile on Create | yes |
+| `rides_errands` | the **Rides** tab on Explore (labelled "Rides & Errands" in the app); the **Offer a ride** tile on Create | yes |
+
+- While a switch is off, the hidden destination has **no tab, no row and no greyed-out button, and no
+  "coming soon" text** (`docs/feature-switches.md`). The app does not change to match the Door Book on this point.
+- **With both switches on, the screens match the Door Book**: the three Explore tabs and the two Create tiles
+  appear where the Door Book draws them.
+- The launch-state plates therefore show the app without Market, Rides, Sell or Offer a ride. The same rows, with
+  both switches on, are the proof that the layout matches.
+
+### Plates
+
+- Explore and Create launch-state plates (switches off): **to be recaptured in this round; not yet shot.**
+- Switches-on frame for each screen (proves the Door Book layout when on): **to be captured in this round.**
+- Committed `comparison/design-vs-app/*/app` captures are restored after any recapture with
+  `git checkout -- comparison/design-vs-app`.
+
+### Open app defect found while retargeting (not changed this round)
+
+The Explore header's glass capsule (`ScreenHeader.tsx`, `glass ds-header-capsule`) holds the contextual Filters
+button and the bell with no flex row, so the two stack. The capsule is 88 px tall in a 44 px row and pushes the
+Filters button to y = −12, above the viewport top. The design says the capsule is one row, `[contextual action][bell]`
+(`docs/design-final-alignment.md`). The base commit `24a164db` has the same markup, so this predates the branch.
+Per the launch-scope rule, the app is not changed on this turn. The explore-discovery suite activates Filters
+from the keyboard instead of by pointer, and this defect is logged here for a decision.

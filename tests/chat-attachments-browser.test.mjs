@@ -6,6 +6,7 @@ import { createServer as httpServer } from 'node:http';
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
 import { chatsDouble, seedMessages, C3 } from './chats-list-fixture.mjs';
+import { openSignInRoom } from './launch-signin-helper.mjs';
 
 test('attachment entry, honest capabilities, previews and scoped sends', async (t) => {
   const { state, handler } = chatsDouble();
@@ -67,8 +68,7 @@ test('attachment entry, honest capabilities, previews and scoped sends', async (
       },
       { dark, xl }
     );
-    await p.goto(base);
-    await p.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await openSignInRoom(p, base);
     await p.locator('#idNumber').fill('UG25/QAT/9101');
     await p.locator('#password').fill('Campus123');
     await p.locator('form button[type=submit]').click();

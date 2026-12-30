@@ -11,6 +11,7 @@ import {createServer as httpServer} from 'node:http';
 import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import {createServer as viteServer} from 'vite';
+import { openSignInRoom } from './launch-signin-helper.mjs';
 
 if (!process.env.CHROMIUM_PATH) {
   throw new Error('CHROMIUM_PATH is not set: the gates browser tests need a Chromium binary.');
@@ -132,8 +133,7 @@ async function launchApp(t, handler) {
 }
 
 async function signIn(page, base) {
-  await page.goto(base);
-  await page.getByRole('button', {name: 'Sign in'}).click();
+  await openSignInRoom(page, base);
   await page.getByLabel('Matric number or email', {exact: true}).fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();

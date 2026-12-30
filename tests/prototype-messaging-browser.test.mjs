@@ -7,6 +7,7 @@ import {createServer as httpServer} from 'node:http';
 import {createServer} from 'vite';
 import {chromium} from 'playwright-core';
 import {chatsDouble,seedChats,seedMembers,seedMessages,PROFILES,C1,C3} from './chats-list-fixture.mjs';
+import { openSignInRoom } from './launch-signin-helper.mjs';
 
 test('prototype messaging actions, device deletion and root Search ownership',async t=>{
   const {state,handler}=chatsDouble();
@@ -25,7 +26,7 @@ test('prototype messaging actions, device deletion and root Search ownership',as
     const errors=[];p.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
     await p.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
     await p.addInitScript(({dark,xl})=>{localStorage.setItem('gsu_theme',dark?'dark':'light');if(xl)localStorage.setItem('gsu_text_scale_v1','1.25');},{dark,xl});
-    await p.goto(base);await p.getByRole('button',{name:'Sign in',exact:true}).click();await p.locator('#idNumber').fill('UG25/QAT/9101');await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();
+    await openSignInRoom(p, base);await p.locator('#idNumber').fill('UG25/QAT/9101');await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();
     await p.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Chats',exact:true}).click();await p.getByRole('button',{name:'Join class',exact:true}).waitFor();return p;
   }
   const bubble=(p,id)=>p.locator(`[data-chat-bubble="${id}"]`);

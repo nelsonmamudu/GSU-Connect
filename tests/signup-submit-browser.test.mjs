@@ -160,7 +160,7 @@ async function launchApp(t, handler) {
 
 async function fillStep1(page) {
   await page.getByRole('button', {name: 'Create account'}).click();
-  await page.getByRole('heading', {name: 'Your details'}).waitFor();
+  await page.getByText('Your details', {exact: true}).waitFor();
   await page.locator('#fullName').fill('Amina Bello Musa');
   const id = page.locator('#idNumber');
   await id.fill('ug25/qat/9101');
@@ -277,7 +277,7 @@ test('Step 3 submit with a duplicate Matric Number returns to step 1 and focuses
 
   await page.getByRole('button', {name: 'Submit without proof'}).click();
 
-  await page.getByRole('heading', {name: 'Your details'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByText('Your details', {exact: true}).waitFor({state: 'visible', timeout: 10000});
   await page.getByText('An account with this Matric Number / Staff ID already exists. Try signing in instead.').first().waitFor({state: 'visible', timeout: 5000});
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'idNumber', 'focus returns to the ID field');
   assert.equal(await page.locator('#fullName').inputValue(), 'Amina Bello Musa', 'already-typed details are kept');
@@ -301,7 +301,7 @@ test('Step 3 submit while offline shows a clear message and keeps every typed va
   assert.equal(await page.locator('#email').inputValue(), 'amina@example.com');
   assert.equal(await page.locator('#password').inputValue(), 'CedarRiver2048', 'the password is kept in memory, never in storage');
   await page.getByRole('button', {name: 'Back a step'}).click();
-  await page.getByRole('heading', {name: 'Your details'}).waitFor();
+  await page.getByText('Your details', {exact: true}).waitFor();
   assert.equal(await page.locator('#fullName').inputValue(), 'Amina Bello Musa');
   assert.equal(await page.locator('#idNumber').inputValue(), 'UG25/QAT/9101');
 });

@@ -8,6 +8,7 @@ import {createServer as httpServer} from 'node:http';
 import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import {createServer as viteServer} from 'vite';
+import { openSignInRoom } from './launch-signin-helper.mjs';
 
 // Chromium needs system libraries (glib, NSS, X11) that are not installed in
 // this minimal VM. Skip clearly when no Chromium path is supplied; CI with a
@@ -141,8 +142,7 @@ async function launchApp(t, handler) {
 }
 
 async function signIn(page, base) {
-  await page.goto(base);
-  await page.getByRole('button', {name: 'Sign in'}).click();
+  await openSignInRoom(page, base);
   await page.getByLabel('Matric / Staff ID', {exact: true}).fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
@@ -153,7 +153,7 @@ test('approved user without acceptance is held at the consent screen; accepting 
   const {page, base} = await launchApp(t, handler);
   await signIn(page, base);
 
-  await page.getByRole('heading', {name: 'Terms and Privacy Policy'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'We updated our terms'}).waitFor({state: 'visible', timeout: 10000});
   await page.getByRole('checkbox', {name: /current or former GSU student/}).waitFor({state: 'visible'});
   await page.getByRole('checkbox', {name: /I accept the Terms and the Privacy Policy/}).waitFor({state: 'visible'});
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'the app shell must not open before acceptance');
@@ -171,7 +171,7 @@ test('approved user without acceptance is held at the consent screen; accepting 
 
   await page.getByRole('button', {name: 'Chats'}).waitFor({state: 'visible', timeout: 10000});
   assert.deepEqual(state.accepts, [{p_user_id: 'u-me', p_policy_version: '2026-11-22'}]);
-  assert.equal(await page.getByRole('heading', {name: 'Terms and Privacy Policy'}).count(), 0);
+  assert.equal(await page.getByRole('heading', {name: 'We updated our terms'}).count(), 0);
 });
 
 test('an already-accepted approved user goes straight into the app', {skip: skipReason}, async t => {
@@ -181,7 +181,7 @@ test('an already-accepted approved user goes straight into the app', {skip: skip
   await signIn(page, base);
 
   await page.getByRole('button', {name: 'Chats'}).waitFor({state: 'visible', timeout: 10000});
-  assert.equal(await page.getByRole('heading', {name: 'Terms and Privacy Policy'}).count(), 0);
+  assert.equal(await page.getByRole('heading', {name: 'We updated our terms'}).count(), 0);
   assert.equal(state.accepts.length, 0);
 });
 
@@ -192,7 +192,7 @@ test('before the migration is applied the app still opens', {skip: skipReason}, 
   await signIn(page, base);
 
   await page.getByRole('button', {name: 'Chats'}).waitFor({state: 'visible', timeout: 10000});
-  assert.equal(await page.getByRole('heading', {name: 'Terms and Privacy Policy'}).count(), 0);
+  assert.equal(await page.getByRole('heading', {name: 'We updated our terms'}).count(), 0);
 });
 
 test('any other failure of the check holds the app and can be retried', {skip: skipReason}, async t => {

@@ -39,10 +39,13 @@ test('photos are offered and uploaded on named posts only',async t=>{
   const fileInput=composer.locator('input[type=file]');
   const preview=composer.getByRole('img',{name:'Selected'});
   const submit=page.getByRole('button',{name:'Post',exact:true});
-  const openComposer=()=>page.getByRole('button',{name:"What's happening on campus?"}).click();
+  // The redesigned feed opens its composer from the empty-state "Write a post" button; the old
+  // "What's happening on campus?" trigger is now the sheet's placeholder, checked below.
+  const openComposer=()=>page.getByRole('button',{name:'Write a post',exact:true}).click();
 
   // A named draft with a photo and a department audience, turned into a whisper.
   await openComposer();
+  assert.equal(await page.getByPlaceholder("What's happening on campus?",{exact:true}).count(),1,'the composer keeps the campus placeholder');
   await page.getByRole('group',{name:'Post audience'}).getByRole('button',{name:'My dept'}).click();
   await fileInput.setInputFiles(picture);
   await preview.waitFor();

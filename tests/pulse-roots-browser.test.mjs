@@ -6,6 +6,7 @@ import {createServer as httpServer} from 'node:http';
 import {createServer} from 'vite';
 import {chromium} from 'playwright-core';
 import {chatsDouble} from './chats-list-fixture.mjs';
+import { openNewPost } from './new-post-helper.mjs';
 
 test('Pulse root composition, privacy, actions and states',async t=>{
  const {handler}=chatsDouble(),api=httpServer(handler);api.listen(0,'127.0.0.1');await once(api,'listening');t.after(()=>api.close());
@@ -30,7 +31,7 @@ test('Pulse root composition, privacy, actions and states',async t=>{
   assert.deepEqual(await named(p).evaluateAll(es=>es.map(e=>e.getAttribute('data-pulse-post'))),['p-law','p-env'],'For you keeps server order, not department-first ranking');
   for(const hidden of ['Private Law-only update','Pending whisper must not leak'])assert.equal(await p.getByText(hidden,{exact:true}).count(),0);
   const first=await p.locator('main > div > *').first().textContent();assert.ok(!first.includes('Wetlands seminar'),'no invented calendar summary above moments');
-  await tabs(p).getByRole('tab',{name:'My dept',exact:true}).click();assert.equal(await named(p).count(),1);assert.equal(await whispers(p).count(),0);await p.getByRole('button',{name:/What's happening on campus\?/}).waitFor();
+  await tabs(p).getByRole('tab',{name:'My dept',exact:true}).click();assert.equal(await named(p).count(),1);assert.equal(await whispers(p).count(),0);await p.getByRole('button',{name:'Create',exact:true}).waitFor();
   await tabs(p).getByRole('tab',{name:'Whispers',exact:true}).click();assert.equal(await named(p).count(),0);assert.equal(await whispers(p).count(),1);await p.getByText('Anonymous, but never unmoderated',{exact:true}).waitFor();assert.equal(await p.getByRole('tablist',{name:'Whisper categories',exact:true}).count(),0);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   assert.deepEqual(requests.filter(url=>/reveal_confession|unmask|confession_author/.test(url)),[],'mixed feed does not identify anonymous authors');
@@ -43,7 +44,7 @@ test('Pulse root composition, privacy, actions and states',async t=>{
  });
  await t.test('composer avatar has a separate profile tap; post action still opens the composer',async t=>{
   const {p}=await pageFor(t);await p.getByRole('button',{name:'Open your profile',exact:true}).click();await p.getByRole('status',{name:'Fixture result'}).getByText('Profile',{exact:true}).waitFor();assert.equal(await p.getByRole('dialog').count(),0);
-  await p.getByRole('button',{name:/What's happening on campus\?/}).click();await p.getByRole('dialog',{name:'New post',exact:true}).waitFor();
+  await openNewPost(p);await p.getByRole('dialog',{name:'New post',exact:true}).waitFor();
  });
  await t.test('all empty segments use the source quiet state and never claim caught-up while more pages exist',async t=>{
   const {p}=await pageFor(t,{query:'?empty'});

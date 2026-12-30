@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 import {createServer} from 'vite';
+import { openWelcome } from './launch-signin-helper.mjs';
 
 test('direct Auth never waits on a client-only challenge; server-verified reset still retries and sends its token',async t=>{
   const server=await createServer({define:{'import.meta.env.VITE_TURNSTILE_SITE_KEY':'"fixture"','import.meta.env.VITE_SUPABASE_URL':'"http://auth.invalid"','import.meta.env.VITE_SUPABASE_ANON_KEY':'"fixture"'},server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'});
@@ -27,7 +28,7 @@ test('direct Auth never waits on a client-only challenge; server-verified reset 
     }
     return route.abort();
   });
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByText(/Notices, classmates and study materials for Gombe State University students/).waitFor();
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await page.locator('#idNumber').fill('qa@example.test');await page.locator('#password').fill('1234567');

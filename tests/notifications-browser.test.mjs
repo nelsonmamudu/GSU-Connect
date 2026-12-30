@@ -6,6 +6,7 @@ import {createServer} from 'vite';
 import {chromium} from 'playwright-core';
 import {chatsDouble} from './chats-list-fixture.mjs';
 import {seedNotifications,notificationEpoch} from './notifications-fixture.mjs';
+import { openSignInRoom } from './launch-signin-helper.mjs';
 
 test('Notification inbox parity and real read/navigation boundaries',async t=>{
   const {state,handler}=chatsDouble();const api=httpServer(handler);api.listen(0,'127.0.0.1');await once(api,'listening');t.after(()=>api.close());
@@ -19,7 +20,7 @@ test('Notification inbox parity and real read/navigation boundaries',async t=>{
     await p.clock.setFixedTime(new Date(notificationEpoch));
     await p.addInitScript(({dark,xl})=>{localStorage.setItem('gsu_theme',dark?'dark':'light');if(xl)localStorage.setItem('gsu_text_scale_v1','1.25');},{dark,xl});
     await p.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
-    if(shell){await p.goto(base);await p.getByRole('button',{name:'Sign in',exact:true}).click();await p.locator('#idNumber').fill('UG25/QAT/9101');await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();await p.getByRole('button',{name:/^Notifications/}).first().click();}
+    if(shell){await openSignInRoom(p, base);await p.locator('#idNumber').fill('UG25/QAT/9101');await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();await p.getByRole('button',{name:/^Notifications/}).first().click();}
     else await p.goto(base+'/tests/fixtures/remaining-interactions.html?screen=notifications');
     return p;
   }
