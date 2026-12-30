@@ -17,7 +17,7 @@ import sys
 
 from splice import splice  # noqa: E402  (same directory)
 
-ROOT = '/home/user/GSU-Connect'
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 BOOK = 'comparison/design-vs-app'
 SUF = ['-375.png', '-375-dark.png', '-320.png', '-320-dark.png']
 

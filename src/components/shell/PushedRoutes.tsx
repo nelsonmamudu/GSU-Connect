@@ -146,6 +146,8 @@ export interface PushedRoutesProps {
   onOpenNotice: (noticeId: string | null) => void;
   onComposeNotice: () => void;
   onOpenAdminPanel?: () => void;
+  /** Opens Chapter 20 role tools for accounts that hold a staff role. */
+  onOpenRoleTools?: () => void;
   onStartDm: (chatId: string) => void;
   onOpenPerson: (uid: string) => void;
   onGroupCreated: (chatId: string) => void;
@@ -401,6 +403,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
         onOpenSaved={() => p.onNavigate('settings/saved')}
         onOpenReview={p.canReview ? () => p.onNavigate('review') : undefined}
         onOpenAdminPanel={p.onOpenAdminPanel}
+        onOpenRoleTools={p.onOpenRoleTools}
         canReview={p.canReview}
         canAccessAdmin={p.canAccessAdmin}
         reviewCount={pendingUsers.length}
@@ -441,6 +444,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
         onComposeNotice={p.onComposeNotice}
         onOpenReview={p.canReview ? () => p.onNavigate('review') : undefined}
         onOpenAdminPanel={p.onOpenAdminPanel}
+        onOpenRoleTools={p.onOpenRoleTools}
         reviewCount={pendingUsers.length}
         canReview={p.canReview}
         canAccessAdmin={p.canAccessAdmin}
