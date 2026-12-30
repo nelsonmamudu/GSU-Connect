@@ -90,6 +90,7 @@ import { DesktopRail } from '../../components/shell/DesktopRail';
 import { readStaffDoor, STAFF_TAB_SCREENS, type StaffScreenId } from '../../lib/staffDoor';
 import { readAdmin19Door, ADMIN19_TAB_SCREENS, type Admin19ScreenId } from '../../lib/adminDoor';
 import { readState18Door, STATE18_TAB_SCREENS, type State18ScreenId } from '../../lib/stateDoor';
+import { readSettings17Door, type Settings17ScreenId } from '../../lib/settingsDoor';
 import { TabBar } from '../../components/shell/TabBar';
 import { ScreenHeader } from '../../components/shell/ScreenHeader';
 import { ToastProvider } from '../../components/system/Toast';
@@ -201,6 +202,11 @@ const LazyStatesChapterView = lazyChunk(() =>
   'cover'
 );
 
+const LazySettings17ChapterView = lazyChunk(() =>
+  import('../../components/Settings17ChapterView').then((m) => ({ default: m.Settings17ChapterView })),
+  'cover'
+);
+
 const LazyAdminView = lazyChunk(() =>
   import('../../components/AdminView').then((m) => ({ default: m.AdminView })),
   'inline'
@@ -298,6 +304,8 @@ export function MainShell() {
   // Chapter 18 stack: null when closed; `?state18=<id>` opens one system state directly.
   const [state18Screen, setState18Screen] = useState<State18ScreenId | null>(() => readState18Door());
   const tabBeforeState18Ref = useRef<AppTab | null>(null);
+  // Chapter 17 stack: null when closed; `?settings17=<id>` opens one Settings & Safety screen directly.
+  const [settings17Screen, setSettings17Screen] = useState<Settings17ScreenId | null>(() => readSettings17Door());
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
@@ -2406,7 +2414,9 @@ export function MainShell() {
       ? !admin19TabShown
       : state18Screen
         ? !state18TabShown
-        : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
+        : settings17Screen
+          ? true
+          : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -2486,6 +2496,19 @@ export function MainShell() {
     }
   };
 
+  const closeSettings17 = () => {
+    setSettings17Screen(null);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('settings17')) {
+        url.searchParams.delete('settings17');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleSelectPrimaryTab = (tab: PrimaryTab) => {
     setChatSettingsEntry(null);
     setNotificationChatEntry(null);
@@ -2502,6 +2525,7 @@ export function MainShell() {
       tabBeforeState18Ref.current = null;
       closeState18(false);
     }
+    if (settings17Screen) closeSettings17();
     clearDeepLinkQuery();
     if (activeTab === tab) {
       window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
@@ -2514,6 +2538,7 @@ export function MainShell() {
     if (staffScreen) closeStaff();
     if (admin19Screen) closeAdmin19();
     if (state18Screen) closeState18();
+    if (settings17Screen) closeSettings17();
     const owner = owningPrimaryTab(activeTab);
     if (owner) setProfileReturnTab(owner);
     setAdminPanelOpen(false);
@@ -2844,7 +2869,7 @@ export function MainShell() {
         ref={primaryStageRef}
         className="gx-primary-stage"
         data-resting="false"
-        style={adminOpen || staffScreen || admin19Screen || state18Screen ? { display: 'none' } : undefined}
+        style={adminOpen || staffScreen || admin19Screen || state18Screen || settings17Screen ? { display: 'none' } : undefined}
       >
         <div
           ref={stageScrollRef}
@@ -3340,7 +3365,7 @@ export function MainShell() {
       <React.Suspense fallback={<ShellSkeleton label="Loading…" rows={6} />}>
         <LazyPushedShellLayer
           activeTab={activeTab}
-          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen)}
+          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen) || Boolean(settings17Screen)}
           routes={pushedRoutes}
           currentUser={currentUser}
           onOpenProfile={openProfile}
@@ -3415,6 +3440,19 @@ export function MainShell() {
             currentUser={{ ...currentUser, grants: grantRoles }}
             onNavigate={setState18Screen}
             onClose={closeState18}
+            roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
+            onOpenExternal={() => false}
+          />
+        </React.Suspense>
+      )}
+
+      {settings17Screen && (
+        <React.Suspense fallback={<ShellSkeleton label="Loading settings…" rows={5} />}>
+          <LazySettings17ChapterView
+            screen={settings17Screen}
+            currentUser={{ ...currentUser, grants: grantRoles }}
+            onNavigate={setSettings17Screen}
+            onClose={closeSettings17}
             roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
             onOpenExternal={() => false}
           />
