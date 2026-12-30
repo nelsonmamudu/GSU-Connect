@@ -8,7 +8,16 @@ design, design_dark, l375, d375, l320, d320, out = sys.argv[1:8]
 PANEL_H = 720
 GAP = 10
 LABEL = 34
-FONT = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 24)
+def _label_font():
+    import os
+    for path in (os.environ.get('SHEET_FONT'), '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+                 '/tmp/fonts/fonts/Open_Sans/OpenSans-Bold.ttf'):
+        if path and os.path.exists(path):
+            return ImageFont.truetype(path, 24)
+    return ImageFont.load_default()
+
+
+FONT = _label_font()
 
 def load(path, crop=None):
     im = Image.open(path).convert('RGB')

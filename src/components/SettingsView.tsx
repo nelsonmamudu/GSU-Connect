@@ -16,6 +16,7 @@ import {
   GraduationCap,
   Info,
   HardDriveDownload,
+  Briefcase,
   KeyRound,
   LifeBuoy,
   Lock,
@@ -167,6 +168,7 @@ export interface SettingsViewProps {
   onOpenNotices?: () => void;
   onOpenReview?: () => void;
   onOpenAdminPanel?: () => void;
+  onOpenRoleTools?: () => void;
   onComposeNotice?: () => void;
   reviewCount?: number;
   canReview?: boolean;
@@ -207,6 +209,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   onOpenNotices,
   onOpenReview,
   onOpenAdminPanel,
+  onOpenRoleTools,
   onComposeNotice,
   reviewCount = 0,
   canReview = false,
@@ -1007,10 +1010,11 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           <ListGroup className="grp">{aboutRows.map(renderSettingsRow)}</ListGroup>
         </section>
 
-        {(canReview || canPublishNotice || canAccessAdmin || canManageInviteCodes) && (
+        {(canReview || canPublishNotice || canAccessAdmin || canManageInviteCodes || onOpenRoleTools) && (
           <section>
             <div className="sect mb-2 mt-1 px-1"><h2>Staff tools</h2></div>
             <ListGroup className="grp">
+              {onOpenRoleTools && <ListRow icon={Briefcase} tone="blue" title="Role tools" subtitle="Class rep, lecturer, office and staff tools" wrap chevron onClick={onOpenRoleTools} />}
               {canReview && onOpenReview && <ListRow icon={BadgeCheck} tone="gold" title="Verification queue" subtitle="Approve or reject sign-ups with proof" value={reviewCount > 0 ? String(reviewCount) : undefined} wrap chevron onClick={onOpenReview} />}
               {canPublishNotice && onComposeNotice && <ListRow icon={Megaphone} tone="orange" title="Post a notice" subtitle="Send an announcement to your students" wrap chevron onClick={onComposeNotice} />}
               {canPublishNotice && onOpenNotices && <ListRow icon={Megaphone} tone="blue" title="Posted notices" chevron onClick={onOpenNotices} />}

@@ -87,6 +87,7 @@ import { applyAccentPrefs } from '../../lib/displayPrefs';
 import type { PushedRoutesProps } from '../../components/shell/PushedRoutes';
 import { haptic } from '../../lib/haptics';
 import { DesktopRail } from '../../components/shell/DesktopRail';
+import { readStaffDoor, STAFF_TAB_SCREENS, type StaffScreenId } from '../../lib/staffDoor';
 import { TabBar } from '../../components/shell/TabBar';
 import { ScreenHeader } from '../../components/shell/ScreenHeader';
 import { ToastProvider } from '../../components/system/Toast';
@@ -198,6 +199,13 @@ const LazyAdminView = lazyChunk(() =>
   'inline'
 );
 
+// Chapter 20 · Lecturer & Office Tools. Lazy so its injected stylesheet and the
+// twenty-six screens never enter the eager shell or the shared CSS budget.
+const LazyStaffView = lazyChunk(() =>
+  import('../../components/StaffView').then((m) => ({ default: m.StaffView })),
+  'cover'
+);
+
 const DEFAULT_PAGINATION_STATE: WorkspacePaginationState = {
   hasMoreApprovedUsers: false,
   hasMorePendingUsers: false,
@@ -269,6 +277,9 @@ export function MainShell() {
 
   const [isFounder, setIsFounder] = useState(false);
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
+  // Chapter 20 stack: null when closed; `?staff=<id>` opens one screen directly.
+  const [staffScreen, setStaffScreen] = useState<StaffScreenId | null>(() => readStaffDoor());
+  const tabBeforeStaffRef = useRef<AppTab | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
@@ -1667,6 +1678,16 @@ export function MainShell() {
   // panel. Class reps reach it too, but only for level-scoped student checks.
   const hasAdminTab =
     permissions.canAccessAdminPanel || permissions.canAccessVerificationQueue || isFounder;
+  // Role tools are offered only to accounts that hold a staff role or grant.
+  const staffAccess = Boolean(
+    currentUser &&
+      (['founder', 'faculty_admin', 'dept_admin', 'class_rep', 'lecturer', 'moderator', 'institution_admin', 'admin'].includes(
+        String(currentUser.role),
+      ) ||
+        [...(currentUser.grants ?? []), ...grantRoles].some((g) =>
+          ['moderator', 'office_staff', 'org_lead'].includes(g),
+        ))
+  );
   const canPublishNotice = Boolean(
     permissions.canPostGlobalNotice ||
       permissions.canPostFacultyNotice ||
@@ -1677,6 +1698,14 @@ export function MainShell() {
   useEffect(() => {
     if (!hasAdminTab && adminPanelOpen) setAdminPanelOpen(false);
   }, [hasAdminTab, adminPanelOpen]);
+
+  // The Book draws the Campus tab bar behind the chapter's three tab screens.
+  useEffect(() => {
+    if (!staffScreen || !STAFF_TAB_SCREENS.has(staffScreen)) return;
+    if (tabBeforeStaffRef.current === null) tabBeforeStaffRef.current = activeTab;
+    if (activeTab !== 'campus') setActiveTab('campus');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staffScreen]);
 
   // Android hardware back (Blueprint §12). Sheets and dialogs claim priority 100
   // first; this one handler then walks Create → Admin → open chat → pushed
@@ -2334,8 +2363,10 @@ export function MainShell() {
   /* Any pushed screen, open thread, or admin workspace hides the mobile tab bar
      so the bottom rows are never covered. My attendance (383) is the one pushed
      screen the design keeps the bar on: the course list scrolls under it. */
-  const hideMobileTabBar =
-    inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
+  const staffTabShown = Boolean(staffScreen && STAFF_TAB_SCREENS.has(staffScreen));
+  const hideMobileTabBar = staffScreen
+    ? !staffTabShown
+    : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -2364,10 +2395,31 @@ export function MainShell() {
     return true;
   };
 
+  const closeStaff = (restoreTab = true) => {
+    setStaffScreen(null);
+    if (tabBeforeStaffRef.current) {
+      if (restoreTab) setActiveTab(tabBeforeStaffRef.current);
+      tabBeforeStaffRef.current = null;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('staff')) {
+        url.searchParams.delete('staff');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleSelectPrimaryTab = (tab: PrimaryTab) => {
     setChatSettingsEntry(null);
     setNotificationChatEntry(null);
     setAdminPanelOpen(false);
+    if (staffScreen) {
+      tabBeforeStaffRef.current = null;
+      closeStaff(false);
+    }
     clearDeepLinkQuery();
     if (activeTab === tab) {
       window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
@@ -2377,6 +2429,7 @@ export function MainShell() {
   };
 
   const openProfile = () => {
+    if (staffScreen) closeStaff();
     const owner = owningPrimaryTab(activeTab);
     if (owner) setProfileReturnTab(owner);
     setAdminPanelOpen(false);
@@ -2604,6 +2657,13 @@ export function MainShell() {
         : null,
     canPublishNotice: canPublishNotice,
     canReview: hasAdminTab,
+    onOpenRoleTools: staffAccess
+      ? () => {
+          setAdminPanelOpen(false);
+          if (tabBeforeStaffRef.current === null) tabBeforeStaffRef.current = activeTab;
+          setStaffScreen('role-tools');
+        }
+      : undefined,
     canAccessAdmin: permissions.canAccessAdminPanel || isFounder,
     activePostId: activePostId,
     activePerson,
@@ -2700,7 +2760,7 @@ export function MainShell() {
         ref={primaryStageRef}
         className="gx-primary-stage"
         data-resting="false"
-        style={adminOpen ? { display: 'none' } : undefined}
+        style={adminOpen || staffScreen ? { display: 'none' } : undefined}
       >
         <div
           ref={stageScrollRef}
@@ -3196,7 +3256,7 @@ export function MainShell() {
       <React.Suspense fallback={<ShellSkeleton label="Loading…" rows={6} />}>
         <LazyPushedShellLayer
           activeTab={activeTab}
-          adminOpen={adminOpen}
+          adminOpen={adminOpen || Boolean(staffScreen)}
           routes={pushedRoutes}
           currentUser={currentUser}
           onOpenProfile={openProfile}
@@ -3228,6 +3288,28 @@ export function MainShell() {
           }}
         />
       </React.Suspense>
+
+      {staffScreen && (
+        <React.Suspense fallback={<ShellSkeleton label="Loading role tools…" rows={4} />}>
+          <LazyStaffView
+            screen={staffScreen}
+            currentUser={{ ...currentUser, grants: grantRoles }}
+            onNavigate={setStaffScreen}
+            onClose={closeStaff}
+            staffAccess={staffAccess}
+            staffRoles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
+            onOpenAdminPanel={
+              hasAdminTab
+                ? () => {
+                    closeStaff();
+                    setAdminPanelOpen(true);
+                  }
+                : undefined
+            }
+            onOpenExternal={() => false}
+          />
+        </React.Suspense>
+      )}
 
       {adminOpen && (
         <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 pb-10 pt-2 sm:px-6 lg:px-8">

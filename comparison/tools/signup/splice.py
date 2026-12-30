@@ -18,7 +18,15 @@ from PIL import Image, ImageDraw, ImageFont
 
 PANEL_H, GAP, LABEL = 720, 10, 34
 BG = (242, 244, 243)
-FONT = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 24)
+def _label_font():
+    for path in (os.environ.get('SHEET_FONT'), '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+                 '/tmp/fonts/fonts/Open_Sans/OpenSans-Bold.ttf'):
+        if path and os.path.exists(path):
+            return ImageFont.truetype(path, 24)
+    return ImageFont.load_default()
+
+
+FONT = _label_font()
 LABELS = ['design', 'design dark', '375', '375 dark', '320', '320 dark']
 
 

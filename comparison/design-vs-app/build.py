@@ -874,6 +874,68 @@ CURATED += [
      " withdraw the way to complain about it."),
 ]
 
+
+# Chapter 20 · Lecturer & Office Tools (The Door Book rows 642–667, design pp.642–667).
+# First pass for this chapter. Every row opens through the app's own `?staff=<id>` door,
+# signed in as the local double's lecturer persona. Screens run on screen-level local
+# state: the persistence layer (20261352_staff_tools.sql) is written on the branch and
+# not applied, so every write control reports its result but nothing survives a reload.
+ST = '/comparison/design-vs-app/staff/app/'
+CURATED += [
+    ('lect-home', ST + '642-lect-home-sheet.png', 'Rebuild',
+     "Built to design p.642: Teaching large title with the signed-in lecturer's own name and department, the brand-glow Start attendance hero (CSC 301 · LT2 · 8:00 AM), My classes (CSC 301 128 students -> chat-course; CSC 205 96 students -> my-classes), Tools (Post announcement, Sent announcements 12, Question poll, Office hours) and Student questions 2 / Mark answers and files. The table marked this row 'staff' against the app's student-only Campus home; the tab bar in the frame is the Campus bar, kept behind the three tab screens in the chapter."),
+    ('role-tools', ST + '643-role-tools-sheet.png', 'New',
+     "Built to design p.643: the six role cards with the frame's own tints (Class rep, Lecturer, Office, Management, Moderator, Admin) and their subtitles. The Class rep, Lecturer and Office cards open chapter-20 screens; Management, Moderator and Admin go to their own chapters' rooms (Management/Moderator open the app's own panels; an unavailable door says so). Reachable from Profile and Settings 'Role tools' rows, shown only for accounts holding a staff role or grant."),
+    ('classrep-home', ST + '644-classrep-home-sheet.png', 'Rebuild',
+     "Built to design p.644: CSC 200L · Class rep nav, the Waiting 6 / Class size 84 stat cards, then Classmates waiting 6, Post to class (See who read it), Class attendance, Invite codes and Look after the class group. The wiring table in the Book names three required doors not drawn with a tap (Remove, sign-ups, Post); they open class-moderate, classrep-approvals and classrep-post from this row, and 'Look after the class group' also opens class-moderate. The icon set has no ClipboardList/Ticket; CalendarCheck and Tag stand in."),
+    ('class-moderate', ST + '645-class-moderate-sheet.png', 'Rebuild',
+     "Built to design p.645: Moderate nav, the reported message card with Sani Garba's quote, Posted / Reports facts and Remove message (dangerFill), Pause Sani for 1 day, Report to moderators; each control toasts the Book's own sentence. The frame's laughing emoji is removed per the repo's no-emoji rule."),
+    ('classrep-approvals', ST + '646-classrep-approvals-sheet.png', 'New',
+     "Built from the Book's row 646 and design detail: CSC 300L · sign-ups, '4 classmates waiting' with only-your-class line, Zainab Aliyu (Vouched by Hauwa · ID uploaded) with Approve -> 'Approved' and Blessing Eze (No proof yet) with Ask admin -> 'Sent to admin', plus Approve all with proof -> '3 approved'. Face photos in the frame are not in the app for these names, so initials avatars stand in."),
+    ('classrep-post', ST + '647-classrep-post-sheet.png', 'New',
+     "Built from the Book's row 647 and design detail: Post to class, CSC 300L · Mass Communication — 142 students will see this, the Preview quote with the class-rep message, the Pin to top for 48 hours toggle, the Seen by 96 · Not yet 46 line with a see names door, and Post to class landing on office-readcounts as the Book's wiring names."),
+    ('ambassador-codes', ST + '648-ambassador-codes-sheet.png', 'New',
+     "Built from the Book's row 648 and design detail: Ambassador nav, 14 of 20 codes left · Refreshes Monday 8:00 AM, Joined this week 6 / Waiting for approval 2 / Stopped 1 facts, codes GSU7K2 (3 joined) and GSU9X4 (1 joined) with Stop -> confirm modal -> 'Code stopped', and Make a new code -> 'Code GSU5M8 created'."),
+    ('office-hours', ST + '649-office-hours-sheet.png', 'New',
+     "Built from the Book's row 649 and design detail: Office hours nav, Tue & Thu · 2:00 – 4:00 PM · Room 14, Computer Science block, booked slots 2:00 · Ibrahim M. (Cancel -> 'Booking cancelled'), 2:15 · Chidi O., 2:30 · open slot, and Change office hours -> 'Opening editor…'."),
+    ('lect-answer', ST + '650-lect-answer-sheet.png', 'New',
+     "Built from the Book's row 650 and design detail: Student question nav, the student's question card, a live editable answer, the Make answer public to the class toggle (on as drawn), the required-not-drawn 'Assign to a TA' row (the note's optional step, absent from the frame), Send answer -> 'Answer sent' and Mark closed -> 'Question closed'."),
+    ('poll-new', ST + '651-poll-new-sheet.png', 'New',
+     "Built from the Book's row 651 and design detail: New class poll, the question card, Scheduling 48% / Memory management 35% / File systems 17% rows, Start poll -> 'Poll is live' and End poll now -> 'Poll ended'. The row's required End door lives on class-poll, where the frame's End control opens this screen."),
+    ('lect-mark-correct', ST + '652-lect-mark-correct-sheet.png', 'Rebuild',
+     "Built to design p.652: CSC 301 · 2023 Q3 with Lecturer view sub, the Q3 stem card, Amina Bello's marked answer with the Lecturer verified Correct badge pinned first, two unmarked answers with Mark correct / Mark wrong, Mark wrong opening the one-line note sheet and sending 'Marked as wrong, with a note', Remove mark -> 'Mark removed', and the Files waiting for your approval · 3 row into lect-file-verify."),
+    ('lect-file-verify', ST + '653-lect-file-verify-sheet.png', 'Rebuild',
+     "Built to design p.653: Review file nav, the CSC 301 · Scheduling notes.pdf card with its preview plate, Your decision caption and Approve as correct (stamps the 280 ms check, 'Approved. The uploader is told.'), Ask for changes -> 'Note sent to the uploader', Reject -> 'File hidden until fixed'."),
+    ('my-classes', ST + '654-my-classes-sheet.png', 'New',
+     "Built from the Book's row 654 and design detail: My classes, '2 classes this semester', CSC 301 · Operating Systems 142 students · Thu 8:00 and CSC 205 · Data Structures 96 students · Tue 10:00 both into class-detail, and Upload a file to a class -> 'Choose a file…'."),
+    ('announce-sent', ST + '655-announce-sent-sheet.png', 'New',
+     "Built from the Book's row 655 and design detail: Sent announcements, '3 sent this month', Test moved to Monday (Read by 96 of 142 · 2h) and Lab 3 is posted (Read by 130 of 142 · 3d) both into office-readcounts, and New announcement into office-post. The row's notes name Edit / Delete / Attach on an opened announcement; the frame draws no such control and the door opens read counts, so those three are an open question for Igwee."),
+    ('notice-audience', ST + '656-notice-audience-sheet.png', 'New',
+     "Built from the Book's row 656 and design detail: Who gets it, Faculty of Science · 300L — Reaches about 1,240 students, Faculty (Science) / Level (300L) / Expires (20 Mar) rows each opening a chip sheet, the Preview quote, and Send into my-submissions."),
+    ('office-request-open', ST + '657-office-request-open-sheet.png', 'New',
+     "Built from the Book's row 657 and design detail: Request #2041 with the Open badge in the card, Hostel key replacement · From Ibrahim Musa · 2 days ago, the message quote, the gold Internal note, a collapsible History section (named in the row's description, not drawn in the frame), and Reply -> 'Reply sent', Assign -> 'Assigned to Mr. Bala', Close -> 'Marked resolved'."),
+    ('lostfound-admin', ST + '658-lostfound-admin-sheet.png', 'New',
+     "Built from the Book's row 658 and design detail: Lost and found, '4 items waiting', Black backpack · Library 2F and Infinix phone each with Give back (asks for the claimant's ID, 'Marked returned'), Library hours row opening a hours sheet, and Add a found item -> 'Opening camera…' with a description sheet. Package/Smartphone become Briefcase/Phone icons."),
+    ('mgmt-survey', ST + '659-mgmt-survey-sheet.png', 'New',
+     "Built from the Book's row 659 and design detail: Survey results, the Closed · 2,104 responses badge, 'How do you find hostel water supply?' · Sent to 6,000 hostel students, Poor 52% / Okay 31% / Good 17% bars that draw once (Quiet, 320 ms, reduced twin jumps), and New survey -> 'Opening builder…'."),
+    ('mgmt-concern', ST + '660-mgmt-concern-sheet.png', 'New',
+     "Built from the Book's row 660 and design detail: Concern, Rising badge, Hostel water supply · 312 mentions this week · +48% vs last week, Mostly from Hostel B, C / Assigned to Works Dept rows, the indigo privacy note, Assign to an office -> 'Assigned', Mark addressed -> 'Marked addressed'."),
+    ('emergency-compose', ST + '661-emergency-compose-sheet.png', 'New',
+     "Built from the Book's row 661 and design detail: Emergency message with the red Needs a second person badge, the message card, the three steps (Written by you, Confirmed by Registrar, Sent to 24,310 people), Ask Registrar to confirm -> 'Confirmation requested' and Send 'All clear' -> 'All clear sent'. Still motion tier: opacity only, 180 ms."),
+    ('mod-report-open', ST + '662-mod-report-open-sheet.png', 'New',
+     "Built from the Book's row 662 and design detail: Report #8841 with the gold Needs a vote badge, Bullying or harassment · Anonymous post · Science · 1h, the reported content quote, Author hidden (anonymous) / Reports 3 / Votes so far rows, Remove + strike, Remove and Dismiss (each records the Book's own vote toast once). Still motion tier, 180 ms."),
+    ('lect-ask', ST + '663-lect-ask-sheet.png', 'New',
+     "Built from the Book's row 663 and design detail: Dr. Abdullahi nav and the 520 px Ask Dr. Abdullahi sheet with the typed question, the 'usually replies within a day' line, Send question into profile-lecturer and Book office hours instead into office-hours."),
+    ('office-post', ST + '664-office-post-sheet.png', 'Rebuild',
+     "Built to design p.664 (Keyboard state): Cancel / Announcement / Publish, the To (CSC 301 · 128 students), Title (Lecture moved to LT3) and focused Message fields, then Pin to top, Attach file and Send push rows with the toggles as drawn. Pin, Attach and Send push open notice-audience per the wiring table; Publish lands on office-readcounts."),
+    ('notice-create', ST + '665-notice-create-sheet.png', 'Rebuild',
+     "Built to design p.665: New notice, the Title / Send to / Expires fields with the drawn values, Send a push notification on and Pin to top of Campus off, and Send notice into notice-detail. Send to and Expires open notice-audience as the required doors name."),
+    ('office-readcounts', ST + '666-office-readcounts-sheet.png', 'Rebuild',
+     "Built to design p.666: Lecture moved to LT3 nav, the 92 / 128 read count with 72% (count and bar tick once, capped at 320 ms), the Nudge 36 unread tint button -> 'Nudge sent', and the UNREAD group with Sani Garba / Blessing Eze rows, each nudging."),
+    ('class-poll', ST + '667-class-poll-sheet.png', 'Rebuild',
+     "Built to design p.667: Live poll with the Live badge, the question, Yes, clear 61% / Somewhat 28% / Please re-explain 11% bars that fill once with the responder count ticking to 86 of 128, plus the required-not-drawn End poll control that opens poll-new."),
+]
+
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
 EXTRA_SHEETS = {
     # A row whose panel draws more than one state gets one sheet per state, in this order.
