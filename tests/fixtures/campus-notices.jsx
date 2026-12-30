@@ -9,6 +9,39 @@ const params=new URLSearchParams(location.search);
 const staff=params.has('staff');
 const me={uid:'u-me',fullName:'Amina Bello Musa',role:params.has('admin')?'founder':staff?'lecturer':'student',status:'approved',level:staff?'Staff':'200',department:'Environmental Management',faculty:'Science',blockedUsers:[]};
 const classChats=params.has('no-class')?[{id:'other',type:'department',department:'Law',level:'200'}]:params.has('several')?[{id:'class-chat',type:'department',department:me.department,level:me.level},{id:'class-chat-2',type:'department',department:me.department,level:me.level,name:'200L Environmental Management'},{id:'class-chat-3',type:'department',department:me.department,level:'100',name:'100L Environmental Management'}]:[{id:'class-chat',type:'department',department:me.department,level:me.level}];
+// Live class check-in is server-owned now. This synthetic fixture answers only the two
+// check-in RPCs so the real CampusView -> StudentCheckinPage flow can render and submit.
+const liveCheckin = params.has('live');
+if (liveCheckin) {
+  const realFetch = globalThis.fetch.bind(globalThis);
+  const nowIso = () => new Date().toISOString();
+  const activeSession = {
+    id: 'sess-env203', course_code: 'ENV 203', course_title: 'Practical', venue: 'Block C Laboratory',
+    venue_lat: null, venue_lng: null, radius_m: 150, uses_location: false,
+    department: me.department, level: me.level,
+    session_date: nowIso().slice(0, 10), starts_at: nowIso(), opens_at: nowIso(),
+    expires_at: new Date(Date.now() + 20 * 60 * 1000).toISOString(), status: 'open', seconds_left: 900,
+    created_by: 'u-lecturer', creator_name: 'Dr. Grace Mshelia', is_creator: false,
+    attendee_count: 0, expected_count: 42, my_record: null,
+  };
+  globalThis.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    if (url.includes('/rest/v1/rpc/list_active_class_checkin_sessions')) return json(200, [activeSession]);
+    if (url.includes('/rest/v1/rpc/submit_class_checkin')) {
+      const body = JSON.parse(init?.body || '{}');
+      if (body.p_code !== 'ABC123') return json(400, { message: 'That code has changed. Look at the board for the new one.' });
+      return json(200, {
+        session_id: activeSession.id, record_id: 'rec-env203', status: 'present', flag: 'location_off',
+        distance_m: null, checked_in_at: nowIso(), already_checked_in: false,
+        course_code: 'ENV 203', course_title: 'Practical', venue: 'Block C Laboratory', starts_at: activeSession.starts_at,
+        attendee_count: 1, expected_count: 42,
+      });
+    }
+    if (url.includes('/rest/v1/rpc/get_my_attendance_overview')) return json(200, { courses: [] });
+    return realFetch(input, init);
+  };
+}
 const stamp=AppTimestamp.fromMillis(new Date('2026-12-10T08:00:00Z').getTime());
 const departments=[{id:'env',name:me.department,faculty:'Science'}];
 const notices=[

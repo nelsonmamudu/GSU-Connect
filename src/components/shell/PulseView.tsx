@@ -778,7 +778,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
 
       {segment === 'campus' ? (
         <HomeCampusStream
-          announcements={approvedNotices}
+          announcements={visibleNotices}
           classUpdates={chats}
           loading={confessionsLoading && !approvedNotices.length}
           onOpenNotice={onOpenNotice}

@@ -838,7 +838,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
         </div>
       </section>
 
-      {checkinOpen && !canManageCheckin && (
+      {checkinOpen && !canManageCheckin && (locationAsked || !studentSession || (studentCheckinState !== 'entry' && studentCheckinState !== 'wrong')) && (
         <StudentCheckinPage
           state={studentCheckinState}
           session={studentSession}
