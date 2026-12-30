@@ -271,7 +271,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
             ) : (
               <>
                 {showCapsule && (
-                  <div className="glass ds-header-capsule shrink-0">
+                  <div className={`glass ds-header-capsule shrink-0${contextual ? ' flex items-center' : ''}`}>
                     {contextual}
                     {contextual && showBell && onOpenNotifications && (
                       <span aria-hidden="true" className="h-5 w-[0.5px] shrink-0 bg-line-strong" />

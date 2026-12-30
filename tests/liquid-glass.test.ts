@@ -100,7 +100,8 @@ test('Final §4 chrome: ≥1000px rail, shared [contextual][bell] capsule, neutr
 
   const header = read('src/components/shell/ScreenHeader.tsx');
   // One material for the capsule; its geometry now comes from the design system.
-  assert.match(header, /className="glass ds-header-capsule shrink-0"/);
+  // The capsule is one row when it holds the contextual action and the bell (Door Book: one capsule).
+  assert.match(header, /className=\{`glass ds-header-capsule shrink-0\$\{contextual \? ' flex items-center' : ''\}`\}/);
   assert.doesNotMatch(header, /className="[^"]*\bglass\b[^"]*\bglass\b/);
   assert.match(header, /window\.scrollY > 30/);
 

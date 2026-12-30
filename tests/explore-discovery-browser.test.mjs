@@ -248,8 +248,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   }
 
   await t.test('signed-in shell Explore → Filters → Search → Back retains tab ownership',async t=>{
-    const page=await signedIn(t);// The header capsule stacks its two controls, so the Filters button sits above the viewport edge; activate it from the keyboard.
-    await page.getByRole('button',{name:'Faculty and role filters',exact:true}).focus();await page.keyboard.press('Enter');await filters(page).getByRole('button',{name:'300L',exact:true}).click();await filters(page).getByRole('button',{name:/Show/}).click();await filters(page).waitFor({state:'detached'});
+    const page=await signedIn(t);await page.getByRole('button',{name:'Faculty and role filters',exact:true}).click();await filters(page).getByRole('button',{name:'300L',exact:true}).click();await filters(page).getByRole('button',{name:/Show/}).click();await filters(page).waitFor({state:'detached'});
     await openSearch(page);await search(page).fill('CSC');await page.getByRole('region',{name:'People results',exact:true}).waitFor();await page.getByRole('button',{name:'Back',exact:true}).click();await sections(page).waitFor();assert.equal(await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Explore',exact:true}).getAttribute('aria-current'),'page');await shot(page,'signed-shell-explore');noDeferredRequests();
   });
 
