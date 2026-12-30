@@ -7,6 +7,7 @@ import {createServer as httpServer} from 'node:http';
 import {createServer} from 'vite';
 import {chromium} from 'playwright-core';
 import {chatsDouble,C3} from './chats-list-fixture.mjs';
+import { openSignInRoom } from './launch-signin-helper.mjs';
 const POST='00000000-0000-4000-8000-0000000000a1';
 const text='Bring your ENV 203 lab manual on Friday.';
 if(!process.env.CHROMIUM_PATH)throw Error('CHROMIUM_PATH required');
@@ -32,7 +33,7 @@ test('Cross-screen integration and remaining actions',async t=>{
    return route.continue();
   });
   await p.goto(shell?base+path:base+'/tests/fixtures/integration.html'+query);
-  if(shell){await btn(p,'Sign in').click();await p.getByLabel('Matric / Staff ID').fill('UG25/QAT/9101');await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();await p.getByRole('navigation',{name:'Primary navigation'}).or(btn(p,'Back to Pulse')).or(btn(p,'Back to chats')).first().waitFor();}
+  if(shell){await openSignInRoom(p,base,{navigate:false});await p.getByLabel('Matric / Staff ID').fill('UG25/QAT/9101');await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();await p.getByRole('navigation',{name:'Primary navigation'}).or(btn(p,'Back to Pulse')).or(btn(p,'Back to chats')).first().waitFor();}
   else await p.getByText(text,{exact:false}).first().waitFor();return {p,s};
  }
  async function share(p){await btn(p,'Share post').click();await sheet(p,'Share').waitFor();return sheet(p,'Share');}

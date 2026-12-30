@@ -134,7 +134,7 @@ async function launchApp(t, handler) {
 
 async function signIn(page, base) {
   await openSignInRoom(page, base);
-  await page.getByLabel('Matric number or email', {exact: true}).fill('UG25/QAT/9101');
+  await page.getByLabel('Matric / Staff ID', {exact: true}).fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
 }

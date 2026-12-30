@@ -228,7 +228,7 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:360,height:640},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---------- Sign-in attribute contract (360 x 640) ----------
   await page.getByRole('button', {name:'Sign in'}).click();
@@ -368,7 +368,7 @@ test('Focused fields are never stranded under the "keyboard": 360x640 viewport s
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:360,height:640},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---------- Sign-in: focused password survives a keyboard-like shrink ----------
   await page.getByRole('button', {name:'Sign in'}).click();
@@ -384,7 +384,7 @@ test('Focused fields are never stranded under the "keyboard": 360x640 viewport s
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, 'no horizontal overflow at 360px');
 
   // ---------- Sign-up step 2: the caret is never left below the fold ----------
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByRole('button', {name:'Create account'}).click();
   await page.locator('#fullName').fill('Amina Bello Musa');
   await page.locator('#idNumber').fill('ug25/qat/9101');
@@ -511,7 +511,7 @@ test('Signing in with the right password lands on the workspace: tabs render, th
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByRole('button', {name:'Sign in'}).click();
   await page.getByLabel('Matric / Staff ID', {exact:true}).fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
@@ -539,7 +539,7 @@ test('Sign-up walks 1 to 3 and back again, keeping everything already typed', as
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByRole('button', {name:'Create account'}).click();
   await page.getByRole('heading', {name:'Your details'}).waitFor();
 
@@ -601,7 +601,7 @@ test('Sign-up Continue with an empty step 1 names every problem and focuses the 
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByRole('button', {name:'Create account'}).click();
   await page.getByRole('heading', {name:'Your details'}).waitFor();
 
@@ -632,7 +632,7 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---- Mid-step-1 crash ----
   await page.getByRole('button', {name:'Create account'}).click();

@@ -160,6 +160,8 @@ async function launchApp(t, handler) {
 
 async function fillStep1(page) {
   await page.getByRole('button', {name: 'Create account'}).click();
+  // The redesigned role picker ("Who are you at GSU?") comes first; Student is preselected.
+  await page.getByRole('button', {name: 'Continue', exact: true}).click();
   await page.getByText('Your details', {exact: true}).waitFor();
   await page.locator('#fullName').fill('Amina Bello Musa');
   const id = page.locator('#idNumber');

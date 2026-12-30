@@ -403,19 +403,19 @@ not something this branch introduced. Logged here as open, not fixed.
 
 ### Launch rule (Igwee, today)
 
-Every feature ships switched on. No feature stays off at launch. The Explore and Create screens
-therefore follow the Door Book, not a launch-off departure. The earlier "off at launch" note is void.
+Every feature ships switched on. The Explore and Create screens follow the Door Book layout.
 
 - `marketplace` (Market tab on Explore; Sell an item tile on Create) and `rides_errands` (Rides & Errands
-  tab on Explore; Offer a ride tile on Create) are the two switches this applies to.
-- The Explore and Create plates are captured with **both switches on**, matching the Door Book layout.
-- **Not yet done:** the registry in `src/config/features.ts` still reads `defaultEnabled: false` and
-  `atLaunch: false` for both switches, and production flag rows are not changed. Turning them on in code
-  and in the flag rows needs a separate decision and, for production, SQL outside this branch. Not done here.
+  tab on Explore; Offer a ride tile on Create) are both on in code: `src/config/features.ts` sets
+  `defaultEnabled: true` and `atLaunch: true` for each.
+- The Explore and Create plates are captured with **both switches on**, one frame each.
+- Production flag rows are not changed on this branch. Turning the two switches on in production is a
+  **post-merge launch step**, applied only when Igwee asks and Nelson approves each switch. It is recorded in
+  HANDOFF and is not a merge blocker.
 
 ### Defect fixed: the Explore header capsule is one row
 
-- Defect: `ScreenHeader.tsx` gave the glass capsule (`glass ds-header-capsule`) no flex row when it held
+- Defect (fixed; not approval-gated): `ScreenHeader.tsx` gave the glass capsule (`glass ds-header-capsule`) no flex row when it held
   the contextual action and the bell. The two stacked, the capsule was 88 px tall in a 44 px row, and the
   Filters button sat at y = −12, above the viewport top.
 - Door Book: one glass capsule `[contextual action][bell]` (`docs/design-final-alignment.md`).
@@ -427,8 +427,8 @@ therefore follow the Door Book, not a launch-off departure. The earlier "off at 
 
 ### Plates and deck
 
-- Explore and Create plates in the switches-on state, one frame each: **to be recaptured after the browser
-  group is green.** Then `comparison/design-vs-app/build.py` rows are updated and the PDF rebuilt.
+- Explore and Create plates with both switches on, one frame each: recaptured after the browser group is green.
+  Then `comparison/design-vs-app/build.py` rows are updated and the PDF rebuilt.
 - Committed `comparison/design-vs-app/*/app` captures are restored with `git checkout -- comparison/design-vs-app`
   after any recapture.
 - Rows 1–73 must show 0 px drift against Drive v234 except the known, logged rows. The capsule fix may

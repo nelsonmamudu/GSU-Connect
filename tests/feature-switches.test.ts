@@ -74,7 +74,7 @@ test('a dark feature is refused by the server, not only hidden', () => {
 
 test('defaults apply until the server answers, and the server wins after', () => {
   __setFeatureSnapshot(null);
-  assert.equal(featureEnabled('marketplace'), false, 'a dark feature must never be on by default');
+  assert.equal(featureEnabled('anonymous_comments'), false, 'a dark feature must never be on by default');
   assert.equal(featureEnabled('moments'), true, 'a launch feature must not be off by default');
 
   __setFeatureSnapshot({ marketplace: true, moments: false });
@@ -85,7 +85,8 @@ test('defaults apply until the server answers, and the server wins after', () =>
   assert.equal(map.wrapped, false, 'an unset key falls back to its default');
 
   __setFeatureSnapshot(null);
-  assert.equal(featureEnabled('marketplace'), false, 'resetting the snapshot restores defaults');
+  assert.equal(featureEnabled('anonymous_comments'), false, 'resetting the snapshot restores defaults');
+  assert.equal(featureEnabled('marketplace'), true, 'Market ships on by default');
 });
 
 test('a failed read leaves the defaults standing', async () => {
@@ -94,7 +95,7 @@ test('a failed read leaves the defaults standing', async () => {
     throw new Error('offline');
   });
   await assert.doesNotReject(() => loadFeatureFlags(true));
-  assert.equal(featureEnabled('marketplace'), false, 'a failed read must not turn anything on or off');
+  assert.equal(featureEnabled('anonymous_comments'), false, 'a failed read must not turn anything on or off');
   __setFeatureReader(null);
 });
 

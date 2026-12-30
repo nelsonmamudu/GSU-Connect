@@ -13,7 +13,7 @@ import {createServer as httpServer} from 'node:http';
 import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import {createServer as viteServer} from 'vite';
-import { openSignInRoom } from './launch-signin-helper.mjs';
+import { openSignInRoom, openWelcome } from './launch-signin-helper.mjs';
 
 if (!process.env.CHROMIUM_PATH) {
   throw new Error('CHROMIUM_PATH is not set: the chunk-failure browser tests need a Chromium binary.');
@@ -134,7 +134,7 @@ test('A blocked lazy chunk shows the retry screen instead of a stuck loading fra
   });
 
   await openSignInRoom(page, base);
-  await page.getByLabel('Matric number or email').fill('UG25/QAT/9101');
+  await page.getByLabel('Matric / Staff ID', {exact: true}).fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
 
@@ -191,7 +191,7 @@ test('Browser Back from sign-in and sign-up returns to a working welcome screen,
   const {page, base} = await launchApp(t, handler);
   await page.setViewportSize({width: 375, height: 812});
 
-  await page.goto(base);
+  await openWelcome(page, base);
   await page.getByRole('button', {name: 'Sign in'}).waitFor({state: 'visible', timeout: 15000});
 
   // Normal Back from sign-in and sign-up lands on Welcome.

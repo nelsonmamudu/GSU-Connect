@@ -18,15 +18,18 @@ test('photos are offered and uploaded on named posts only',async t=>{
   await server.listen();t.after(()=>server.close());
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  // A late route answer after teardown must not surface as an unhandled rejection.
+  const fulfillQuietly=(route,options)=>route.fulfill(options).catch(()=>{});
+  t.after(()=>page.close().catch(()=>{}));
   const uploads=[],posts=[];
   await page.route('**/*',route=>{
     const request=route.request();const url=new URL(request.url());
     const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, PUT, OPTIONS'};
-    const reply=(json,status=200)=>route.fulfill({status,headers,json});
+    const reply=(json,status=200)=>fulfillQuietly(route,{status,headers,json});
     if(url.pathname==='/api/media/presign'){uploads.push(request.postDataJSON());return reply({uploadUrl:'https://fixture.invalid/upload',uploadToken:'fixture-token',contentType:'image/jpeg'});}
     if(url.pathname==='/api/media/verify')return reply({key:'fixture',publicUrl:photoUrl});
-    if(url.hostname==='127.0.0.1')return route.continue();
-    if(url.hostname!=='fixture.invalid')return route.abort();
+    if(url.hostname==='127.0.0.1')return route.continue().catch(()=>{});
+    if(url.hostname!=='fixture.invalid')return route.abort().catch(()=>{});
     if(request.method()==='OPTIONS'||url.pathname==='/upload')return reply(null);
     if(url.pathname==='/rest/v1/confessions'&&request.method()==='POST'){posts.push(request.postDataJSON());return reply(null,201);}
     return reply([]);
@@ -45,6 +48,7 @@ test('photos are offered and uploaded on named posts only',async t=>{
 
   // A named draft with a photo and a department audience, turned into a whisper.
   await openComposer();
+  await page.getByPlaceholder("What's happening on campus?",{exact:true}).waitFor({state:'visible'});
   assert.equal(await page.getByPlaceholder("What's happening on campus?",{exact:true}).count(),1,'the composer keeps the campus placeholder');
   await page.getByRole('group',{name:'Post audience'}).getByRole('button',{name:'My dept'}).click();
   await fileInput.setInputFiles(picture);

@@ -206,6 +206,7 @@ function chatsDouble() {
           state.chatMembers=state.chatMembers.filter(m=>!(m.chat_id===body.p_chat && m.user_id==='u-me'));
           return send(200,true);
         }
+        case 'feature_flags_public': return send(200, state.featureFlags ?? {});
         case 'resolve_login': return send(200, body?.identifier === 'UG25/QAT/9101' ? 'amina.musa@gsu.edu.ng' : null);
         case 'active_app_session': return send(200, true);
         case 'get_my_account_status': return send(200, {status: 'active', is_alumni: false, is_exempt: false, verify_deadline: null});

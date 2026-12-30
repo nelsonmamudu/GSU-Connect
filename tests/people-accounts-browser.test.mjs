@@ -28,6 +28,8 @@ test('People profiles and account settings batch',async t=>{
     await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
     await page.addInitScript(({dark,xl})=>{
       localStorage.setItem('gsu_theme',dark?'dark':'light');if(xl)localStorage.setItem('gsu_text_scale_v1','1.25');
+      // The FillMyFeed setup and the launch intros are done for a returning signed-in account.
+      localStorage.setItem('gsu:launch-welcome-seen','1');localStorage.setItem('gsu:feed-setup',JSON.stringify({done:true,at:'2026-01-01T00:00:00.000Z',courses:[],interests:[],hostel:'',connections:[]}));
       const apply=()=>{document.documentElement.classList.toggle('dark',dark);if(xl)document.documentElement.style.setProperty('--ts','1.25')};
       if(document.documentElement)apply();else document.addEventListener('DOMContentLoaded',apply,{once:true});
     },{dark,xl});
