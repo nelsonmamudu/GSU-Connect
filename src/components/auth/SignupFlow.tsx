@@ -391,7 +391,7 @@ const Toast: React.FC<{ text: string; out?: boolean }> = ({ text, out }) => (
  *  over DUR.base, the dialog up from scale .94 on SP.snappy, out at .97 and 160 ms. */
 const Confirm: React.FC<{ onCancel: () => void; onConfirm: () => void; children: React.ReactNode; title: string }> = ({ onCancel, onConfirm, children, title }) => (
   <div style={{ position: 'fixed', inset: 0, zIndex: 92, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingInline: 32 }}>
-    <div className="su-m-scrim" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)' }} onClick={onCancel} />
+    <div className="su-m-scrim" role="dialog" aria-modal="true" aria-label={title} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)' }} onClick={onCancel} />
     <div className="su-m-modal" style={{ position: 'relative', width: '100%', maxWidth: 320, borderRadius: 22, padding: '20px 20px 16px', background: 'var(--surface)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }}>
       <p style={{ margin: 0, fontFamily: FONT, fontSize: 17, fontWeight: 600, lineHeight: '25.5px', color: INK, textAlign: 'center' }}>{title}</p>
       <p style={{ margin: '6px 0 16px', fontFamily: FONT, fontSize: 15, lineHeight: '22px', color: INK2, textAlign: 'center' }}>{children}</p>
@@ -699,7 +699,7 @@ const Sheet: React.FC<{ children: React.ReactNode; title: string; h?: number; na
   if (!frame) {
     return (
       <div style={{ position: 'fixed', inset: 0, zIndex: 80 }}>
-        <div className="su-scrim" style={{ position: 'absolute', inset: 0 }} />
+        <div className="su-scrim" role="dialog" aria-modal="true" aria-label={title} style={{ position: 'absolute', inset: 0 }} />
         <div style={{ position: 'absolute', left: 20, right: 20, bottom: 20, display: 'flex', flexDirection: 'column', maxHeight: '80%', overflowY: 'auto', borderRadius: 28, background: 'var(--surface)', paddingBottom: pad, boxShadow: '0 18px 48px -12px rgba(0,0,0,0.28)' }}>
           <span style={{ margin: '8px auto 0', height: 5, width: 40, flexShrink: 0, borderRadius: 3, background: 'var(--line-strong)' }} />
           <p style={{ margin: '10px 0 4px', textAlign: 'center', fontFamily: FONT, fontSize: 20, fontWeight: 600, lineHeight: '26px', color: INK }}>{title}</p>
@@ -710,7 +710,7 @@ const Sheet: React.FC<{ children: React.ReactNode; title: string; h?: number; na
   }
   return (
   <div style={{ position: 'fixed', inset: 0, zIndex: 80 }}>
-    <div className="su-scrim su-m-scrim" style={{ position: 'absolute', inset: 0 }} />
+    <div className="su-scrim su-m-scrim" role="dialog" aria-modal="true" aria-label="Loading" style={{ position: 'absolute', inset: 0 }} />
     <div
       className="su-m-sheet"
       /* the pack fires a rigid impact where the sheet meets its detent; @capacitor/haptics only

@@ -19,7 +19,7 @@ insert into public.feature_flags (key, label, description, enabled) values
   ('confessions', 'Anonymous posts', 'The anonymous campus feed, and posting into it.', true),
   ('class_checkin', 'Class check-in', 'Lecturers and class reps opening a session, and students checking in.', true),
   ('marketplace', 'Market', 'Buying and selling between students. Hidden at launch.', false),
-  ('rides', 'Ride share', 'Finding people going the same way out of GSU and splitting the fare. Hidden at launch.', false),
+  ('rides_errands', 'Rides & Errands', 'Finding people going the same way out of GSU and splitting the fare, and errands. Hidden at launch.', false),
   ('voice_calls', 'Voice calls', 'One-to-one calls inside a chat. Hidden at launch.', false),
   ('anonymous_comments', 'Anonymous comments', 'Comments on anonymous posts. Hidden at launch.', false),
   ('anonymous_chat', 'Anonymous chat', 'Starting a one-to-one chat without names. Later.', false),

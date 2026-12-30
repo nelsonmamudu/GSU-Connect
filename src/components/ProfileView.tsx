@@ -46,7 +46,7 @@ import { AvatarPickerDialog } from './AvatarPickerDialog';
 import { ShareSheet } from './ShareSheet';
 import { useToast, type ToastTone } from './system/Toast';
 import type { Badge, BadgeFamily, PointsBreakdown, StreakState } from '../lib/engagement';
-import { useFeatureFlag } from '../config/featureFlags';
+import { useFeature } from '../lib/featureFlags';
 
 export type { AppTheme };
 
@@ -105,8 +105,8 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   canAccessAdmin = false,
   reviewCount = 0,
 }) => {
-  const momentsEnabled = useFeatureFlag('moments');
-  const confessionsEnabled = useFeatureFlag('confessions');
+  const momentsEnabled = useFeature('moments');
+  const confessionsEnabled = useFeature('confessions');
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
   const [profileSheet, setProfileSheet] = useState<'card' | 'posts' | 'moments' | null>(null);
   const [editOpen, setEditOpen] = useState(false);

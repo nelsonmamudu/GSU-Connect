@@ -285,6 +285,7 @@ export function MainShell() {
   const [rawUnreadCounts, setRawUnreadCounts] = useState<Record<string, number>>({});
 
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [announcementsFromCache, setAnnouncementsFromCache] = useState(false);
   const [announcementFilterPreset, setAnnouncementFilterPreset] = useState<{
     scope: 'all' | 'global' | 'department' | 'level' | 'faculty';
     nonce: number;
@@ -1298,7 +1299,10 @@ export function MainShell() {
           setPendingUsersHydrated(true);
         },
         onAllUsers: setAllUsers,
-        onAnnouncements: setAnnouncements,
+        onAnnouncements: (items, source) => {
+          setAnnouncements(items);
+          setAnnouncementsFromCache(source === 'cache');
+        },
         onResources: setResources,
         onMarketplace: setMarketplaceListings,
         onCalendarEvents: setCalendarEvents,
@@ -1515,14 +1519,15 @@ export function MainShell() {
     localReadFloorMap,
   ]);
 
+  // A saved (cached) list is not yet confirmed: no attention dot until a live read lands.
   const hasUnreadAnnouncements = useMemo(() => {
-    if (!isApproved || activeTab === 'announcements') return false;
+    if (!isApproved || activeTab === 'announcements' || announcementsFromCache) return false;
     const annReadMs = Math.max(
       chatReadsMap[ANNOUNCEMENTS_READ_KEY] ?? 0,
       localReadFloorMap[ANNOUNCEMENTS_READ_KEY] ?? 0
     );
     return latestOtherAnnouncementMs > annReadMs;
-  }, [isApproved, activeTab, latestOtherAnnouncementMs, chatReadsMap, localReadFloorMap]);
+  }, [isApproved, activeTab, latestOtherAnnouncementMs, chatReadsMap, localReadFloorMap, announcementsFromCache]);
 
 
 

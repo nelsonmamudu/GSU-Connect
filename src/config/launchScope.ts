@@ -20,7 +20,7 @@ import { featureDefault } from './features';
 
 export const LAUNCH_SCOPE = {
   marketplace: featureDefault('marketplace'),
-  ridesErrands: featureDefault('rides'),
+  ridesErrands: featureDefault('rides_errands'),
   /** The anonymous campus feed is part of this release; comments stay gated. */
   anonymousFeed: true,
   anonymousComments: featureDefault('anonymous_comments'),

@@ -44,21 +44,28 @@ test('repository metadata and entry copy do not claim an official GSU relationsh
 });
 
 test('feature registry defaults keep deferred tables out of normal loading', () => {
-  const registry = readFileSync(new URL('../src/config/featureRegistry.ts', import.meta.url), 'utf8');
+  // One registry: src/config/features.ts. Its defaults are read per key from the block.
+  const registry = readFileSync(new URL('../src/config/features.ts', import.meta.url), 'utf8');
+  const defaultOf = (key: string) => {
+    const at = registry.search(new RegExp(`^  ${key}: \\{`, 'm'));
+    assert.ok(at >= 0, `${key} must be in the registry`);
+    const rest = registry.slice(at + 1);
+    const next = rest.search(/^  \w+: \{/m);
+    return (next > 0 ? rest.slice(0, next) : rest).match(/defaultEnabled: (true|false)/)?.[1];
+  };
   for (const feature of ['marketplace', 'rides_errands', 'anonymous_comments', 'voice_calls']) {
-    assert.match(registry, new RegExp(`\\b${feature}: false`), `${feature} must stay off by default`);
+    assert.equal(defaultOf(feature), 'false', `${feature} must stay off by default`);
   }
-  // Shipped in the first release: confessions, moments and class check-in are
-  // on; anonymous comments and voice calls are off.
-  assert.match(registry, /\bmoments: true/);
-  assert.match(registry, /\bconfessions: true/);
-  assert.match(registry, /\bclass_checkin: true/);
-  const flags = readFileSync(new URL('../src/config/featureFlags.ts', import.meta.url), 'utf8');
-  assert.match(flags, /supabase\.rpc\('app_feature_flags'\)/);
-  assert.match(flags, /FEATURE_FLAG_DEFAULTS/);
+  // Shipped in the first release: confessions, moments and class check-in are on.
+  for (const feature of ['moments', 'confessions', 'class_checkin']) {
+    assert.equal(defaultOf(feature), 'true', `${feature} ships on`);
+  }
+  const flags = readFileSync(new URL('../src/lib/featureFlags.ts', import.meta.url), 'utf8');
+  assert.match(flags, /supabase\.rpc\('feature_flags_public'\)/);
+  assert.match(flags, /featureDefault\(key\)/);
   const service = readFileSync(new URL('../src/services/supabaseService.ts', import.meta.url), 'utf8');
   assert.match(service, /if \(featureEnabled\('marketplace'\)\) refreshMarketplace\(\)/);
-  assert.match(service, /if \(featureEnabled\('rides'\)\) refreshRideErrands\(\)/);
+  assert.match(service, /if \(featureEnabled\('rides_errands'\)\) refreshRideErrands\(\)/);
   assert.match(service, /if \(LAUNCH_SCOPE\.anonymousFeed\) refreshConfessions\(\)/);
   assert.match(service, /if \(featureEnabled\('voice_calls'\)\) refreshIncomingCalls\(\)/);
 });
@@ -145,7 +152,7 @@ test('Explore uses its zip layout, preserves directory actions, and gates deferr
   assert.match(explore, /Search people, notices, files/);
   assert.match(explore, /variant="zipExplore"/);
   assert.match(explore, /featureEnabled\('marketplace'\)/);
-  assert.match(explore, /featureEnabled\('rides'\)/);
+  assert.match(explore, /featureEnabled\('rides_errands'\)/);
   assert.doesNotMatch(explore, /MarketplaceView|RidesErrandsView/);
   assert.match(people, /openOrCreateDmChat\(currentUser, target\)/);
   assert.match(people, /setProfileModalUid\(person.uid\)/);

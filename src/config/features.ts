@@ -28,7 +28,7 @@ export type FeatureKey =
   | 'confessions'
   | 'class_checkin'
   | 'marketplace'
-  | 'rides'
+  | 'rides_errands'
   | 'voice_calls'
   | 'anonymous_comments'
   | 'anonymous_chat'
@@ -114,8 +114,8 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
       'market-saved', 'market-cant-18', 'market-cant-unverified'],
     beforeTurningOn: 'Tables and RLS for listings and offers, moderation queue, and the seller checks.',
   },
-  rides: {
-    label: 'Ride share',
+  rides_errands: {
+    label: 'Rides & Errands',
     description: 'Finding people going the same way out of GSU and splitting the fare. Hidden at launch.',
     defaultEnabled: false,
     atLaunch: false,

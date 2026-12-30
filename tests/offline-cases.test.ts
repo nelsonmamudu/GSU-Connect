@@ -140,7 +140,7 @@ test('workspace caches and hydrates Campus calendar events and notices', () => {
   assert.match(service, /writeCachedAnnouncements\(uid, mapped\)/);
   assert.match(service, /readCampusCache\(uid\)/);
   assert.match(service, /handlers\.onCalendarEvents\(cachedCampus\.calendarEvents\)/);
-  assert.match(service, /handlers\.onAnnouncements\(cachedCampus\.announcements\)/);
+  assert.match(service, /handlers\.onAnnouncements\(cachedCampus\.announcements, 'cache'\)/);
   assert.match(service, /handlers\.onError\?\.\(friendlyWorkspaceError\(msg\), scope\)/);
 });
 

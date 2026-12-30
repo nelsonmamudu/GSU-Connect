@@ -144,7 +144,6 @@ declare
     'moments',
     'paid_tickets',
     'partner_portal',
-    'rides',
     'rides_errands',
     'security_captcha_enabled',
     'sponsored_posts',

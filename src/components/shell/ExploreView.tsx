@@ -61,7 +61,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const isMarket = segment === 'market';
   const comingSoon =
     (isMarket && !featureEnabled('marketplace')) ||
-    (segment === 'rides' && !featureEnabled('rides'));
+    (segment === 'rides' && !featureEnabled('rides_errands'));
 
   return (
     <div className="-mx-4 space-y-0">

@@ -4,9 +4,8 @@ import { readFileSync } from 'node:fs';
 import { replayChain } from '../supabase/tests/chain/run-chain.mjs';
 import { FEATURES, FEATURE_KEYS, featureDefault } from '../src/config/features.ts';
 
-// Keys the server guards without a client switch: rides_errands is the table
-// guard from 20261325 (the client does not gate the table on this key).
-const SERVER_ONLY_KEYS = ['rides_errands'];
+// Keys the server guards without a client switch. None now: rides_errands is one switch for both.
+const SERVER_ONLY_KEYS = [];
 const SERVER_KEYS = [...FEATURE_KEYS, ...SERVER_ONLY_KEYS].sort();
 const DEFAULTS = Object.fromEntries([
   ...FEATURE_KEYS.map((k) => [k, featureDefault(k)]),

@@ -5773,7 +5773,8 @@ export interface WorkspaceRealtimeHandlers {
   onApprovedUsers: (users: AppUser[]) => void;
   onPendingUsers: (users: AppUser[]) => void;
   onAllUsers: (users: AppUser[]) => void;
-  onAnnouncements: (items: Announcement[]) => void;
+  /** 'cache' is the last saved list shown before the network answers; 'network' is live. */
+  onAnnouncements: (items: Announcement[], source?: 'cache' | 'network') => void;
   onResources: (items: AcademicResource[]) => void;
   onMarketplace: (items: MarketplaceListing[]) => void;
   onCalendarEvents: (items: CalendarEvent[]) => void;
@@ -6293,7 +6294,7 @@ export function subscribeToWorkspaceData(
     if (!active) return;
     const mapped = currentAnnouncements.map((r) => mapAnnouncementRow(r, latestUsersMap));
     writeCachedAnnouncements(uid, mapped);
-    handlers.onAnnouncements(mapped);
+    handlers.onAnnouncements(mapped, 'network');
   };
 
   const refreshAnnouncements = async () => {
@@ -6757,7 +6758,7 @@ export function subscribeToWorkspaceData(
       return;
     }
 
-    if (key === 'hasMoreRideErrands' && featureEnabled('rides')) {
+    if (key === 'hasMoreRideErrands' && featureEnabled('rides_errands')) {
       const from = currentRideErrandRows.length;
       const { data, error } = await supabase
         .from('rides_errands')
@@ -6842,7 +6843,7 @@ export function subscribeToWorkspaceData(
         void refreshResources().catch(() => undefined);
         if (featureEnabled('marketplace')) void refreshMarketplace().catch(() => undefined);
         void refreshStatuses().catch(() => undefined);
-        if (featureEnabled('rides')) void refreshRideErrands().catch(() => undefined);
+        if (featureEnabled('rides_errands')) void refreshRideErrands().catch(() => undefined);
         if (LAUNCH_SCOPE.anonymousFeed) void refreshConfessions().catch(() => undefined);
       })
       .catch(() => undefined);
@@ -6854,7 +6855,7 @@ export function subscribeToWorkspaceData(
   try {
     const cachedCampus = readCampusCache(uid);
     if (cachedCampus.calendarEvents.length > 0) handlers.onCalendarEvents(cachedCampus.calendarEvents);
-    if (cachedCampus.announcements.length > 0) handlers.onAnnouncements(cachedCampus.announcements);
+    if (cachedCampus.announcements.length > 0) handlers.onAnnouncements(cachedCampus.announcements, 'cache');
   } catch {
     // A broken cache must never block the workspace from loading.
   }
@@ -6889,7 +6890,7 @@ export function subscribeToWorkspaceData(
       refreshStatuses()
     )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'rides_errands' }, () => {
-      if (featureEnabled('rides')) refreshRideErrands();
+      if (featureEnabled('rides_errands')) refreshRideErrands();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'confessions' }, () => {
       if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
@@ -6959,7 +6960,7 @@ export function subscribeToWorkspaceData(
           refreshStatuses();
           break;
         case 'rides_errands':
-          if (featureEnabled('rides')) refreshRideErrands();
+          if (featureEnabled('rides_errands')) refreshRideErrands();
           break;
         case 'confessions':
         case 'poll_votes':

@@ -17,11 +17,11 @@ test('anonymous comment and moderation workflows use privacy-safe RPCs',async t=
       name:'fixture-enable-anonymous-comments',
       enforce:'pre',
       resolveId(id){
-        if(id.endsWith('/config/featureFlags')||id.endsWith('/config/featureFlags.ts'))return flagsStub;
+        if(id.endsWith('/lib/featureFlags')||id.endsWith('/lib/featureFlags.ts'))return flagsStub;
         if(id.endsWith('/config/launchScope')||id.endsWith('/config/launchScope.ts'))return scopeStub;
       },
       load(id){
-        if(id===flagsStub)return `export function useFeatureFlag(key){return key==='anonymous_comments';}\nexport function isFeatureEnabled(key){return key==='anonymous_comments';}`;
+        if(id===flagsStub)return `export function useFeature(key){return key==='anonymous_comments';}\nexport function featureEnabled(key){return key==='anonymous_comments';}\nexport function loadFeatureFlags(){return Promise.resolve();}\nexport function __setFeatureSnapshot(){}`;
         if(id===scopeStub)return `export const LAUNCH_SCOPE={marketplace:false,ridesErrands:false,anonymousFeed:true,anonymousComments:true,voiceCalls:false};
 export function isLaunchFeatureEnabled(feature){return Boolean(LAUNCH_SCOPE[feature]);}`;
       },

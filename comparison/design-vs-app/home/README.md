@@ -333,3 +333,68 @@ Connections plate cannot show that post and does not claim to.
 | `node scripts/check-hit-targets.mjs` | passes. **Correction to pass 10:** its report ran a 42-test subset and said "2 failures". The whole suite (`tests/*.test.ts` + `tests/*.test.mjs`, 865 tests) has **66 failures at HEAD `467b9d2`**, one of which is this guardrail on `FillMyFeed.tsx:1019` — introduced by pass 10's row-58 tile fix, which moved the tile to 100 x 100 in a *style prop* the class-based scanner cannot read. It is now recorded with a `target-allow:` note rather than by growing a utility at the stylesheet cap. |
 | the same suite on this tree | **865 tests, 797 pass, 64 fail** — the 66 → 64 difference is this guardrail plus `tests/download-redirect.test.mjs` (a server-spawning test that flips between runs); the name-by-name diff against a fresh `git archive HEAD` export shows **no test this pass breaks** |
 | `CONNS` control on row 71 | **375,366 px** (375 light), 370,911 (375 dark), 73,876 / 79,059 (320) vs the committed panels — the room follows the connected set; the capture was reverted so the Book keeps its shipped plate. (An earlier reading of "0 px" from this control was invalid: `batch-setup.mjs` copies every plate into the repo as it writes `OUT`, so that comparison asked a file to differ from its own copy. It is repeated here against `git show HEAD:`.) |
+
+## Round 36 — the Campus dot on the loading plate, and the rows that move with the clock (rows 10, 69, 73)
+
+### Row 73 — the Campus red dot
+
+- **Where it comes from.** `MainShell` shows the Campus tab dot from `hasUnreadAnnouncements`. The
+  announcements service emits cached Campus announcements before the network answers. With an empty
+  read floor, any cached announcement from another author turns the dot on, even while the loading
+  skeleton is still on screen.
+- **It was not a merge regression.** The HEAD control `fdd3ab95` (the pre-merge branch tip) already
+  shows the dot on row 73. The earlier note that blamed the `#310` cache port merge is withdrawn.
+- **Fix (kept).** The dot now waits on `announcementsFromCache` (`MainShell.tsx`,
+  `supabaseService.ts`: `onAnnouncements(items, 'cache' | 'network')`). A red dot means real unseen
+  announcements, so a cache-only load shows none.
+- **Result.** Merged row 73 differs from the HEAD control by **338 px**, all of them the Campus dot
+  (bbox x 656–675, y 1538–1557). This difference is intended. Against the committed plate
+  `comparison/design-vs-app/home/app/73-loading-*.png` the merged render is **0 px** at 320 and 375,
+  light and dark, so the committed plate has no dot and the fix matches it.
+
+### Row 69 — "288 min" vs "287 min" on the For You event card
+
+- The value is a live countdown. The fixture is stamped from `Date.now()` unless `GSU_FIXTURE_NOW` is set
+  on the double that the app uses. The app's Supabase URL (`127.0.0.1:54321`) is served by a platform
+  double started **without** `GSU_FIXTURE_NOW`, so this run used the live clock. The frozen double on
+  `:54322` is not the one the app calls.
+- Evidence: two HEAD control captures taken minutes apart agree at 0 px (`sh1` vs `sh2`). The merged
+  capture differs from them by 2,317 px, and only in the label at x 238–469, y 519–540, where it reads
+  288 min (control) and 287 min (merged). A third HEAD control captured about 25 minutes later
+  (`sh3`) is **0 px** against the merged capture and 2,317 px against the earlier control.
+- So this is the clock, not the render. It is live data and not a merge difference. Rows 69–72 need
+  the frozen double to be a fair pixel test.
+
+### Row 10 — the 80 px box at the sign-in caret
+
+- The first merged capture differs from the control by 80 px in a 2 × 40 px box at x 232–233,
+  y 580–619. That is the input caret.
+- Two HEAD control captures and one fresh merged capture of row 10 all agree at **0 px**. The
+  80 px was caret blink timing in that first run.
+
+### Plates that differ from the committed `app/` captures on both trees
+
+Rows 20, 30, 32 and 72 differ from the committed `app/` files on the HEAD control and on the merged
+tree by the same amount (88, 433, 351 and 1,129 px). That is pre-existing drift in the committed plates,
+not something this branch introduced. Logged here as open, not fixed.
+
+### #307 Community Guidelines link — plate numbers
+
+- The port touches the sign-in welcome line (`AuthScreen.tsx`, Community Guidelines sheet link), the
+  Settings About row (`SettingsView.tsx`), and the MainShell guard.
+- The HEAD control `fdd3ab95` already contains the port, so the control cannot show which plates
+  moved. Measured on rows 1–73, merged and control agree at 0 px except rows 10 (caret, resolved),
+  69 (clock) and 73 (intended dot fix). **Plate numbers moved by #307: not yet measured.** The measurement
+  needs a control on the pre-#307 base (`24a164db`) and is listed as open.
+
+### Controls run this round
+
+| control | result |
+|---|---|
+| `tsc --noEmit` | 0 |
+| `lint` | 0 |
+| `build` | 0 |
+| `check:budget` | 163.6 KB of 200.0 KB first-load JS; 41.8 KB of 42.0 KB stylesheet (ceilings unchanged) |
+| `check:grants` | 0 (185 migrations, 250-row manifest) |
+| 56-step suite (`/tmp/ck/p16/results.tsv`) | **56 / 56 pass** |
+| rows 1–73 vs HEAD control `fdd3ab95` | 281 of 292 captures at 0 px; 69 (clock), 73 (intended dot), 10 (caret, 0 px on rerun) |

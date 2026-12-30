@@ -16,7 +16,7 @@ turning it on is a QA pass and not a project.
 | `confessions` | Anonymous posts | on | table trigger (`confessions`) | the Anonymous flow |
 | `class_checkin` | Class check-in | on | table trigger (`class_checkin_records`) | the check-in screens |
 | `marketplace` | Market | **off** | not built yet | 19 screens |
-| `rides` | Ride share | **off** | not built yet | 13 screens |
+| `rides_errands` | Rides & Errands | **off** | not built yet | 13 screens |
 | `voice_calls` | Voice calls | **off** | not built yet | 3 screens |
 | `anonymous_comments` | Anonymous comments | **off** | RPC guard on `submit_anonymous_comment` | 2 screens |
 | `anonymous_chat` | Anonymous chat | off | not built yet | 2 screens |

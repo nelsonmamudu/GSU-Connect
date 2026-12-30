@@ -39,7 +39,7 @@ test('every switch is fully described', () => {
 
 test('the launch scope is the registry, not a second list', () => {
   assert.equal(LAUNCH_SCOPE.marketplace, featureDefault('marketplace'));
-  assert.equal(LAUNCH_SCOPE.ridesErrands, featureDefault('rides'));
+  assert.equal(LAUNCH_SCOPE.ridesErrands, featureDefault('rides_errands'));
   assert.equal(LAUNCH_SCOPE.anonymousComments, featureDefault('anonymous_comments'));
   assert.equal(LAUNCH_SCOPE.voiceCalls, featureDefault('voice_calls'));
 });

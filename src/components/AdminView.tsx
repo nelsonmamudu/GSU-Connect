@@ -2,8 +2,8 @@ import {chooseLevelMessage, clearLevelWarning, levelDifference} from '../utils/e
 import { haptic } from '../lib/haptics';
 import { supabase } from '../lib/supabase';
 import { usePermissions } from '../config/permissions';
-import { FEATURE_KEYS, FEATURE_META } from '../config/featureRegistry';
-import { applyFeatureFlags, isFeatureEnabled } from '../config/featureFlags';
+import { FEATURE_KEYS, FEATURES } from '../config/features';
+import { featureEnabled, loadFeatureFlags } from '../lib/featureFlags';
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -195,9 +195,9 @@ function withRegistryKeys(rows: FeatureFlagRow[]): FeatureFlagRow[] {
     if (!byKey.has(key)) {
       merged.push({
         key,
-        label: FEATURE_META[key].label,
-        description: FEATURE_META[key].description,
-        enabled: isFeatureEnabled(key),
+        label: FEATURES[key].label,
+        description: FEATURES[key].description,
+        enabled: featureEnabled(key),
         updated_at: null,
         updated_by: null,
         updated_by_name: null,
@@ -631,7 +631,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setFlagsError(null);
     fetchFeatureFlags()
       .then((rows) => {
-        applyFeatureFlags(rows);
+        void loadFeatureFlags(true);
         if (active) setFeatureFlags(withRegistryKeys(rows));
       })
       .catch((err) => {
@@ -1046,7 +1046,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     try {
       await setFeatureFlag(flag.key, !flag.enabled);
       const rows = await fetchFeatureFlags();
-      applyFeatureFlags(rows);
+      void loadFeatureFlags(true);
       setFeatureFlags(withRegistryKeys(rows));
     } catch (err) {
       setFlagsError(

@@ -243,7 +243,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
     {
       key: 'ride',
-      soon: !featureEnabled('rides'),
+      soon: !featureEnabled('rides_errands'),
       label: 'Offer a ride',
       hint: 'Share the fare',
       icon: Car,

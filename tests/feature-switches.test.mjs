@@ -60,9 +60,9 @@ test('marketplace switch off: no client route or nav entry and the server refuse
 });
 
 test('rides and errands switch off: no client route or nav entry and the server refuses writes', async () => {
-  // Client switch is 'rides'; the table guard on the server is 'rides_errands' (see the gap note).
-  assert.match(explore, /segment === 'rides' && !featureEnabled\('rides'\)/);
-  assert.match(createSheet, /soon: !featureEnabled\('rides'\)/);
+  // One switch, 'rides_errands', controls the client and the table guard.
+  assert.match(explore, /segment === 'rides' && !featureEnabled\('rides_errands'\)/);
+  assert.match(createSheet, /soon: !featureEnabled\('rides_errands'\)/);
   assert.doesNotMatch(app, /RidesErrandsView/);
   // The Explore segment shows a 'Coming soon' empty state while off (branch design); the gate is the featureEnabled check above.
 
