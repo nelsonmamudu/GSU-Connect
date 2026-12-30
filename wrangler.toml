@@ -1,0 +1,7 @@
+# Cloudflare Pages project for gsuconnect.com (moved from Vercel).
+# Deploy: npx wrangler pages deploy --branch main
+# The Pages Functions live in ./functions and wrap the Node-style handlers in ./api.
+name = "gsu-connect"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-30"
+compatibility_flags = ["nodejs_compat", "nodejs_compat_populate_process_env"]
