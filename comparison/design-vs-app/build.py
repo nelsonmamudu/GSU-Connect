@@ -1570,6 +1570,37 @@ CURATED += [
      "Per-chat control: All messages, Mentions only, or Mute for 8 hours, 1 week or always. These rows on Chat notifications now open this. State of: Per-chat notifications detail reached from Chat notifications. Door `?settings17=chat-notifs-one`; no launch feature switch."),
 ]
 
+# Chapter 16 · Notifications & Widgets (The Door Book rows 486–497, 12 screens).
+# Every row opens through the chapter's own `?notifs16=<id>` door. Lock-screen and widget
+# frames are static reference art. Rows that name features off at launch say so.
+NO = '/comparison/design-vs-app/notifs16/app/'
+CURATED += [
+    ("notifs", NO + "486-notifs-sheet.png", "New",
+     "Grouped by time and type, with avatars stacked for multiples. Official notices carry a gold seal. Swipe to dismiss. State of: Shipped Notifications screen (Activity) on the Home tab; filter chips, grouped rows, row targets. Door `?notifs16=notifs`."),
+    ("notif-types", NO + "487-notif-types-sheet.png", "New",
+     "Rows the first version never drew: connection request, group invitation, vouch request, class moved, event reminder, deadline, Daily Drop, report result, post removed, account approved. State of: Notifications extended row types sheet under Activity. Door `?notifs16=notif-types`."),
+    ("notif-rows-more", NO + "488-notif-rows-more-sheet.png", "New",
+     "Every row type, each with an action: reply, vouch request, event reminder, deadline, Clash, report result, strike, verification result, trip request. Swipe a row to dismiss it. State of: Notifications more-row variants (reply, vouch, reminders, report, verification, trip). Trip row uses `rides`, off at launch. Door `?notifs16=notif-rows-more`."),
+    ("notif-filters", NO + "489-notif-filters-sheet.png", "New",
+     "Mentions, Official and Connects each show their own content. ‘Official’ no longer opens the empty page by mistake. State of: Notifications filter view for Official notices. Door `?notifs16=notif-filters`."),
+    ("vouch-request", NO + "490-vouch-request-sheet.png", "New",
+     "The other end of ‘a classmate vouches for me’. The person asked sees who is asking, their details, and decides. State of: Vouch request detail opened from the vouch row in notifications. Door `?notifs16=vouch-request`."),
+    ("notifs-empty", NO + "491-notifs-empty-sheet.png", "Rebuild",
+     "Friendly empty state; no guilt. State of: Notifications empty state on Home tab. Door `?notifs16=notifs-empty`."),
+    ("lockscreen", NO + "492-lockscreen-sheet.png", "New",
+     "Rich push notifications: morning class reminder, official notice and streak warning. Max 3 a day. State of: iOS lock-screen rich push reference frame (static art): class reminder, official notice, streak warning. Door `?notifs16=lockscreen`."),
+    ("lockscreen-actions", NO + "493-lockscreen-actions-sheet.png", "New",
+     "Press and hold (or pull down) the ‘Class in 40 min’ notification and two buttons appear. Check in only works inside the class window and place; otherwise it opens the app. State of: Lock-screen expanded notification with Check in and Snooze actions (static art). Door `?notifs16=lockscreen-actions`."),
+    ("lock-snoozed", NO + "494-lock-snoozed-sheet.png", "New",
+     "After Snooze the notification disappears and returns in 10 minutes. It returns once more at most and stops when the class starts. State of: Lock-screen snoozed notification with Undo (static art). Door `?notifs16=lock-snoozed`."),
+    ("widget", NO + "495-widget-sheet.png", "New",
+     "Next-class widget, Streak widget and Daily Drop countdown widget for the iOS home screen. State of: Home-screen widgets reference frame (static art): Next class, Streak, Daily Drop (`daily_drop` off at launch). Door `?notifs16=widget`."),
+    ("widget-more", NO + "496-widget-more-sheet.png", "New",
+     "Two more widgets: Chats (unread messages from your favourite people, tap to open that chat) and Clash scoreboard (your department’s rank and live gap). Plus a Check-in widget that lights up only when your class check-in window is open. State of: Home-screen widgets reference frame (static art): Chats, Check-in, Campus Clash (`campus_clash` off at launch). Door `?notifs16=widget-more`."),
+    ("widget-gallery", NO + "497-widget-gallery-sheet.png", "New",
+     "Where users learn about widgets. Lists all five with sizes and a preview, and explains how to add one. Lives in Settings → Appearance → Widgets. State of: Widget gallery and settings reached from Settings → Appearance → Widgets. Door `?notifs16=widget-gallery`."),
+]
+
 if _missing_designs:
     sys.exit(
         '✗ ' + str(len(_missing_designs)) + ' design thumbs are missing, so the document would print '
