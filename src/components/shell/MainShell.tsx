@@ -88,6 +88,7 @@ import type { PushedRoutesProps } from '../../components/shell/PushedRoutes';
 import { haptic } from '../../lib/haptics';
 import { DesktopRail } from '../../components/shell/DesktopRail';
 import { readStaffDoor, STAFF_TAB_SCREENS, type StaffScreenId } from '../../lib/staffDoor';
+import { readAdmin19Door, ADMIN19_TAB_SCREENS, type Admin19ScreenId } from '../../lib/adminDoor';
 import { TabBar } from '../../components/shell/TabBar';
 import { ScreenHeader } from '../../components/shell/ScreenHeader';
 import { ToastProvider } from '../../components/system/Toast';
@@ -206,6 +207,11 @@ const LazyStaffView = lazyChunk(() =>
   'cover'
 );
 
+const LazyAdminChapterView = lazyChunk(() =>
+  import('../../components/AdminChapterView').then((m) => ({ default: m.AdminChapterView })),
+  'cover'
+);
+
 const DEFAULT_PAGINATION_STATE: WorkspacePaginationState = {
   hasMoreApprovedUsers: false,
   hasMorePendingUsers: false,
@@ -280,6 +286,9 @@ export function MainShell() {
   // Chapter 20 stack: null when closed; `?staff=<id>` opens one screen directly.
   const [staffScreen, setStaffScreen] = useState<StaffScreenId | null>(() => readStaffDoor());
   const tabBeforeStaffRef = useRef<AppTab | null>(null);
+  // Chapter 19 stack: null when closed; `?admin19=<id>` opens one screen directly.
+  const [admin19Screen, setAdmin19Screen] = useState<Admin19ScreenId | null>(() => readAdmin19Door());
+  const tabBeforeAdmin19Ref = useRef<AppTab | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
@@ -1707,6 +1716,14 @@ export function MainShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [staffScreen]);
 
+  // The Book draws the Campus tab bar behind the chapter's tab screens.
+  useEffect(() => {
+    if (!admin19Screen || !ADMIN19_TAB_SCREENS.has(admin19Screen)) return;
+    if (tabBeforeAdmin19Ref.current === null) tabBeforeAdmin19Ref.current = activeTab;
+    if (activeTab !== 'campus') setActiveTab('campus');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [admin19Screen]);
+
   // Android hardware back (Blueprint §12). Sheets and dialogs claim priority 100
   // first; this one handler then walks Create → Admin → open chat → pushed
   // sub-view → Pulse, and only steps aside on Pulse with nothing open.
@@ -2364,9 +2381,12 @@ export function MainShell() {
      so the bottom rows are never covered. My attendance (383) is the one pushed
      screen the design keeps the bar on: the course list scrolls under it. */
   const staffTabShown = Boolean(staffScreen && STAFF_TAB_SCREENS.has(staffScreen));
+  const admin19TabShown = Boolean(admin19Screen && ADMIN19_TAB_SCREENS.has(admin19Screen));
   const hideMobileTabBar = staffScreen
     ? !staffTabShown
-    : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
+    : admin19Screen
+      ? !admin19TabShown
+      : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -2412,6 +2432,23 @@ export function MainShell() {
     }
   };
 
+  const closeAdmin19 = (restoreTab = true) => {
+    setAdmin19Screen(null);
+    if (tabBeforeAdmin19Ref.current) {
+      if (restoreTab) setActiveTab(tabBeforeAdmin19Ref.current);
+      tabBeforeAdmin19Ref.current = null;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('admin19')) {
+        url.searchParams.delete('admin19');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleSelectPrimaryTab = (tab: PrimaryTab) => {
     setChatSettingsEntry(null);
     setNotificationChatEntry(null);
@@ -2419,6 +2456,10 @@ export function MainShell() {
     if (staffScreen) {
       tabBeforeStaffRef.current = null;
       closeStaff(false);
+    }
+    if (admin19Screen) {
+      tabBeforeAdmin19Ref.current = null;
+      closeAdmin19(false);
     }
     clearDeepLinkQuery();
     if (activeTab === tab) {
@@ -2430,6 +2471,7 @@ export function MainShell() {
 
   const openProfile = () => {
     if (staffScreen) closeStaff();
+    if (admin19Screen) closeAdmin19();
     const owner = owningPrimaryTab(activeTab);
     if (owner) setProfileReturnTab(owner);
     setAdminPanelOpen(false);
@@ -2760,7 +2802,7 @@ export function MainShell() {
         ref={primaryStageRef}
         className="gx-primary-stage"
         data-resting="false"
-        style={adminOpen || staffScreen ? { display: 'none' } : undefined}
+        style={adminOpen || staffScreen || admin19Screen ? { display: 'none' } : undefined}
       >
         <div
           ref={stageScrollRef}
@@ -3256,7 +3298,7 @@ export function MainShell() {
       <React.Suspense fallback={<ShellSkeleton label="Loading…" rows={6} />}>
         <LazyPushedShellLayer
           activeTab={activeTab}
-          adminOpen={adminOpen || Boolean(staffScreen)}
+          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen)}
           routes={pushedRoutes}
           currentUser={currentUser}
           onOpenProfile={openProfile}
@@ -3306,6 +3348,19 @@ export function MainShell() {
                   }
                 : undefined
             }
+            onOpenExternal={() => false}
+          />
+        </React.Suspense>
+      )}
+
+      {admin19Screen && (
+        <React.Suspense fallback={<ShellSkeleton label="Loading admin console…" rows={5} />}>
+          <LazyAdminChapterView
+            screen={admin19Screen}
+            currentUser={{ ...currentUser, grants: grantRoles }}
+            onNavigate={setAdmin19Screen}
+            onClose={closeAdmin19}
+            roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
             onOpenExternal={() => false}
           />
         </React.Suspense>

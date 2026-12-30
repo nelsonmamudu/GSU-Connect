@@ -1,3 +1,4 @@
+import os
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -9,7 +10,6 @@ PANEL_H = 720
 GAP = 10
 LABEL = 34
 def _label_font():
-    import os
     for path in (os.environ.get('SHEET_FONT'), '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
                  '/tmp/fonts/fonts/Open_Sans/OpenSans-Bold.ttf'):
         if path and os.path.exists(path):
