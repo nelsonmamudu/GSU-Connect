@@ -12,7 +12,9 @@ const APP_UA = /;\s*wv\)|Capacitor/i;
 const SKIP_COOKIE = /(?:^|;\s*)(?:gsu_app=1|gsu_open=1)(?:;|$)/;
 
 function eligibleHost(hostname) {
-  return hostname === SITE_HOST;
+  // Same rule as proxy.js on Vercel, plus the pages.dev host so the front door
+  // can be tested on gsu-connect.pages.dev before the domain switch.
+  return hostname === SITE_HOST || hostname.endsWith('.pages.dev');
 }
 
 export function decide({ hostname = '', pathname = '/', search = '', userAgent = '', cookie = '' }) {
