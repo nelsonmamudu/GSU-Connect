@@ -1,0 +1,85 @@
+name: Cloudflare Pages
+
+# Builds the web app and ships it to Cloudflare Pages (gsu-connect.pages.dev,
+# then gsuconnect.com). Replaces Vercel, whose free CI build minutes ran out.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 924b6f0530b043622ba9eff3b5861260
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          # Public Turnstile site key (production key). Not a secret.
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY || '0x4AAAAAAGKJ7rDCUDMmsGuZ' }}
+        run: npm run build
+
+      - name: Push Pages secrets
+        if: github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          GSU_SUPABASE_SECRET_KEY: ${{ secrets.GSU_SUPABASE_SECRET_KEY }}
+          B2_WRITE_ACCESS_KEY_ID: ${{ secrets.B2_WRITE_ACCESS_KEY_ID }}
+          B2_WRITE_SECRET_ACCESS_KEY: ${{ secrets.B2_WRITE_SECRET_ACCESS_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 --version
+          put() {
+            local name="$1" value="$2"
+            if [ -z "$value" ]; then echo "skip $name (empty)"; return 0; fi
+            printf '%s' "$value" | npx --yes wrangler@4 pages secret put "$name" --project-name gsu-connect > /dev/null
+            echo "set $name"
+          }
+          put VITE_SUPABASE_URL "$VITE_SUPABASE_URL"
+          put VITE_SUPABASE_ANON_KEY "$VITE_SUPABASE_ANON_KEY"
+          put ALLOWED_APP_ORIGINS "https://gsuconnect.com,https://www.gsuconnect.com,https://gsu-connect.pages.dev"
+          put GSU_SUPABASE_SECRET_KEY "$GSU_SUPABASE_SECRET_KEY"
+          put B2_WRITE_ACCESS_KEY_ID "$B2_WRITE_ACCESS_KEY_ID"
+          put B2_WRITE_SECRET_ACCESS_KEY "$B2_WRITE_SECRET_ACCESS_KEY"
+          put CRON_SECRET "$CRON_SECRET"
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4 pages deploy --branch main --commit-dirty=true
+
+      - name: Deploy daily proof cleanup cron
+        if: github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 deploy --config cloudflare/proof-cron/wrangler.toml
+          if [ -n "${CRON_SECRET:-}" ]; then
+            printf '%s' "$CRON_SECRET" | npx --yes wrangler@4 secret put CRON_SECRET --config cloudflare/proof-cron/wrangler.toml > /dev/null
+            echo "set worker CRON_SECRET"
+          fi
