@@ -125,7 +125,10 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   });
 
   await t.test('Explore keyboard sections and Create remain launch safe with hidden switches off',async t=>{
-    const page=await pageFor(t);await sections(page).getByRole('tab',{name:'People',exact:true}).focus();await page.keyboard.press('End');assert.equal(await sections(page).getByRole('tab',{name:'People',exact:true}).getAttribute('aria-selected'),'true');await page.keyboard.press('Home');
+    const page=await pageFor(t);
+    // Wait for the switched-off segment list (People only) before keyboard navigation, so End lands on People.
+    await page.waitForFunction(()=>document.querySelectorAll('[role=tablist][aria-label="Explore sections"] [role=tab]').length===1);
+    await sections(page).getByRole('tab',{name:'People',exact:true}).focus();await page.keyboard.press('End');assert.equal(await sections(page).getByRole('tab',{name:'People',exact:true}).getAttribute('aria-selected'),'true');await page.keyboard.press('Home');
     await page.getByRole('button',{name:'Create',exact:true}).click();await create(page).waitFor();
     assert.equal(await create(page).getByRole('button',{name:'Sell an item',exact:true}).count(),0);
     assert.equal(await create(page).getByRole('button',{name:'Offer a ride',exact:true}).count(),0);

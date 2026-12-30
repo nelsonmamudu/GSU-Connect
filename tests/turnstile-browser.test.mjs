@@ -33,7 +33,8 @@ test('direct Auth never waits on a client-only challenge; server-verified reset 
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await page.locator('#idNumber').fill('qa@example.test');await page.locator('#password').fill('1234567');
   await page.getByRole('heading',{name:'Welcome back',exact:true}).waitFor();
-  await page.locator('form button[type=submit]').click();await page.getByRole('alert').filter({hasText:/That didn't work/}).waitFor();
+  await page.locator('form button[type=submit]').click();// The redesigned login names the failing half under its field (Door Book ch.02), not a banner.
+  await page.getByText('We couldn’t find an account with that ID. Check it, or create one.',{exact:true}).waitFor();
   const loginCall=calls.find(c=>c.path==='/auth/v1/token');
   assert.equal(loginCall.data.gotrue_meta_security?.captcha_token,undefined);
   assert.equal(loads,0,'direct sign-in must not depend on the Cloudflare script');

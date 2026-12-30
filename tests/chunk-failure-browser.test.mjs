@@ -196,7 +196,7 @@ test('Browser Back from sign-in and sign-up returns to a working welcome screen,
 
   // Normal Back from sign-in and sign-up lands on Welcome.
   await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByRole('heading', {name: 'Sign in'}).waitFor({state: 'visible'});
+  await page.getByRole('heading', {name: 'Welcome back', exact: true}).waitFor({state: 'visible'});
   await page.goBack();
   await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible'});
   assert.ok(await page.getByRole('button', {name: 'Create account'}).isVisible(), 'Back from sign-in shows the welcome actions');
@@ -210,7 +210,7 @@ test('Browser Back from sign-in and sign-up returns to a working welcome screen,
   // Now open sign-in and reload on a stale page whose banner chunk is gone: the
   // error screen appears. Back must clear it and land on the working Welcome.
   await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByRole('heading', {name: 'Sign in'}).waitFor({state: 'visible'});
+  await page.getByRole('heading', {name: 'Welcome back', exact: true}).waitFor({state: 'visible'});
   await page.addInitScript(() => {
     try { sessionStorage.setItem('gsu:chunk-reload', '1'); } catch { /* private mode */ }
   });

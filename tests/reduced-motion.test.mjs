@@ -153,13 +153,17 @@ test('in-app html[data-reduce-motion="true"] clamps Pulse animations to 170ms fa
     serviceWorkers: 'block',
   });
   t.after(() => page.close());
+  // FillMyFeed setup is done for a returning account, so the Home feed renders.
+  await page.addInitScript(() => {
+    localStorage.setItem('gsu:feed-setup', JSON.stringify({ done: true, at: '2026-01-01T00:00:00.000Z', courses: [], interests: [], hostel: '', connections: [] }));
+  });
 
   await page.route('**/*', (route) =>
     new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort(),
   );
 
   await page.goto(`http://127.0.0.1:${port}/tests/fixtures/pulse-motion.html`);
-  await page.getByRole('tablist', { name: 'Pulse sections' }).waitFor();
+  await page.getByRole('tablist', { name: 'Home sections' }).waitFor();
 
   // Converse first: without data-reduce-motion="true", .gx-press keeps its 300ms spring duration.
   const normalPressMs = await page.evaluate(() => {
@@ -187,16 +191,18 @@ test('in-app html[data-reduce-motion="true"] clamps Pulse animations to 170ms fa
     );
     await rmPage.addInitScript((native) => {
       localStorage.setItem('gsu_reduce_motion_v1', '1');
+      // FillMyFeed setup is done for a returning account, so the Home feed renders.
+      localStorage.setItem('gsu:feed-setup', JSON.stringify({ done: true, at: '2026-01-01T00:00:00.000Z', courses: [], interests: [], hostel: '', connections: [] }));
       document.documentElement.setAttribute('data-reduce-motion', 'true');
       if (native) document.documentElement.setAttribute('data-native-shell', 'true');
     }, nativeShell);
     await rmPage.goto(`http://127.0.0.1:${port}/tests/fixtures/pulse-motion.html`);
-    await rmPage.getByRole('tablist', { name: 'Pulse sections' }).waitFor();
+    await rmPage.getByRole('tablist', { name: 'Home sections' }).waitFor();
     await rmPage.waitForTimeout(220);
     // Also click a segment tab via DOM click and open+close GlassSheet under Reduce motion
     // to verify transitionend/sheet exit handlers never hang.
     await rmPage.evaluate(() => {
-      const tabs = document.querySelectorAll('[role="tablist"][aria-label="Pulse sections"] [role="tab"]');
+      const tabs = document.querySelectorAll('[role="tablist"][aria-label="Home sections"] [role="tab"]');
       if (tabs[1]) tabs[1].click();
       document.querySelector('[data-testid="open-sheet"]')?.click();
     });

@@ -16,7 +16,8 @@ test('Pulse root composition, privacy, actions and states',async t=>{
   const p=await browser.newPage({viewport:{width,height:852},colorScheme:dark?'dark':'light',reducedMotion:'reduce',serviceWorkers:'block'});p.setDefaultTimeout(10000);t.after(()=>p.close());
   const errors=[],requests=[];p.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await p.route('**/*',r=>{requests.push(r.request().url());return new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort()});
-  await p.addInitScript(({dark,xl})=>{localStorage.setItem('gsu_theme',dark?'dark':'light');if(xl)localStorage.setItem('gsu_text_scale_v1','1.25')},{dark,xl});
+  // The FillMyFeed setup is done for a returning account, so the feed is what renders.
+  await p.addInitScript(({dark,xl})=>{localStorage.setItem('gsu_theme',dark?'dark':'light');if(xl)localStorage.setItem('gsu_text_scale_v1','1.25');localStorage.setItem('gsu:feed-setup',JSON.stringify({done:true,at:'2026-01-01T00:00:00.000Z',courses:[],interests:[],hostel:'',connections:[]}))},{dark,xl});
   if(momentData)await p.route('**/rest/v1/moments?*',r=>r.fulfill({status:200,json:[{id:'moment-1',author_id:'u-ibrahim',media_url:'/fixture-clip.webm',duration_seconds:8,created_at:'2026-12-10T09:00:00Z',expires_at:'2026-12-11T09:00:00Z'}]}));
   if(momentData)await p.route('**/fixture-clip.webm',r=>r.fulfill({status:503,body:'Synthetic missing video'}));
   await p.clock.setFixedTime(new Date('2026-12-10T09:41:00Z'));await p.goto(shell?base:base+'/tests/fixtures/pulse-roots.html'+query);

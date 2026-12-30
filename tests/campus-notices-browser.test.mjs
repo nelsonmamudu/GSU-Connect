@@ -151,10 +151,10 @@ test('Campus and notice board production flows',async t=>{
   });
 
   await t.test('class check-in stays explicitly session-local and Back retains the Campus screen',async t=>{
-    const page=await pageFor(t);await page.getByRole('button',{name:'Check in to ENV 203',exact:true}).click();
+    const page=await pageFor(t);await page.getByRole('button',{name:/^Check in to ENV 203/}).click();
     const sheet=page.getByRole('dialog',{name:'Class check-in',exact:true});await sheet.waitFor();
     await sheet.getByText('Personal check-in until your lecturer opens a live code.',{exact:true}).waitFor();
-    await sheet.getByRole('button',{name:'Check in to ENV 203',exact:true}).click();await sheet.getByText("You're checked in",{exact:true}).waitFor();
+    await sheet.getByRole('button',{name:/^Check in to ENV 203/}).click();await sheet.getByText("You're checked in",{exact:true}).waitFor();
     await sheet.getByText(/Marked on this device for this session\./).waitFor();
     assert.match(await page.evaluate(()=>sessionStorage.getItem('gsu_class_checkins_u-me')),/class-1/);
     if(process.env.CAPTURE_REMAINING_DIR){await mkdir(process.env.CAPTURE_REMAINING_DIR,{recursive:true});await page.screenshot({path:`${process.env.CAPTURE_REMAINING_DIR}/class-checkin.png`,animations:'disabled'});}
@@ -162,8 +162,8 @@ test('Campus and notice board production flows',async t=>{
   });
 
   await t.test('check-in storage failure remains local and does not claim official attendance',async t=>{
-    const page=await pageFor(t);await page.evaluate(()=>{Storage.prototype.setItem=function(){throw Error('Synthetic storage refusal')}});await page.getByRole('button',{name:'Check in to ENV 203',exact:true}).click();
-    const sheet=page.getByRole('dialog',{name:'Class check-in',exact:true});await sheet.getByRole('button',{name:'Check in to ENV 203',exact:true}).click();await sheet.getByText(/Kept in memory only because device storage is unavailable\./).waitFor();
+    const page=await pageFor(t);await page.evaluate(()=>{Storage.prototype.setItem=function(){throw Error('Synthetic storage refusal')}});await page.getByRole('button',{name:/^Check in to ENV 203/}).click();
+    const sheet=page.getByRole('dialog',{name:'Class check-in',exact:true});await sheet.getByRole('button',{name:/^Check in to ENV 203/}).click();await sheet.getByText(/Kept in memory only because device storage is unavailable\./).waitFor();
     assert.equal(await sheet.getByText(/official attendance/i).count(),0);
   });
 
@@ -176,9 +176,9 @@ test('Campus and notice board production flows',async t=>{
 
   await t.test('class check-ins are account-local and do not inherit the legacy shared key',async t=>{
     const page=await pageFor(t,{query:'?accounts'});await page.evaluate(()=>sessionStorage.setItem('gsu_class_checkins_v1',JSON.stringify({'class-1:2026-12-10':'9:20 AM'})));await page.reload();
-    await page.getByRole('button',{name:'Check in to ENV 203',exact:true}).click();const sheet=page.getByRole('dialog',{name:'Class check-in',exact:true});assert.equal(await sheet.getByText("You're checked in",{exact:true}).count(),0);
-    await sheet.getByRole('button',{name:'Check in to ENV 203',exact:true}).click();await sheet.getByText("You're checked in",{exact:true}).waitFor();await page.keyboard.press('Escape');
-    await page.getByRole('button',{name:'Switch Campus account',exact:true}).click();await page.getByRole('button',{name:'Check in to ENV 203',exact:true}).click();await sheet.getByRole('button',{name:'Check in to ENV 203',exact:true}).waitFor();
+    await page.getByRole('button',{name:/^Check in to ENV 203/}).click();const sheet=page.getByRole('dialog',{name:'Class check-in',exact:true});assert.equal(await sheet.getByText("You're checked in",{exact:true}).count(),0);
+    await sheet.getByRole('button',{name:/^Check in to ENV 203/}).click();await sheet.getByText("You're checked in",{exact:true}).waitFor();await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:'Switch Campus account',exact:true}).click();await page.getByRole('button',{name:/^Check in to ENV 203/}).click();await sheet.getByRole('button',{name:/^Check in to ENV 203/}).waitFor();
     assert.equal(await page.evaluate(()=>sessionStorage.getItem('gsu_class_checkins_u-next')),null);assert.match(await page.evaluate(()=>sessionStorage.getItem('gsu_class_checkins_u-me')),/class-1/);
   });
 

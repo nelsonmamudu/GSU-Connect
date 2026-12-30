@@ -158,7 +158,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
   await page.getByRole('button', {name:'Open Mail'}).waitFor();
   assert.equal(await page.getByRole('button', {name:/Resend link/}).count(),0,'final zip has no resend control');
   await page.getByRole('button', {name:'Back to sign in'}).click();
-  await page.getByRole('heading', {name:'Sign in'}).waitFor();
+  await page.getByRole('heading', {name:'Welcome back', exact: true}).waitFor();
 });
 
 test('Set new password announces strength and updates every checklist rule live', async t => {
@@ -265,7 +265,7 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   assert.equal(await page.locator('#forgotIdentifier').getAttribute('spellcheck'),'false');
   // Back out: forgot → sign-in (Back to sign in), sign-in → welcome (Back to welcome)
   await page.locator('.zip-back').click();
-  await page.getByRole('heading', {name:'Sign in'}).waitFor();
+  await page.getByRole('heading', {name:'Welcome back', exact: true}).waitFor();
   await page.locator('.zip-back').click();
   await page.getByRole('heading', {name:'GSU Connect'}).waitFor();
 
