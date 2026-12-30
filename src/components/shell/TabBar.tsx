@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
+import { featureEnabled } from '../../lib/featureFlags';
 import type { PrimaryTab } from '../../lib/tabNavigation';
 import { focusRing } from '../ui/styles';
 import { GlassBend } from '../system/GlassBend';
@@ -281,7 +282,13 @@ export const TabBar: React.FC<TabBarProps> = ({
     }
   };
 
-  const quickItems = quickMenu === 'fab' ? FAB_QUICK_MENU : quickMenu ? TAB_QUICK_MENUS[quickMenu] : null;
+  // A quick action for a switched-off feature is not offered (real fix from main #309).
+  const quickItems = (quickMenu === 'fab' ? FAB_QUICK_MENU : quickMenu ? TAB_QUICK_MENUS[quickMenu] : null)?.filter((item) => {
+    if (item.action === 'moment') return featureEnabled('moments');
+    if (item.action === 'post' || item.action === 'whisper') return featureEnabled('confessions');
+    if (item.action === 'checkin') return featureEnabled('class_checkin');
+    return true;
+  }) ?? null;
 
   return (
     <>

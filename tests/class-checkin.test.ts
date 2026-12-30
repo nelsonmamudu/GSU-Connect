@@ -87,7 +87,7 @@ test('function-grants manifest includes all 5 class check-in RPCs for authentica
 
 test('CampusView draws the tile from a real session and asks for location only on Check in', () => {
   const campus = read('src/components/CampusView.tsx');
-  const app = read('src/App.tsx');
+  const app = read('src/components/shell/MainShell.tsx');
   const tabBar = read('src/components/shell/TabBar.tsx');
 
   assert.match(app, /gsu:open-checkin/);
@@ -580,8 +580,8 @@ test('the projector shows the code and a QR that opens the class', () => {
   assert.match(projector, /showExit && \(/);
   assert.match(projector, /event\.key === 'Escape'/);
   assert.match(projector, /pushBackHandler\(\(\) => \{/);
-  assert.match(read('src/App.tsx'), /window\.location\.pathname/);
-  assert.match(read('src/App.tsx'), /gsu:open-checkin/);
+  assert.match(read('src/components/shell/MainShell.tsx'), /window\.location\.pathname/);
+  assert.match(read('src/components/shell/MainShell.tsx'), /gsu:open-checkin/);
   assert.match(read('vercel.json'), /"source": "\/live"/);
 });
 

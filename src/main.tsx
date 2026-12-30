@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { Suspense } from 'react';
 import App from './App.tsx';
+import { AppErrorBoundary } from './components/system/AppErrorBoundary';
 // Tokens, solid content surfaces, and budgeted Liquid Glass chrome (via index.css).
 import './index.css';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
@@ -206,12 +207,14 @@ const LazyNativeUpdateBanner = lazyChunk(() =>
 );
 
 createRoot(document.getElementById('root')!).render(
-  <>
+  // One boundary over the banner and the app: a failed banner chunk must not
+  // blank #root (#315).
+  <AppErrorBoundary>
     <Suspense fallback={null}>
       <LazyNativeUpdateBanner />
     </Suspense>
     <App />
-  </>
+  </AppErrorBoundary>
 );
 
 // After the first frame, so the bridge never competes with the entry bundle.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
-import { Check, CheckCheck, Mic, Phone as PhoneIcon, SendHorizonal, Trash2 } from "lucide-react";
+import { Check, CheckCheck, Mic, Phone as PhoneIcon, Send, Trash2 } from "lucide-react";
 import { SP } from "../motion/tokens";
 import { Btn, GRADS, Phone } from "./kit";
 
@@ -42,7 +42,7 @@ export function D_send() {
       </div>
       <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 border-t border-black/5 bg-white px-3 py-2.5">
         <input value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Message" className="h-10 flex-1 rounded-full bg-neutral-100 px-4 text-[14px] outline-none" />
-        <motion.button whileTap={{ scale: 0.88 }} transition={SP.tap} onClick={send} className="flex h-10 w-10 items-center justify-center rounded-full bg-[#00875a] text-white"><SendHorizonal size={18} /></motion.button>
+        <motion.button whileTap={{ scale: 0.88 }} transition={SP.tap} onClick={send} className="flex h-10 w-10 items-center justify-center rounded-full bg-[#00875a] text-white"><Send size={18} /></motion.button>
       </div>
     </Phone>
   );

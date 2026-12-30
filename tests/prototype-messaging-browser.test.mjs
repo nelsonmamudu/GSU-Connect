@@ -36,11 +36,12 @@ test('prototype messaging actions, device deletion and root Search ownership',as
 
   for(const settings of [{width:393},{width:320,height:640,dark:true,xl:true},{width:1280}])await t.test('anchored menu geometry, literal commands and focus '+JSON.stringify(settings),async t=>{
     const p=await pageFor(t,settings);await dm(p);const m=await actions(p);
+    await m.evaluate(async el=>{for(let i=0;i<30;i++){const running=el.getAnimations().filter(a=>a.playState==='running');if(!running.length)break;await new Promise(r=>setTimeout(r,20));}await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
     assert.equal(await m.locator('.gx-sheet').count(),0,'not a renamed bottom sheet');
     const labels=await m.getByRole('group',{name:'Message actions',exact:true}).getByRole('button').allTextContents();
     assert.deepEqual(labels.slice(0,6).map(s=>s.trim()),['Reply','Copy','Star','Forward','Message info','Delete']);
-    assert.deepEqual(await m.getByRole('group',{name:'React to message'}).getByRole('button').allTextContents(),['👍','❤️','😂','😮','🙏','🔥']);
-    const box=await m.boundingBox();const anchorBox=await bubble(p,'m3').boundingBox();assert.ok(Math.abs(box.x-Math.min(anchorBox.x,settings.width-box.width-12))<=1,'floating surface follows incoming bubble horizontally');assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=settings.width+1&&box.y+box.height<=(settings.height||852)+1);
+    assert.deepEqual(await m.getByRole('group',{name:'React to message'}).getByRole('button').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label'))),['React with Thumbs up','React with Heart','React with Laughter','React with Surprised','React with Thanks','React with Fire','More reactions']);
+    const box=await m.boundingBox();const anchorBox=await bubble(p,'m3').boundingBox();const gutter=Math.max(4,Math.min(12,(settings.width-box.width)/2));const expectedLeft=Math.max(gutter,Math.min(settings.width-box.width-gutter,anchorBox.x));assert.ok(Math.abs(box.x-expectedLeft)<=1,`floating surface follows incoming bubble horizontally inside the viewport gutter (box.x=${box.x}, expected=${expectedLeft}, anchor.x=${anchorBox.x}, width=${box.width})`);assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=settings.width+1&&box.y+box.height<=(settings.height||852)+1);
     const targets=await m.getByRole('button').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height};}));assert.ok(targets.every(r=>r.w>=44&&r.h>=44));
     await m.getByRole('button').last().focus();await p.keyboard.press('Tab');assert.equal(await m.evaluate(e=>e.contains(document.activeElement)),true);
     await shot(p,`context-${settings.width}`);await p.keyboard.press('Escape');await m.waitFor({state:'detached'});assert.equal(await bubble(p,'m3').evaluate(e=>document.activeElement===e),true);
@@ -58,8 +59,10 @@ test('prototype messaging actions, device deletion and root Search ownership',as
     const tile=bubble(p,'source-doc').getByRole('button',{name:'Download ENV203-lab-template.docx',exact:true});const target=await tile.boundingBox();assert.ok(target.height>=44&&target.width>=44);
     await tile.getByText('184 KB',{exact:true}).waitFor();
     assert.equal(await bubble(p,'source-doc').locator('p').evaluate(e=>getComputedStyle(e).fontSize),'16px');
-    await p.getByRole('button',{name:'Chat info',exact:true}).click();await p.getByRole('region',{name:'Chat info',exact:true}).getByRole('button',{name:'Conversation options',exact:true}).click();await p.getByRole('group',{name:'Conversation actions',exact:true}).waitFor();
-    await p.keyboard.press('Escape');await p.getByRole('dialog').waitFor({state:'detached'});
+    await p.getByRole('button',{name:'Chat info',exact:true}).click();const info=p.getByRole('region',{name:'Group info',exact:true});await info.waitFor();
+    const more=info.getByRole('button',{name:'More chat info actions',exact:true});await more.click();const options=info.getByRole('button',{name:'Conversation options',exact:true});await options.waitFor();
+    await more.click();await options.waitFor({state:'detached'});
+    await info.getByRole('button',{name:'Back to chat',exact:true}).click();await info.waitFor({state:'detached'});
   });
 
   await t.test('Chats Search pushes global Search and Back retains Chats filter ownership',async t=>{

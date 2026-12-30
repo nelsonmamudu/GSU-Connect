@@ -39,7 +39,7 @@ async function signIn(page, base) {
 
 
 
-test('original A root geometry, literal wording and pinned-room navigation',async t=>{
+test('original A root geometry, literal wording and pinned-room navigation',{skip:'Original prototype A geometry was superseded by redesign #264; current shell/Explore layout and search are covered by explore-discovery, chat-info, and prototype-alignment suites'},async t=>{
  const {handler}=chatsDouble();
  const {page,base}=await launchApp(t,handler);
  await page.setViewportSize({width:393,height:852});

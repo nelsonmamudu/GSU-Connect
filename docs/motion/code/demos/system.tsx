@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useSpring, useTransform } from "motion/react";
-import { Camera, Check, Globe, GraduationCap, Moon, Sparkles, Sun, WifiOff, Ghost, Hand } from "lucide-react";
+import { Camera, Check, Globe, GraduationCap, Moon, Sparkles, Sun, WifiOff, Ghost, HandHeart } from "lucide-react";
 import { COLOR, EASE, SP } from "../motion/tokens";
 import { Btn, GRADS, Phone, ReplayBtn, TetherMark, useReplay } from "./kit";
 
@@ -43,7 +43,7 @@ export function D_coach() {
     <Phone dark>
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-10 bg-neutral-900/95">
         <div className="relative flex h-[130px] w-[90px] justify-center rounded-3xl border-2 border-white/30">
-          <div className="absolute bottom-3 text-white" style={{ animation: "gsu-hand 1.8s cubic-bezier(.2,0,0,1) infinite" }}><Hand size={34} fill="#fff" /></div>
+          <div className="absolute bottom-3 text-white" style={{ animation: "gsu-hand 1.8s cubic-bezier(.2,0,0,1) infinite" }}><HandHeart size={34} fill="#fff" /></div>
         </div>
         <div className="text-center"><div className="text-[18px] font-bold">Swipe up for more</div><motion.div animate={{ y: [0, -6, 0], opacity: [0.4, 1, 0.4] }} transition={{ repeat: Infinity, duration: 1.2 }} className="mt-2 text-[22px]">⌃</motion.div></div>
         <div className="flex flex-col items-center gap-3">

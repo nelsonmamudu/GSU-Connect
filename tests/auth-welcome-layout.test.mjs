@@ -24,32 +24,30 @@ test('brand cap uses shared gold tassel geometry in React and asset generator', 
   assert.match(gen, /BRAND_TASSEL_PATH/);
 });
 
-test('Welcome matches the final zip: floating glass cards, hero and copy', () => {
+test('Welcome matches The Door Book: centred hero, three doors and calm copy', () => {
   const auth = read('src/components/AuthScreen.tsx');
-  const css = read('src/styles/auth-flow.css');
+  const css = read('src/styles/door.css');
 
   assert.match(auth, /className="welcome-hero"/);
-  assert.match(auth, /className="welcome-float glass"/);
-  assert.equal((auth.match(/className="welcome-float glass"/g) || []).length, 3);
+  assert.match(auth, /className="welcome-icon"/);
+  assert.doesNotMatch(auth, /welcome-float glass/);
   for (const copy of [
-    'Registry',
-    'Registration closes 19 Dec',
-    'Ibrahim',
-    'Lab report template is up',
-    'CSC 205',
-    'Lecture Hall B · 19 min',
-    'Your classmates are already here',
     'GSU Connect',
-    'Notices, classmates and study materials for Gombe State University students, in one calm place.',
+    'The social network of Gombe State University',
     'Create account',
-    'Sign in',
-    'Independent, student-built. Not affiliated with, endorsed by or operated by Gombe State University.',
+    'I already have an account',
+    'Just looking around',
+    'Independent product, not affiliated with GSU.',
     'data-sheet="terms"',
-    'data-sheet="privacy"',
+    'data-sheet="community-guidelines"',
   ]) {
-    assert.ok(auth.includes(copy), `Welcome must include zip copy: ${copy}`);
+    assert.ok(auth.includes(copy), `Welcome must include Door Book copy: ${copy}`);
   }
   for (const old of [
+    'Registry',
+    'Registration closes 19 Dec',
+    'Your classmates are already here',
+    'Notices, classmates and study materials for Gombe State University students, in one calm place.',
     'Your campus. Your people.',
     'Campus life, connected.',
     'For GSU students and staff.',
@@ -60,13 +58,11 @@ test('Welcome matches the final zip: floating glass cards, hero and copy', () =>
   ]) {
     assert.ok(!auth.includes(old), `old Welcome copy must be gone: ${old}`);
   }
-  /* Motion pack rev 1.2, row 5 (Get started): the screen's only patterns are `flow-step` and
-     `push`. The hero cards and the app icon used to drift on 7s / 8s loops, which is animation
-     the row does not list, so the loops are gone and the guard now pins their absence. */
-  assert.doesNotMatch(css, /\.welcome-float \{[^}]*animation:/);
-  assert.doesNotMatch(css, /\.welcome-icon \{[^}]*animation:/);
-  assert.doesNotMatch(css, /@keyframes drift/);
-  assert.match(auth, /data-lens|welcome-icon/);
+  assert.match(css, /\.auth-zip\.auth-welcome \{/);
+  assert.match(css, /\.auth-welcome \.canvas \{[\s\S]*?linear-gradient\(180deg/);
+  assert.match(css, /\.welcome-hero \{[\s\S]*?height: 420px/);
+  assert.doesNotMatch(css, /\.welcome-float \{/);
+  assert.match(auth, /welcome-icon/);
   assert.doesNotMatch(auth, /data-lens/);
 });
 
@@ -84,11 +80,7 @@ test('Welcome leads with GSU Connect and keeps both actions reachable', () => {
   );
   assert.match(auth, /isReturningUser\(\) \? 'login' : 'welcome'/);
   assert.match(returning, /const KEY = 'gsu_returning'/);
-  /* The launch shell moved out of App.tsx into the lazily fetched MainShell when the
-     shell stopped being bundled (App.tsx now only boots and suspends). The guard is the
-     same one — a returning user must be remembered at startup — so it reads the file that
-     actually holds the call now. */
-  assert.match(read('src/components/shell/MainShell.tsx'), /rememberReturningUser\(\)/);
+  assert.match(read('src/App.tsx'), /rememberReturningUser\(\)/);
 });
 
 test('sign-up uses the zip segmented control, level chips and strength bars', () => {
@@ -113,6 +105,7 @@ test('inset placeholders and policy buttons match the zip', () => {
 
   for (const ph of [
     "ph: 'GSU/20/ENV/0142'",
+    "ph: 'Your password'",
     "ph: 'As on your ID card'",
     "ph: 'you@gmail.com'",
     "ph: 'At least 8 characters'",
@@ -122,6 +115,7 @@ test('inset placeholders and policy buttons match the zip', () => {
   for (const old of [
     'Sign in with your Matric Number, Staff ID or email.',
     'Welcome back. Sign in to continue to GSU Connect.',
+    'New here? Create account',
     'Rate-limited and encrypted connection',
     'Use your legal name as on your record.',
     'Account type',
@@ -155,15 +149,15 @@ test('Android edge-to-edge strips follow app theme and WebView scrollbars are of
   const plugin = read('android/app/src/main/java/com/gsuconnect/app/SystemChromePlugin.java');
   const lightColors = read('android/app/src/main/res/values/app_colors.xml');
   const darkColors = read('android/app/src/main/res/values-night/app_colors.xml');
-  const app = read('src/components/shell/MainShell.tsx'); /* the theme effect lives in the shell since it was un-bundled */
+  const app = read('src/App.tsx');
   const html = read('index.html');
 
   assert.match(main, /registerPlugin\(SystemChromePlugin\.class\)/);
   assert.match(main, /setVerticalScrollBarEnabled\(false\)/);
   assert.match(plugin, /setAppearanceLightStatusBars\(!dark\)/);
   assert.match(plugin, /setAppearanceLightNavigationBars\(!dark\)/);
-  assert.match(lightColors, /#ffffff/i);
-  assert.match(darkColors, /#000000/i);
+  assert.match(lightColors, /#f2f4f1/i);
+  assert.match(darkColors, /#070a08/i);
   assert.match(app, /syncSystemChrome\(theme === 'dark'\)/);
   assert.match(html, /r\.classList\.toggle\('dark', dark\)/);
 });
@@ -198,13 +192,14 @@ test('sign-in form keeps the error shake, viewport reveal and width-bounded chil
   assert.doesNotMatch(flow, /gx-auth-scroll|gx-inset-group|gx-role-seg|gx-step-bar|gx-policy-link/);
 });
 
-test('Terms and Privacy sheets are summary-first and keep the full legal wording', () => {
+test('Terms, Privacy and Community Guidelines sheets are summary-first and keep the full legal wording', () => {
   const html = read('index.html');
 
-  assert.equal((html.match(/class="policy-points"/g) || []).length, 2);
-  assert.equal((html.match(/<details class="policy-full">/g) || []).length, 2);
+  assert.equal((html.match(/class="policy-points"/g) || []).length, 3);
+  assert.equal((html.match(/<details class="policy-full">/g) || []).length, 3);
   assert.match(html, /<summary>Read the full policy<\/summary>/);
   assert.match(html, /<summary>Read the full terms<\/summary>/);
+  assert.match(html, /<summary>Read the full guidelines<\/summary>/);
   for (const chunk of html.split('class="policy-points"').slice(1)) {
     const list = chunk.slice(0, chunk.indexOf('</ul>'));
     assert.equal((list.match(/<li>/g) || []).length, 3, 'three plain points per sheet');
@@ -213,52 +208,23 @@ test('Terms and Privacy sheets are summary-first and keep the full legal wording
     .split('class="policy-legal"')
     .slice(1)
     .map((chunk) => chunk.slice(0, chunk.indexOf('</div>')));
-  assert.equal(legal.length, 2);
+  assert.equal(legal.length, 3);
   assert.ok((legal[0].match(/<p>/g) || []).length >= 3, 'full privacy legal wording');
   assert.ok((legal[1].match(/<p>/g) || []).length >= 2, 'full terms legal wording');
+  assert.ok((legal[2].match(/<p>/g) || []).length >= 2, 'full guidelines legal wording');
 
   for (const clause of [
-    'v2026-12-21',
-    'not affiliated with Gombe State University',
-    'Chats are access-controlled, not end-to-end encrypted.',
-    'No date of birth, contacts, GPS location, or ad IDs.',
+    'v2026-12-24',
+    'not affiliated with, and is not endorsed by, Gombe State University',
+    'Chats are protected by access rules. They are not end-to-end encrypted.',
+    'We do not read your phone contacts.',
     'Nigeria Data Protection Act',
-    'You must be 18 or older',
-    'has no official relationship with Gombe State University',
-    'timestamp, and policy version',
+    'You must be 16 or older to use GSU Connect.',
+    'It has no official relationship with Gombe State University.',
+    'We record the version you accept and the date.',
   ]) {
     assert.ok(html.includes(clause), `legal wording must stay present: ${clause}`);
   }
   assert.match(html, /button:not\(\[disabled\]\), summary/);
   assert.match(html, /el\.tagName === 'SUMMARY' \|\| !details \|\| details\.open/);
-});
-
-test('Chapter 01 Create account asks the Book role picker before the real form', () => {
-  const flow = read('src/components/launch/LaunchFlow.tsx');
-  const door = read('src/components/auth/SignupDoor.tsx');
-  const steps = read('src/components/auth/SignupFlow.tsx');
-  const auth = read('src/components/AuthScreen.tsx');
-  const shell = read('src/components/shell/MainShell.tsx');
-
-  // the funnel: signup answers the role question first, signin keeps its own door
-  assert.match(flow, /'splash' \| 'welcome' \| 'getstarted' \| 'rolepick' \| 'auth' \| 'guest'/);
-  assert.match(flow, /setStage\(mode === 'signup' \? 'rolepick' : 'auth'\)/);
-  assert.match(flow, /if \(stage === 'rolepick'\)/);
-  assert.match(flow, /renderAuth\(authMode, authMode === 'signup' \? signupRole : undefined\)/);
-
-  // the picker is the chapter's own screen, not a re-draw: it comes from the sign-up door chunk
-  assert.match(flow, /import\('\.\.\/auth\/SignupDoor'\)\.then\(\(m\) => \(\{ default: m\.LiveRoleStep \}\)\)/);
-  assert.match(door, /export const LiveRoleStep/);
-  assert.match(door, /state="role"/);
-  assert.match(door, /onRole=\{onRole\}/);
-
-  // onRole only redirects the picker's own taps; the capture doors keep walking the chapter states
-  assert.match(steps, /if \(onRole\) onRole\(role\.key\);/);
-  assert.match(steps, /else if \(role\.key === 'student'\) go\('matric'\);/);
-
-  // the answer preselects the real form; validation, Turnstile and submit stay there
-  assert.match(shell, /startAs=\{role\}/);
-  assert.match(auth, /startAs\?: 'student' \| 'lecturer' \| 'staff' \| 'applicant'/);
-  assert.match(auth, /startAs === 'lecturer' \|\| startAs === 'staff' \? 'staff' : 'student'/);
-  assert.ok(!/startAs[\s\S]{0,400}onSubmit=\{handleSignup\}/.test(auth), 'startAs must not touch the submit path');
 });

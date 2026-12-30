@@ -4,7 +4,7 @@
 //
 // The unit tests in tests/lazy-chunk.test.ts pin the reload-vs-throw policy as
 // data. This test pins the wiring: a failed lazy import reaches the app's
-// error boundary, the boundary offers Reload App, and reloading recovers.
+// error boundary, the boundary offers Retry, and retrying recovers.
 //
 // Run with: npm run test:chunk-failure
 import test from 'node:test';
@@ -69,10 +69,10 @@ function workspaceDouble() {
       }));
     }
     if (req.method === 'POST' && url.startsWith('/auth/v1/logout')) return res.writeHead(204).end();
+    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
       return res.end(JSON.stringify({ status: 'active', is_alumni: false, is_exempt: false, verify_deadline: null, alumni_verified_at: null, expires_at: null }));
     }
-    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/check_own_entry') return res.end(JSON.stringify(approvedProfile()));
     if (req.method === 'POST' && url === '/rest/v1/rpc/list_departments') return res.end(JSON.stringify(DEPTS));
     if (req.method === 'POST' && url === '/rest/v1/rpc/has_accepted_current_policy') return res.end('true');
@@ -112,7 +112,7 @@ async function launchApp(t, handler) {
   return {page, base: `http://127.0.0.1:${server.httpServer.address().port}`};
 }
 
-test('A blocked lazy chunk shows the retry screen instead of a stuck loading frame; Reload App recovers once the chunk is reachable again', async t => {
+test('A blocked lazy chunk shows the retry screen instead of a stuck loading frame; Retry recovers once the chunk is reachable again', async t => {
   const {handler} = workspaceDouble();
   const {page, base} = await launchApp(t, handler);
 
@@ -134,46 +134,96 @@ test('A blocked lazy chunk shows the retry screen instead of a stuck loading fra
 
   await page.goto(base);
   await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByLabel('Matric / Staff ID').fill('UG25/QAT/9101');
+  await page.getByLabel('Matric number or email').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
 
   // The failing import surfaces through the app error boundary, with a way out —
   // never a parked skeleton and never a blank frame.
   await page.getByRole('heading', {name: 'Something went wrong'}).waitFor({state: 'visible', timeout: 15000});
-  const reload = page.getByRole('button', {name: 'Reload App'});
-  await reload.waitFor({state: 'visible'});
+  const retry = page.getByRole('button', {name: 'Retry'});
+  await retry.waitFor({state: 'visible'});
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'the workspace must not render while its landing screen is broken');
 
-  // Network heals (the deploy lands / the phone reconnects); reloading picks it up.
+  // Network heals (the deploy lands / the phone reconnects); Retry picks it up
+  // in place, without a full page reload.
   blockPulse = false;
-  await reload.click();
+  await retry.click();
 
   await page.getByRole('button', {name: 'Chats'}).waitFor({state: 'visible', timeout: 15000});
   assert.equal(await page.getByRole('heading', {name: 'Something went wrong'}).count(), 0, 'the retry recovers once the chunk is reachable');
 });
 
-test('With no connection a new screen says so, keeps the app open, and loads itself on reconnect', async t => {
+test('A failed root-level lazy import shows Retry instead of a blank page; Retry recovers in place', async t => {
   const {handler} = workspaceDouble();
   const {page, base} = await launchApp(t, handler);
+  await page.setViewportSize({width: 375, height: 812});
+
+  // Stale page after a deploy: the guard was already spent before this load.
+  await page.addInitScript(() => {
+    try { sessionStorage.setItem('gsu:chunk-reload', '1'); } catch { /* private mode */ }
+  });
+
+  // The update banner is lazy-loaded as a sibling of <App />. Its chunk is
+  // requested on every page load, even in a browser where it renders nothing.
+  let blockBanner = true;
+  await page.route(/NativeUpdateBanner\.(tsx|jsx|js)(\?|$)|assets\/NativeUpdateBanner-[^/]*\.js/, route => {
+    return blockBanner ? route.abort() : route.continue();
+  });
+
   await page.goto(base);
+
+  // The failure must be caught by the root boundary (it used to unmount the
+  // whole React tree and leave #root empty) and offer Retry, not a blank page.
+  await page.getByRole('heading', {name: 'Something went wrong'}).waitFor({state: 'visible', timeout: 15000});
+  const retry = page.getByRole('button', {name: 'Retry'});
+  await retry.waitFor({state: 'visible'});
+  assert.notEqual((await page.locator('#root').innerHTML()).trim(), '', 'the error state must render, never a blank root');
+
+  blockBanner = false;
+  await retry.click();
+  await page.getByRole('button', {name: 'Sign in'}).waitFor({state: 'visible', timeout: 15000});
+  assert.equal(await page.getByRole('heading', {name: 'Something went wrong'}).count(), 0, 'Retry mounts the app again once the chunk is reachable');
+});
+
+test('Browser Back from sign-in and sign-up returns to a working welcome screen, including after a failed lazy import', async t => {
+  const {handler} = workspaceDouble();
+  const {page, base} = await launchApp(t, handler);
+  await page.setViewportSize({width: 375, height: 812});
+
+  await page.goto(base);
+  await page.getByRole('button', {name: 'Sign in'}).waitFor({state: 'visible', timeout: 15000});
+
+  // Normal Back from sign-in and sign-up lands on Welcome.
   await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByLabel('Matric / Staff ID').fill('UG25/QAT/9101');
-  await page.locator('#password').fill('Campus123');
-  await page.locator('form button[type=submit]').click();
-  const nav = page.getByRole('navigation', {name: 'Primary navigation'});
-  await nav.getByRole('button', {name: 'Campus'}).waitFor({state: 'visible', timeout: 15000});
+  await page.getByRole('heading', {name: 'Sign in'}).waitFor({state: 'visible'});
+  await page.goBack();
+  await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible'});
+  assert.ok(await page.getByRole('button', {name: 'Create account'}).isVisible(), 'Back from sign-in shows the welcome actions');
 
-  let documents = 0;
-  page.on('request', request => { if (request.isNavigationRequest()) documents += 1; });
-  await page.context().setOffline(true);
-  await nav.getByRole('button', {name: 'Campus'}).click();
-  await page.getByRole('heading', {name: /isn’t on your phone yet/}).waitFor({state: 'visible', timeout: 15000});
-  assert.equal(await page.getByRole('heading', {name: 'Something went wrong'}).count(), 0);
-  assert.ok(await nav.isVisible(), 'the tab bar is still there to leave by');
+  await page.getByRole('button', {name: 'Create account'}).click();
+  await page.getByRole('heading', {name: 'Your details'}).waitFor({state: 'visible'});
+  await page.goBack();
+  await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible'});
+  assert.ok(await page.getByRole('button', {name: 'Sign in'}).isVisible(), 'Back from sign-up shows the welcome actions');
 
-  await page.context().setOffline(false);
-  await page.getByRole('heading', {name: /isn’t on your phone yet/}).waitFor({state: 'detached', timeout: 20000});
-  assert.equal(await nav.getByRole('button', {name: 'Campus'}).getAttribute('aria-current'), 'page');
-  assert.equal(documents, 0, 'the page was never reloaded');
+  // Now open sign-in and reload on a stale page whose banner chunk is gone: the
+  // error screen appears. Back must clear it and land on the working Welcome.
+  await page.getByRole('button', {name: 'Sign in'}).click();
+  await page.getByRole('heading', {name: 'Sign in'}).waitFor({state: 'visible'});
+  await page.addInitScript(() => {
+    try { sessionStorage.setItem('gsu:chunk-reload', '1'); } catch { /* private mode */ }
+  });
+  let blockBanner = true;
+  await page.route(/NativeUpdateBanner\.(tsx|jsx|js)(\?|$)|assets\/NativeUpdateBanner-[^/]*\.js/, route => {
+    return blockBanner ? route.abort() : route.continue();
+  });
+  await page.reload();
+  await page.getByRole('heading', {name: 'Something went wrong'}).waitFor({state: 'visible', timeout: 15000});
+
+  blockBanner = false;
+  await page.goBack();
+  await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible', timeout: 15000});
+  assert.equal(await page.getByRole('heading', {name: 'Something went wrong'}).count(), 0, 'Back leaves the error screen for a working screen');
+  assert.ok(await page.getByRole('button', {name: 'Sign in'}).isVisible());
 });

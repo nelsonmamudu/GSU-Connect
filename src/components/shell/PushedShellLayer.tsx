@@ -1,6 +1,6 @@
 import { topModal } from '../../lib/dialogFocus';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { MoreHorizontal, Plus, Search, Settings, Upload } from 'lucide-react';
+import { ChevronLeft, MoreHorizontal, Plus, Search, Settings, Upload } from 'lucide-react';
 import { formatCompactLevelLabel, type AppUser } from '../../types';
 import {
   PRIMARY_TABS,
@@ -24,6 +24,8 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   language: 'Language',
   data: 'Data & storage',
   privacy: 'Privacy & access',
+  applock: 'App Lock',
+  'applock-why': '',
   security: 'Account security',
   blocked: 'Blocked people',
   muted: 'Muted people',
@@ -34,6 +36,7 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   recovery: 'Recovery email',
   help: 'Help & FAQ',
   about: 'About',
+  'invite-codes': 'Invite codes',
 };
 
 const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-[max(28px,env(safe-area-inset-bottom,0px))] pt-1 min-[1000px]:pb-12';
@@ -1007,6 +1010,25 @@ function PushedHeader({
   if (tab === 'settings/saved') {
     return (
       <ScreenHeader shellBackAttr={!frozen} title="Saved" variant="compact" user={currentUser} hideAvatar onOpenProfile={onOpenProfile} onOpenLink={onOpenLink} onBack={onShellBack} backLabel={savedReturnTab === 'profile' ? 'Back to Profile' : 'Back to Settings'} />
+    );
+  }
+  if (tab === 'settings/applock' || tab === 'settings/applock-why') {
+    return (
+      <nav className="door door-nav" aria-label="Page header">
+        <div className="door-nav-inner">
+          <button
+            type="button"
+            className="door-back hit-44"
+            data-shell-back={frozen ? undefined : 'true'}
+            onClick={onShellBack}
+            aria-label={tab === 'settings/applock' ? 'Back to Privacy & access' : 'Back'}
+          >
+            <ChevronLeft size={24} strokeWidth={2.4} aria-hidden="true" />
+            {tab === 'settings/applock' ? <span>Privacy</span> : null}
+          </button>
+          {tab === 'settings/applock' ? <span className="door-nav-title">App Lock</span> : null}
+        </div>
+      </nav>
     );
   }
   if (tab === 'settings' || tab.startsWith('settings/') || tab === 'review') {

@@ -225,6 +225,8 @@ export interface AppUser {
   idNumberNormalized: string;
   accountType: AccountType;
   faculty?: string | null;
+  /** Age band from the date of birth, set by the database. Used for under-18 locks. */
+  ageBand?: 'under16' | '16-17' | '18-24' | '25+' | null;
   department: string;
   level: AcademicLevel;
   grad_year?: number | null;

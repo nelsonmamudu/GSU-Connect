@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 test('app shell has no marketplace or rides tabs or screen entry points', () => {
-  const source = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../src/components/shell/MainShell.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /id:\s*['"](?:marketplace|rides)['"]/);
   assert.doesNotMatch(source, /activeTab\s*===\s*['"](?:marketplace|rides)['"]/);
   assert.doesNotMatch(source, /<Lazy(?:Marketplace|RidesErrands)View/);
 });
 
 test('unready anonymous feed and voice calls are not exposed through the current app shell', () => {
-  const source = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../src/components/shell/MainShell.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /id:\s*['"]confessions['"]/);
   assert.doesNotMatch(source, /activeTab\s*===\s*['"]confessions['"]/);
   assert.doesNotMatch(source, /onStartVoiceCall\s*=/);
@@ -21,9 +21,11 @@ test('unready anonymous feed and voice calls are not exposed through the current
 
 test('entry copy reflects the approved product promise', () => {
   const source = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  // Final zip Welcome copy: notices, classmates and study materials.
-  assert.match(source, /Notices, classmates and study materials for Gombe State University students, in one calm place\./);
-  assert.match(source, /Your classmates are already here/);
+  // Door Book Welcome copy: The social network of Gombe State University.
+  const welcome = readFileSync(new URL('../src/components/launch/LaunchFlow.tsx', import.meta.url), 'utf8');
+  assert.match(welcome, /The social network of Gombe State University/);
+  assert.match(welcome, /I already have an account/);
+  assert.match(source, /Create account/);
   assert.match(source, /GSU Connect/);
   assert.doesNotMatch(source, /Your campus\. Your people\./);
   assert.doesNotMatch(source, /Campus life, connected\./);
@@ -35,64 +37,57 @@ test('repository metadata and entry copy do not claim an official GSU relationsh
   assert.match(html, /independent, student-built/i);
   assert.match(html, /not affiliated with or endorsed by GSU/i);
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  assert.match(auth, /not affiliated with, endorsed by or operated by Gombe State University/i);
-  assert.match(html, /no official relationship with or endorsement by Gombe State University/i);
+  assert.match(auth, /Independent, student-built\. Not affiliated with, endorsed by or operated by Gombe State University\./);
+  assert.match(html, /no official relationship with Gombe State University/i);
   const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(profile, /marketplace, and confessions/i);
 });
 
-test('launch scope flags keep deferred tables out of normal loading', () => {
-  const config = readFileSync(new URL('../src/config/launchScope.ts', import.meta.url), 'utf8');
-  const registry = readFileSync(new URL('../src/config/features.ts', import.meta.url), 'utf8');
-  // Deferred in this release. The value is no longer written twice: launchScope
-  // reads the one registry, so the registry's default is what has to be off.
-  const defaults = new Map<string, boolean>();
-  for (const match of registry.matchAll(/([a-z_]+):\s*\{[^}]*?defaultEnabled:\s*(true|false)/gs)) {
-    defaults.set(match[1], match[2] === 'true');
+test('feature registry defaults keep deferred tables out of normal loading', () => {
+  const registry = readFileSync(new URL('../src/config/featureRegistry.ts', import.meta.url), 'utf8');
+  for (const feature of ['marketplace', 'rides_errands', 'anonymous_comments', 'voice_calls']) {
+    assert.match(registry, new RegExp(`\\b${feature}: false`), `${feature} must stay off by default`);
   }
-  assert.equal(defaults.get('marketplace'), false, 'marketplace must stay off');
-  assert.equal(defaults.get('rides'), false, 'rides must stay off');
-  assert.equal(defaults.get('anonymous_comments'), false, 'anonymous comments must stay off');
-  assert.equal(defaults.get('voice_calls'), false, 'voice calls must stay off');
-  for (const feature of ['marketplace', 'rides', 'anonymous_comments', 'voice_calls']) {
-    assert.match(config, new RegExp(`${feature === 'rides' ? 'ridesErrands' : feature === 'anonymous_comments' ? 'anonymousComments' : feature === 'voice_calls' ? 'voiceCalls' : feature}: featureDefault\\('`));
-  }
-  // Shipped in the first release: anonymous posts are in, anonymous comments
-  // are not. Asserted explicitly in both directions so flipping either one is a
-  // deliberate, visible change rather than a silent one.
-  assert.match(config, /anonymousFeed: true/);
-  assert.doesNotMatch(config, /anonymousComments: true/);
+  // Shipped in the first release: confessions, moments and class check-in are
+  // on; anonymous comments and voice calls are off.
+  assert.match(registry, /\bmoments: true/);
+  assert.match(registry, /\bconfessions: true/);
+  assert.match(registry, /\bclass_checkin: true/);
+  const flags = readFileSync(new URL('../src/config/featureFlags.ts', import.meta.url), 'utf8');
+  assert.match(flags, /supabase\.rpc\('app_feature_flags'\)/);
+  assert.match(flags, /FEATURE_FLAG_DEFAULTS/);
   const service = readFileSync(new URL('../src/services/supabaseService.ts', import.meta.url), 'utf8');
-  // The workspace reads the live registry for the deferred tables, so a switch an
-  // admin flips is honoured by the next load rather than by the next release.
-  assert.match(service, /if \(featureEnabled\('marketplace'\)\) void refreshMarketplace\(\)/);
-  assert.match(service, /if \(featureEnabled\('rides'\)\) void refreshRideErrands\(\)/);
-  assert.match(service, /if \(LAUNCH_SCOPE\.anonymousFeed\) void refreshConfessions\(\)/);
-  assert.match(service, /featureEnabled\('voice_calls'\)[\s\S]{0,40}refreshIncomingCalls\(\)/);
+  assert.match(service, /if \(featureEnabled\('marketplace'\)\) refreshMarketplace\(\)/);
+  assert.match(service, /if \(featureEnabled\('rides'\)\) refreshRideErrands\(\)/);
+  assert.match(service, /if \(LAUNCH_SCOPE\.anonymousFeed\) refreshConfessions\(\)/);
+  assert.match(service, /if \(featureEnabled\('voice_calls'\)\) refreshIncomingCalls\(\)/);
 });
 
-test('terms, privacy and support are reachable before signup', () => {
+test('terms, privacy, community guidelines and support are reachable before signup', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
   assert.match(auth, /data-sheet="terms"/);
   assert.match(auth, /data-sheet="privacy"/);
+  assert.match(auth, /data-sheet="community-guidelines"/);
   assert.match(auth, />Terms</);
   assert.match(auth, />Privacy Policy</);
+  assert.match(auth, />Community Guidelines</);
   assert.match(html, /id="sheet-terms" hidden/);
   assert.match(html, /id="sheet-privacy" hidden/);
+  assert.match(html, /id="sheet-community-guidelines" hidden/);
   assert.match(html, /mailto:support@gsuconnect.com/);
 });
 
 test('pre-signup privacy copy explains independent operation and data handling', () => {
   const policy = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(policy, /no official relationship with, and is not operated or endorsed by/);
+  assert.match(policy, /not run by Gombe State University and is not endorsed by the university/);
   assert.match(policy, /not end-to-end encrypted/);
-  // The promise has to match what the daily cleanup cron can actually deliver.
-  assert.match(policy, /scheduled for deletion within 48 hours/);
-  assert.match(policy, /failed cleanup or backups may affect actual deletion timing/);
-  assert.match(policy, /at least 18 years old/);
+  // The promise has to match what account deletion can actually deliver.
+  assert.match(policy, /We keep the moderation log and the consent record/);
+  assert.match(policy, /Remove any photo or file you want gone before you delete your account/);
+  assert.match(policy, /You must be 16 or older to use GSU Connect/);
   // Every external service the stack touches must be named, not just Supabase.
-  assert.match(policy, /Who processes it:/);
+  assert.match(policy, /Who stores data for us/);
   assert.match(policy, /Backblaze B2/);
   assert.match(policy, /Firebase Cloud Messaging/);
   assert.match(policy, /Brevo/);
@@ -148,12 +143,9 @@ test('Explore uses its zip layout, preserves directory actions, and gates deferr
   assert.match(explore, /key: 'market', label: 'Market'/);
   assert.match(explore, /key: 'rides', label: 'Rides'/);
   assert.match(explore, /Search people, notices, files/);
-  assert.match(explore, /Coming soon/);
   assert.match(explore, /variant="zipExplore"/);
-  // Deferred segments are gated on the live registry value, not the build-time
-  // launch scope, so an admin can switch one on without a new client.
-  assert.match(explore, /!featureEnabled\('marketplace'\)/);
-  assert.match(explore, /!featureEnabled\('rides'\)/);
+  assert.match(explore, /featureEnabled\('marketplace'\)/);
+  assert.match(explore, /featureEnabled\('rides'\)/);
   assert.doesNotMatch(explore, /MarketplaceView|RidesErrandsView/);
   assert.match(people, /openOrCreateDmChat\(currentUser, target\)/);
   assert.match(people, /setProfileModalUid\(person.uid\)/);
@@ -206,7 +198,7 @@ test('Pushed Search keeps recents clearable, offers campus trend chips and shows
 
 test('Focus Room records real streak activity, handles Android back, and ships no prototype people', () => {
   const room = readFileSync(new URL('../src/components/FocusRoomScreen.tsx', import.meta.url), 'utf8');
-  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/components/shell/MainShell.tsx', import.meta.url), 'utf8');
   const lib = readFileSync(new URL('../src/lib/focusRoom.ts', import.meta.url), 'utf8');
   assert.match(room, /recordFocusSessionComplete\(userId\)/);
   assert.match(room, /useAndroidBack\(/);

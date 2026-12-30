@@ -30,6 +30,7 @@ const SIGNED_OUT_ALLOWED = new Set([
   'session_end_year',
   'entry_config',
   'entry_invite_department',
+  'redeem_invite_code',
 ]);
 
 // Reviewed: not client API, revoked from anon and authenticated even though the
@@ -101,6 +102,8 @@ const INTERNAL = new Set([
   'has_any_capability',
   'notification_pref_allows',
   'notification_quiet_now',
+  'age_band_for',
+  'is_minor',
 ]);
 
 // -------------------------------------------------------------- call sites ---

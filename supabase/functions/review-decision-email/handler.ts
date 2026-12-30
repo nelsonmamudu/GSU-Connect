@@ -71,6 +71,13 @@ export function reviewDecisionCopy(
   };
 }
 
+export function pendingReminderCopy(firstName: string): { subject: string; text: string } {
+  return {
+    subject: 'Reminder: finish your GSU Connect sign-up',
+    text: `Hi ${firstName}, your GSU Connect sign-up is still waiting for review. Open the app to check your registration status and upload any missing verification proof so a reviewer can approve it. If you already submitted everything, no action is needed. Questions? Write to support@gsuconnect.com. — GSU Connect. Independent and student-built; not an official GSU service.`,
+  };
+}
+
 export function reviewDecisionHtml(text: string): string {
   return `<!doctype html>
 <html lang="en">
@@ -200,5 +207,148 @@ export function reviewDecisionEmailHandler(deps: Dependencies) {
     }
 
     return json(200, counts);
+  };
+}
+
+export interface PendingReminderDependencies {
+  authenticate(token: string): Promise<boolean>;
+  prepare(
+    token: string,
+    target: string
+  ): Promise<{ data: unknown; error: { message?: string } | null }>;
+  complete(
+    token: string,
+    target: string,
+    eventKey: string,
+    outcome: 'sent' | 'failed'
+  ): Promise<{ data: unknown; error: { message?: string } | null }>;
+  deliver(mail: ReviewDecisionMail): Promise<{ ok: boolean; status?: number }>;
+}
+
+function reminderFailure(message: string): { status: number; error: string } {
+  if (/Active approved session required/i.test(message)) {
+    return { status: 403, error: 'Your session is not active. Sign in again.' };
+  }
+  if (/cannot review/i.test(message)) {
+    return { status: 403, error: 'You cannot review this applicant.' };
+  }
+  if (/no longer pending/i.test(message)) {
+    return { status: 409, error: 'That applicant is no longer pending.' };
+  }
+  if (/20 hours/i.test(message)) {
+    return { status: 429, error: 'Already reminded in the last 20 hours.' };
+  }
+  if (/already being sent/i.test(message)) {
+    return { status: 429, error: 'A reminder is already being sent. Wait a moment and try again.' };
+  }
+  if (/No recovery email/i.test(message)) {
+    return { status: 422, error: 'No recovery email on file.' };
+  }
+  if (/not found or expired/i.test(message)) {
+    return { status: 409, error: 'The reminder request expired. Try again.' };
+  }
+  return { status: 502, error: 'Could not send the reminder. Try again later.' };
+}
+
+/**
+ * Reviewer-triggered reminder. The caller's own JWT is forwarded to the two
+ * database RPCs, so prepare_pending_reminder() and complete_pending_reminder()
+ * re-check the active approved session, can_review(target), pending status and
+ * the 20-hour cooldown on the server. A destination address is only returned to
+ * a reviewer who passes those checks. last_reminder_at is recorded only after
+ * the provider accepts the message.
+ */
+export function pendingReminderEmailHandler(deps: PendingReminderDependencies) {
+  return async (req: Request): Promise<Response> => {
+    if (req.method !== 'POST') return json(405, { error: 'Method not allowed.' });
+    const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return json(401, { error: 'Sign in again and retry.' });
+    const size = Number(req.headers.get('content-length') || '0');
+    if (Number.isFinite(size) && size > 1024) return json(413, { error: 'Payload too large.' });
+
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return json(400, { error: 'Invalid request body.' });
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return json(400, { error: 'Invalid request body.' });
+    }
+    const target =
+      typeof (body as { target?: unknown }).target === 'string'
+        ? (body as { target: string }).target.trim()
+        : '';
+    if (!UUID_RE.test(target)) return json(400, { error: 'Choose a valid applicant.' });
+
+    let verified = false;
+    try {
+      verified = await deps.authenticate(token);
+    } catch {
+      verified = false;
+    }
+    if (!verified) return json(401, { error: 'Sign in again and retry.' });
+
+    let prepared: { data: unknown; error: { message?: string } | null };
+    try {
+      prepared = await deps.prepare(token, target);
+    } catch {
+      prepared = { data: null, error: { message: 'network' } };
+    }
+    if (prepared.error) {
+      const failure = reminderFailure(prepared.error.message || '');
+      return json(failure.status, { error: failure.error });
+    }
+
+    const rows = Array.isArray(prepared.data) ? prepared.data : [];
+    const row = rows[0] as
+      | { event_key?: unknown; recovery_email?: unknown; first_name?: unknown }
+      | undefined;
+    const eventKey = typeof row?.event_key === 'string' ? row.event_key : '';
+    const to = typeof row?.recovery_email === 'string' ? row.recovery_email.trim() : '';
+    const release = async () => {
+      if (!UUID_RE.test(eventKey)) return;
+      try {
+        await deps.complete(token, target, eventKey, 'failed');
+      } catch {
+        // Best effort: the reservation expires on its own.
+      }
+    };
+    if (!UUID_RE.test(eventKey) || !EMAIL_RE.test(to)) {
+      await release();
+      return json(422, { error: 'No recovery email on file.' });
+    }
+
+    const copy = pendingReminderCopy(safeFirstName(row?.first_name));
+    let delivery: { ok: boolean; status?: number };
+    try {
+      delivery = await deps.deliver({
+        to,
+        subject: copy.subject,
+        textContent: copy.text,
+        htmlContent: reviewDecisionHtml(copy.text),
+        idempotencyKey: eventKey,
+      });
+    } catch {
+      delivery = { ok: false };
+    }
+    if (!delivery.ok) {
+      await release();
+      console.error(JSON.stringify({ stage: 'reminder_deliver', kind: failureCode(delivery.status) }));
+      return json(502, { error: 'The email provider did not accept the message. Try again later.' });
+    }
+
+    let done: { data: unknown; error: { message?: string } | null };
+    try {
+      done = await deps.complete(token, target, eventKey, 'sent');
+    } catch {
+      done = { data: null, error: { message: 'network' } };
+    }
+    if (done.error) console.error(JSON.stringify({ stage: 'reminder_complete', kind: 'rpc' }));
+    // The provider accepted the message, so the reminder was delivered. Use the
+    // recorded timestamp when available, otherwise the current time.
+    const sentAt =
+      typeof done.data === 'string' && done.data ? done.data : new Date().toISOString();
+    return json(200, { ok: true, sent_at: sentAt });
   };
 }

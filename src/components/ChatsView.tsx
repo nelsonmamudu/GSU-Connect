@@ -10,6 +10,7 @@ import { MessageInfoSheet } from './chats/MessageInfoSheet';
 import { ChatAttachSheet } from './chats/ChatAttachSheet';
 import { useRequestScope } from '../lib/scopedRequest';
 import { requestErrorText } from '../lib/requestError';
+import { OFFLINE_SEND_MESSAGE } from '../lib/offlineMessages';
 import { shortName } from '../lib/personName';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1481,6 +1482,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       } finally {
         if (saveToken === editSaveTokenRef.current) setSavingEdit(false);
       }
+      return;
+    }
+
+    // Fail fast when the device already knows it is offline. Keep the draft
+    // and reply context untouched so nothing the student typed is lost (#310).
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setSendError(OFFLINE_SEND_MESSAGE);
       return;
     }
 
@@ -4251,7 +4259,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               <div
                 ref={feedContainerRef}
                 onScroll={handleFeedScroll}
-                className="gx-chat-wallpaper flex flex-1 flex-col overflow-y-auto px-3 pt-2 pb-0 sm:px-5"
+                className="gx-chat-wallpaper flex flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-2 pb-0 sm:px-5"
               >
               {loadingMessages ? (
                 <div className="space-y-3 py-2" aria-label="Loading messages">

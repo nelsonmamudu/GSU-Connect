@@ -32,10 +32,14 @@ export interface SignUpInput {
   idCardFile?: File | null;
   staffPath?: 'email'|'id'|'document'|'vouch';
   inviteToken?: string;
+  /** Optional class invite code from a class rep or admin. */
+  inviteCode?: string;
   isGraduate?: boolean;
   graduationClassYear?: number;
-  /** Required: the person ticked "I am 18 or older". */
+  /** Required with terms: the person is 16 or older (checked from dateOfBirth). */
   ageConfirmed?: boolean;
+  /** Required: ISO date of birth (YYYY-MM-DD); the person must be at least 16. */
+  dateOfBirth: string;
   /** Required: the person accepted the Terms of Use and Privacy Policy. */
   termsAccepted?: boolean;
   /** Version of the policy pair they accepted, from app_settings.policy_version. */
@@ -44,10 +48,58 @@ export interface SignUpInput {
 
 /** Copy shown while the server-side consent check is not yet enforced. */
 export const CONSENT_REQUIRED_MESSAGE =
-  'Please confirm you are 18 or older and accept the Terms of Use and Privacy Policy.';
+  'Please confirm you are 16 or older and accept the Terms of Use and Privacy Policy.';
 
-/** Empty until the server supplies the policy currently being accepted. */
-export const SIGNUP_POLICY_FALLBACK_VERSION = '';
+/** Minimum age to join. */
+export const MIN_SIGNUP_AGE = 16;
+export const INVITE_CODE_INVALID_MESSAGE = 'This invite code is invalid or has already been used up.';
+export const INVITE_CODE_FORMAT_MESSAGE = 'Enter the 8-character invite code from your class rep.';
+export const INVITE_CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/;
+export const UNDER_SIXTEEN_MESSAGE = 'You must be 16 or older to join.';
+export const INVALID_DOB_MESSAGE = 'Enter a valid date of birth.';
+
+/** Build an ISO date (YYYY-MM-DD) from day/month/year parts, or null if invalid. */
+export function dateOfBirthFromParts(day: string, month: string, year: string): string | null {
+  const d = day.trim();
+  const m = month.trim();
+  const y = year.trim();
+  if (!/^\d{1,2}$/.test(d) || !/^\d{1,2}$/.test(m) || !/^\d{4}$/.test(y)) return null;
+  const dn = Number(d);
+  const mn = Number(m);
+  const yn = Number(y);
+  if (yn < 1900 || yn > 9999) return null;
+  const probe = new Date(Date.UTC(yn, mn - 1, dn));
+  if (
+    probe.getUTCFullYear() !== yn ||
+    probe.getUTCMonth() !== mn - 1 ||
+    probe.getUTCDate() !== dn
+  ) return null;
+  if (probe.getTime() > Date.now()) return null;
+  return `${String(yn).padStart(4, '0')}-${String(mn).padStart(2, '0')}-${String(dn).padStart(2, '0')}`;
+}
+
+/** Age in whole years on today's date (UTC), or null for a malformed date. */
+export function ageFromDateOfBirth(iso: string, now = new Date()): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso || '').trim());
+  if (!match) return null;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  if (
+    probe.getUTCFullYear() !== y ||
+    probe.getUTCMonth() !== m - 1 ||
+    probe.getUTCDate() !== d
+  ) return null;
+  let age = now.getUTCFullYear() - y;
+  const nowMonth = now.getUTCMonth() + 1;
+  const nowDay = now.getUTCDate();
+  if (nowMonth < m || (nowMonth === m && nowDay < d)) age -= 1;
+  return age;
+}
+
+/** Current policy version sent at sign-up until the server supplies app_settings.policy_version. */
+export const SIGNUP_POLICY_FALLBACK_VERSION = '2026-12-24';
 
 /** Whether the signed-in user has accepted the current policy version. */
 export async function hasAcceptedCurrentPolicy(): Promise<boolean> {
@@ -93,6 +145,9 @@ function signUpErrorMessage(raw: string): string {
   }
   if (/phone|email/.test(lower) && /(taken|in use|used|exists)/.test(lower)) {
     return "We couldn't complete registration with those details. Check your entries or contact support.";
+  }
+  if (/invite code/.test(lower)) {
+    return INVITE_CODE_INVALID_MESSAGE;
   }
   return '';
 }
@@ -359,6 +414,7 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   const level: AcademicLevel = input.accountType === 'staff' ? 'Staff' : input.level;
   const cleanRecoveryEmail = clampStr((input.recoveryEmail || '').toLowerCase(), 120);
   const cleanPhone = clampStr((input.phone || '').trim(), 20);
+  const cleanInviteCode = (input.inviteCode || '').trim().toUpperCase();
 
   if (fullName.length < 2) {
     throw new Error('Full name must be at least 2 characters.');
@@ -379,6 +435,13 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   if (input.ageConfirmed !== true || input.termsAccepted !== true) {
     throw new Error(CONSENT_REQUIRED_MESSAGE);
   }
+  if (cleanInviteCode && !INVITE_CODE_PATTERN.test(cleanInviteCode)) {
+    throw new Error(INVITE_CODE_FORMAT_MESSAGE);
+  }
+  const dateOfBirth = (input.dateOfBirth || '').trim();
+  const age = ageFromDateOfBirth(dateOfBirth);
+  if (age === null) throw new Error(INVALID_DOB_MESSAGE);
+  if (age < MIN_SIGNUP_AGE) throw new Error(UNDER_SIXTEEN_MESSAGE);
   const policyVersion = (input.policyVersion || '').trim();
   if (!policyVersion) throw new Error('Unable to load the current policy. Please refresh and try again.');
   if (
@@ -432,6 +495,7 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
     requested_role: requestedRole,
     staff_proof_route: input.staffPath,
     ...(input.inviteToken && input.accountType === 'student' ? {entry_invite: input.inviteToken} : {}),
+    ...(cleanInviteCode && input.accountType === 'student' ? {invite_code: cleanInviteCode} : {}),
     recovery_email: cleanRecoveryEmail,
     phone: cleanPhone || null,
     // Written to phase1_private.signup_consent by handle_new_user(). Sent now so
@@ -439,6 +503,7 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
     age_confirmed: true,
     terms_accepted: true,
     policy_version: policyVersion,
+    date_of_birth: dateOfBirth,
   };
 
   if (isGraduate && graduationClassYear !== undefined) {
@@ -457,7 +522,11 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   });
 
   if (signUpError) {
-    throw new Error(signUpErrorMessage(signUpError.message) || signUpError.message);
+    const mapped = signUpErrorMessage(signUpError.message);
+    if (!mapped && cleanInviteCode && /database error|saving new user/i.test(signUpError.message)) {
+      throw new Error(INVITE_CODE_INVALID_MESSAGE);
+    }
+    throw new Error(mapped || signUpError.message);
   }
   const authUser = signUpData.user;
   if (!authUser) {

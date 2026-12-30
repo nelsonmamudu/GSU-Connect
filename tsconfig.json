@@ -34,7 +34,7 @@
     "landing",
     "public",
     "android",
-    "docs/motion/code",
+    
     "supabase/functions",
     "tests/entry.test.ts",
     "tests/password-reset.test.mjs",

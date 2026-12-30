@@ -371,6 +371,11 @@ export const PulseView: React.FC<PulseViewProps> = ({
      deals. The tile takes the FIRST live deal: p.89 shows one deal per feed, not a stack, and
      the list is already ordered by the window closing soonest. */
   const sponsoredOn = useFeature('sponsored_posts');
+  const confessionsOn = useFeature('confessions');
+  // With confessions switched off, the Whispers segment falls back to For you (real fix from main #309).
+  useEffect(() => {
+    if (!confessionsOn && segment === 'whispers') setSegment('for-you');
+  }, [confessionsOn, segment]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [openDeal, setOpenDeal] = useState<Deal | null>(null);
   /*

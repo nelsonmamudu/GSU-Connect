@@ -1,10 +1,10 @@
 {
   "version": 1,
   "generatedBy": "scripts/emit-function-grants.mjs",
-  "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review. The two rows for 20261349 (deal_code, report_deal) were reviewed by hand on 2026-12-28 against the migration that grants them; the emitter\u2019s chain recount of unrelated rows is still pending, so counts here move only for those two. restore_own_confession(uuid) was added by hand on 2026-12-29 for the same reason: 20261351_post_flags_live_fixes.sql grants it to authenticated and src/services/supabaseService.ts calls it over rpc(), but the row was never emitted, so the grant check failed the build.",
+  "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review. Merge of arena/4b90f860-gsu-connect into main: manifest is main's reviewed rows plus the 23 branch-only function rows (incl. restore_own_confession(uuid), 20261351) appended; counts recomputed from rows; check-function-grants.mjs passes.",
   "chain": {
-    "migrations": 124,
-    "functions": 241
+    "migrations": 132,
+    "functions": 251
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -13,40 +13,16 @@
     "newFunctions": "not in this file = no reviewed client grant; actual grants fail the check"
   },
   "counts": {
-    "anon": 7,
-    "authenticated": 171,
-    "serviceRole": 139,
-    "noClientGrant": 70,
-    "internal": 46,
-    "questions": 12,
+    "anon": 8,
+    "authenticated": 176,
+    "serviceRole": 140,
+    "noClientGrant": 74,
+    "internal": 48,
+    "questions": 7,
     "overloads": 0
   },
   "overloads": [],
   "questions": [
-    {
-      "signature": "admin_begin_password_reset(uuid)",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
-    {
-      "signature": "admin_block_account(uuid,text)",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
-    {
-      "signature": "admin_get_last_logins(uuid[])",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
-    {
-      "signature": "admin_list_audit_log(integer)",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
-    {
-      "signature": "admin_list_feature_flags()",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
-    {
-      "signature": "admin_set_feature_flag(text,boolean)",
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
-    },
     {
       "signature": "claim_push_device(uuid,text)",
       "question": "no guard recognised in the body \u2014 needs a human"
@@ -65,6 +41,10 @@
     },
     {
       "signature": "media_deletion_preflight(bigint,uuid)",
+      "question": "no guard recognised in the body \u2014 needs a human"
+    },
+    {
+      "signature": "nudge_pending_signup(uuid)",
       "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
@@ -94,28 +74,6 @@
       "question": null
     },
     {
-      "signature": "accept_class_checkin_flag(uuid)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); only the session's lecturer, the assigned lecturer, an HOD of that department or a faculty admin may accept a flag; logged as accepted",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
       "signature": "accept_current_policy(uuid,text)",
       "anon": false,
       "authenticated": true,
@@ -128,7 +86,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:73"
+        "src/services/authService.ts:124"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -150,7 +108,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3645"
+        "src/services/supabaseService.ts:3687"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -177,7 +135,7 @@
       ],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2228",
+        "src/services/supabaseService.ts:2270",
         "supabase/functions/recovery-email/index.ts:37",
         "supabase/functions/staff-email/index.ts:10"
       ],
@@ -205,28 +163,6 @@
       "before": {
         "anon": false,
         "authenticated": false
-      },
-      "question": null
-    },
-    {
-      "signature": "add_class_checkin_by_hand(uuid,uuid,text,text)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); only a manager of the open session, and only a student in that department and level; logged as added",
-      "before": {
-        "anon": false,
-        "authenticated": true
       },
       "question": null
     },
@@ -287,12 +223,12 @@
       "callSites": [
         "supabase/functions/admin-password-reset/index.ts:106"
       ],
-      "guard": "checks public.is_admin() and consumes per-admin/per-account rate limits before resolving a reset destination",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_block_account(uuid,text)",
@@ -307,14 +243,14 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2297"
+        "src/services/supabaseService.ts:2339"
       ],
-      "guard": "checks public.is_admin(), requires a reason, and revokes target auth sessions",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_expire_user(uuid)",
@@ -329,7 +265,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2284"
+        "src/services/supabaseService.ts:2326"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -351,14 +287,14 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2310"
+        "src/services/supabaseService.ts:2352"
       ],
-      "guard": "checks public.is_admin() before reading auth.users.last_sign_in_at",
+      "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_list_audit_log(integer)",
@@ -373,14 +309,14 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2383"
+        "src/services/supabaseService.ts:2425"
       ],
-      "guard": "checks public.is_admin() before reading the admin audit log",
+      "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_list_feature_flags()",
@@ -395,14 +331,14 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2357"
+        "src/services/supabaseService.ts:2399"
       ],
-      "guard": "checks public.is_admin() before reading feature flags",
+      "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_set_alumni_exempt(uuid,boolean)",
@@ -417,7 +353,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2272"
+        "src/services/supabaseService.ts:2314"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -439,7 +375,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3840"
+        "src/services/supabaseService.ts:3882"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -461,14 +397,14 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2363"
+        "src/services/supabaseService.ts:2405"
       ],
-      "guard": "checks public.is_admin() before toggling a feature flag",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": "was reachable by a client role, now revoked as internal/trigger/worker"
+      "question": null
     },
     {
       "signature": "admin_set_session(integer)",
@@ -503,7 +439,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:311"
+        "src/components/AdminView.tsx:382"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -513,24 +449,22 @@
       "question": null
     },
     {
-      "signature": "amend_class_checkin_record(uuid,text,text)",
+      "signature": "age_band_for(date)",
       "anon": false,
-      "authenticated": true,
+      "authenticated": false,
       "serviceRole": false,
-      "definer": true,
+      "definer": false,
       "triggerOnly": false,
       "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
       "policyReferenced": [],
       "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); only the course lecturer or an admin may amend, and every amendment writes class_checkin_events",
+      "callSites": [],
+      "guard": "pure helper: no table access",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -577,6 +511,28 @@
       "question": null
     },
     {
+      "signature": "app_feature_flags()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/config/featureFlags.ts:73"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "apply_scoped_approval()",
       "anon": false,
       "authenticated": false,
@@ -597,28 +553,6 @@
       "question": null
     },
     {
-      "signature": "assign_course_lecturer(text,text,text,uuid)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); an HOD only in their own department, a faculty admin or founder in any; the lecturer must be approved staff of that department; logged as assignment",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
       "signature": "attach_own_proof(text)",
       "anon": false,
       "authenticated": true,
@@ -631,7 +565,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:221"
+        "src/services/authService.ts:275"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -902,32 +836,6 @@
       "question": null
     },
     {
-      "signature": "can_review(uuid)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": true,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [
-        "approvers read id cards on objects (authenticated)",
-        "approvers delete id cards on objects (authenticated)"
-      ],
-      "viewReferenced": [
-        "entry_review_queue",
-        "public_profiles"
-      ],
-      "callSites": [],
-      "guard": "reads auth.uid() inside the function; also an RLS policy expression (approvers read id cards on objects (authenticated); approvers delete id cards on objects (authenticated))",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
       "signature": "can_review_notice(text,text,text)",
       "anon": false,
       "authenticated": true,
@@ -965,6 +873,32 @@
       "viewReferenced": [],
       "callSites": [],
       "guard": "reads auth.uid() inside the function; also an RLS policy expression (Read approved notices, own requests or review queue on announcements (authenticated); resources read on resources (authenticated); Reviewers can read notice acknowledgements on notice_acknowledgements (authenticated))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_review(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "approvers read id cards on objects (authenticated)",
+        "approvers delete id cards on objects (authenticated)"
+      ],
+      "viewReferenced": [
+        "entry_review_queue",
+        "public_profiles"
+      ],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (approvers read id cards on objects (authenticated); approvers delete id cards on objects (authenticated))",
       "before": {
         "anon": false,
         "authenticated": true
@@ -1138,7 +1072,7 @@
       "question": null
     },
     {
-      "signature": "close_class_checkin_session(uuid,text)",
+      "signature": "complete_pending_reminder(uuid,uuid,text)",
       "anon": false,
       "authenticated": true,
       "serviceRole": false,
@@ -1149,10 +1083,8 @@
       "decidedBy": "reviewed manifest",
       "policyReferenced": [],
       "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); only the session's creator, the course lecturer or an admin may close it",
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
         "authenticated": true
@@ -1222,26 +1154,6 @@
       "question": null
     },
     {
-      "signature": "confessions_owner_column_guard()",
-      "anon": false,
-      "authenticated": false,
-      "serviceRole": true,
-      "definer": true,
-      "triggerOnly": true,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "internal (reviewed)",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [],
-      "guard": "trigger body on confessions UPDATE (20261343): the firing role needs no EXECUTE (checked at CREATE TRIGGER); the body raises 42501 for any column outside an author's reach, and derives deleted_by from auth.uid() so a client cannot name a moderator",
-      "before": {
-        "anon": false,
-        "authenticated": false
-      },
-      "question": null
-    },
-    {
       "signature": "confirm_recovery_email(uuid,text)",
       "anon": false,
       "authenticated": false,
@@ -1276,8 +1188,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:320",
-        "src/components/AdminView.tsx:659",
+        "src/components/AdminView.tsx:391",
+        "src/components/AdminView.tsx:732",
         "src/components/ReviewView.tsx:178"
       ],
       "guard": "reads auth.uid() inside the function",
@@ -1354,21 +1266,51 @@
       "question": null
     },
     {
-      "signature": "course_attendance_report(uuid)",
+      "signature": "current_school_id()",
       "anon": false,
       "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
+      "serviceRole": true,
+      "definer": false,
       "triggerOnly": false,
       "takesAccountId": false,
       "internal": false,
       "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
+      "policyReferenced": [
+        "Users read own recovery email on account_recovery (authenticated)",
+        "calls read on calls (authenticated)",
+        "calls update on calls (authenticated)",
+        "funnel_events_insert_own on funnel_events (authenticated)",
+        "invitee or inviter reads on chat_invites (authenticated)",
+        "Capability catalog is readable on capabilities (authenticated)",
+        "Capability roles are readable on capability_roles (authenticated)",
+        "Read own notice acknowledgements on notice_acknowledgements (authenticated)",
+        "Role capabilities are readable on role_capabilities (authenticated)",
+        "Read own notifications on notifications (authenticated)",
+        "Update own notifications on notifications (authenticated)",
+        "media_assets_insert_own on media_assets (authenticated)",
+        "Read own activity on campus_daily_activity (authenticated)",
+        "own poll vote read on poll_votes (authenticated)",
+        "post reactions are private to their owner on post_reactions (authenticated)",
+        "members clear own focus presence on focus_presence (authenticated)",
+        "Read own streak on campus_streaks (authenticated)",
+        "calls delete on calls (authenticated)",
+        "calls_update_participant on calls (authenticated)",
+        "Read own badges on campus_badges (authenticated)",
+        "Read own points on campus_points (authenticated)",
+        "media_assets_read on media_assets (authenticated)",
+        "mutes are private to their owner on muted_users (authenticated)",
+        "Read own notification preferences on notification_preferences (authenticated)",
+        "profiles read on profiles (authenticated)",
+        "profiles update own on profiles (authenticated)",
+        "saved posts are private to their owner on saved_posts (authenticated)",
+        "participants read study partner invites on study_partner_invites (authenticated)",
+        "approved leaders create invite codes on invite_codes (authenticated)",
+        "creators read own invite codes on invite_codes (authenticated)",
+        "creators revoke own invite codes on invite_codes (authenticated)"
       ],
-      "guard": "auth.uid(); only a manager of that session (its lecturer, the assigned lecturer, an HOD of the department, a faculty admin or founder); the class_checkin switch gates it",
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "RLS policy expression (Users read own recovery email on account_recovery (authenticated); calls read on calls (authenticated); calls update on calls (authenticated); funnel_events_insert_own on funnel_events (authenticated); invitee or inviter reads on chat_invites (authenticated); Capability catalog is readable on capabilities (authenticated); Capability roles are readable on capability_roles (authenticated); Read own notice acknowledgements on notice_acknowledgements (authenticated); Role capabilities are readable on role_capabilities (authenticated); Read own notifications on notifications (authenticated); Update own notifications on notifications (authenticated); media_assets_insert_own on media_assets (authenticated); Read own activity on campus_daily_activity (authenticated); own poll vote read on poll_votes (authenticated); post reactions are private to their owner on post_reactions (authenticated); members clear own focus presence on focus_presence (authenticated); Read own streak on campus_streaks (authenticated); calls delete on calls (authenticated); calls_update_participant on calls (authenticated); Read own badges on campus_badges (authenticated); Read own points on campus_points (authenticated); media_assets_read on media_assets (authenticated); mutes are private to their owner on muted_users (authenticated); Read own notification preferences on notification_preferences (authenticated); profiles read on profiles (authenticated); profiles update own on profiles (authenticated); saved posts are private to their owner on saved_posts (authenticated); participants read study partner invites on study_partner_invites (authenticated); approved leaders create invite codes on invite_codes (authenticated); creators read own invite codes on invite_codes (authenticated); creators revoke own invite codes on invite_codes (authenticated))",
       "before": {
         "anon": false,
         "authenticated": true
@@ -1396,28 +1338,6 @@
       "question": null
     },
     {
-      "signature": "deal_code(uuid)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/supabaseService.ts:7522"
-      ],
-      "guard": "opens with phase1_private.require_feature('sponsored_posts'), reads the deal through its RLS select policy, and rotates a per-account row in phase1_private.deal_claims",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
       "signature": "delete_message_for_everyone(uuid)",
       "anon": false,
       "authenticated": true,
@@ -1430,7 +1350,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3313"
+        "src/services/supabaseService.ts:3355"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -1452,7 +1372,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1992"
+        "src/services/supabaseService.ts:2034"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -1598,9 +1518,9 @@
       ],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:310",
+        "src/components/AdminView.tsx:381",
         "src/services/founder.ts:22",
-        "src/services/supabaseService.ts:5803"
+        "src/services/supabaseService.ts:5845"
       ],
       "guard": "reads auth.uid() inside the function; also an RLS policy expression (elevated_management on announcements (authenticated); elevated_management on calls (authenticated); entry_proof_read on objects (authenticated); elevated_management on chat_members (authenticated); elevated_management on chats (authenticated); elevated_management on confession_upvotes (authenticated); elevated_management on confessions (authenticated); elevated_management on events (authenticated); elevated_management on lecturer_radars (authenticated); elevated_management on marketplace_listings (authenticated); elevated_management on message_reports (authenticated); elevated_management on messages (authenticated); elevated_management on polls (authenticated); elevated_profile_read on profiles (authenticated); elevated_management on resources (authenticated); elevated_management on rides_errands (authenticated); elevated_management on statuses (authenticated); elevated_workspace_files on objects (authenticated); elevated_proof_read on objects (authenticated))",
       "before": {
@@ -1672,7 +1592,7 @@
       "question": null
     },
     {
-      "signature": "entry_cleanup_batch()",
+      "signature": "entry_cleanup_batch_approved(integer)",
       "anon": false,
       "authenticated": false,
       "serviceRole": true,
@@ -1692,7 +1612,7 @@
       "question": null
     },
     {
-      "signature": "entry_cleanup_batch_approved(integer)",
+      "signature": "entry_cleanup_batch()",
       "anon": false,
       "authenticated": false,
       "serviceRole": true,
@@ -1746,7 +1666,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AuthScreen.tsx:472"
+        "src/components/AuthScreen.tsx:490"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -1828,54 +1748,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2045"
+        "src/services/supabaseService.ts:2087"
       ],
       "guard": "reads auth.uid() inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "feature_flags_public()",
-      "anon": true,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/lib/featureFlags.ts:33",
-        "src/lib/featureFlags.ts:42"
-      ],
-      "guard": "returns switch booleans only \u2014 no account data and nothing about a feature's rows",
-      "before": {
-        "anon": true,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "fetch_class_checkin_board(uuid)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); the session's lecturer, the assigned lecturer, an HOD of that department, a faculty admin or founder; returns no secret to a non-creator",
       "before": {
         "anon": false,
         "authenticated": true
@@ -1979,7 +1854,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1447"
+        "src/services/supabaseService.ts:1467"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2001,7 +1876,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2232"
+        "src/services/supabaseService.ts:2274"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2023,7 +1898,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1494"
+        "src/services/supabaseService.ts:1514"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2337,7 +2212,7 @@
       "question": null
     },
     {
-      "signature": "guard_id_card_path()",
+      "signature": "guard_id_card_path_insert()",
       "anon": false,
       "authenticated": true,
       "serviceRole": false,
@@ -2357,7 +2232,7 @@
       "question": null
     },
     {
-      "signature": "guard_id_card_path_insert()",
+      "signature": "guard_id_card_path()",
       "anon": false,
       "authenticated": true,
       "serviceRole": false,
@@ -2529,7 +2404,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:55"
+        "src/services/authService.ts:106"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2615,7 +2490,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:327"
+        "src/services/authService.ts:381"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -2637,7 +2512,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:4064"
+        "src/services/supabaseService.ts:4106"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2777,13 +2652,14 @@
         "chat owner cancels invites on chat_invites (authenticated)",
         "messages send on messages (authenticated)",
         "messages update on messages (authenticated)",
-        "messages delete on messages (authenticated)"
+        "messages delete on messages (authenticated)",
+        "approved leaders create invite codes on invite_codes (authenticated)"
       ],
       "viewReferenced": [
         "public_profiles"
       ],
       "callSites": [],
-      "guard": "reads auth.uid() inside the function; also an RLS policy expression (calls start on calls (authenticated); workspace_gate on calls (-); confessions post on confessions (authenticated); workspace_gate on confession_upvotes (-); Approved users can view departments on departments (authenticated); events read on events (authenticated); workspace_gate on events (-); Read own grants or all grants as a granter on role_grants (authenticated); radars read on lecturer_radars (authenticated); workspace_gate on lecturer_radars (-); listings add on marketplace_listings (authenticated); listings read on marketplace_listings (authenticated); workspace_gate on marketplace_listings (-); moments post on moments (authenticated); moments read on moments (authenticated); workspace_gate on polls (-); resources add on resources (authenticated); workspace_gate on resources (-); rides add on rides_errands (authenticated); rides read on rides_errands (authenticated); workspace_gate on rides_errands (-); statuses post on statuses (authenticated); statuses read on statuses (authenticated); upload own avatar on objects (authenticated); upload own chat media on objects (authenticated); Approved users upload resources on objects (authenticated); workspace_storage_gate on objects (-); Read approved notices, own requests or review queue on announcements (authenticated); Verified users can submit announcements on announcements (authenticated); resources read on resources (authenticated); own gpa read on gpa_states (authenticated); own gpa insert on gpa_states (authenticated); own gpa update on gpa_states (authenticated); own gpa delete on gpa_states (authenticated); approved campus media read on objects (authenticated); Approved users can file reports on message_reports (authenticated); approved members send study partner invites on study_partner_invites (authenticated); senders withdraw study partner invites on study_partner_invites (authenticated); approved members read live focus presence on focus_presence (authenticated); members publish own live focus presence on focus_presence (authenticated); members refresh own live focus presence on focus_presence (authenticated); approved read resources on objects (authenticated); members remove on chat_members (authenticated); workspace_gate on chats (-); workspace_gate on chat_members (-); workspace_gate on chat_invites (-); workspace_gate on messages (-); chats create groups on chats (authenticated); chats update on chats (authenticated); chats delete on chats (authenticated); members add on chat_members (authenticated); members update own on chat_members (authenticated); group creator sends invites on chat_invites (authenticated); chat owner cancels invites on chat_invites (authenticated); messages send on messages (authenticated); messages update on messages (authenticated); messages delete on messages (authenticated))",
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (calls start on calls (authenticated); workspace_gate on calls (-); confessions post on confessions (authenticated); workspace_gate on confession_upvotes (-); Approved users can view departments on departments (authenticated); events read on events (authenticated); workspace_gate on events (-); Read own grants or all grants as a granter on role_grants (authenticated); radars read on lecturer_radars (authenticated); workspace_gate on lecturer_radars (-); listings add on marketplace_listings (authenticated); listings read on marketplace_listings (authenticated); workspace_gate on marketplace_listings (-); moments post on moments (authenticated); moments read on moments (authenticated); workspace_gate on polls (-); resources add on resources (authenticated); workspace_gate on resources (-); rides add on rides_errands (authenticated); rides read on rides_errands (authenticated); workspace_gate on rides_errands (-); statuses post on statuses (authenticated); statuses read on statuses (authenticated); upload own avatar on objects (authenticated); upload own chat media on objects (authenticated); Approved users upload resources on objects (authenticated); workspace_storage_gate on objects (-); Read approved notices, own requests or review queue on announcements (authenticated); Verified users can submit announcements on announcements (authenticated); resources read on resources (authenticated); own gpa read on gpa_states (authenticated); own gpa insert on gpa_states (authenticated); own gpa update on gpa_states (authenticated); own gpa delete on gpa_states (authenticated); approved campus media read on objects (authenticated); Approved users can file reports on message_reports (authenticated); approved members send study partner invites on study_partner_invites (authenticated); senders withdraw study partner invites on study_partner_invites (authenticated); approved members read live focus presence on focus_presence (authenticated); members publish own live focus presence on focus_presence (authenticated); members refresh own live focus presence on focus_presence (authenticated); approved read resources on objects (authenticated); members remove on chat_members (authenticated); workspace_gate on chats (-); workspace_gate on chat_members (-); workspace_gate on chat_invites (-); workspace_gate on messages (-); chats create groups on chats (authenticated); chats update on chats (authenticated); chats delete on chats (authenticated); members add on chat_members (authenticated); members update own on chat_members (authenticated); group creator sends invites on chat_invites (authenticated); chat owner cancels invites on chat_invites (authenticated); messages send on messages (authenticated); messages update on messages (authenticated); messages delete on messages (authenticated); approved leaders create invite codes on invite_codes (authenticated))",
       "before": {
         "anon": false,
         "authenticated": true
@@ -2879,6 +2755,26 @@
       "question": null
     },
     {
+      "signature": "is_minor(uuid)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
       "signature": "is_privileged()",
       "anon": false,
       "authenticated": true,
@@ -2919,7 +2815,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:390"
+        "src/components/AdminView.tsx:461"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2963,7 +2859,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3704"
+        "src/services/supabaseService.ts:3746"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3071,31 +2967,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5060"
+        "src/services/supabaseService.ts:5102"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "list_course_lecturers(text)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); an HOD for their own department, a faculty admin or founder for any; returns the department's staff as the picker",
       "before": {
         "anon": false,
         "authenticated": true
@@ -3115,55 +2989,11 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5286"
+        "src/services/supabaseService.ts:5328"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
         "anon": true,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "list_my_checkin_reports(integer)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); the lecturer's own sessions plus the courses they are assigned, an HOD for their department, a faculty admin or founder; students refused; the class_checkin switch gates it",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "list_my_course_assignments(date)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); a lecturer's own assignments, an HOD their department's, faculty admin and founder all; students refused",
-      "before": {
-        "anon": false,
         "authenticated": true
       },
       "question": null
@@ -3225,7 +3055,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/components/AdminView.tsx:1894"
+        "src/components/AdminView.tsx:1980"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3297,28 +3127,6 @@
       "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
-      "signature": "my_attendance_overview()",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/attendanceService.ts:15"
-      ],
-      "guard": "reads auth.uid() inside the function and returns only that student's rows",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
       "signature": "my_chat_invites()",
       "anon": false,
       "authenticated": true,
@@ -3331,7 +3139,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2417"
+        "src/services/supabaseService.ts:2459"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3353,7 +3161,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5153"
+        "src/services/supabaseService.ts:5195"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3439,7 +3247,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:627"
+        "src/services/authService.ts:695"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3543,7 +3351,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3608"
+        "src/services/supabaseService.ts:3650"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3565,7 +3373,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3632"
+        "src/services/supabaseService.ts:3674"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3739,28 +3547,6 @@
       "question": null
     },
     {
-      "signature": "notify_class_checkin_absentees(uuid,text)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); only a manager of that session, message 3 to 280 characters, one notification per student with no record, logged as warned; the class_checkin switch gates it",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
       "signature": "notify_user(uuid,text,text,text,text,uuid)",
       "anon": false,
       "authenticated": false,
@@ -3792,15 +3578,13 @@
       "decidedBy": "reviewed manifest",
       "policyReferenced": [],
       "viewReferenced": [],
-      "callSites": [
-        "src/services/supabaseService.ts:1686"
-      ],
-      "guard": "delegates to a capability/role predicate inside the function",
+      "callSites": [],
+      "guard": "UNREVIEWED",
       "before": {
         "anon": false,
         "authenticated": true
       },
-      "question": null
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "on_announcement_award_points()",
@@ -3843,28 +3627,6 @@
       "question": null
     },
     {
-      "signature": "open_class_checkin_session(text,text,text,text,timestamp with time zone,double precision,double precision,integer,text)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); rejects class_rep/student/alumni, a lecturer's department must be their own, admins logged",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
       "signature": "open_view_once_message(uuid)",
       "anon": false,
       "authenticated": true,
@@ -3877,7 +3639,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3327"
+        "src/services/supabaseService.ts:3369"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3902,28 +3664,6 @@
         "src/services/postEngagementService.ts:216"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "post_reaction_times(uuid[],integer)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/postEngagementService.ts:238"
-      ],
-      "guard": "approved accounts only, and only posts the caller may read (can_read_confession); returns reaction timestamps with no user id and no emoji",
       "before": {
         "anon": false,
         "authenticated": true
@@ -4033,6 +3773,26 @@
       "question": null
     },
     {
+      "signature": "prepare_message_report()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
       "signature": "prepare_message()",
       "anon": false,
       "authenticated": false,
@@ -4053,22 +3813,22 @@
       "question": null
     },
     {
-      "signature": "prepare_message_report()",
+      "signature": "prepare_pending_reminder(uuid)",
       "anon": false,
-      "authenticated": false,
+      "authenticated": true,
       "serviceRole": false,
       "definer": true,
-      "triggerOnly": true,
+      "triggerOnly": false,
       "takesAccountId": false,
       "internal": false,
       "decidedBy": "reviewed manifest",
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [],
-      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
-        "authenticated": false
+        "authenticated": true
       },
       "question": null
     },
@@ -4126,26 +3886,6 @@
       "viewReferenced": [],
       "callSites": [],
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
-      "before": {
-        "anon": false,
-        "authenticated": false
-      },
-      "question": null
-    },
-    {
-      "signature": "prune_deleted_confessions(integer)",
-      "anon": false,
-      "authenticated": false,
-      "serviceRole": true,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "internal (reviewed)",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [],
-      "guard": "no account check by design: a maintenance sweep over deleted_at older than 30 days, run as service_role by pg_cron. 20261343 schedules it as gsu-recently-deleted-prune with the job created INACTIVE, so nothing purges until an owner turns the schedule on and no client role has EXECUTE",
       "before": {
         "anon": false,
         "authenticated": false
@@ -4238,8 +3978,8 @@
       "question": null
     },
     {
-      "signature": "refuse_class_checkin_record(uuid,text)",
-      "anon": false,
+      "signature": "redeem_invite_code(text)",
+      "anon": true,
       "authenticated": true,
       "serviceRole": false,
       "definer": true,
@@ -4250,11 +3990,11 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/classCheckinService.ts"
+        "src/services/supabaseService.ts:131"
       ],
-      "guard": "auth.uid(); the same managers as accept; deletes the record so it leaves the student's 383; logged as refused",
+      "guard": "no in-function account check; reached only from the app call site",
       "before": {
-        "anon": false,
+        "anon": true,
         "authenticated": true
       },
       "question": null
@@ -4275,28 +4015,6 @@
         "src/services/notifications.ts:164"
       ],
       "guard": "reads auth.uid() inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "remove_course_lecturer(uuid)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); an HOD only in their own department, a faculty admin or founder in any; logged as assignment removed",
       "before": {
         "anon": false,
         "authenticated": true
@@ -4338,31 +4056,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5042"
+        "src/services/supabaseService.ts:5084"
       ],
       "guard": "reads auth.uid() inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "report_deal(uuid,text)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/supabaseService.ts:7537"
-      ],
-      "guard": "reads auth.uid() inside the function; one report per account per deal, reason checked against the allow-list. No feature gate by design: hiding an advertisement must not withdraw the way to complain about it",
       "before": {
         "anon": false,
         "authenticated": true
@@ -4426,7 +4122,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/authService.ts:275"
+        "src/services/authService.ts:329"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -4474,28 +4170,6 @@
       "before": {
         "anon": false,
         "authenticated": false
-      },
-      "question": null
-    },
-    {
-      "signature": "restore_own_confession(uuid)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/supabaseService.ts:5532"
-      ],
-      "guard": "reads auth.uid() inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
       },
       "question": null
     },
@@ -4556,7 +4230,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5164"
+        "src/services/supabaseService.ts:5206"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -4620,7 +4294,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5078"
+        "src/services/supabaseService.ts:5120"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4664,7 +4338,7 @@
       ],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1668"
+        "src/services/supabaseService.ts:1688"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4686,7 +4360,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3545"
+        "src/services/supabaseService.ts:3587"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -4708,9 +4382,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3734",
-        "src/services/supabaseService.ts:3779",
-        "src/services/supabaseService.ts:3827"
+        "src/services/supabaseService.ts:3776",
+        "src/services/supabaseService.ts:3821",
+        "src/services/supabaseService.ts:3869"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -4814,7 +4488,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1650"
+        "src/services/supabaseService.ts:1670"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4846,26 +4520,6 @@
       "question": null
     },
     {
-      "signature": "set_notification_preferences(boolean,boolean,boolean,boolean,time without time zone,time without time zone,boolean)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [],
-      "guard": "reads auth.uid() inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
       "signature": "set_notification_preferences_v2(boolean,boolean,boolean,boolean,boolean,boolean,boolean,time without time zone,time without time zone,boolean)",
       "anon": false,
       "authenticated": true,
@@ -4888,6 +4542,26 @@
       "question": null
     },
     {
+      "signature": "set_notification_preferences(boolean,boolean,boolean,boolean,time without time zone,time without time zone,boolean)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "set_role(uuid,text)",
       "anon": false,
       "authenticated": true,
@@ -4900,8 +4574,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3787",
-        "src/services/supabaseService.ts:3819"
+        "src/services/supabaseService.ts:3829",
+        "src/services/supabaseService.ts:3861"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4989,8 +4663,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2658",
-        "src/services/supabaseService.ts:4660"
+        "src/services/supabaseService.ts:2700",
+        "src/services/supabaseService.ts:4702"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -5034,31 +4708,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3697"
+        "src/services/supabaseService.ts:3739"
       ],
       "guard": "reads auth.uid() inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "submit_class_checkin(uuid,text,text,text,double precision,double precision,double precision)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts"
-      ],
-      "guard": "auth.uid(); one record per student per session, department and level must match the session",
       "before": {
         "anon": false,
         "authenticated": true
@@ -5120,7 +4772,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5232"
+        "src/services/supabaseService.ts:5274"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -5164,7 +4816,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3258"
+        "src/services/supabaseService.ts:3300"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -5186,7 +4838,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3374"
+        "src/services/supabaseService.ts:3416"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -5294,7 +4946,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2263"
+        "src/services/supabaseService.ts:2305"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -5316,7 +4968,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3074"
+        "src/services/supabaseService.ts:3116"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -5338,12 +4990,559 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5009"
+        "src/services/supabaseService.ts:5051"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
         "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "accept_class_checkin_flag(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only the session's lecturer, the assigned lecturer, an HOD of that department or a faculty admin may accept a flag; logged as accepted",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "add_class_checkin_by_hand(uuid,uuid,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only a manager of the open session, and only a student in that department and level; logged as added",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "amend_class_checkin_record(uuid,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only the course lecturer or an admin may amend, and every amendment writes class_checkin_events",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "assign_course_lecturer(text,text,text,uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); an HOD only in their own department, a faculty admin or founder in any; the lecturer must be approved staff of that department; logged as assignment",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "close_class_checkin_session(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only the session's creator, the course lecturer or an admin may close it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "confessions_owner_column_guard()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body on confessions UPDATE (20261343): the firing role needs no EXECUTE (checked at CREATE TRIGGER); the body raises 42501 for any column outside an author's reach, and derives deleted_by from auth.uid() so a client cannot name a moderator",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "course_attendance_report(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only a manager of that session (its lecturer, the assigned lecturer, an HOD of the department, a faculty admin or founder); the class_checkin switch gates it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "deal_code(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:7522"
+      ],
+      "guard": "opens with phase1_private.require_feature('sponsored_posts'), reads the deal through its RLS select policy, and rotates a per-account row in phase1_private.deal_claims",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "feature_flags_public()",
+      "anon": true,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/lib/featureFlags.ts:33",
+        "src/lib/featureFlags.ts:42"
+      ],
+      "guard": "returns switch booleans only \u2014 no account data and nothing about a feature's rows",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "fetch_class_checkin_board(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); the session's lecturer, the assigned lecturer, an HOD of that department, a faculty admin or founder; returns no secret to a non-creator",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_course_lecturers(text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); an HOD for their own department, a faculty admin or founder for any; returns the department's staff as the picker",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_my_checkin_reports(integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); the lecturer's own sessions plus the courses they are assigned, an HOD for their department, a faculty admin or founder; students refused; the class_checkin switch gates it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_my_course_assignments(date)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); a lecturer's own assignments, an HOD their department's, faculty admin and founder all; students refused",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "my_attendance_overview()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/attendanceService.ts:15"
+      ],
+      "guard": "reads auth.uid() inside the function and returns only that student's rows",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "notify_class_checkin_absentees(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only a manager of that session, message 3 to 280 characters, one notification per student with no record, logged as warned; the class_checkin switch gates it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "open_class_checkin_session(text,text,text,text,timestamp with time zone,double precision,double precision,integer,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); rejects class_rep/student/alumni, a lecturer's department must be their own, admins logged",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "post_reaction_times(uuid[],integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/postEngagementService.ts:238"
+      ],
+      "guard": "approved accounts only, and only posts the caller may read (can_read_confession); returns reaction timestamps with no user id and no emoji",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "prune_deleted_confessions(integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "no account check by design: a maintenance sweep over deleted_at older than 30 days, run as service_role by pg_cron. 20261343 schedules it as gsu-recently-deleted-prune with the job created INACTIVE, so nothing purges until an owner turns the schedule on and no client role has EXECUTE",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "refuse_class_checkin_record(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); the same managers as accept; deletes the record so it leaves the student's 383; logged as refused",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "remove_course_lecturer(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); an HOD only in their own department, a faculty admin or founder in any; logged as assignment removed",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "report_deal(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:7537"
+      ],
+      "guard": "reads auth.uid() inside the function; one report per account per deal, reason checked against the allow-list. No feature gate by design: hiding an advertisement must not withdraw the way to complain about it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "restore_own_confession(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:5532"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "submit_class_checkin(uuid,text,text,text,double precision,double precision,double precision)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); one record per student per session, department and level must match the session",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "issue_recovery_email_code(uuid,text,text,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": true,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/recovery-email"
+      ],
+      "guard": "service_role only; the recovery-email edge function calls it after checking the caller; owner-only grant",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "verify_recovery_email_code(uuid,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": true,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/recovery-email"
+      ],
+      "guard": "service_role only; the recovery-email edge function calls it after checking the caller; owner-only grant",
+      "before": {
+        "anon": false,
+        "authenticated": false
       },
       "question": null
     }

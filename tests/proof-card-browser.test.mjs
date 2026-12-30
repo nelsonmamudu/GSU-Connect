@@ -39,8 +39,8 @@ test('review gate states and proof upload transitions', async t => {
       let data=null;
       if(path.pathname.endsWith('/check_own_entry')) data=row;
       else if(path.pathname.startsWith('/storage/v1/object/id-cards/')) { writes.push('upload'); data={Key:'fixture'}; }
-      else if(path.pathname==='/rest/v1/profiles' && route.request().method()==='PATCH') {
-        writes.push('attach'); row.id_card_path=route.request().postDataJSON().id_card_path; data={id};
+      else if(path.pathname.endsWith('/rpc/attach_own_proof')) {
+        writes.push('attach'); row.id_card_path=route.request().postDataJSON().p_path; data=null;
       } else if(path.pathname.endsWith('/resubmit_signup')) {writes.push('submit'); row.status='pending';}
       await route.fulfill({json:data});
     });
@@ -69,7 +69,7 @@ test('review gate states and proof upload transitions', async t => {
     }
     await page.locator('#gate-proof-file').setInputFiles({name:'new-proof.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-test')});
     await page.getByText(status==='rejected'
-      ? 'Replacement submitted — your request is back in the review queue.'
+      ? 'Replacement submitted. Your request is back in the review queue.'
       : 'Proof uploaded. Waiting for review.').waitFor({state:'visible',timeout:10000});
     assert.deepEqual(writes,status==='rejected'?['upload','attach','submit']:['upload','attach']);
   });

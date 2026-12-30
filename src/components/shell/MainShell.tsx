@@ -806,6 +806,8 @@ export function MainShell() {
     const prefetch = () => {
       void import('../../components/ChatsView');
       void import('../../components/shell/ExploreView');
+      // Warm Campus while online so its first open never waits on the network (#310).
+      void import('../../components/CampusView');
     };
     const w = window as unknown as {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
@@ -962,7 +964,11 @@ export function MainShell() {
     const onPop = () => {
       // Policy sheets (#sheet-terms / #sheet-privacy) are overlays, not shell routes:
       // a fragment navigation must never step the underlying screen back.
-      if (window.location.hash === '#sheet-terms' || window.location.hash === '#sheet-privacy') return;
+      if (
+        window.location.hash === '#sheet-terms' ||
+        window.location.hash === '#sheet-privacy' ||
+        window.location.hash === '#sheet-community-guidelines'
+      ) return;
       const target = parseDeepLink(window.location.search, window.location.hash, window.location.pathname);
       if (target) {
         handleDeepLink(deepLinkToQuery(target));

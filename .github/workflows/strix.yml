@@ -47,6 +47,8 @@ jobs:
         env:
           STRIX_LLM: ${{ secrets.STRIX_LLM }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_API_BASE: https://api.inferway.ai/v1
+          STRIX_API_TYPE: chat_completions
         run: strix -n -t ./ --scan-mode quick --fail-on high --max-budget 2
 
       - name: Upload Strix report

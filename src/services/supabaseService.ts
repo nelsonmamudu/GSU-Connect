@@ -119,6 +119,12 @@ import {
   VoiceCallStatus,
 } from '../types';
 import { downloadDataUrl } from '../utils/fileHelpers';
+import { friendlyWorkspaceError } from '../lib/offlineMessages';
+import {
+  readCampusCache,
+  writeCachedAnnouncements,
+  writeCachedCalendarEvents,
+} from '../lib/campusCache';
 
 export * from './authService';
 
@@ -5782,6 +5788,26 @@ export interface WorkspaceRealtimeHandlers {
   onError?: (errorMessage: string | null, scope?: WorkspaceErrorScope) => void;
 }
 
+/**
+ * Redeems a class invite code through the public RPC. Sign-up itself sends the
+ * code in auth metadata so handle_new_user redeems it in the same transaction.
+ */
+export async function redeemInviteCode(
+  code: string
+): Promise<{ department: string; level: string; inviterName: string } | null> {
+  const { data, error } = await withTimeout(
+    supabase.rpc('redeem_invite_code', { p_code: code.trim().toUpperCase() })
+  );
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return null;
+  return {
+    department: String((row as { department?: unknown }).department || ''),
+    level: String((row as { level?: unknown }).level || ''),
+    inviterName: String((row as { inviter_name?: unknown }).inviter_name || ''),
+  };
+}
+
 export function subscribeToWorkspaceData(
   currentUser: AppUser,
   activeChatIdGetter: () => string | null,
@@ -5838,7 +5864,7 @@ export function subscribeToWorkspaceData(
 
   const reportError = (msg: string | null, scope?: WorkspaceErrorScope) => {
     if (!active) return;
-    handlers.onError?.(msg, scope);
+    handlers.onError?.(friendlyWorkspaceError(msg), scope);
   };
 
   const absorbProfiles = (users: AppUser[]) => {
@@ -6265,9 +6291,9 @@ export function subscribeToWorkspaceData(
 
   const emitAnnouncements = () => {
     if (!active) return;
-    handlers.onAnnouncements(
-      currentAnnouncements.map((r) => mapAnnouncementRow(r, latestUsersMap))
-    );
+    const mapped = currentAnnouncements.map((r) => mapAnnouncementRow(r, latestUsersMap));
+    writeCachedAnnouncements(uid, mapped);
+    handlers.onAnnouncements(mapped);
   };
 
   const refreshAnnouncements = async () => {
@@ -6298,6 +6324,7 @@ export function subscribeToWorkspaceData(
       mapEventRowToCalendarEvent(r, latestUsersMap)
     );
     calendar.sort((a, b) => a.date.localeCompare(b.date));
+    writeCachedCalendarEvents(uid, calendar);
     handlers.onCalendarEvents(calendar);
   };
 
@@ -6822,6 +6849,15 @@ export function subscribeToWorkspaceData(
   };
 
   hydrateCachedChats();
+  // Keep the last-loaded Campus schedule and notices visible when the next
+  // refresh fails (for example, opening Campus while offline).
+  try {
+    const cachedCampus = readCampusCache(uid);
+    if (cachedCampus.calendarEvents.length > 0) handlers.onCalendarEvents(cachedCampus.calendarEvents);
+    if (cachedCampus.announcements.length > 0) handlers.onAnnouncements(cachedCampus.announcements);
+  } catch {
+    // A broken cache must never block the workspace from loading.
+  }
   runAllInitial();
 
   const workspaceChannel = supabase

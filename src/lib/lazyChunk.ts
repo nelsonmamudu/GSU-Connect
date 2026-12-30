@@ -36,6 +36,8 @@ export interface ChunkRecoveryEnv {
   reload: () => void;
   /** Value of the guard flag when this page started. */
   guardAtStartup: string | null;
+  /** When false, never reload: an offline reload lands on a blank browser page. */
+  isOnline?: () => boolean;
 }
 
 export type ChunkFailureAction = 'wait' | 'reload' | 'throw';
@@ -76,6 +78,10 @@ export function createChunkRecoverer(
 ): (error: unknown) => Promise<never> {
   let reloadSpent = false;
   return (error: unknown) => {
+    // Reloading while offline replaces the app shell with the browser's
+    // connection error page (a blank screen in the installed app). Surface the
+    // error instead so the app can keep its state and offer a retry.
+    if (env.isOnline?.() === false) return Promise.reject(error);
     const action = chunkFailureAction({
       guardNow: readGuard(env.storage),
       guardAtStartup: env.guardAtStartup,
@@ -142,6 +148,7 @@ const recoverChunk = createChunkRecoverer({
   storage: browserStorage(),
   reload: () => window.location.reload(),
   guardAtStartup: guardAtStartup(),
+  isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine),
 });
 
 /**
@@ -221,21 +228,98 @@ function resumeWhenOnline<T extends React.ComponentType<any>>(
   return Resumable as unknown as T;
 }
 
+interface RetryableChunk {
+  /** Re-requests the import if this chunk is in the failed state. */
+  retryFailed: () => boolean;
+}
+
+const retryables = new Set<RetryableChunk>();
+
+/**
+ * Re-requests every lazy import that failed on this page. The error boundary's
+ * Retry button and browser Back both call this, so a chunk that is reachable
+ * again mounts in place without a full page reload.
+ */
+export function retryFailedChunks(): boolean {
+  let retried = false;
+  for (const entry of retryables) {
+    if (entry.retryFailed()) retried = true;
+  }
+  return retried;
+}
+
 /**
  * Drop-in replacement for `React.lazy(() => import(...))` that recovers from
- * deleted/failed chunks instead of crashing (F02).
+ * deleted/failed chunks instead of crashing (F02), can retry a failed import in
+ * place (React.lazy caches a rejected import forever), and shows the offline
+ * stand-in for screens that cannot be downloaded without a connection.
  */
 export function lazyChunk<T extends React.ComponentType<any>>(
   load: () => Promise<{ default: T }>,
   standIn: OfflineStandIn = 'none',
 ): React.LazyExoticComponent<T> {
   const loadStyled = () => (failedStyles.size > 0 ? reloadFailedStyles().then(load) : load());
-  return React.lazy(async () => {
+  let status: 'idle' | 'pending' | 'ready' | 'failed' = 'idle';
+  let pending: Promise<void> | null = null;
+  let Component: T | null = null;
+  let failure: unknown = null;
+
+  // The first automatic attempt goes through the guarded policy; if the server
+  // is unreachable it shows the stand-in instead of reloading into a blank page.
+  const firstAttempt = async (): Promise<{ default: T }> => {
     try {
       return await chunkLoad(loadStyled, (error) => Promise.reject(error));
     } catch (error) {
       if (!(await serverReachable())) return { default: resumeWhenOnline(loadStyled, standIn) };
       return recoverChunk(error);
     }
+  };
+
+  const start = (retry: boolean) => {
+    if (status === 'pending') return;
+    status = 'pending';
+    let request: Promise<{ default: T }>;
+    try {
+      // A retry is an explicit user action (or a Back navigation): try the
+      // network again directly instead of spending the reload guard a second
+      // time. The guarded policy stays for the first automatic attempt.
+      request = retry ? chunkLoad(loadStyled, (error) => Promise.reject(error)) : firstAttempt();
+    } catch (error) {
+      failure = error;
+      status = 'failed';
+      return;
+    }
+    pending = request.then(
+      (mod) => {
+        if (!mod || mod.default === undefined) {
+          failure = new Error('GSU Connect: a lazy chunk resolved without a component.');
+          status = 'failed';
+          return;
+        }
+        Component = mod.default;
+        status = 'ready';
+      },
+      (error) => {
+        failure = error;
+        status = 'failed';
+      },
+    );
+  };
+
+  retryables.add({
+    retryFailed: () => {
+      if (status !== 'failed') return false;
+      start(true);
+      return true;
+    },
   });
+
+  const Lazy = (props: Record<string, unknown>) => {
+    if (status === 'idle') start(false);
+    if (status === 'ready' && Component) return React.createElement(Component, props);
+    if (status === 'failed') throw failure;
+    throw pending ?? new Promise<void>(() => {});
+  };
+
+  return Lazy as unknown as React.LazyExoticComponent<T>;
 }

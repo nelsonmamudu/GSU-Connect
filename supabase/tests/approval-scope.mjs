@@ -62,4 +62,19 @@ export async function testApprovalScope(db) {
   await sql('reset role'); await sql(down.replace(/commit;\s*$/i,'rollback;')); await sql(down); assert.equal(await baseline(),original);
   assert.equal(await val("select to_regprocedure('phase1_private.guard_rejected_edit()') is null"),true);
   console.log('PASS rollback script restores all three function definitions and removes guard');
+  // 20261340: a pending applicant without proof enters the reviewer queue with
+  // a null proof_method; the rollback restores the proof-only queue.
+  const noProofMigration = file('../migrations/20261340_review_queue_no_proof.sql');
+  const noProofDown = file('../rollbacks/20261340_review_queue_no_proof_down.sql');
+  await sql('reset role'); await sql('alter table profiles add column if not exists last_reminder_at timestamptz');
+  await sql(`insert into phase1_private.cohorts values('${id(70)}','cs','200'),('${id(77)}','cs','200') on conflict do nothing`);
+  await sql(noProofMigration);
+  await actor(70);
+  assert.equal(await queued(77),true);
+  assert.equal(await val(`select proof_method from entry_review_queue where id='${id(77)}'`),null);
+  await sql('reset role'); await sql(noProofDown);
+  assert.equal(await baseline(),original);
+  await actor(70);
+  assert.equal(await queued(77),false);
+  console.log('PASS no-proof pending applicant enters review queue; rollback restores filter and can_review');
 }

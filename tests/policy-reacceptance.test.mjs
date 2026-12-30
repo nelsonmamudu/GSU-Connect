@@ -178,7 +178,7 @@ test('existing accounts must accept the current policy; accepting records versio
     // A signup with the current policy but missing the consent flags is still refused.
     await assert.rejects(
       db.exec(`insert into auth.users(id, email, raw_user_meta_data) values ('${id(1506)}', 'noconsent@example.invalid', '{"full_name":"No Consent","recovery_email":"noconsent@example.invalid","policy_version":"${policyVersion}"}')`),
-      /Age confirmation/
+      /Age confirmation|16 or older/
     );
   } finally {
     await clearClaim().catch(() => {});

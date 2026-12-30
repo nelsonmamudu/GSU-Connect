@@ -274,6 +274,7 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
     atLaunch: false,
     enforcement: 'not-built',
     screens: ['human-check'],
+    beforeTurningOn: 'The check provider keys set on the server, and the slide puzzle tested on Android and iPhone before students see it.',
   },
 }
 

@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Timer,
   Users,
+  WifiOff,
 } from 'lucide-react';
 import { formatClock12Lower, formatCompactLevelLabel, type Announcement, type AppUser, type CalendarEvent, type ChatThread } from '../types';
 import { GlassSheet, usePrefersReducedMotion } from './ui/Glass';
@@ -397,11 +398,14 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
     event.courseCode ? `${event.courseCode} · ${event.title}` : event.title;
   const openCalendar = onOpenCalendar ?? (() => onOpenAcademics('timetable'));
   const greeting = greetingFor(now.getHours());
-  const scheduleMessage = loading && calendarEvents.length === 0
-    ? 'Loading today’s classes…'
-    : error && calendarEvents.length === 0
-      ? 'Today’s class count is unavailable'
-      : `${todaysClasses.length} ${todaysClasses.length === 1 ? 'class' : 'classes'} today`;
+  const hasCachedSchedule = calendarEvents.length > 0;
+  const scheduleMessage = !isOnline && !hasCachedSchedule
+    ? 'Campus is offline'
+    : loading && isOnline && !hasCachedSchedule
+      ? 'Loading today’s classes…'
+      : error && isOnline && !hasCachedSchedule
+        ? 'Today’s class count is unavailable'
+        : `${todaysClasses.length} ${todaysClasses.length === 1 ? 'class' : 'classes'} today`;
 
 
   /**
@@ -578,10 +582,34 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
         </div>
       )}
 
-      {loading && calendarEvents.length === 0 && !error && (
+      {!isOnline && (
+        <div
+          className="mx-auto mb-3 flex w-full max-w-[720px] flex-wrap items-center justify-between gap-3 rounded-[18px] border border-line bg-surface px-4 py-2.5 text-[13px] text-ink-2"
+          role="status"
+        >
+          <span className="inline-flex min-w-0 flex-1 items-center gap-2">
+            <WifiOff className="h-4 w-4 shrink-0 text-gold-ink" aria-hidden="true" />
+            <span className="min-w-0">
+              {hasCachedSchedule
+                ? 'Showing saved campus data. Reconnect to refresh.'
+                : 'You are offline. Campus will show here when you have signal.'}
+            </span>
+          </span>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="min-h-[44px] rounded-full bg-ink px-4 text-[13px] font-bold text-bg"
+            >
+              Try again
+            </button>
+          )}
+        </div>
+      )}
+      {isOnline && loading && !hasCachedSchedule && !error && (
         <div className="campus-loading"><SkeletonRows label="Loading campus schedule…" rows={2} variant="rows" /></div>
       )}
-      {error && calendarEvents.length === 0 && (
+      {isOnline && error && !hasCachedSchedule && (
         <div className="campus-error" role="status">
           <StateBlock
             kind="error"
@@ -608,11 +636,13 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                   ? scheduleClassForNow(nextClass, now) === 'live'
                     ? 'HAPPENING NOW'
                     : `UP NEXT${minutesUntilNextClass !== null ? ` · IN ${minutesUntilNextClass} MIN` : ''}`
-                  : loading && calendarEvents.length === 0
-                    ? 'SCHEDULE LOADING'
-                    : error && calendarEvents.length === 0
-                      ? 'SCHEDULE UNAVAILABLE'
-                      : 'NO UPCOMING CLASS'}
+                  : !isOnline && !hasCachedSchedule
+                    ? 'CAMPUS OFFLINE'
+                    : loading && isOnline && !hasCachedSchedule
+                      ? 'SCHEDULE LOADING'
+                      : error && isOnline && !hasCachedSchedule
+                        ? 'SCHEDULE UNAVAILABLE'
+                        : 'NO UPCOMING CLASS'}
               </span>
             </div>
             {nextClass ? (
@@ -711,9 +741,9 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
           })}
         </div>
 
-        {loading && calendarEvents.length === 0 ? (
+        {loading && isOnline && !hasCachedSchedule ? (
           <div className="campus-loading"><SkeletonRows label="Loading classes for this day…" rows={2} variant="rows" /></div>
-        ) : error && calendarEvents.length === 0 ? null : selectedClasses.length === 0 ? (
+        ) : (error || !isOnline) && !hasCachedSchedule ? null : selectedClasses.length === 0 ? (
           <div className="empty-day">
             <h3>No classes on {displayDate(new Date(`${selectedDate}T00:00:00`), { weekday: 'long' })}</h3>
             <p>A good day for the library.</p>

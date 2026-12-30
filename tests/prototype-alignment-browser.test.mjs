@@ -129,7 +129,7 @@ test('prototype fidelity: real feed, Library and Chats controls', async t => {
       await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Chats',exact:true}).click();
       const strip=page.getByRole('tablist',{name:'Filter conversations'});
       await strip.waitFor();
-      const boxes=await strip.getByRole('tab').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return{y:r.y,h:r.height,w:r.width}}));
+      const boxes=await strip.getByRole('tab').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();const after=getComputedStyle(e,'::after');const expanded=e.classList.contains('hit-44')&&after.position==='absolute';const w=expanded?Math.max(r.width,parseFloat(after.minWidth)||0):r.width;const h=expanded?Math.max(r.height,parseFloat(after.minHeight)||0):r.height;return{y:r.y,h,w}}));
       assert.ok(boxes.length>=5);
       assert.ok(boxes.every(r=>Math.abs(r.y-boxes[0].y)<1),'all filters stay on one row');
       assert.ok(boxes.every(r=>r.h>=44&&r.w>=44),'real targets stay at least 44px');

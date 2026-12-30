@@ -1,9 +1,12 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { reportCrash } from '../../lib/crash';
+import { retryFailedChunks } from '../../lib/lazyChunk';
 
 /**
- * The last net: a render crash shows a reload card instead of a blank page, and
- * the crash is reported.
+ * The last net: a render crash shows a retry card instead of a blank page, and
+ * the crash is reported. Retry re-requests any lazy chunk that failed, so the
+ * user does not lose the page to a full reload; browser Back also leaves the
+ * error card.
  *
  * It lives beside the entry rather than inside the shell (where it was), so a
  * failure to *load* the shell — a deploy that deleted a chunk, a bad network —
@@ -21,12 +24,31 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBo
     return { hasError: true, message: error.message };
   }
 
+  componentDidMount() {
+    window.addEventListener('popstate', this.handleBack);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('popstate', this.handleBack);
+  }
+
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('GSU Connect ErrorBoundary:', error, info);
     // A render crash is the one that blanks the app: report it, then let the
-    // recovery screen below offer a reload.
+    // recovery screen below offer a retry.
     reportCrash('render', error);
   }
+
+  /** Retry the failed lazy import (when there is one) and render the app again. */
+  private retry = () => {
+    retryFailedChunks();
+    this.setState({ hasError: false, message: '' });
+  };
+
+  /** Browser Back must leave an error screen for a working screen, never stay stuck. */
+  private handleBack = () => {
+    if (this.state.hasError) this.retry();
+  };
 
   render() {
     if (this.state.hasError) {
@@ -38,14 +60,14 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBo
                 detail (it is reported to the crash log, never shown here). */}
             <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
               This screen hit an unexpected problem. Your account and data are
-              safe — reload the app to continue.
+              safe — try again, or go back to the previous screen.
             </p>
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={this.retry}
               className="min-h-[44px] px-5 rounded-xl bg-brand text-on-brand text-sm font-semibold cursor-pointer"
             >
-              Reload App
+              Retry
             </button>
           </div>
         </div>

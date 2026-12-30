@@ -44,7 +44,18 @@ import {
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
-import { acceptCurrentPolicy, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
+import {
+  acceptCurrentPolicy,
+  ageFromDateOfBirth,
+  dateOfBirthFromParts,
+  INVALID_DOB_MESSAGE,
+  INVITE_CODE_FORMAT_MESSAGE,
+  INVITE_CODE_INVALID_MESSAGE,
+  INVITE_CODE_PATTERN,
+  MIN_SIGNUP_AGE,
+  SIGNUP_POLICY_FALLBACK_VERSION,
+  UNDER_SIXTEEN_MESSAGE,
+} from '../services/authService';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
 import { useFeature } from '../lib/featureFlags';
 import { isNativeShell } from '../lib/platform';
@@ -71,6 +82,8 @@ type LevelSelection = AcademicLevel | 'graduate' | '';
 type SignupStep = 1 | 2 | 3;
 type ProofChoice = 'id' | 'adm' | 'vouch' | null;
 type FieldName =
+  | 'dob'
+  | 'inviteCode'
   | 'fullName'
   | 'idNumber'
   | 'department'
@@ -96,6 +109,8 @@ const LEVEL_CHOICES: { value: LevelSelection; label: string }[] = [
 ];
 
 const FIELD_ELEMENT_ID: Record<FieldName, string> = {
+  dob: 'dobDay',
+  inviteCode: 'inviteCode',
   fullName: 'fullName',
   idNumber: 'idNumber',
   department: 'department-picker',
@@ -384,7 +399,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const signupHeadingRef = useRef<HTMLHeadingElement>(null);
   const forgotHeadingRef = useRef<HTMLHeadingElement>(null);
   const forgotSentRef = useRef<HTMLDivElement>(null);
-  const ageConsentRef = useRef<HTMLButtonElement>(null);
   const termsConsentRef = useRef<HTMLButtonElement>(null);
   const focusedModeRef = useRef<AuthMode | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -397,6 +411,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [idNumber, setIdNumber] = useState('');
   const [department, setDepartment] = useState('');
   const [level, setLevel] = useState<LevelSelection>('');
+  // Optional class invite code (students only). Normalised to 8 upper-case characters.
+  const [inviteCode, setInviteCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [idCardFile, setIdCardFile] = useState<File | null>(null);
@@ -435,13 +451,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [resumeDraft, setResumeDraft] = useState<SignupDraft | null>(null);
   const [inviteToken] = useState(() => new URLSearchParams(location.search).get('invite') || '');
   const [inviteDept, setInviteDept] = useState('');
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  // Date of birth replaces the old 18+ tick-box: under 16 cannot join (#305).
+  const [dobDay, setDobDay] = useState('');
+  const [dobMonth, setDobMonth] = useState('');
+  const [dobYear, setDobYear] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [policyVersion, setPolicyVersion] = useState(SIGNUP_POLICY_FALLBACK_VERSION);
   const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [forgotMasked, setForgotMasked] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
   const focusDuplicateIdRef = useRef(false);
+  const focusInviteCodeRef = useRef(false);
 
   // The keyboard squeezing the visible area must never strand the caret below
   // the fold: whenever the visual viewport changes shape, re-scroll the focused
@@ -615,11 +635,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   }, [mode, step]);
 
   useLayoutEffect(() => {
-    if (!focusDuplicateIdRef.current || mode !== 'signup' || step !== 1) return;
-    focusDuplicateIdRef.current = false;
-    const idField = document.getElementById('idNumber');
-    idField?.focus();
-    idField?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (mode !== 'signup' || step !== 1) return;
+    if (focusDuplicateIdRef.current) {
+      focusDuplicateIdRef.current = false;
+      const idField = document.getElementById('idNumber');
+      idField?.focus();
+      idField?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } else if (focusInviteCodeRef.current) {
+      focusInviteCodeRef.current = false;
+      const codeField = document.getElementById('inviteCode');
+      codeField?.focus();
+      codeField?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
   }, [mode, step]);
 
   useLayoutEffect(() => {
@@ -747,11 +774,40 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     if (idNumber.trim().length < 3) bad.push('idNumber');
     if (!department.trim()) bad.push('department');
     if (!level) bad.push('level');
+    if (accountType === 'student' && inviteCode && !INVITE_CODE_PATTERN.test(inviteCode)) {
+      fail(INVITE_CODE_FORMAT_MESSAGE, ['inviteCode']);
+      return false;
+    }
     if (bad.length) {
       fail('Fill in your name, matric number, department and level.', bad);
       return false;
     }
     return true;
+  };
+
+  const readDateOfBirth = (): { iso: string; age: number } | null => {
+    const iso = dateOfBirthFromParts(dobDay, dobMonth, dobYear);
+    if (!iso) return null;
+    const age = ageFromDateOfBirth(iso);
+    if (age === null) return null;
+    return { iso, age };
+  };
+
+  const validateAgeAndTerms = (): { iso: string } | null => {
+    const dob = readDateOfBirth();
+    if (!dob) {
+      fail(INVALID_DOB_MESSAGE, ['dob']);
+      return null;
+    }
+    if (dob.age < MIN_SIGNUP_AGE) {
+      fail(UNDER_SIXTEEN_MESSAGE, ['dob']);
+      return null;
+    }
+    if (!termsAccepted) {
+      fail('Please accept the Terms and the Privacy Policy to continue.', []);
+      return null;
+    }
+    return { iso: dob.iso };
   };
 
   const validateStep2 = (): boolean => {
@@ -768,11 +824,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       fail(weak, ['password']);
       return false;
     }
-    if (!ageConfirmed || !termsAccepted) {
-      fail('Please accept both statements to continue.', []);
-      return false;
-    }
-    return true;
+    return validateAgeAndTerms() !== null;
   };
 
   const handleContinue = () => {
@@ -786,10 +838,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   const submitSignup = async (skipProof: boolean) => {
     if (submittingRef.current) return;
-    if (!ageConfirmed || !termsAccepted) {
-      fail('Please accept both statements to continue.', []);
-      return;
-    }
+    const dob = validateAgeAndTerms();
+    if (!dob) return;
     const isGraduateSelected = accountType === 'student' && level === 'graduate';
     const submittedLevel: AcademicLevel =
       accountType === 'staff'
@@ -816,7 +866,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         password,
         recoveryEmail: email,
         phone: '',
-        ageConfirmed,
+        dateOfBirth: dob.iso,
+        ageConfirmed: true,
         termsAccepted,
         policyVersion,
         idCardFile: file,
@@ -824,6 +875,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           ? (proof === 'id' ? 'id' : proof === 'adm' ? 'document' : proof === 'vouch' ? 'vouch' : 'email')
           : undefined,
         inviteToken: accountType === 'student' && department === inviteDept ? inviteToken : undefined,
+        inviteCode: accountType === 'student' ? inviteCode || undefined : undefined,
         ...(isGraduateSelected
           ? { isGraduate: true, graduationClassYear: getGraduationClassYear() }
           : {}),
@@ -870,6 +922,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         focusDuplicateIdRef.current = true;
         setDuplicateIdError(message);
         setFieldErrors((current) => ({ ...current, idNumber: message }));
+        setStep(1);
+      } else if (message === INVITE_CODE_INVALID_MESSAGE) {
+        focusInviteCodeRef.current = true;
+        setFieldErrors((current) => ({ ...current, inviteCode: message }));
         setStep(1);
       }
     } finally {
@@ -1311,7 +1367,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   <button type="button" className="inline-link" data-sheet="terms">Terms</button>
                   {' '}and{' '}
                   {/* target-allow: inline legal link in a sentence */}
-                  <button type="button" className="inline-link" data-sheet="privacy">Privacy Policy</button>.
+                  <button type="button" className="inline-link" data-sheet="privacy">Privacy Policy</button>
+                  {' '}and{' '}
+                  {/* target-allow: inline legal link in a sentence */}
+                  <button type="button" className="inline-link" data-sheet="community-guidelines">Community Guidelines</button>.
                 </p>
               </div>
             </div>
@@ -1670,6 +1729,34 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         </button>
                       ))}
                     </div>
+                    {accountType === 'student' && (
+                      <div style={{ marginTop: 12 }}>
+                        {renderField('inviteCode', 'Invite code (optional)', {
+                          ph: '8 characters, e.g. K7M2PQ9X',
+                          val: inviteCode,
+                          ac: 'off',
+                          err: Boolean(fieldErrors.inviteCode),
+                          onChange: (e) => {
+                            setInviteCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8));
+                            setFieldErrors((p) => ({ ...p, inviteCode: undefined }));
+                            setError((current) =>
+                              current === INVITE_CODE_FORMAT_MESSAGE || current === INVITE_CODE_INVALID_MESSAGE
+                                ? null
+                                : current,
+                            );
+                          },
+                          inputProps: {
+                            minLength: 8,
+                            maxLength: 8,
+                            autoCapitalize: 'characters',
+                            autoCorrect: 'off',
+                            spellCheck: false,
+                            inputMode: 'text',
+                            enterKeyHint: 'next',
+                          },
+                        })}
+                      </div>
+                    )}
                     <div id="su-err">{errorLine}</div>
                   </div>
                 )}
@@ -1725,27 +1812,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       {strengthText}
                     </div>
                     <div className="grp flush" style={{ marginTop: 18 }}>
-                      <button
-                        ref={ageConsentRef}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={ageConfirmed}
-                        className="row hit-44"
-                        style={{ alignItems: 'flex-start', textAlign: 'left' }}
-                        onClick={() => { haptic('light'); setAgeConfirmed((v) => !v); clearErrors(); }}
-                      >
-                        <span
-                          className="rcheck"
-                          style={ageConfirmed
-                            ? { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, background: 'var(--tint2)', color: '#fff' }
-                            : { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, boxShadow: 'inset 0 0 0 1.8px var(--label3)' }}
-                        >
-                          {ageConfirmed && <Check size={14} strokeWidth={3.4} aria-hidden="true" />}
-                        </span>
-                        <span className="t-sub" style={{ flex: 1 }}>
-                          I’m a current or former GSU student, graduate or staff member aged 18 or over.
-                        </span>
-                      </button>
+                      <div className="f" style={{ margin: '0 0 12px' }} id="f-dob" role="group" aria-labelledby="dob-label">
+                        <label id="dob-label" htmlFor="dobDay" className="t-sub" style={{ display: 'block', marginBottom: 6 }}>Date of birth</label>
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                          <input id="dobDay" aria-label="Day of birth" inputMode="numeric" placeholder="DD" maxLength={2} autoComplete="bday-day"
+                            value={dobDay} aria-invalid={Boolean(fieldErrors.dob)}
+                            onChange={(e) => { setDobDay(e.target.value.replace(/\D/g, '')); clearErrors(); }}
+                            style={{ flex: '0 0 56px', width: 56 }} />
+                          <input id="dobMonth" aria-label="Month of birth" inputMode="numeric" placeholder="MM" maxLength={2} autoComplete="bday-month"
+                            value={dobMonth} aria-invalid={Boolean(fieldErrors.dob)}
+                            onChange={(e) => { setDobMonth(e.target.value.replace(/\D/g, '')); clearErrors(); }}
+                            style={{ flex: '0 0 56px', width: 56 }} />
+                          <input id="dobYear" aria-label="Year of birth" inputMode="numeric" placeholder="YYYY" maxLength={4} autoComplete="bday-year"
+                            value={dobYear} aria-invalid={Boolean(fieldErrors.dob)}
+                            onChange={(e) => { setDobYear(e.target.value.replace(/\D/g, '')); clearErrors(); }}
+                            style={{ flex: '0 0 84px', width: 84 }} />
+                        </div>
+                      </div>
                       <button
                         ref={termsConsentRef}
                         type="button"

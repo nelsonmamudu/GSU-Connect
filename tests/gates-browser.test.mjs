@@ -85,8 +85,6 @@ function gatesDouble() {
       state.signOuts += 1;
       return res.writeHead(204).end();
     }
-    // getMyAccountStatus() reads active_app_session first and treats anything
-    // but `true` as a failed check, so the double has to confirm the session.
     if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
       if (state.accountStatusFail) return res.writeHead(500).end(JSON.stringify({message: 'boom'}));
@@ -103,14 +101,7 @@ function gatesDouble() {
       return res.end(JSON.stringify([{key: 'allowed_email_domain', value: 'gsu.edu.ng'}]));
     }
     if (req.method === 'GET' && url.startsWith('/rest/v1/departments')) return res.end(JSON.stringify(DEPTS));
-    if (req.method === 'GET' && url.startsWith('/rest/v1/profiles')) {
-      // PostgREST shape depends on the request: `.maybeSingle()` asks for
-      // `application/vnd.pgrst.object+json` and gets one row; a plain select
-      // gets an array. Answer in kind or the app sees a row it cannot read.
-      const wantsObject = String(req.headers.accept || '').includes('pgrst.object');
-      if (wantsObject) return res.end(JSON.stringify(state.profile));
-      return res.end(JSON.stringify(state.profile ? [state.profile] : []));
-    }
+    if (req.method === 'GET' && url.startsWith('/rest/v1/profiles')) return res.end(JSON.stringify(state.profile));
     if (req.method === 'PATCH' && url.startsWith('/rest/v1/profiles')) return res.end('null');
     if (req.method === 'GET' && url.startsWith('/rest/v1/account_recovery')) return res.end('[]');
     if (req.method === 'POST') return res.end('null');
@@ -136,28 +127,16 @@ async function launchApp(t, handler) {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH});
   t.after(() => browser.close());
   const page = await browser.newPage({viewport: {width: 360, height: 640}, serviceWorkers: 'block'});
-  // The launch welcome sits in front of the signed-out gate; a returning visitor skips it.
-  await page.addInitScript(() => {
-    try { localStorage.setItem('gsu:launch-welcome-seen', '1'); } catch { /* storage blocked */ }
-  });
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   return {page, base: `http://127.0.0.1:${server.httpServer.address().port}`};
 }
 
 async function signIn(page, base) {
   await page.goto(base);
-  // The launch welcome leads with "Create account"; returning people take the
-  // second door, which is the sign-in form itself (no separate "Sign in" button).
-  await page.getByRole('button', {name: 'I already have an account'}).click();
-  await page.getByLabel('Matric / Staff ID', {exact: true}).fill('UG25/QAT/9101');
+  await page.getByRole('button', {name: 'Sign in'}).click();
+  await page.getByLabel('Matric number or email', {exact: true}).fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
-}
-
-/** Signing out returns to the launch screen's Get started door (no "Sign in" heading any more). */
-async function expectGetStarted(page) {
-  await page.getByRole('button', {name: 'I already have an account'}).waitFor({state: 'visible', timeout: 10000});
-  await page.getByRole('button', {name: 'Create account'}).waitFor({state: 'visible', timeout: 10000});
 }
 
 async function confirmSignOut(page) {
@@ -207,7 +186,7 @@ test('Pending gate renders, takes focus, and Check status reports honestly; sign
   await page.getByText('Not submitted. Complete your proof to finish verification.').waitFor({state: 'visible', timeout: 5000});
 
   await confirmSignOut(page);
-  await expectGetStarted(page);
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(state.signOuts, 1, 'sign out reaches the auth server');
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'the workspace never rendered');
 });
@@ -232,7 +211,7 @@ test('Rejected gate shows the reviewer reason and Check status reports the decis
   await page.getByText('Account rejected.').waitFor({state: 'visible', timeout: 5000});
 
   await confirmSignOut(page);
-  await expectGetStarted(page);
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
 });
 
 test('Suspended gate shows the reason, never exposes a moderator, and sign out leaves to authentication', async t => {
@@ -252,7 +231,7 @@ test('Suspended gate shows the reason, never exposes a moderator, and sign out l
   assert.equal(await page.getByRole('link', {name: /appeal/i}).count(), 0, 'the appeal is a button, not an identified moderator link');
 
   await confirmSignOut(page);
-  await expectGetStarted(page);
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
 });
 
 test('Expired alumni gate: the session is signed out and Back to Sign In lands on authentication', async t => {
@@ -265,7 +244,7 @@ test('Expired alumni gate: the session is signed out and Back to Sign In lands o
   await page.getByRole('heading', {name: 'Account expired'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
   await page.getByRole('button', {name: 'Back to Sign In'}).click();
-  await expectGetStarted(page);
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
 });
 
 test('Unavailable account gate: sign out leaves to authentication', async t => {
@@ -278,7 +257,7 @@ test('Unavailable account gate: sign out leaves to authentication', async t => {
   await page.getByRole('heading', {name: 'Account not available'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
   await page.getByRole('button', {name: 'Sign out'}).click();
-  await expectGetStarted(page);
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
 });
 
 test('Android back on a status gate is consumed by the gate and never enters the app shell', async t => {
@@ -302,7 +281,7 @@ test('Android back on a status gate is consumed by the gate and never enters the
   await dialog.waitFor({state: 'detached'});
   await page.getByRole('heading', {name: 'Your account is in review'}).waitFor({state: 'visible'});
   await confirmSignOut(page);
-  await expectGetStarted(page);
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'back from a gate must not open the workspace');
 });
 

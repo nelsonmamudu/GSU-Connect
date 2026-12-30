@@ -32,7 +32,10 @@ export type SettingsSubpage =
      back label, and it is the only screen that lists a soft-deleted post. */
   | 'deleted'
   | 'help'
+  | 'applock'
+  | 'applock-why'
   | 'about'
+  | 'invite-codes'
   /* Door Book p.536. Settings → Account → Recovery email, confirmed with a 6-digit code.
      Reachable only when `VITE_RECOVERY_CODE` is set (staging); production keeps the link flow
      that lives inside `settings/security` today. */
