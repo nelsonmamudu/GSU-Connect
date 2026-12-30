@@ -1,7 +1,2 @@
 https://www.gsuconnect.com/* https://gsuconnect.com/:splat 301
 https://gsu-connect.vercel.app/* https://gsuconnect.com/:splat 301
-/delete-account /delete-account.html 200
-/privacy /privacy.html 200
-/community-guidelines /community-guidelines.html 200
-/download /download.html 200
-/terms /terms.html 200
