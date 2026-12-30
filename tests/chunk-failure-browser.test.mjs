@@ -182,7 +182,8 @@ test('A failed root-level lazy import shows Retry instead of a blank page; Retry
 
   blockBanner = false;
   await retry.click();
-  await page.getByRole('button', {name: 'Sign in'}).waitFor({state: 'visible', timeout: 15000});
+  // Retry mounts the redesigned launch flow again: its first intro slide appears.
+  await page.getByText('Your people, all in one place.', {exact: true}).waitFor({state: 'visible', timeout: 15000});
   assert.equal(await page.getByRole('heading', {name: 'Something went wrong'}).count(), 0, 'Retry mounts the app again once the chunk is reachable');
 });
 
@@ -223,7 +224,8 @@ test('Browser Back from sign-in and sign-up returns to a working welcome screen,
 
   blockBanner = false;
   await page.goBack();
-  await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible', timeout: 15000});
+  // Back lands on the launch flow's Get started screen (the welcome was already seen).
+  await page.getByRole('button', {name: 'I already have an account', exact: true}).waitFor({state: 'visible', timeout: 15000});
   assert.equal(await page.getByRole('heading', {name: 'Something went wrong'}).count(), 0, 'Back leaves the error screen for a working screen');
-  assert.ok(await page.getByRole('button', {name: 'Sign in'}).isVisible());
+  assert.ok(await page.getByRole('button', {name: 'Create account', exact: true}).isVisible());
 });

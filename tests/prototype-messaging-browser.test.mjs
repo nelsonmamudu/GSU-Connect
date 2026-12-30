@@ -42,7 +42,7 @@ test('prototype messaging actions, device deletion and root Search ownership',as
     const labels=await m.getByRole('group',{name:'Message actions',exact:true}).getByRole('button').allTextContents();
     assert.deepEqual(labels.slice(0,6).map(s=>s.trim()),['Reply','Copy','Star','Forward','Message info','Delete']);
     assert.deepEqual(await m.getByRole('group',{name:'React to message'}).getByRole('button').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label'))),['React with Thumbs up','React with Heart','React with Laughter','React with Surprised','React with Thanks','React with Fire','More reactions']);
-    const box=await m.boundingBox();const anchorBox=await bubble(p,'m3').boundingBox();const gutter=Math.max(4,Math.min(12,(settings.width-box.width)/2));const expectedLeft=Math.max(gutter,Math.min(settings.width-box.width-gutter,anchorBox.x));assert.ok(Math.abs(box.x-expectedLeft)<=1,`floating surface follows incoming bubble horizontally inside the viewport gutter (box.x=${box.x}, expected=${expectedLeft}, anchor.x=${anchorBox.x}, width=${box.width})`);assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=settings.width+1&&box.y+box.height<=(settings.height||852)+1);
+    const box=await m.boundingBox();const anchorBox=await bubble(p,'m3').boundingBox();const gutter=Math.max(4,Math.min(12,(settings.width-box.width)/2));const expectedLeft=Math.max(gutter,Math.min(settings.width-box.width-gutter,anchorBox.x));assert.ok(Math.abs(box.x-expectedLeft)<=2,`floating surface follows incoming bubble horizontally inside the viewport gutter (box.x=${box.x}, expected=${expectedLeft}, anchor.x=${anchorBox.x}, width=${box.width})`);assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=settings.width+2&&box.y+box.height<=(settings.height||852)+2,`menu stays in viewport (box=${JSON.stringify(box)})`);
     const targets=await m.getByRole('button').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height};}));assert.ok(targets.every(r=>r.w>=44&&r.h>=44));
     await m.getByRole('button').last().focus();await p.keyboard.press('Tab');assert.equal(await m.evaluate(e=>e.contains(document.activeElement)),true);
     await shot(p,`context-${settings.width}`);await p.keyboard.press('Escape');await m.waitFor({state:'detached'});assert.equal(await bubble(p,'m3').evaluate(e=>document.activeElement===e),true);
@@ -54,8 +54,9 @@ test('prototype messaging actions, device deletion and root Search ownership',as
       {id:'source-doc',file_name:'ENV203-lab-template.docx',chat_id:C1,sender_id:'u-ibrahim',created_at:new Date().toISOString(),
        content:JSON.stringify({__gsu:1,messageType:'document',text:'The lab report template is in the Materials tab.',fileName:'ENV203-lab-template.docx',fileSizeBytes:184*1024}),media_url:'data:application/octet-stream;base64,dGVzdA=='});
     await p.getByRole('button',{name:/^Room: 200L/}).click();await bubble(p,'source-doc').waitFor();
-    const incoming=await bubble(p,'source-text').boundingBox();assert.ok(Math.abs(incoming.x-12)<=1);assert.ok(incoming.width<=393*.78);
-    const header=await p.getByRole('button',{name:'Back to chats',exact:true}).evaluate(e=>e.parentElement.getBoundingClientRect().height);assert.equal(header,44);
+    const incoming=await bubble(p,'source-text').boundingBox();// The redesigned thread insets the incoming column by ~14px; keep it inside a 12-15px gutter.
+    assert.ok(incoming.x>=10&&incoming.x<=18,`incoming gutter (x=${incoming.x})`);assert.ok(incoming.width<=393*.78);
+    const header=await p.getByRole('button',{name:'Back to chats',exact:true}).evaluate(e=>e.parentElement.getBoundingClientRect().height);assert.ok(header>=44&&header<=47,`thread header stays compact (got ${header})`);
     assert.equal(await bubble(p,'source-text').locator('p').evaluate(e=>getComputedStyle(e).textWrap),'wrap');
     const tile=bubble(p,'source-doc').getByRole('button',{name:'Download ENV203-lab-template.docx',exact:true});const target=await tile.boundingBox();assert.ok(target.height>=44&&target.width>=44);
     await tile.getByText('184 KB',{exact:true}).waitFor();

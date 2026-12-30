@@ -1425,6 +1425,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
+                  inputMode="text"
                   enterKeyHint="next"
                   onFocus={() => setLoginFocus('idNumber')}
                   onBlur={(e) => {

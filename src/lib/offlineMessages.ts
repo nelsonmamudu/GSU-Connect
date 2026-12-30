@@ -2,6 +2,8 @@
 // "TypeError: Failed to fetch" are internal detail and must never reach a
 // student-facing error message.
 
+import { OFFLINE_MESSAGE } from './requestError';
+
 export const OFFLINE_SEND_MESSAGE =
   'You are offline. Your message was not sent. Try again when you have signal.';
 
@@ -39,6 +41,6 @@ export function friendlySendError(
 /** Replace raw fetch exceptions inside workspace error strings. */
 export function friendlyWorkspaceError(message: string | null | undefined): string | null {
   if (!message) return null;
-  if (isNetworkFailure(message)) return OFFLINE_WORKSPACE_MESSAGE;
+  if (isNetworkFailure(message)) return OFFLINE_MESSAGE;
   return message;
 }

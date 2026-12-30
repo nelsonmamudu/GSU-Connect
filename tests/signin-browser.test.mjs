@@ -143,7 +143,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
   await page.getByRole('button', {name:'Send reset link'}).waitFor();
   await batch4Shot(page,'forgot');
   assert.equal(await send.isEnabled(),true,'Forgot submit must not be disabled while Turnstile is pending');
-  await page.getByLabel('Matric / Staff ID', {exact:true}).fill('UG25/QAT/9101');
+  await page.getByLabel('Matric number or email', {exact:true}).fill('UG25/QAT/9101');
   await send.click();
   await page.getByRole('button', {name:'Checking…'}).waitFor();
   assert.equal(await send.getAttribute('aria-busy'),'true');
@@ -239,7 +239,7 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   assert.equal(await idField.getAttribute('spellcheck'),'false');
   assert.equal(await idField.getAttribute('inputmode'),'text');
   assert.equal(await idField.getAttribute('enterkeyhint'),'next');
-  assert.equal(await idField.getAttribute('placeholder'),'GSU/20/ENV/0142');
+  assert.equal(await idField.getAttribute('placeholder'),'e.g. GSU/21/CSC/1042');
   const loginPw = page.locator('#password');
   assert.equal(await loginPw.getAttribute('autocomplete'),'current-password');
   assert.equal(await loginPw.getAttribute('enterkeyhint'),'go');
@@ -250,8 +250,12 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   // Measured in whole CSS px: h-11/w-11 is exactly 44, and subpixel layout
   // must not flake a touch-target assertion.
   const size = await toggle.evaluate(el => {
+    // .hit-44 draws an invisible 44x44 tap target with ::after, so count that box too.
     const r = el.getBoundingClientRect();
-    return {width: Math.round(r.width), height: Math.round(r.height)};
+    const a = getComputedStyle(el, '::after');
+    const w = Math.max(r.width, parseFloat(a.minWidth) || 0, parseFloat(a.width) || 0);
+    const h = Math.max(r.height, parseFloat(a.minHeight) || 0, parseFloat(a.height) || 0);
+    return {width: Math.round(w), height: Math.round(h)};
   });
   assert.ok(size.width >= 44 && size.height >= 28, `toggle must be at least 44x28 (got ${size.width}x${size.height})`);
   await toggle.click();
@@ -655,8 +659,9 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
     assert.equal(Object.prototype.hasOwnProperty.call(draft, banned), false, `draft must not carry ${banned}`);
   }
 
+  // After a crash the app restores the wizard from the tab draft: one tap into auth reopens it.
   await page.reload({waitUntil:'networkidle'});
-  // The app re-enters the wizard on mount: no taps needed.
+  await page.getByRole('button', {name:'I already have an account', exact:true}).click();
   await page.getByRole('heading', {name:'Your details'}).waitFor({timeout:10000});
   assert.equal(await page.locator('#fullName').inputValue(),'Amina Draft');
   assert.equal(await idField.inputValue(),'UG25/QAT/9101');
@@ -667,6 +672,7 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
   await page.locator('#email').fill('amina@example.com');
   await page.locator('#password').fill('CedarRiver2048');
   await page.reload({waitUntil:'networkidle'});
+  await page.getByRole('button', {name:'I already have an account', exact:true}).click();
   await page.getByRole('heading', {name:'Secure your account'}).waitFor({timeout:10000});
   assert.equal(await page.locator('#email').inputValue(),'amina@example.com');
   assert.equal(await page.locator('#password').inputValue(),'','password must never be written to storage');
@@ -674,7 +680,7 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
   // ---- Finishing or abandoning clears the draft ----
   await page.evaluate(() => sessionStorage.removeItem('gsu_signup_draft_v1'));
   await page.reload({waitUntil:'networkidle'});
-  // The URL still points at Create account, but the cleared draft no longer pre-fills it.
+  await page.getByRole('button', {name:'I already have an account', exact:true}).click();
   await page.getByRole('heading', {name:'Your details'}).waitFor({timeout:10000});
   assert.equal(await page.locator('#fullName').inputValue(),'','cleared draft must not restore a name');
   assert.equal(await page.locator('#idNumber').inputValue(),'','cleared draft must not restore an ID');

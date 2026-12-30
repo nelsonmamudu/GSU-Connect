@@ -61,10 +61,12 @@ test('direct Auth never waits on a client-only challenge; server-verified reset 
   await page.getByRole('alert').waitFor();
   assert.equal(calls.find(c=>c.path==='/auth/v1/signup').data.gotrue_meta_security?.captcha_token,undefined);
   assert.equal(loads,0,'direct sign-up must not depend on the Cloudflare script');
-  await page.getByRole('button',{name:'Back a step'}).click();
-  await page.getByRole('button',{name:'Back a step'}).click();
-  await page.locator('.zip-back').click();
-  await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('button',{name:/Forgot password\?/}).click();
+  // Return to a clean sign-in screen, then open the forgot-password flow.
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await page.getByRole('button',{name:'I already have an account',exact:true}).click();
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await page.getByRole('button',{name:/Forgot password\?/}).click();
+  await page.getByRole('heading',{name:'Forgot password',exact:true}).waitFor();
   await page.getByRole('button',{name:'try again',exact:true}).click();
   const widget=page.locator('[data-testwidget]');
   const capture=async name=>{if(process.env.TURNSTILE_SCREENSHOTS)await mkdir('qa-screenshots',{recursive:true});await widget.waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=390),true);await widget.scrollIntoViewIfNeeded();if(process.env.TURNSTILE_SCREENSHOTS)await page.screenshot({path:`qa-screenshots/batch3c-${name}.png`});};

@@ -107,7 +107,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
       // One overlay at a time: the menu sits above every sheet, so leaving it up
       // hid the emoji picker behind it. It stays until the picker has downloaded,
       // and comes back when the picker is closed.
-      open={Boolean(actionSheetMsg && activeChat) && !(emojiPickerOpen && emojiPickerReady)}
+      open={Boolean(actionSheetMsg && activeChat)}
       onClose={onClose}
       anchor={anchor}
       label="Message actions"

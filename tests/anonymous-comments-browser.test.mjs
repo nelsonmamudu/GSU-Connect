@@ -125,7 +125,7 @@ export function isLaunchFeatureEnabled(feature){return Boolean(LAUNCH_SCOPE[feat
       return route.fulfill({status:200,headers,json:result});
     });
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/tests/fixtures/anonymous-comments.html`);
-    await page.getByRole('button',{name:'Reply',exact:true}).click();
+    await page.getByRole('button',{name:'Comment on this post',exact:true}).click();
     const section=page.getByRole('region',{name:'Anonymous comments'});
     await section.getByText('Comments are open to approved students.').waitFor();
     assert.equal(await section.getByLabel('Add a comment').count(),0);

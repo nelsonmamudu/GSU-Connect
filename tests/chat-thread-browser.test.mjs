@@ -57,7 +57,8 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
   for(const settings of [{width:375},{width:375,dark:true},{width:320},{width:320,dark:true},{width:320,height:640,dark:true,xl:true},{width:1280}]){
     await t.test(`thread and composer geometry ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);
-      assert.equal(await page.getByTestId('pull-to-refresh').evaluate(el=>getComputedStyle(el).position),'absolute','pull-to-refresh stays out of flow');
+      // The feed's inline pull-to-refresh row stays mounted but hidden while a chat thread is open.
+      assert.equal(await page.getByTestId('pull-to-refresh').isVisible(),false,'feed pull-to-refresh stays out of the chat thread');
       const style=await bubble(page,'m-edit').evaluate(e=>({radius:getComputedStyle(e).borderRadius,tail:getComputedStyle(e,'::before').content}));
       assert.match(style.radius,/^22px/);assert.ok(['none','normal','""'].includes(style.tail));
       assert.equal(await page.locator('.gx-chat-wallpaper').evaluate(e=>getComputedStyle(e).backgroundImage.includes('url(')),false);
@@ -135,6 +136,7 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
     await message(page).fill('Newest message after scroll');
     await page.getByRole('button',{name:'Send message',exact:true}).click();
     await waitForState(page,()=>state.messages.some(m=>m.chat_id===C3&&m.content==='Newest message after scroll'));
+    await page.getByText('Newest message after scroll',{exact:true}).waitFor();
     await page.waitForFunction(()=>{const el=document.querySelector('.gx-chat-wallpaper');return Math.abs(el.scrollTop-(el.scrollHeight-el.clientHeight))<=2;});
     const sent=await readGeometry();
     assert.ok(Math.abs(sent.top-sent.maxScroll)<=2,'sending lands on the newest message');

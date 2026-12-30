@@ -69,6 +69,7 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder="Search classmates and staff"
           aria-label="Search people to message"
+          className="min-h-[44px] w-full bg-transparent outline-none"
         />
       </div>
       {!newChatQuery.trim() && (

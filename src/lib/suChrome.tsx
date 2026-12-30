@@ -113,6 +113,7 @@ export const suTop = (belowSafeArea: number): string =>
 /** A screen that owns the whole viewport — the Door Book's `Page` with no chrome of its own. */
 export const suScreen: CSSProperties = {
   position: 'fixed',
+  zIndex: 100,
   left: 0,
   right: 0,
   bottom: 0,

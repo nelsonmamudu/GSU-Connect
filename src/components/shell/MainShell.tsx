@@ -357,6 +357,8 @@ export function MainShell() {
   const [exploreSegment, setExploreSegment] = useState<'people' | 'market' | 'rides'>('people');
   const [exploreFiltersActive, setExploreFiltersActive] = useState(false);
   const handleExploreActiveFilters = useCallback((active: boolean) => setExploreFiltersActive(active), []);
+  // Chapter 11: Chat info is a pushed page on phones (Door Book row 326), so ChatsView must own the page state.
+  const handleChatInfoPageChange = useCallback(() => {}, []);
   const [chatComposeIntent, setChatComposeIntent] = useState<{
     kind: 'chat' | 'group' | 'radar';
     nonce: number;
@@ -3065,6 +3067,7 @@ export function MainShell() {
               <React.Suspense fallback={<ShellSkeleton label="Loading chats…" rows={8} />}>
                 <LazyChatsView
                   currentUser={currentUser}
+                  onInfoPageChange={handleChatInfoPageChange}
                   chats={chatsForView}
                   groupsReady={chatsHydrated || Boolean(workspaceError)}
                   error={workspaceError}

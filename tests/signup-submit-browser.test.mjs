@@ -292,20 +292,26 @@ test('Step 3 submit while offline shows a clear message and keeps every typed va
   const {page, base} = await launchApp(t, handler);
   await reachStep3(page, base);
 
+  // The phone is genuinely offline: navigator.onLine is false and the request cannot leave.
+  await page.context().setOffline(true);
   await page.getByRole('button', {name: 'Submit without proof'}).click();
 
-  await page.getByText('Network error. Please check your internet connection and try again.').waitFor({state: 'visible', timeout: 10000});
-  assert.equal(await page.getByRole('heading', {name: 'Add proof'}).count(), 1, 'the person stays on step 3');
+  // Door Book p.532: a send the network never carried gets the failure screen.
+  await page.getByRole('heading', {name: "We couldn't send your sign-up"}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByText('Your answers are saved on this phone. Check your connection and try again.').waitFor({state: 'visible'});
+  await page.getByRole('button', {name: 'Try again', exact: true}).waitFor({state: 'visible'});
 
-  // Data kept: back a step, and everything typed is still there.
-  await page.getByRole('button', {name: 'Back a step'}).click();
-  await page.getByRole('heading', {name: 'Secure your account'}).waitFor();
-  assert.equal(await page.locator('#email').inputValue(), 'amina@example.com');
-  assert.equal(await page.locator('#password').inputValue(), 'CedarRiver2048', 'the password is kept in memory, never in storage');
-  await page.getByRole('button', {name: 'Back a step'}).click();
-  await page.getByText('Your details', {exact: true}).waitFor();
+  // Data kept: Finish later returns to Welcome with a Resume sign-up card, and Resume restores the answers.
+  await page.getByRole('button', {name: 'Finish later', exact: true}).click();
+  await page.getByRole('button', {name: 'Resume', exact: true}).waitFor({state: 'visible'});
+  await page.getByRole('button', {name: 'Resume', exact: true}).click();
+  await page.getByRole('heading', {name: 'Your details', exact: true}).waitFor({state: 'visible'});
   assert.equal(await page.locator('#fullName').inputValue(), 'Amina Bello Musa');
   assert.equal(await page.locator('#idNumber').inputValue(), 'UG25/QAT/9101');
+  await page.getByRole('button', {name: 'Continue', exact: true}).click();
+  await page.getByRole('heading', {name: 'Secure your account'}).waitFor();
+  assert.equal(await page.locator('#email').inputValue(), 'amina@example.com');
+  assert.equal(await page.locator('#password').inputValue(), '', 'the password is never stored; it is asked for again');
 });
 
 async function batch4Shot(page,name){if(process.env.CAPTURE_REMAINING_DIR){await mkdir(process.env.CAPTURE_REMAINING_DIR,{recursive:true});await page.screenshot({path:`${process.env.CAPTURE_REMAINING_DIR}/${name}.png`,animations:'disabled'});}}
