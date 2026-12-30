@@ -53,12 +53,31 @@ test('prototype fidelity: real feed, Library and Chats controls', async t => {
   async function noPageOverflow(page) {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 1),true,'no page-wide horizontal overflow');
   }
+  // The shell eases its gutter in on first paint. Measure only after the layout
+  // has been identical for three frames, or the entry transition makes geometry flaky.
+  async function settleLayout(page) {
+    await page.evaluate(async () => {
+      const main = document.querySelector('main');
+      if (!main) return;
+      const read = () => { const r = main.getBoundingClientRect(); return `${r.x}:${r.width}`; };
+      let last = read();
+      let same = 0;
+      const start = performance.now();
+      while (same < 3 && performance.now() - start < 2000) {
+        await new Promise(r => requestAnimationFrame(r));
+        const now = read();
+        same = now === last ? same + 1 : 0;
+        last = now;
+      }
+    });
+  }
 
   for (const settings of [{width:320},{width:393},{width:393,dark:true},{width:320,xl:true},{width:1280}]) {
     await t.test(`Pulse rows at ${JSON.stringify(settings)}`,async t=>{
       const page = await pageFor(t,settings);
       await page.goto(base+'/tests/fixtures/prototype-alignment.html');
       await page.locator('[data-pulse-post]').first().waitFor();
+      await settleLayout(page);
       assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),Boolean(settings.dark));
       if(settings.xl) assert.equal(await page.evaluate(()=>document.documentElement.style.getPropertyValue('--ts')),'1.25');
       const geometry = await page.locator('[data-pulse-post]').evaluateAll(es=>es.map(e=>{
