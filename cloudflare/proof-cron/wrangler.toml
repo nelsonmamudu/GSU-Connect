@@ -1,0 +1,10 @@
+# Worker that runs the daily proof cleanup on Cloudflare.
+# Deploy: npx wrangler deploy --config cloudflare/proof-cron/wrangler.toml
+# Secret: CRON_SECRET (same value as the Pages project).
+name = "gsu-connect-proof-cron"
+main = "index.js"
+compatibility_date = "2026-12-30"
+workers_dev = false
+
+[triggers]
+crons = ["0 3 * * *"]
