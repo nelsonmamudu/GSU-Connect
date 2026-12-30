@@ -2,18 +2,30 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "proxy": {
     "entrypoint": "proxy.js",
-    "matcher": ["/"]
+    "matcher": [
+      "/"
+    ]
   },
   "redirects": [
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "www.gsuconnect.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "www.gsuconnect.com"
+        }
+      ],
       "destination": "https://gsuconnect.com/$1",
       "permanent": true
     },
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "gsu-connect.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "gsu-connect.vercel.app"
+        }
+      ],
       "destination": "https://gsuconnect.com/$1",
       "permanent": true
     }
@@ -105,5 +117,10 @@
       "path": "/api/proof-cleanup",
       "schedule": "0 3 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "**": false
+    }
+  }
 }
