@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   BadgeCheck,
   BookOpen,
+  Briefcase,
   Bookmark,
   Camera,
   IdCard,
@@ -62,6 +63,7 @@ interface ProfileViewProps {
   theme?: AppTheme;
   onToggleTheme?: () => void;
   onOpenAdminPanel?: () => void;
+  onOpenRoleTools?: () => void;
   onOpenReview?: () => void;
   onAddMoment?: () => void;
   onOpenSettings?: () => void;
@@ -101,6 +103,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   onOpenLibrary,
   onOpenReview,
   onOpenAdminPanel,
+  onOpenRoleTools,
   canReview = false,
   canAccessAdmin = false,
   reviewCount = 0,
@@ -455,10 +458,21 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
         </ListGroup>
       </section>
 
-      {(canReview || canAccessAdmin) && (
+      {(canReview || canAccessAdmin || onOpenRoleTools) && (
         <section aria-label="Staff tools">
           <SectionTitle>Staff tools</SectionTitle>
           <ListGroup>
+            {onOpenRoleTools && (
+              <ListRow
+                icon={Briefcase}
+                tone="blue"
+                title="Role tools"
+                subtitle="Class rep, lecturer, office and staff tools"
+                wrap
+                chevron
+                onClick={onOpenRoleTools}
+              />
+            )}
             {canReview && onOpenReview && (
               <ListRow
                 icon={BadgeCheck}
