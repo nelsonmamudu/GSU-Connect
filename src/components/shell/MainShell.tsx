@@ -89,6 +89,7 @@ import { haptic } from '../../lib/haptics';
 import { DesktopRail } from '../../components/shell/DesktopRail';
 import { readStaffDoor, STAFF_TAB_SCREENS, type StaffScreenId } from '../../lib/staffDoor';
 import { readAdmin19Door, ADMIN19_TAB_SCREENS, type Admin19ScreenId } from '../../lib/adminDoor';
+import { readState18Door, STATE18_TAB_SCREENS, type State18ScreenId } from '../../lib/stateDoor';
 import { TabBar } from '../../components/shell/TabBar';
 import { ScreenHeader } from '../../components/shell/ScreenHeader';
 import { ToastProvider } from '../../components/system/Toast';
@@ -195,6 +196,11 @@ const LazyCampusView = lazyChunk(() =>
 );
 import { isCurrentUserFounder } from '../../services/founder';
 
+const LazyStatesChapterView = lazyChunk(() =>
+  import('../../components/StatesChapterView').then((m) => ({ default: m.StatesChapterView })),
+  'cover'
+);
+
 const LazyAdminView = lazyChunk(() =>
   import('../../components/AdminView').then((m) => ({ default: m.AdminView })),
   'inline'
@@ -289,6 +295,9 @@ export function MainShell() {
   // Chapter 19 stack: null when closed; `?admin19=<id>` opens one screen directly.
   const [admin19Screen, setAdmin19Screen] = useState<Admin19ScreenId | null>(() => readAdmin19Door());
   const tabBeforeAdmin19Ref = useRef<AppTab | null>(null);
+  // Chapter 18 stack: null when closed; `?state18=<id>` opens one system state directly.
+  const [state18Screen, setState18Screen] = useState<State18ScreenId | null>(() => readState18Door());
+  const tabBeforeState18Ref = useRef<AppTab | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
@@ -1724,6 +1733,14 @@ export function MainShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [admin19Screen]);
 
+  // Chapter 18 tab states sit over the Campus tab bar, as the Book draws them.
+  useEffect(() => {
+    if (!state18Screen || !STATE18_TAB_SCREENS.has(state18Screen)) return;
+    if (tabBeforeState18Ref.current === null) tabBeforeState18Ref.current = activeTab;
+    if (activeTab !== 'campus') setActiveTab('campus');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state18Screen]);
+
   // Android hardware back (Blueprint §12). Sheets and dialogs claim priority 100
   // first; this one handler then walks Create → Admin → open chat → pushed
   // sub-view → Pulse, and only steps aside on Pulse with nothing open.
@@ -2382,11 +2399,14 @@ export function MainShell() {
      screen the design keeps the bar on: the course list scrolls under it. */
   const staffTabShown = Boolean(staffScreen && STAFF_TAB_SCREENS.has(staffScreen));
   const admin19TabShown = Boolean(admin19Screen && ADMIN19_TAB_SCREENS.has(admin19Screen));
+  const state18TabShown = Boolean(state18Screen && STATE18_TAB_SCREENS.has(state18Screen));
   const hideMobileTabBar = staffScreen
     ? !staffTabShown
     : admin19Screen
       ? !admin19TabShown
-      : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
+      : state18Screen
+        ? !state18TabShown
+        : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -2449,6 +2469,23 @@ export function MainShell() {
     }
   };
 
+  const closeState18 = (restoreTab = true) => {
+    setState18Screen(null);
+    if (tabBeforeState18Ref.current) {
+      if (restoreTab) setActiveTab(tabBeforeState18Ref.current);
+      tabBeforeState18Ref.current = null;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('state18')) {
+        url.searchParams.delete('state18');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleSelectPrimaryTab = (tab: PrimaryTab) => {
     setChatSettingsEntry(null);
     setNotificationChatEntry(null);
@@ -2461,6 +2498,10 @@ export function MainShell() {
       tabBeforeAdmin19Ref.current = null;
       closeAdmin19(false);
     }
+    if (state18Screen) {
+      tabBeforeState18Ref.current = null;
+      closeState18(false);
+    }
     clearDeepLinkQuery();
     if (activeTab === tab) {
       window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
@@ -2472,6 +2513,7 @@ export function MainShell() {
   const openProfile = () => {
     if (staffScreen) closeStaff();
     if (admin19Screen) closeAdmin19();
+    if (state18Screen) closeState18();
     const owner = owningPrimaryTab(activeTab);
     if (owner) setProfileReturnTab(owner);
     setAdminPanelOpen(false);
@@ -2802,7 +2844,7 @@ export function MainShell() {
         ref={primaryStageRef}
         className="gx-primary-stage"
         data-resting="false"
-        style={adminOpen || staffScreen || admin19Screen ? { display: 'none' } : undefined}
+        style={adminOpen || staffScreen || admin19Screen || state18Screen ? { display: 'none' } : undefined}
       >
         <div
           ref={stageScrollRef}
@@ -3298,7 +3340,7 @@ export function MainShell() {
       <React.Suspense fallback={<ShellSkeleton label="Loading…" rows={6} />}>
         <LazyPushedShellLayer
           activeTab={activeTab}
-          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen)}
+          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen)}
           routes={pushedRoutes}
           currentUser={currentUser}
           onOpenProfile={openProfile}
@@ -3360,6 +3402,19 @@ export function MainShell() {
             currentUser={{ ...currentUser, grants: grantRoles }}
             onNavigate={setAdmin19Screen}
             onClose={closeAdmin19}
+            roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
+            onOpenExternal={() => false}
+          />
+        </React.Suspense>
+      )}
+
+      {state18Screen && (
+        <React.Suspense fallback={<ShellSkeleton label="Loading system state…" rows={5} />}>
+          <LazyStatesChapterView
+            screen={state18Screen}
+            currentUser={{ ...currentUser, grants: grantRoles }}
+            onNavigate={setState18Screen}
+            onClose={closeState18}
             roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
             onOpenExternal={() => false}
           />
