@@ -225,9 +225,6 @@
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-.pt-safe-3 {
-  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
-}
 
 /*
  * Elevation. Three tiers, defined once: cards rest, popovers lift, sheets and
@@ -554,20 +551,7 @@ html.dark {
   left: 60px;
 }
 
-/* A card you can press. */
-.glass-lift {
-  transition:
-    transform 180ms var(--spring),
-    box-shadow 180ms var(--spring),
-    border-color 180ms var(--spring);
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .glass-lift:hover {
-    transform: translateY(-1px);
-    border-color: var(--color-line-strong);
-    box-shadow: var(--gx-shadow-float);
-  }
 }
 
 /* ---- Social surfaces ----------------------------------------------------- */
@@ -582,7 +566,7 @@ html.dark {
  */
 .gx-story-rail {
   display: flex;
-  gap: 14px;
+  gap: 10px;
   overflow-x: auto;
   padding-block: 4px 10px;
   scroll-snap-type: x proximity;
@@ -661,17 +645,11 @@ textarea::placeholder {
 
 .glass-hero,
 .glass-toggle,
-.glass-chip,
 .gx-chip {
   position: relative;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   box-shadow: var(--gx-shadow-float);
-}
-
-.glass-pill {
-  position: relative;
-  border: 0;
 }
 
 /*
@@ -700,12 +678,10 @@ textarea::placeholder {
 
 .glass-pill,
 .glass-toggle,
-.glass-chip,
 .gx-chip {
   border-radius: 999px;
 }
 
-.glass-chip,
 .gx-chip {
   background: var(--color-surface);
   box-shadow: none;
@@ -713,12 +689,6 @@ textarea::placeholder {
 
 .glass-toggle {
   background: var(--color-sunken);
-}
-
-/* Sheets and dialogs supply their own rounding; only fill in when they don't. */
-.glass-sheet:not([class*="rounded"]),
-.lg.lg-sheet:not([class*="rounded"]) {
-  border-radius: 38px;
 }
 
 /* ---- The legacy `.lg` surfaces (policy sheets, popovers) ------------------ */
@@ -739,34 +709,6 @@ textarea::placeholder {
 
 .lg.lg-prim:hover {
   background: var(--color-brand-strong);
-}
-
-.lg.lg-sm {
-  box-shadow: var(--gx-shadow);
-}
-
-.lg.lg-seg {
-  display: flex;
-  border-radius: 999px;
-  padding: 3px;
-}
-
-.lg.lg-seg > button {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-}
-
-.lg-thumb {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  border-radius: 999px;
-  background: var(--color-surface);
-  box-shadow: var(--gx-shadow);
-  transition:
-    transform 220ms var(--spring),
-    width 220ms var(--spring);
 }
 
 /* ---- Grouped lists ------------------------------------------------------ */
@@ -799,15 +741,6 @@ textarea::placeholder {
   color: var(--color-ink-muted);
 }
 
-/*
- * The rail is the dock's desktop twin, so it speaks the same shape language:
- * 22px panel, 16px rows, and a tinted lozenge on the active destination.
- */
-html[data-rail] .app-rail,
-.app-rail .rail-panel {
-  border-radius: 22px;
-}
-
 /* Zip press feedback for every interactive control. */
 .gx-press,
 .gx-press-sm,
@@ -831,17 +764,10 @@ html[data-rail] .app-rail,
 .gx-dock-motion {
   transition: transform .5s var(--spring), opacity .3s ease-out;
 }
-.gx-fab-motion {
-  transition: width .45s var(--spring), height .45s var(--spring), bottom .45s var(--spring);
-}
 .gx-post-action {
   transition: transform .35s var(--spring), color .2s;
 }
 .gx-post-action:active { transform: scale(.88); }
-.glass.live.gx-create-fab:active {
-  transition: transform var(--d-spring) var(--spring), opacity .2s, background .2s;
-}
-
 /* Invisible 44×44 touch-target expander for compact inline actions where visual
    box growth would disrupt row alignment. Never stack adjacent .hit-44 controls
    closer than their expanded 44×44 bounds. */
@@ -859,24 +785,6 @@ html[data-rail] .app-rail,
   width: 100%;
   height: 100%;
   transform: translate(-50%, -50%);
-}
-
-/* ---- Floating tab bar --------------------------------------------------- */
-/* The mobile dock is rendered by shell/TabBar.tsx with `.glass` from
-   styles/glass.css — never pin/flatten it into an opaque full-width bar here. */
-
-.gx-tab-glide {
-  position: absolute;
-  top: 5px;
-  bottom: 5px;
-  border-radius: 999px;
-  background: rgb(20 24 27 / 0.09);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-}
-
-html.dark .gx-tab-glide {
-  background: rgb(255 255 255 / 0.1);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
 /* Selected pills use a short explicit keyframe rather than @starting-style races. */
@@ -898,21 +806,6 @@ html.dark .gx-tab-glide {
   isolation: isolate;
 }
 
-/* Pulse keeps the zip's 40px visual segment while each tab retains a 44px hit area. */
-.gx-pulse-seg {
-  height: 40px;
-}
-.gx-pulse-seg::before {
-  inset: 0;
-}
-.gx-pulse-seg > button {
-  height: 40px;
-  min-height: 40px;
-}
-.gx-pulse-seg .gx-seg-thumb {
-  top: 4px;
-  bottom: 4px;
-}
 .gx-seg::before {
   content: "";
   position: absolute;
@@ -950,7 +843,8 @@ html.dark .chip-selected {
   box-shadow: none;
 }
 
-/* Final §5 Skeleton: shimmer rows using iOS --fill / --fill-2. */
+/* Final §5 Skeleton: one shimmer. Shape comes from the caller (inline radius
+   where a circle is wanted), so every loading state reads as one material. */
 .gx-skel {
   border-radius: 10px;
   background: linear-gradient(90deg, var(--fill) 25%, var(--fill-2) 37%, var(--fill) 63%);
@@ -971,41 +865,6 @@ html.dark .chip-selected {
   line-height: 1.45;
 }
 
-/* ---- Hub tiles ---------------------------------------------------------- */
-
-.neo-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 106px;
-  padding: 14px;
-  border-radius: 22px;
-  text-align: left;
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  box-shadow: none;
-  transition:
-    transform 160ms var(--spring),
-    border-color 160ms var(--spring);
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.neo-tile:active {
-  transform: scale(0.985);
-}
-
-.neo-tile-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  color: var(--tile-ink, var(--color-ink));
-  background: var(--tile-bg, var(--color-sunken));
-}
 
 /* Overlay fades and mount transitions use explicit keyframes without @starting-style races. */
 @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1215,7 +1074,6 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
 .auth-rise { animation: rise 430ms var(--out) both; }
 
 @media (hover: hover) and (pointer: fine) {
-  .glass-sheen { overflow: hidden; }
 }
 
 /* Turnstile mounts here: with `interaction-only` it renders nothing until a tap,
@@ -1484,19 +1342,8 @@ html[data-reduce-motion="true"] :is(.gx-sheet-enter, .gx-menu-pop, .gx-emoji-pop
   animation-name: fadeOnly !important;
 }
 
-html[data-reduce-motion="true"] :is(.gx-tabbar > span[aria-hidden="true"], .gx-tab-glide, .gx-seg-thumb) {
-  transition: none !important;
-}
-
 html[data-reduce-motion="true"] :is(.gx-card-shine-sweep, .gx-heart-pop, .gx-pulse-dot, .gx-shimmer, .gx-skel) {
   animation: none !important;
-}
-
-html[data-reduce-motion="true"] :is(button, [role="button"], a, .gx-press, .gx-press-sm, .neo-tile, .press, .pr, .gx-post-action):active,
-html[data-reduce-motion="true"] .glass.live:active,
-html[data-reduce-motion="true"] .glass.live.touching,
-html[data-reduce-motion="true"] .glass-lift:hover {
-  transform: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1516,17 +1363,8 @@ html[data-reduce-motion="true"] .glass-lift:hover {
   :root :is(.gx-sheet-enter, .gx-menu-pop, .gx-emoji-pop, .gx-alert-pop, .gx-pill-in, .auth-rise, .gx-push-enter, .gx-cover-panel) {
     animation-name: fadeOnly !important;
   }
-  :root :is(.gx-tabbar > span[aria-hidden="true"], .gx-tab-glide, .gx-seg-thumb) {
-    transition: none !important;
-  }
   :root :is(.gx-card-shine-sweep, .gx-heart-pop, .gx-pulse-dot, .gx-shimmer, .gx-skel) {
     animation: none !important;
-  }
-  :root :is(button, [role="button"], a, .gx-press, .gx-press-sm, .neo-tile, .press, .pr, .gx-post-action):active,
-  :root .glass.live:active,
-  :root .glass.live.touching,
-  :root .glass-lift:hover {
-    transform: none !important;
   }
 }
 
@@ -1537,7 +1375,6 @@ html[data-increase-contrast="true"] :is(
   .neo-tile,
   .glass-hero,
   .glass-toggle,
-  .glass-chip,
   .gx-chip,
   .lg,
   .glass-sheet,
@@ -1563,7 +1400,6 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
     .neo-tile,
     .glass-hero,
     .glass-toggle,
-    .glass-chip,
     .gx-chip,
     .lg,
     .glass-sheet,
@@ -1588,8 +1424,8 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
 .gx-card-shine-sweep { animation: cardShine 900ms var(--out) 1 both; }
 @keyframes shimmer { from { background-position: -200px 0; } to { background-position: 200px 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes shake { 0%,100% { transform: none; } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
-@keyframes drift { 0%,100% { transform: translate(0,0); } 50% { transform: translate(12px,-16px); } }
+@keyframes shake { 0% { transform: none; } 14% { transform: translateX(-6px); } 30% { transform: translateX(6px); } 45% { transform: translateX(-5px); } 60% { transform: translateX(5px); } 78% { transform: translateX(-2px); } 100% { transform: none; } }
+
 @keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 @keyframes heart { 0% { transform: scale(0) rotate(-12deg); opacity: 0; } 20% { transform: scale(1.25) rotate(4deg); opacity: 1; } 45% { transform: scale(.95); } 70% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
 @keyframes menuPop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
@@ -1607,42 +1443,12 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
 .gx-emoji-pop { animation: menuPop 450ms var(--spring) both; }
 .gx-alert-pop { animation: menuPop 450ms var(--spring) both; transform-origin: center; }
 
-.noscroll { scrollbar-width: none; }
-.noscroll::-webkit-scrollbar { display: none; }
-
 
 /* ---- Whispers: deliberately a different room (Blueprint §07) -------------
  * Scoped semantic tokens switch every post card, chip and caption inside the
  * anonymous room to solid night surfaces with AA-readable ink, without
  * touching the rest of Pulse. No blur is added.
  */
-.whisper-room {
-  --color-surface: #1d2327;
-  --color-canvas: #13171a;
-  --color-sunken: #262d32;
-  --color-surface2: #262d32;
-  --color-ink: #f3f6f5;
-  --color-ink-2: #d3dad7;
-  --color-ink-3: #a3ada9;
-  --color-ink-soft: #d3dad7;
-  --color-ink-body: #d3dad7;
-  --color-ink-muted: #a3ada9;
-  --color-line: rgba(255, 255, 255, 0.1);
-  --color-line-strong: rgba(255, 255, 255, 0.2);
-  --color-brand: #4be0a0;
-  --color-brand-ink: #4be0a0;
-  --color-brand-soft: #152b21;
-  --color-brand-subtle: #152b21;
-  --color-on-brand: #ffffff;
-  --color-gold-soft: #2b250f;
-  --color-gold-ink: #ffd45e;
-  --color-coral-soft: rgba(255, 122, 69, 0.16);
-  --color-coral-ink: #ff9d92;
-  --color-sky-soft: rgba(45, 140, 255, 0.18);
-  --color-sky-ink: #8dc0ff;
-  --gx-shadow: none;
-}
-
 /* ===== Phase 4: Final §7.2 chat bubbles & §7.4 Campus timeline ===== */
 .gx-bubble-me {
   background: linear-gradient(160deg, #0c8254, var(--brand-fill));
@@ -1871,44 +1677,6 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
    and the Create button covered the Explore tab. */
 .gx-tabbar {
   position: absolute;
-}
-
-/* The month grid is a 7-column spatial control: 7 × 44px is wider than a
-   320px phone, so scaling the numerals to 2x made the row collide. The grid
-   keeps its 44px cells and caps only its numerals, while the day list below
-   scales in full. */
-:root[data-text-scale='xl'] .gx-cal-day,
-:root[data-text-scale='ax1'] .gx-cal-day,
-:root[data-text-scale='ax2'] .gx-cal-day,
-:root[data-text-scale='ax3'] .gx-cal-day,
-:root[data-text-scale='ax4'] .gx-cal-day,
-:root[data-text-scale='ax5'] .gx-cal-day {
-  /* The app's text-scale rule multiplies this value by --ts, so 9px renders
-     as 18px at 2x. The numeral is capped; the day list below still scales. */
-  font-size: 9px;
-  width: 100%;
-}
-
-/* The file-type tile is 48px. At 2x its three letters no longer fit, so the
-   label is capped like the calendar numerals; the rest of the card scales. */
-:root[data-text-scale='xl'] .gx-filetype,
-:root[data-text-scale='ax1'] .gx-filetype,
-:root[data-text-scale='ax2'] .gx-filetype,
-:root[data-text-scale='ax3'] .gx-filetype,
-:root[data-text-scale='ax4'] .gx-filetype,
-:root[data-text-scale='ax5'] .gx-filetype {
-  font-size: 6px;
-}
-
-/* At 2x the course code fills the folder card, so its decorative icon would sit
-   on the letters. The icon is hidden; the code and count remain. */
-:root[data-text-scale='xl'] .gx-foldericon,
-:root[data-text-scale='ax1'] .gx-foldericon,
-:root[data-text-scale='ax2'] .gx-foldericon,
-:root[data-text-scale='ax3'] .gx-foldericon,
-:root[data-text-scale='ax4'] .gx-foldericon,
-:root[data-text-scale='ax5'] .gx-foldericon {
-  display: none;
 }
 
 /* A category chip may carry a long label (Off-Campus (Tumfure)); inside a

@@ -19,6 +19,15 @@ interface PostActionsBarProps {
   onToggleLike: () => void;
   onOpenReplies?: () => void;
   onShare: () => void;
+  /**
+   * Rows 92/94 (The Door Book P#092): when set, the two-arrow button stops being a
+   * device-local bookmark and opens the reshare sheet instead. Every feed surface passes
+   * this; surfaces that predate it (the hot tab's zip cards) keep the old behaviour until
+   * they are re-worked, which is why it is optional rather than a rewrite of the store.
+   */
+  onReshare?: () => void;
+  /** Server-backed count of reshares of this post that this reader can see. */
+  reshareCount?: number;
   onToast?: (message: string) => void;
   /** Whispers hide reply counts while anonymous comments are launch-locked. */
   showReplies?: boolean;
@@ -46,6 +55,8 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
   onToggleLike,
   onOpenReplies,
   onShare,
+  onReshare,
+  reshareCount = 0,
   onToast,
   showReplies = true,
   zeroReplyLabel,
@@ -83,115 +94,143 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
     );
   }, [liked, zipPulse]);
 
+  /* The design's post row: comments · reshare · like on the left with their
+     counts, share · save on the right, 13px semibold labels on `text-l2`. */
+  const pill = `gx-post-action gx-press relative inline-flex items-center gap-1 text-[13px] font-semibold tabular-nums transition-colors ${
+    dark ? 'text-white/75 active:text-white' : 'text-ink-2 hover:text-ink'
+  }`;
+  const glyph = `gx-post-action gx-press relative grid place-items-center ${
+    dark ? 'text-white/75 active:text-white' : 'text-ink-2 hover:text-ink'
+  }`;
+  const likeTone = liked
+    ? dark
+      ? 'text-[#ff8fa8]'
+      : 'text-[#ff2d55]'
+    : '';
+  const markTone = reposted || saved ? (dark ? 'text-[#4be0a0]' : 'text-brand') : '';
+
   return (
     <div
-      className={`${zipPulse ? 'flex w-full max-w-[320px] items-center justify-between gap-0' : '-mx-1 flex items-center justify-between gap-0.5 pt-1'} ${dark ? 'text-white/75' : 'text-ink-2'}`}
-      style={zipPulse ? { padding: '8px 0 4px 54px' } : undefined}
+      className={`flex items-center justify-between ${dark ? 'mt-3 text-white/75' : 'mt-2.5 text-ink-2'}`}
     >
-      {showReplies ? (
+      <div className="flex items-center gap-5">
         <button
           type="button"
+          disabled={likeBusy}
+          aria-label={
+            likeAriaLabel ||
+            (liked
+              ? likeCount > 0
+                ? `Unlike post (${likeCount})`
+                : 'Unlike post'
+              : likeCount > 0
+                ? `Like post (${likeCount})`
+                : 'Like post')
+          }
+          aria-pressed={liked}
           onClick={() => {
             haptic('light');
-            onOpenReplies?.();
+            onToggleLike();
           }}
-          aria-label={
-            replyCount === 0 && zeroReplyLabel
-              ? zeroReplyLabel
-              : replyCount === 0
-                ? 'Reply'
-                : `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`
-          }
-          className={`gx-post-action gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 ${zipPulse ? 'text-[14px]' : 'text-[13px]'} tabular-nums ${idle}`}
+          className={`${pill} hit-44 disabled:opacity-60 ${likeTone}`}
         >
-          <MessageCircle className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-          {replyCount === 0 && zeroReplyLabel ? (
-            <span className="text-[14px] font-semibold">{zeroReplyLabel}</span>
-          ) : replyCount > 0 ? (
-            <span>{formatCompactCount(replyCount)}</span>
-          ) : null}
+          <span ref={likeIconRef} className="inline-flex">
+            <Heart
+              className={`h-[22px] w-[22px] ${liked ? 'fill-current' : ''}`}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </span>
+          {likeCount > 0 ? <span>{formatCompactCount(likeCount)}</span> : null}
         </button>
-      ) : null}
 
-      <button
-        type="button"
-        aria-label={reposted ? 'Remove reshare mark on this device' : 'Mark for resharing on this device'}
-        aria-pressed={reposted}
-        onClick={() => {
-          haptic('light');
-          try {
-            const next = toggleRepost();
-            onToast?.(next ? 'Marked for resharing on this device. Use Share to send it.' : 'Reshare mark removed');
-          } catch (error) { onToast?.(error instanceof Error ? error.message : 'Could not update this device.'); }
-        }}
-        className={`gx-post-action gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] tabular-nums ${
-          reposted ? (dark ? 'bg-white/10 text-[#4be0a0]' : 'bg-tint-bg text-brand') : idle
-        }`}
-      >
-        <Repeat2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-      </button>
+        {showReplies ? (
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              onOpenReplies?.();
+            }}
+            aria-label={
+              replyCount === 0 && zeroReplyLabel
+                ? zeroReplyLabel
+                : replyCount === 0
+                  ? 'Reply'
+                  : `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`
+            }
+            className={`${pill} hit-44 ${dark ? '' : ''}`}
+          >
+            <MessageCircle className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
+            {replyCount === 0 && zeroReplyLabel ? (
+              zeroReplyLabel
+            ) : replyCount > 0 ? (
+              formatCompactCount(replyCount)
+            ) : null}
+          </button>
+        ) : null}
 
-      <button
-        type="button"
-        disabled={likeBusy}
-        aria-label={
-          likeAriaLabel ||
-          (liked
-            ? likeCount > 0
-              ? `Unlike post (${likeCount})`
-              : 'Unlike post'
-            : likeCount > 0
-              ? `Like post (${likeCount})`
-              : 'Like post')
-        }
-        aria-pressed={liked}
-        onClick={() => {
-          haptic('light');
-          onToggleLike();
-        }}
-        className={`gx-post-action gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 ${zipPulse ? 'text-[14px]' : 'text-[13px]'} tabular-nums disabled:opacity-60 ${
-          liked ? (dark ? 'bg-white/10 text-[#ff8fa8]' : zipPulse ? 'text-[#ff2d55]' : 'text-pink-ink hover:bg-pink-soft') : idle
-        }`}
-      >
-        <span ref={likeIconRef} className="inline-flex">
-          <Heart
-            className={`h-5 w-5 ${liked ? zipPulse ? 'fill-[#ff2d55] text-[#ff2d55]' : 'fill-[var(--pink)] text-[var(--pink)]' : ''}`}
-            strokeWidth={1.8}
-            aria-hidden="true"
-          />
-        </span>
-        {likeCount > 0 ? <span>{formatCompactCount(likeCount)}</span> : null}
-      </button>
+        <button
+          type="button"
+          /* Two different jobs, and the button says which one it is doing. With a sheet
+             to open it is row 92's reshare affordance; without one it is still the
+             device-local mark, and its label must not promise a reshare it cannot make. */
+          aria-label={
+            onReshare
+              ? reshareCount > 0
+                ? `Reshare this post, reshared ${reshareCount} times`
+                : 'Reshare or quote this post'
+              : reposted
+                ? 'Remove reshare mark on this device'
+                : 'Mark for resharing on this device'
+          }
+          aria-pressed={onReshare ? undefined : reposted}
+          onClick={() => {
+            haptic('light');
+            if (onReshare) {
+              onReshare();
+              return;
+            }
+            try {
+              const next = toggleRepost();
+              onToast?.(next ? 'Marked for resharing on this device. Use Share to send it.' : 'Reshare mark removed');
+            } catch (error) { onToast?.(error instanceof Error ? error.message : 'Could not update this device.'); }
+          }}
+          className={`${pill} hit-44 ${markTone}`}
+        >
+          <Repeat2 className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
+          {onReshare && reshareCount > 0 ? <span>{formatCompactCount(reshareCount)}</span> : null}
+        </button>
+      </div>
 
-      <button
-        type="button"
-        aria-label={saved ? 'Remove bookmark' : 'Save post'}
-        aria-pressed={saved}
-        onClick={() => {
-          haptic('light');
-          try {
-            const next = toggleSave();
-            onToast?.(next ? 'Saved on this device' : 'Removed from saved on this device');
-          } catch (error) { onToast?.(error instanceof Error ? error.message : 'Could not save on this device.'); }
-        }}
-        className={`gx-post-action gx-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2.5 ${
-          saved ? (dark ? 'bg-white/10 text-[#4be0a0]' : 'bg-tint-bg text-brand') : idle
-        }`}
-      >
-        <Bookmark className={`h-5 w-5 ${saved ? 'fill-current' : ''}`} strokeWidth={1.8} aria-hidden="true" />
-      </button>
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          aria-label="Share post"
+          onClick={() => {
+            haptic('light');
+            onShare();
+          }}
+          className={`${glyph} hit-44`}
+        >
+          <Upload className="h-[21px] w-[21px]" strokeWidth={2} aria-hidden="true" />
+        </button>
 
-      <button
-        type="button"
-        aria-label="Share post"
-        onClick={() => {
-          haptic('light');
-          onShare();
-        }}
-        className={`gx-post-action gx-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2.5 ${idle}`}
-      >
-        <Upload className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-      </button>
+        <button
+          type="button"
+          aria-label={saved ? 'Remove bookmark' : 'Save post'}
+          aria-pressed={saved}
+          onClick={() => {
+            haptic('light');
+            try {
+              const next = toggleSave();
+              onToast?.(next ? 'Saved on this device' : 'Removed from saved on this device');
+            } catch (error) { onToast?.(error instanceof Error ? error.message : 'Could not save on this device.'); }
+          }}
+          className={`${glyph} hit-44 ${markTone}`}
+        >
+          <Bookmark className={`h-[21px] w-[21px] ${saved ? 'fill-current' : ''}`} strokeWidth={2} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 };

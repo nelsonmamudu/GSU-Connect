@@ -1,0 +1,369 @@
+; Which screens share a row inside each topic. Topics not listed here simply run in order.
+; "=Title" is a matched row from ../pairs.txt. "Title | screens" is a row made here.
+; Screens after "|" are app letter + number (W T H I X F) or a GSU Connect id. The screens that
+; follow each one in its group go underneath it, in order, until the next listed screen. Screens
+; that come before the first listed one go under the matched screen of the first row.
+# Opening the app
+Opening the app | H342 X1 A-001
+Main screens | H1 C-001
+# Welcome and sign-up
+=Welcome
+=Your details
+=Choosing a password
+=Proving who you are
+# First steps after joining
+=Asking to send notifications
+=Adding a picture
+Terms and a recovery email | B-014
+Interests, people to follow and first feed | I36 X27
+# Signing in
+=Signing in | X967
+# Forgot password
+Forgot password | I1233 A-014
+# Checking who you are, and account status
+Account status and identity checks | I1107 H326 X942 B-001
+# Logging out
+=Signing out
+# Home feed
+=Home feed | H144 X321
+=Further down the feed
+Feed tabs and menus | X225 X588 F250 C-005
+# Choosing what your feed shows
+=Choosing a feed | X319
+Making your own feed | H162 X840
+Tuning what you see | H239 I975 X531 X233
+# A post, its comments and replies
+=Post and replies
+=Writing a reply
+# Liking, reacting and opening a photo
+=Liking a post
+=Photo full screen
+# Saving posts
+Saving a post | I165 X732 F349 C-013
+=Saved items
+# Reposting and quoting
+=Reposting
+Quoting | X191
+Drawing or reacting on a repost | H189 Iv1 X290
+# Sharing a post
+=Share sheet
+Sharing to a story | H22
+# Post menu, hiding and "not interested"
+=Post menu
+=After hiding a post | I109
+About the post and who can join in | X221 F193
+# Reporting a post
+=Report: choose a reason
+=Report sent
+# Your own post: edit, pin, delete
+Menu on your post | H115 X207 F335 C-054
+Copying, pinning and archiving | H131 X214
+# How your post is doing
+=How a post did | H110 X314
+Sorting replies and activity | H211
+# Writing a post
+=Create menu
+=Empty composer
+=Text typed
+Several posts and coloured backgrounds | X196 F29
+=After posting
+# Who can see and reply
+=Who can see or reply
+Changing it later | H136
+# Adding photos
+Picking photos | I196 X40 F57
+=Photo attached
+# Editing photos
+Text, stickers, crop and light | H42 I216 X48
+Shapes, filters and collage | I243 I261 X68
+# Captions, photo descriptions and warnings
+Describing a photo | H81 I309 X57
+Captions | I266
+# Tagging people, places and topics
+People | I277 X71 F40
+Places and events | H100 I285 F56
+Topics | H40 C-044
+# Music, stickers and GIFs in a post
+Stickers, GIFs and music | H89 X187 F36
+# Polls and questions in a post
+=New poll
+=Poll filled in
+=Poll after voting
+# Drafts and posting later
+Saving a draft | H105 I210 X201
+=Drafts and posting later
+# Watching stories
+=Stories row | W393
+=Watching one
+Reacting and replying | I78 C-058
+# Taking or picking a story photo or video
+=Camera
+=Before sharing | I351
+Effects | I381
+# Writing and drawing on a story
+Adding text | W412 I359 F94
+Text styles and drawing | I408 I491
+# Story stickers and GIFs
+Stickers | I421 F71
+More stickers and GIFs | I437 I455 I469 I483
+# Story music and voice
+Music | W417 F101
+Voice | W436
+# Story effects, filters and AI
+Effects and filters | I392 F109
+AI effects | I376
+# Story collages and templates
+Collage | W430 I401 F128
+Templates | F120
+# Who watched, highlights and old stories
+Who viewed your story | I52 F333
+Replying to answers | I61
+Highlights | I64 I121
+Old stories | I1156 H-018
+# Short status and notes
+Short status | W502 I705
+Replying to a note | I757
+# Watching reels
+Watching reels | I650 F275 C-056
+Reel menu and playback | I665 F287
+Your own reel | F339 H-018
+# Reel comments, gifts and saving
+Comments, gifts and saving | I657 F282
+# Making a reel
+Making a reel | I507 F218 C-062
+Drafts | I518 F231
+Templates, topics and sharing | I525 F241
+# Reel camera, timer and green screen
+Camera and green screen | I562 F249
+Settings and timer | I584
+# Going live
+Starting a live video | T183 I597 X150
+Running it | I615 X163
+Scheduling, editing and deleting | I606 X176
+# Chats list and filters
+=No chats yet
+=Chats list
+=Filtering chats
+# Searching your chats
+=Searching chats | T228
+# Starting a chat
+=New chat | W37
+# Swiping, pinning, archiving and selecting chats
+=Swiping right
+=Swiping left
+=Holding a chat
+Selecting several chats | W389 T213 I808
+=Archived chats
+# Chat folders and lists
+Chat lists and folders | W528 T252
+Favourites | W270
+# Locked, secret and private chats
+=Locking a chat or the app | W374 X406
+Secret and private chats | W267 T146 I937 E-014
+# AI assistant chats
+Chatting with AI | W28 H118 X365 F344
+Talking by voice | W449 X382
+# Chatting and typing
+=Direct chat | W39 T33
+=Typing a message
+# Message menu, reactions and replies
+=Menu on their message
+=Reaction added
+=Replying to a message | D-062
+=Message info
+# Forwarding a message
+=Forwarding
+# Editing, deleting and reporting a message
+=Menu on your message
+=Editing a sent message
+=Deleting a message
+=Selecting several messages
+Reporting a message | X480 D-051
+# Pinning and translating a message
+Pinning a message | W71 T43 I896
+# Sending and opening photos and video
+=Attach menu
+=Photo with a caption
+=Photo open in a chat
+Video, and saving to the phone | W140 W254
+# Editing a photo before sending, and AI pictures
+AI pictures | W82 W131 I844
+Crop, stickers, drawing and effects | W91 W122
+# View once and photos that vanish
+=View once
+Photos that vanish | I684
+# Sending a location
+=Location
+Friends on a map | I733
+# Sharing a contact
+=Contact | T149
+# Sending files and documents
+=File
+# Polls, events and checklists in a chat
+Polls | W173 I793 D-070 E-028
+=Event
+Checklists | T86
+# Stickers and GIFs in a chat
+=Stickers and GIFs
+Making stickers | W207 I850
+More to send in a chat | I864 I900
+# Voice notes
+=Recording a voice note
+=Voice note in the chat
+# Searching in a chat
+=Searching in a chat
+# Media, files, starred and saved messages
+Media, files and starred messages | W231 E-013
+Saved messages | T244 H-048
+# Contact and chat info
+=Chat info
+Nicknames | I927
+# Muting a chat
+=Muting a chat
+# Chat theme and wallpaper
+Theme and wallpaper | W240 T140 I920
+# Disappearing messages, clearing and exporting
+=Disappearing messages
+Exporting and clearing | W279
+# Making a group chat
+=New group: choosing members
+=New group: name
+=New group opened
+# Talking in a group
+Talking in a group | T200 I776 E-026
+# Group info, members and admins
+=Group info
+=Group members
+Picture, links and permissions | W295 T196
+Adding and removing people | W321 I789 X435
+=Leaving a group
+# Joining and inviting by link
+=Joining a group
+# Channels and broadcasts
+Channels | W439 E-041
+Broadcasts | W353 W543
+# Public groups and communities: finding and joining
+=Public communities
+Visiting and joining one | X759 F182 E-045
+Searching | X769
+# Public groups and communities: making and running one
+Making one | X772 F393
+Rules and settings | H235 X781 F414 I-015
+Inviting people, moderators and posts | X812 X819 X827 F407 I-029
+# Calls list, links and scheduled calls
+Calls list | W447 W497 T226
+Call links and scheduled calls | W485 T179
+# Voice and video calls
+=Voice and video calls | W462
+Group calls and watching together | W479 I943
+Call settings | T246
+# Your own profile
+=Your profile | H265 I980 X525 F308
+Links, banners and setting up | H288 I984 X509
+Searching your posts | X534
+# Profile picture, cover and avatar
+=Changing your picture | T13 F312 F420
+# Editing your profile
+=Editing your profile | F321
+=Writing your bio | X548
+Rearranging and adding more | I1052 I1065 X561 H-016
+# QR code, card and inviting friends
+=Your QR code or card
+# Someone's profile
+=Someone’s profile
+=Profile menu
+About the account and its followers | X270
+# Friends, followers and requests
+Followers, friends and requests | H272 I117 F297 G-016
+Finding friends and following menu | I127 F305
+# Finding people and contacts
+Contacts and people | W501 T222 I1074 G-001
+Adding and editing a contact | W327 T162
+=Filters
+# Blocking, muting and reporting people
+=Blocking someone
+Restricting someone | I131
+Reporting someone | H175 F175
+# Explore and trends
+=Explore
+Topics, scores and charts | X334 X348 X359
+# Search
+=Searching
+=Search results
+=Nothing found
+# Places and maps
+Places | I175 F265
+# Notifications
+=Notifications
+# Finding and joining events
+Finding and replying to an event | F436 C-033
+=Events | F448 F480
+# Making an event
+Making an event | F453 G-041
+Inviting people | F476
+# Marketplace
+=Buying and selling
+Selling | F375 G-039
+An item, paying and filters | F358 F366 F376
+# Professional accounts and insights
+Insights and dashboards | H294 I989 X602
+Switching to a professional account | I1055
+Recaps, lessons and tools | I1000 I1004 I1205 X865 X870
+# Paid plans and getting verified
+Paid plans | W519 I1127 X591
+More plans and getting verified | I1187 I1193
+Managing the plan | I1216 X615
+# Payments, gifts and wallet
+Setting up payments and gifts | T61 T75 T289 I1123 X617
+X Money | X626 X639 X645 X661 X683 X692 X701 X714
+# Settings home and menus
+Menus | X508 X876 F340 H-020
+=Settings
+# Account details
+Your account | W512 X578 F548 H-010
+Username, phone and country | X880
+Automated, parody and fan accounts | X893 X905
+# Password, security and two-step sign-in
+=Account and security | I1090
+=Changing your password
+Two-step sign-in | I1099 X923
+# Linked devices and connected apps
+=Using another device | H-029
+Connected apps | I1112
+# Using more than one account
+Adding and switching accounts | W514 H310 I1077 X581
+Removing saved accounts | I1223
+# Privacy
+=Privacy
+Limiting unwanted contact | I1177
+# Notification settings
+=Notification settings
+# Dark mode, colours and icons
+=Appearance
+=Settings in dark mode
+=Home in dark mode
+=Chat in dark mode
+App icon, colours and tab bar | T285 I641 X606 X963 F543
+# Text size and easier reading
+=Text size
+# Storage, data and chat backup
+=Storage and data | W590
+Backing up and moving chats | W579 W581 W594
+Power saving | T288
+# Downloading your data
+Downloading your data | W569 H-052
+# Closing the account
+=Deleting your account
+After someone dies | I1144
+# Help, reporting a problem and about
+=Help
+=About
+# Your activity and time spent
+Time spent | H328 I1166
+What you saw and liked | I1159 X727
+# Content and ad preferences
+Content and ads | H320 I1114
+# Home screen widgets
+Home screen widgets | W603 H344 I1242 X972 F564
+# Loading
+=Loading

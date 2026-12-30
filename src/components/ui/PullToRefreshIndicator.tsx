@@ -1,5 +1,5 @@
 import React from 'react';
-import { DsChevronUp } from '../system/icons';
+import { BrandMark } from '../system/BrandMark';
 
 export interface PullToRefreshIndicatorProps {
   distance: number;
@@ -8,7 +8,17 @@ export interface PullToRefreshIndicatorProps {
   tilt: number;
 }
 
-/** Zip-style pull indicator: follows the finger, parks at 30px, then spins. */
+/**
+ * Design p.74: the small green GSU mark with "Updating the gist…" beside it,
+ * inline in the feed under the tab row.
+ *
+ * It is a row, not a floating chip: it sits in the flow where the design puts
+ * it, pushes the moments and the feed down while it is out, and never covers
+ * the tabs. Below the threshold it reads "Pull to update", at the threshold
+ * "Release to update", and once the reads are out the mark turns while the line
+ * says "Updating the gist…". A screen reader hears the same words the screen
+ * shows.
+ */
 export const PullToRefreshIndicator: React.FC<PullToRefreshIndicatorProps> = ({
   distance,
   armed,
@@ -16,10 +26,8 @@ export const PullToRefreshIndicator: React.FC<PullToRefreshIndicatorProps> = ({
   tilt,
 }) => {
   const visible = refreshing || distance > 0;
-  const progress = Math.min(1.15, distance / 90);
-  const translateY = refreshing ? 30 : Math.min(distance * 0.5, 74) - 20;
-  const scale = refreshing ? 1 : 0.6 + 0.4 * progress;
-  const rotation = refreshing ? 0 : tilt;
+  const progress = Math.min(1, distance / 90);
+  const label = refreshing ? 'Updating the gist…' : armed ? 'Release to update' : 'Pull to update';
 
   return (
     <div
@@ -27,21 +35,22 @@ export const PullToRefreshIndicator: React.FC<PullToRefreshIndicatorProps> = ({
       data-testid="pull-to-refresh"
       data-armed={armed ? 'true' : 'false'}
       data-state={refreshing ? 'refreshing' : armed ? 'armed' : 'pulling'}
-      className="glass pointer-events-none absolute left-1/2 top-0 z-30 grid h-10 w-10 place-items-center rounded-full text-brand shadow-float"
+      className="pointer-events-none flex items-center justify-center gap-2 overflow-hidden text-brand-ink"
       style={{
-        position: 'absolute',
-        marginLeft: -20,
+        height: refreshing ? 34 : Math.round(34 * progress),
         opacity: refreshing ? 1 : progress,
-        transform: `translateY(${translateY}px) scale(${scale}) rotate(${rotation}deg)`,
-        transition: distance === 0 || refreshing
-          ? 'transform 560ms var(--spring), opacity 300ms ease-out'
-          : 'none',
+        transition: refreshing ? 'height 220ms ease-out, opacity 220ms ease-out' : 'none',
       }}
     >
-      <DsChevronUp className={`h-5 w-5 ${refreshing ? 'gx-spin' : ''}`} aria-hidden="true" />
-      <span className="sr-only" aria-live="polite">
-        {refreshing ? 'Refreshing' : armed ? 'Release to refresh' : 'Pull to refresh'}
+      <span
+        className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px] bg-brand text-brand-on ${refreshing ? 'gx-spin' : ''}`}
+        aria-hidden="true"
+        style={{ transform: refreshing ? undefined : `rotate(${Math.round(tilt)}deg)` }}
+      >
+        <BrandMark size={14} />
       </span>
+      <span className="whitespace-nowrap text-[13px] font-semibold">{label}</span>
+      <span className="sr-only" aria-live="polite">{label}</span>
     </div>
   );
 };

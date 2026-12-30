@@ -15,7 +15,7 @@ import {
   ShoppingBag,
   Users,
 } from 'lucide-react';
-import { useFeatureFlag } from '../config/featureFlags';
+import { featureEnabled } from '../lib/featureFlags';
 import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { GlassSheet } from './ui/Glass';
 import { OverlayPortal } from './ui/OverlayPortal';
@@ -125,8 +125,9 @@ function TileGrid({
 /**
  * Final §7.16 Create sheet: Social (4) · Chat (2) · Campus life (4) · Staff &
  * class reps (2). Locked staff tiles stay tappable and explain why.
- * Event is retained separately under More campus tools. Tiles for a feature
- * whose switch is off are absent, not greyed out.
+ * Event is retained separately under More campus tools. Sell and Offer a ride
+ * are behind their launch flags: while a switch is off the tile is absent, not a
+ * "coming soon" preview (docs/design/redesign-decisions.md, Create sheet).
  */
 export const CreateSheet: React.FC<CreateSheetProps> = ({
   open,
@@ -135,10 +136,6 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
   canBroadcastRadar = false,
   onPick,
 }) => {
-  const momentsEnabled = useFeatureFlag('moments');
-  const confessionsEnabled = useFeatureFlag('confessions');
-  const marketplaceEnabled = useFeatureFlag('marketplace');
-  const ridesErrandsEnabled = useFeatureFlag('rides_errands');
   const [staffAlertOpen, setStaffAlertOpen] = useState(false);
   const okRef = useRef<HTMLButtonElement | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
@@ -173,7 +170,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     onPick(action);
   };
 
-  const socialTiles: CreateTile[] = [
+  const social: CreateTile[] = [
     {
       key: 'post',
       label: 'Post',
@@ -203,9 +200,6 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       tone: 'blue',
     },
   ];
-  const social = socialTiles.filter((tile) =>
-    tile.key === 'moment' ? momentsEnabled : confessionsEnabled
-  );
 
   const chat: CreateTile[] = [
     {
@@ -224,7 +218,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
   ];
 
-  const lifeTiles: CreateTile[] = [
+  const life: CreateTile[] = [
     {
       key: 'ask-class',
       label: 'Ask the class',
@@ -254,8 +248,9 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       tone: 'teal',
     },
   ];
-  const life = lifeTiles.filter((tile) =>
-    tile.key === 'sell' ? marketplaceEnabled : tile.key === 'ride' ? ridesErrandsEnabled : true
+
+  const lifeOnly = life.filter((tile) =>
+    tile.key === 'sell' ? featureEnabled('marketplace') : tile.key === 'ride' ? featureEnabled('rides_errands') : true,
   );
 
   const more: CreateTile[] = [
@@ -299,7 +294,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
         <div className="space-y-5 px-1 pb-8 pt-1">
           <TileGrid title="Social" items={social} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="Chat" items={chat} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
-          <TileGrid title="Campus life" items={life} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
+          <TileGrid title="Campus life" items={lifeOnly} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="Staff & class reps" items={staff} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="More campus tools" items={more} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
         </div>

@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Activity,
   Camera,
   CheckCircle2,
   Compass,
   EyeOff,
   GraduationCap,
+  Home,
   Megaphone,
   MessageCircle,
   PenLine,
@@ -14,22 +14,32 @@ import {
   Users,
 } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
+import { featureEnabled } from '../../lib/featureFlags';
 import type { PrimaryTab } from '../../lib/tabNavigation';
 import { focusRing } from '../ui/styles';
 import { GlassBend } from '../system/GlassBend';
-import { SPRING_DEFAULT } from '../../lib/motion';
-import { useFeatureFlag } from '../../config/featureFlags';
 
+/**
+ * The four destinations, in the design's order: Home · Explore · Chats · Campus,
+ * with Create as the middle slot of the same capsule (design kit, TabBar).
+ * `pulse` stays the id of the Home tab so that every link, saved session and
+ * back-stack entry that already points at it keeps working.
+ */
 export const PRIMARY_TAB_ITEMS: ReadonlyArray<{
   id: PrimaryTab;
   label: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number; fill?: string }>;
+  /** The design fills Home and Chats when they are the current tab. */
+  fillsWhenActive?: boolean;
 }> = [
-  { id: 'pulse', label: 'Pulse', icon: Activity },
-  { id: 'chats', label: 'Chats', icon: MessageCircle },
-  { id: 'campus', label: 'Campus', icon: GraduationCap },
+  { id: 'pulse', label: 'Home', icon: Home, fillsWhenActive: true },
   { id: 'explore', label: 'Explore', icon: Compass },
+  { id: 'chats', label: 'Chats', icon: MessageCircle, fillsWhenActive: true },
+  { id: 'campus', label: 'Campus', icon: GraduationCap },
 ];
+
+/** Slot order inside the capsule: two tabs, Create, the other two. */
+const SLOT_ORDER: ReadonlyArray<PrimaryTab | 'create'> = ['pulse', 'explore', 'create', 'chats', 'campus'];
 
 export type TabQuickAction =
   | 'post'
@@ -107,9 +117,6 @@ export const TabBar: React.FC<TabBarProps> = ({
   hidden = false,
   minimisable = false,
 }) => {
-  const momentsEnabled = useFeatureFlag('moments');
-  const confessionsEnabled = useFeatureFlag('confessions');
-  const classCheckinEnabled = useFeatureFlag('class_checkin');
   const [minimised, setMinimised] = useState(false);
   const [quickMenu, setQuickMenu] = useState<PrimaryTab | 'fab' | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
@@ -146,25 +153,32 @@ export const TabBar: React.FC<TabBarProps> = ({
     const previous = previousIndexRef.current;
     previousIndexRef.current = activeIndex;
     if (previous < 0 || activeIndex < 0 || previous === activeIndex) return;
-    const glide = glideRef.current;
-    if (!glide || typeof glide.animate !== 'function') return;
+    /*
+     * Old shell motion, removed: this effect stretched the pill horizontally by a distance-aware
+     * factor over 540 ms on SPRING_DEFAULT. Nothing in docs/motion prints that — a squash of the
+     * selection lens is not one of the pack's two press languages, and 540 ms is over the
+     * chapter's ceiling. The pattern's own bottom-bar half is: "icon pops 1 → 1.22 → 1 and
+     * thickens its stroke", 320 ms (02-pattern-library.md · `tabs`). The stroke thickening the
+     * design already draws (2.2 → 2.4) stays as it is; the pop is this class, added for the
+     * duration of one animation and taken off again so nothing is left holding a layer. Under
+     * either reduced-motion setting the rule resolves to `animation: none` — the twin the pack
+     * prints ("no icon pop"), so the plate never sees a half-played pop either.
+     */
     const reduce =
       document.documentElement.dataset.reduceMotion === 'true' ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) return;
-    const navWidth = navRef.current?.clientWidth ?? 0;
-    const distance = (navWidth / PRIMARY_TAB_ITEMS.length) * Math.abs(activeIndex - previous);
-    const stretch = 1 + Math.min(0.7, distance / 170);
-    glide.getAnimations().forEach((animation) => animation.cancel());
-    const animation = glide.animate(
-      [
-        { transform: 'scale(1, 1)' },
-        { transform: `scale(${stretch}, .9)`, offset: 0.35 },
-        { transform: 'scale(1, 1)' },
-      ],
-      { duration: 540, easing: SPRING_DEFAULT, fill: 'none' },
-    );
-    return () => animation.cancel();
+    const host = navRef.current?.querySelector<HTMLElement>(`[data-tab-icon="${PRIMARY_TAB_ITEMS[activeIndex]?.id}"]`);
+    if (!host) return;
+    const cls = 'hm-m-pop';
+    host.classList.add(cls);
+    const off = () => host.classList.remove(cls);
+    host.addEventListener('animationend', off, { once: true });
+    const timer = window.setTimeout(off, 400);
+    return () => {
+      window.clearTimeout(timer);
+      off();
+    };
   }, [activeIndex]);
 
   useEffect(() => {
@@ -268,10 +282,11 @@ export const TabBar: React.FC<TabBarProps> = ({
     }
   };
 
+  // A quick action for a switched-off feature is not offered (real fix from main #309).
   const quickItems = (quickMenu === 'fab' ? FAB_QUICK_MENU : quickMenu ? TAB_QUICK_MENUS[quickMenu] : null)?.filter((item) => {
-    if (item.action === 'moment') return momentsEnabled;
-    if (item.action === 'post' || item.action === 'whisper') return confessionsEnabled;
-    if (item.action === 'checkin') return classCheckinEnabled;
+    if (item.action === 'moment') return featureEnabled('moments');
+    if (item.action === 'post' || item.action === 'whisper') return featureEnabled('confessions');
+    if (item.action === 'checkin') return featureEnabled('class_checkin');
     return true;
   }) ?? null;
 
@@ -318,7 +333,7 @@ export const TabBar: React.FC<TabBarProps> = ({
       <div
         aria-hidden={hidden || undefined}
         inert={hidden}
-        className={`gx-dock-motion pointer-events-none fixed inset-x-0 bottom-0 z-40 min-[1000px]:hidden ${
+        className={`hm-dock gx-dock-motion pointer-events-none fixed inset-x-0 bottom-0 z-40 min-[1000px]:hidden ${
           hidden ? 'translate-y-[130px] opacity-0' : 'translate-y-0 opacity-100'
         }`}
       >
@@ -326,8 +341,14 @@ export const TabBar: React.FC<TabBarProps> = ({
           <nav
             ref={navRef}
             style={{
-              width: minimised ? 'min(248px, calc(100vw - 110px))' : 'calc(100% - 100px)',
-              transition: 'width 540ms var(--spring), height 450ms var(--spring), bottom 450ms var(--spring)',
+              /* Row 84's open bug, now fixed in system.css: the collapsed dock carries
+                 two controls — the tab you are on and Create — so it measures both. It
+                 used to be the width of the whole bar with one button in it. */
+              width: minimised ? '138px' : 'calc(100% - 28px)',
+              /* Old shell motion removed: this inline tween ran width 540 ms / height and bottom
+                 450 ms on the app's hand-tuned --spring, past the chapter's 480 ms ceiling and on
+                 a curve the pack does not print. The rule now lives in homeMotion's dock block,
+                 on SP.smooth over --hm-dock (480) with the pack's reduced twin. */
             }}
             onPointerDown={startThumbDrag}
             onPointerMove={moveThumbDrag}
@@ -336,7 +357,7 @@ export const TabBar: React.FC<TabBarProps> = ({
             aria-label="Primary navigation"
             data-ds="tabbar"
             data-minimised={minimised || undefined}
-            className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[86px] grid grid-cols-4 rounded-[33px] p-[5px] ${
+            className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[14px] grid grid-cols-5 items-center rounded-[33px] p-[5px] ${
               minimised
                 ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[58px]'
                 : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px]'
@@ -346,17 +367,22 @@ export const TabBar: React.FC<TabBarProps> = ({
             <span
               ref={thumbRef}
               aria-hidden="true"
-              className={`absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/4)] rounded-[28px] transition-[transform,width,opacity] duration-[540ms] [transition-timing-function:var(--spring)] motion-reduce:transition-none ${
+              /* Old shell motion removed here too: `duration-[540ms]` on `var(--spring)`. The pack's
+                 `tabs` pattern slides the ONE shared pill on SP.snappy (421 ms), which is what
+                 .hm-dock-thumb now does. */
+              className={`hm-dock-thumb absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/5)] rounded-full ${
                 activeIndex < 0 ? 'opacity-0' : 'opacity-100'
               }`}
               style={{
-                transform: `translateX(${Math.max(0, activeIndex) * 100}%)`,
+                /* Create sits in the third slot, so every tab after it is one
+                   slot further along than its index. */
+                transform: `translateX(${(activeIndex < 0 ? 0 : activeIndex < 2 ? activeIndex : activeIndex + 1) * 100}%)`,
               }}
             >
               <span
                 ref={glideRef}
                 aria-hidden="true"
-                className="block h-full w-full rounded-[28px] bg-tint-bg"
+                className="block h-full w-full rounded-full bg-fill"
                 style={{
                   // Rim light on the selection lens: a bright line on the top
                   // rim, a soft inner shadow on the opposite edge, the hairline
@@ -368,7 +394,43 @@ export const TabBar: React.FC<TabBarProps> = ({
                 }}
               />
             </span>
-            {PRIMARY_TAB_ITEMS.map((item) => {
+            {SLOT_ORDER.map((slot) => {
+              if (slot === 'create') {
+                return (
+                  <button
+                    key="create"
+                    type="button"
+                    onPointerDown={() => startTabLongPress('fab')}
+                    onPointerUp={clearLongPress}
+                    onPointerCancel={clearLongPress}
+                    onContextMenu={(e) => {
+                      if (!onQuickAction) return;
+                      e.preventDefault();
+                      haptic('medium');
+                      setQuickMenu('fab');
+                    }}
+                    onClick={(event) => {
+                      if (suppressClickRef.current) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        return;
+                      }
+                      haptic('light');
+                      onCreate();
+                    }}
+                    aria-label="Create"
+                    className={`relative z-10 mx-auto grid h-[50px] w-[54px] place-items-center rounded-full bg-brand-fill text-on-brand shadow-[0_6px_14px_-4px_rgba(0,135,90,0.6)] ${focusRing}`}
+                  >
+                    <Plus
+                      className={minimised ? 'h-[22px] w-[22px]' : 'h-[26px] w-[26px]'}
+                      strokeWidth={2.6}
+                      aria-hidden="true"
+                    />
+                  </button>
+                );
+              }
+              const item = PRIMARY_TAB_ITEMS.find((t) => t.id === slot);
+              if (!item) return null;
               const Icon = item.icon;
               const active = activeTab === item.id;
               const badge = item.id === 'chats' ? unreadChats : 0;
@@ -397,12 +459,21 @@ export const TabBar: React.FC<TabBarProps> = ({
                     if (!active) haptic('light');
                     onSelect(item.id);
                   }}
-                  className={`gx-press relative z-10 flex min-h-[46px] min-w-[44px] flex-col items-center justify-center gap-[3px] rounded-[28px] transition-colors ${focusRing} ${
-                    active ? 'font-semibold text-brand' : 'font-medium text-ink-2 hover:text-ink'
+                  /* Row 84's dock bug: the collapsed bar keeps exactly two controls —
+                     where you are, and Create — so the inactive tabs hide themselves
+                     here instead of by a :not(...) rule that could not tell Create
+                     apart from a tab. */
+                  className={`hm-dock-tab relative z-10 flex min-h-[46px] min-w-[44px] flex-col items-center justify-center gap-[3px] rounded-[28px] ${minimised && !active ? 'hidden' : ''} ${focusRing} ${
+                    active ? 'text-brand' : 'text-ink-2 hover:text-ink'
                   }`}
                 >
-                  <span className="relative">
-                    <Icon className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+                  <span className="relative" data-tab-icon={item.id}>
+                    <Icon
+                      className={minimised ? 'h-[22px] w-[22px]' : 'h-[23px] w-[23px]'}
+                      strokeWidth={active ? 2.4 : 2.2}
+                      fill={active && item.fillsWhenActive ? 'currentColor' : 'none'}
+                      aria-hidden="true"
+                    />
                     {badge > 0 && (
                       <span
                         aria-label={`${badge} unread ${badge === 1 ? 'message' : 'messages'}`}
@@ -430,39 +501,6 @@ export const TabBar: React.FC<TabBarProps> = ({
             })}
           </nav>
 
-          <button
-            type="button"
-            onPointerDown={() => startTabLongPress('fab')}
-            onPointerUp={clearLongPress}
-            onPointerCancel={clearLongPress}
-            onContextMenu={(e) => {
-              if (!onQuickAction) return;
-              e.preventDefault();
-              haptic('medium');
-              setQuickMenu('fab');
-            }}
-            onClick={(event) => {
-              if (suppressClickRef.current) {
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-              }
-              haptic('light');
-              onCreate();
-            }}
-            aria-label="Create"
-            className={`glass live gx-create-fab gx-fab-motion gx-press pointer-events-auto absolute right-[14px] grid place-items-center rounded-full text-white shadow-[var(--ds-elevation-brand),inset_0_1.5px_0_rgba(255,255,255,0.5),inset_0_0_0_0.6px_rgba(255,255,255,0.3)] ${focusRing} ${
-              minimised
-                ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[58px] w-[58px]'
-                : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px] w-[66px]'
-            }`}
-          >
-            <Plus
-              className={minimised ? 'h-6 w-6' : 'h-[30px] w-[30px]'}
-              strokeWidth={2.2}
-              aria-hidden="true"
-            />
-          </button>
         </div>
       </div>
     </>

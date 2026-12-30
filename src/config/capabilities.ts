@@ -371,13 +371,3 @@ export function actorScope(actor?: CapabilityActor | null): ScopeTier {
     'self'
   );
 }
-
-/** Human summary for a set of capabilities, e.g. "Notice · Academics · Moderation". */
-export function capabilitySummary(capabilities: readonly Capability[]): string {
-  if (!capabilities.length) return 'Read only';
-  return CAPABILITY_GROUPS.filter((group) =>
-    capabilities.some((capability) => CAPABILITIES.find((c) => c.id === capability)?.group === group.id)
-  )
-    .map((group) => group.label)
-    .join(' · ');
-}

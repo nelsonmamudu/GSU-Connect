@@ -34,10 +34,12 @@
     "landing",
     "public",
     "android",
+    
     "supabase/functions",
     "tests/entry.test.ts",
     "tests/password-reset.test.mjs",
     "tests/recovery-email.test.mjs",
-    "tests/staff-email.test.ts"
+    "tests/staff-email.test.ts",
+    "comparison"
   ]
 }

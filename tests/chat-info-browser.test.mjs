@@ -7,6 +7,7 @@ import {createServer as httpServer} from 'node:http';
 import {createServer} from 'vite';
 import {chromium} from 'playwright-core';
 import {chatsDouble,seedMessages,seedMembers,C1,C3,C5,ago} from './chats-list-fixture.mjs';
+import { openSignInRoom } from './launch-signin-helper.mjs';
 
 if(!process.env.CHROMIUM_PATH) throw new Error('CHROMIUM_PATH is required.');
 
@@ -48,8 +49,7 @@ test('chat info overview, shared media and conversation controls',async t=>{
       localStorage.setItem('gsu_theme',dark?'dark':'light');
       if(xl)localStorage.setItem('gsu_text_scale_v1','1.25');
     },{dark,xl});
-    await page.goto(base);
-    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await openSignInRoom(page, base);
     await page.locator('#idNumber').fill('UG25/QAT/9101');await page.locator('#password').fill('Campus123');
     await page.locator('form button[type=submit]').click();
     await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Chats',exact:true}).click();

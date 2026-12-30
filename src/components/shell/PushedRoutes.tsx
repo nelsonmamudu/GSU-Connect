@@ -23,31 +23,44 @@ import { ReviewView } from '../ReviewView';
 import { PersonProfileScreen } from '../PersonProfileScreen';
 
 const LazyAnnouncementsView = lazyChunk(() =>
-  import('../AnnouncementsView').then((m) => ({ default: m.AnnouncementsView }))
+  import('../AnnouncementsView').then((m) => ({ default: m.AnnouncementsView })),
+  'inline'
 );
 const LazyCalendarView = lazyChunk(() =>
-  import('../CalendarView').then((m) => ({ default: m.CalendarView }))
+  import('../CalendarView').then((m) => ({ default: m.CalendarView })),
+  'inline'
 );
 const LazyRepositoryView = lazyChunk(() =>
-  import('../RepositoryView').then((m) => ({ default: m.RepositoryView }))
+  import('../RepositoryView').then((m) => ({ default: m.RepositoryView })),
+  'inline'
 );
 const LazyGpaCalculatorScreen = lazyChunk(() =>
-  import('../GpaCalculatorScreen').then((m) => ({ default: m.GpaCalculatorScreen }))
+  import('../GpaCalculatorScreen').then((m) => ({ default: m.GpaCalculatorScreen })),
+  'inline'
 );
 const LazyPeopleView = lazyChunk(() =>
-  import('../PeopleView').then((m) => ({ default: m.PeopleView }))
+  import('../PeopleView').then((m) => ({ default: m.PeopleView })),
+  'inline'
 );
 const LazyPostScreen = lazyChunk(() =>
-  import('../PostScreen').then((m) => ({ default: m.PostScreen }))
+  import('../PostScreen').then((m) => ({ default: m.PostScreen })),
+  'inline'
 );
 const LazyCreateGroup = lazyChunk(() =>
-  import('../CreateGroupModal').then((m) => ({ default: m.CreateGroupModal }))
+  import('../CreateGroupModal').then((m) => ({ default: m.CreateGroupModal })),
+  'inline'
 );
 const LazySearchScreen = lazyChunk(() =>
-  import('../SearchScreen').then((m) => ({ default: m.SearchScreen }))
+  import('../SearchScreen').then((m) => ({ default: m.SearchScreen })),
+  'inline'
 );
 const LazyNotificationsScreen = lazyChunk(() =>
-  import('../NotificationCentre').then((m) => ({ default: m.NotificationsScreen }))
+  import('../NotificationCentre').then((m) => ({ default: m.NotificationsScreen })),
+  'inline'
+);
+const LazyAttendanceScreen = lazyChunk(() =>
+  import('../AttendanceScreen').then((m) => ({ default: m.AttendanceScreen })),
+  'inline'
 );
 
 function Fallback({ label }: { label: string }) {
@@ -142,6 +155,8 @@ export interface PushedRoutesProps {
   onRefreshWorkspace: () => void;
   onOpenLink: (link: string | null) => void;
   onOpenProfile: () => void;
+  /** Course the Today card's flame chip opened My attendance for. */
+  attendanceFocusCourse?: string | null;
 }
 
 /**
@@ -270,6 +285,17 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           initialSegment="study"
           variant="partners"
           onStartDm={p.onStartDm}
+        />
+      </React.Suspense>
+    );
+  }
+
+  if (activeTab === 'attendance') {
+    return (
+      <React.Suspense fallback={<Fallback label="Loading attendance…" />}>
+        <LazyAttendanceScreen
+          currentUser={currentUser}
+          focusCourse={p.attendanceFocusCourse ?? null}
         />
       </React.Suspense>
     );

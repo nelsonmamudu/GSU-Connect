@@ -275,7 +275,8 @@ test('item 11: Sign in and Forgot password use 34px large titles', () => {
 
 test('item 11: main chrome icons use 2.2–2.4 stroke', () => {
   const tabbar = read('src/components/shell/TabBar.tsx');
-  assert.match(tabbar, /<Icon className="h-6 w-6" strokeWidth=\{2\.2\}/);
+  // The chrome rule survives the design's tab bar: 2.2 at rest, 2.4 when current.
+  assert.match(tabbar, /strokeWidth=\{active \? 2\.4 : 2\.2\}/);
 
   const header = read('src/components/shell/ScreenHeader.tsx');
   assert.match(header, /<ChevronLeft className="h-\[22px\] w-\[22px\]" strokeWidth=\{2\.4\}/);
@@ -288,7 +289,7 @@ test('item 11: main chrome icons use 2.2–2.4 stroke', () => {
 // ── Follow-up A — Appearance → Accent (zip swatches + tint slider) ─────────
 test('follow-up A1: displayPrefs ships the four zip swatches and applies them', () => {
   const prefs = read('src/lib/displayPrefs.ts');
-  for (const hex of ['#0A7A4F', '#0A66D8', '#6B3FD4', '#C23A5B']) {
+  for (const hex of ['#00875A', '#007AFF', '#5856D6', '#FF2D55', '#FF9500']) {
     assert.ok(prefs.includes(`hex: '${hex}'`), `swatch ${hex} is registered`);
   }
   assert.match(prefs, /export function applyAccentPrefs\(\): void/);

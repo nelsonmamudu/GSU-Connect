@@ -314,15 +314,6 @@ function ensureLoadedPromise(ownerId: string): Promise<void> {
   return getSlice(ownerId).loading ?? Promise.resolve();
 }
 
-export async function getOfflineResourceMeta(
-  ownerId: string,
-  id: string,
-): Promise<OfflineResourceMeta | null> {
-  if (!ownerId || !id) return null;
-  await ensureLoadedPromise(ownerId);
-  return getSlice(ownerId).snapshot.entries[id] ?? null;
-}
-
 /** Read the stored Blob only when opening or exporting it. */
 export async function getOfflineResourceBlob(
   ownerId: string,

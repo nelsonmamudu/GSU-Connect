@@ -131,13 +131,27 @@ set search_path = ''
 as $function$
 declare
   v_registry constant text[] := array[
+    'anonymous_chat',
     'anonymous_comments',
+    'campus_clash',
     'class_checkin',
     'confessions',
+    'creator_tips',
+    'daily_drop',
+    'gsu_plus',
+    'live_rooms',
     'marketplace',
     'moments',
+    'paid_tickets',
+    'partner_portal',
     'rides_errands',
-    'voice_calls'
+    'security_captcha_enabled',
+    'sponsored_posts',
+    'spotlight',
+    'stickers',
+    'streaks_points',
+    'voice_calls',
+    'wrapped'
   ];
   v_actual text[];
 begin

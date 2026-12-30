@@ -11,7 +11,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * Keeps Android's edge-to-edge status and navigation strips matched to the web
- * theme (`--bg`: #f2f4f1 light, #070a08 dark).
+ * theme (`--bg`: #ffffff light, #000000 dark).
  *
  * On Android 15+ (targetSdk 35/36) edge-to-edge is mandatory and Capacitor pads
  * the WebView inside the system bars, so the Activity window is what shows

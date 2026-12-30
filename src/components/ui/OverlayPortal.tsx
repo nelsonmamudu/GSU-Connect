@@ -11,14 +11,31 @@ import { createPortal } from 'react-dom';
  * (interface tour finding A). Portaling keeps them in the root stacking context
  * while still inheriting `html.dark` theme tokens.
  */
-export function OverlayPortal({ children }: { children: ReactNode }) {
+/** The shell's own stacking context (`#root > div`), the only layer below the tab dock. */
+function appShell(): HTMLElement {
+  const shell = document.querySelector<HTMLElement>('#root > div');
+  return shell ?? document.getElementById('root') ?? document.body;
+}
+
+export function OverlayPortal({
+  children,
+  /** `app` mounts inside the app shell (z-1) so the shell's own tab bar (z-40) paints above. */
+  layer = 'body',
+}: {
+  children: ReactNode;
+  layer?: 'body' | 'app';
+}) {
   const [host, setHost] = useState<HTMLElement | null>(() =>
-    typeof document === 'undefined' ? null : document.body,
+    typeof document === 'undefined'
+      ? null
+      : layer === 'app'
+        ? appShell()
+        : document.body,
   );
 
   useEffect(() => {
-    setHost(document.body);
-  }, []);
+    setHost(layer === 'app' ? appShell() : document.body);
+  }, [layer]);
 
   if (!host) return null;
   return createPortal(children, host);

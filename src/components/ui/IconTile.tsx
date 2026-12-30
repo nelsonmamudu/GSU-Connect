@@ -20,7 +20,7 @@ export type IconTileTone =
 export type IconTileSize = 'sm' | 'md' | 'lg' | 'attach' | 'xl';
 
 const tones: Record<IconTileTone, string> = {
-  green: 'bg-brand-fill text-white',
+  green: 'bg-brand-fill text-on-brand',
   red: 'bg-[#ff3b30] text-white',
   blue: 'bg-[#0a84ff] text-white',
   orange: 'bg-[#ff9f0a] text-[#3a2200]',

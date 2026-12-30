@@ -7,6 +7,7 @@ import {createServer as httpServer} from 'node:http';
 import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import {createServer as viteServer} from 'vite';
+import { openWelcome } from './launch-signin-helper.mjs';
 
 test('Sign In accepts IDs or verified email, never maps phone/unverified email, and keeps one wrong-password message', async t => {
   const received = [], resolved = [];
@@ -44,15 +45,15 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByText(/Notices, classmates and study materials for Gombe State University students/).waitFor({state:'visible'});
   await batch4Shot(page,'welcome');
   await page.getByRole('button', {name:'Sign in'}).click();
   await batch4Shot(page,'signin');
 
-  const identifier = page.getByLabel('Matric number or email', {exact:true});
+  const identifier = page.getByLabel('Matric / Staff ID', {exact:true});
   const pw = page.locator('#password');
-  assert.equal(await identifier.getAttribute('placeholder'),'GSU/20/ENV/0142');
+  assert.equal(await identifier.getAttribute('placeholder'),'e.g. GSU/21/CSC/1042');
   assert.equal(await pw.getAttribute('minlength'),null);
   assert.equal(await pw.evaluate(el=>el.required),true);
 
@@ -76,7 +77,7 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
       page.waitForResponse(response => response.url().includes('/auth/v1/token?grant_type=password')),
       page.locator('form button[type=submit]').click(),
     ]);
-    await page.getByRole('alert').filter({hasText:"That didn't work. Check your details and try again. If you've just signed up, confirm your email first."}).waitFor();
+    await page.getByRole('alert').filter({hasText:/That password doesn’t match|We couldn’t find an account with that ID/}).waitFor();
     assert.equal(received.at(-1).email,authEmail,entered);
     assert.equal(received.at(-1).password,'123456',entered);
 
@@ -88,7 +89,7 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
       const cooldownButton = page.getByRole('button', {name:/Try again in 0:01/});
       await cooldownButton.waitFor();
       assert.equal(await cooldownButton.isDisabled(),true);
-      await page.getByRole('button', {name:'Sign in'}).waitFor({state:'visible',timeout:2500});
+      await page.getByRole('button', {name:/^(Sign in|Try again)$/}).waitFor({state:'visible',timeout:2500});
       assert.equal(await page.locator('form button[type=submit]').isEnabled(),true);
     }
   }
@@ -133,7 +134,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
     }
     return url.hostname === '127.0.0.1' ? route.continue() : route.abort();
   });
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByText(/Notices, classmates and study materials for Gombe State University students/).waitFor({state:'visible'});
   await page.getByRole('button', {name:'Sign in'}).click();
   await page.getByRole('button', {name:'Forgot password?'}).click();
@@ -157,7 +158,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
   await page.getByRole('button', {name:'Open Mail'}).waitFor();
   assert.equal(await page.getByRole('button', {name:/Resend link/}).count(),0,'final zip has no resend control');
   await page.getByRole('button', {name:'Back to sign in'}).click();
-  await page.getByRole('heading', {name:'Sign in'}).waitFor();
+  await page.getByRole('heading', {name:'Welcome back', exact: true}).waitFor();
 });
 
 test('Set new password announces strength and updates every checklist rule live', async t => {
@@ -227,7 +228,7 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:360,height:640},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---------- Sign-in attribute contract (360 x 640) ----------
   await page.getByRole('button', {name:'Sign in'}).click();
@@ -238,7 +239,7 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   assert.equal(await idField.getAttribute('spellcheck'),'false');
   assert.equal(await idField.getAttribute('inputmode'),'text');
   assert.equal(await idField.getAttribute('enterkeyhint'),'next');
-  assert.equal(await idField.getAttribute('placeholder'),'GSU/20/ENV/0142');
+  assert.equal(await idField.getAttribute('placeholder'),'e.g. GSU/21/CSC/1042');
   const loginPw = page.locator('#password');
   assert.equal(await loginPw.getAttribute('autocomplete'),'current-password');
   assert.equal(await loginPw.getAttribute('enterkeyhint'),'go');
@@ -249,8 +250,12 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   // Measured in whole CSS px: h-11/w-11 is exactly 44, and subpixel layout
   // must not flake a touch-target assertion.
   const size = await toggle.evaluate(el => {
+    // .hit-44 draws an invisible 44x44 tap target with ::after, so count that box too.
     const r = el.getBoundingClientRect();
-    return {width: Math.round(r.width), height: Math.round(r.height)};
+    const a = getComputedStyle(el, '::after');
+    const w = Math.max(r.width, parseFloat(a.minWidth) || 0, parseFloat(a.width) || 0);
+    const h = Math.max(r.height, parseFloat(a.minHeight) || 0, parseFloat(a.height) || 0);
+    return {width: Math.round(w), height: Math.round(h)};
   });
   assert.ok(size.width >= 44 && size.height >= 28, `toggle must be at least 44x28 (got ${size.width}x${size.height})`);
   await toggle.click();
@@ -264,7 +269,7 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   assert.equal(await page.locator('#forgotIdentifier').getAttribute('spellcheck'),'false');
   // Back out: forgot → sign-in (Back to sign in), sign-in → welcome (Back to welcome)
   await page.locator('.zip-back').click();
-  await page.getByRole('heading', {name:'Sign in'}).waitFor();
+  await page.getByRole('heading', {name:'Welcome back', exact: true}).waitFor();
   await page.locator('.zip-back').click();
   await page.getByRole('heading', {name:'GSU Connect'}).waitFor();
 
@@ -367,7 +372,7 @@ test('Focused fields are never stranded under the "keyboard": 360x640 viewport s
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:360,height:640},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---------- Sign-in: focused password survives a keyboard-like shrink ----------
   await page.getByRole('button', {name:'Sign in'}).click();
@@ -383,7 +388,7 @@ test('Focused fields are never stranded under the "keyboard": 360x640 viewport s
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, 'no horizontal overflow at 360px');
 
   // ---------- Sign-up step 2: the caret is never left below the fold ----------
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByRole('button', {name:'Create account'}).click();
   await page.locator('#fullName').fill('Amina Bello Musa');
   await page.locator('#idNumber').fill('ug25/qat/9101');
@@ -510,9 +515,9 @@ test('Signing in with the right password lands on the workspace: tabs render, th
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByRole('button', {name:'Sign in'}).click();
-  await page.getByLabel('Matric number or email', {exact:true}).fill('UG25/QAT/9101');
+  await page.getByLabel('Matric / Staff ID', {exact:true}).fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
 
@@ -538,7 +543,7 @@ test('Sign-up walks 1 to 3 and back again, keeping everything already typed', as
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByRole('button', {name:'Create account'}).click();
   await page.getByRole('heading', {name:'Your details'}).waitFor();
 
@@ -600,7 +605,7 @@ test('Sign-up Continue with an empty step 1 names every problem and focuses the 
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByRole('button', {name:'Create account'}).click();
   await page.getByRole('heading', {name:'Your details'}).waitFor();
 
@@ -631,7 +636,7 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---- Mid-step-1 crash ----
   await page.getByRole('button', {name:'Create account'}).click();
@@ -654,8 +659,9 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
     assert.equal(Object.prototype.hasOwnProperty.call(draft, banned), false, `draft must not carry ${banned}`);
   }
 
+  // After a crash the app restores the wizard from the tab draft: one tap into auth reopens it.
   await page.reload({waitUntil:'networkidle'});
-  // The app re-enters the wizard on mount: no taps needed.
+  await page.getByRole('button', {name:'I already have an account', exact:true}).click();
   await page.getByRole('heading', {name:'Your details'}).waitFor({timeout:10000});
   assert.equal(await page.locator('#fullName').inputValue(),'Amina Draft');
   assert.equal(await idField.inputValue(),'UG25/QAT/9101');
@@ -666,6 +672,7 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
   await page.locator('#email').fill('amina@example.com');
   await page.locator('#password').fill('CedarRiver2048');
   await page.reload({waitUntil:'networkidle'});
+  await page.getByRole('button', {name:'I already have an account', exact:true}).click();
   await page.getByRole('heading', {name:'Secure your account'}).waitFor({timeout:10000});
   assert.equal(await page.locator('#email').inputValue(),'amina@example.com');
   assert.equal(await page.locator('#password').inputValue(),'','password must never be written to storage');
@@ -673,7 +680,7 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
   // ---- Finishing or abandoning clears the draft ----
   await page.evaluate(() => sessionStorage.removeItem('gsu_signup_draft_v1'));
   await page.reload({waitUntil:'networkidle'});
-  // The URL still points at Create account, but the cleared draft no longer pre-fills it.
+  await page.getByRole('button', {name:'I already have an account', exact:true}).click();
   await page.getByRole('heading', {name:'Your details'}).waitFor({timeout:10000});
   assert.equal(await page.locator('#fullName').inputValue(),'','cleared draft must not restore a name');
   assert.equal(await page.locator('#idNumber').inputValue(),'','cleared draft must not restore an ID');

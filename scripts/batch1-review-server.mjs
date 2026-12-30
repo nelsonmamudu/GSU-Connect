@@ -75,6 +75,11 @@ export async function createBatch1ReviewServer({port=4175,host='0.0.0.0'}={}) {
      // This origin is a disposable synthetic review, never the production host.
      for(const store of [localStorage,sessionStorage])for(const key of Object.keys(store))if(key.startsWith('gsu_')||key.startsWith('sb-'))store.removeItem(key);
      localStorage.setItem('gsu_theme',theme);localStorage.setItem('gsu_text_scale_v1',query.get('xl')==='1'?'1.25':'1');
+     // A review opens the app as a student who already finished setup. Without
+     // this the first-run "Fill my feed" gate (needsFeedSetup() → gsu:feed-setup)
+     // covers the shell, every destination click lands on the gate, and the
+     // harness reports "Destination did not become available" after its 25 s.
+     localStorage.setItem('gsu:feed-setup',JSON.stringify({done:true,at:new Date(${JSON.stringify(rootsEpoch)}).toISOString(),courses:[],interests:[],hostel:'',connections:[]}));
      const NativeDate=Date,epoch=${JSON.stringify(rootsEpoch)},start=performance.now();
      const now=()=>NativeDate.parse(epoch)+(performance.now()-start);
      window.Date=new Proxy(NativeDate,{construct(t,args){return Reflect.construct(t,args.length?args:[now()]);},apply(){return new NativeDate(now()).toString();},get(t,k){return k==='now'?now:Reflect.get(t,k);}});

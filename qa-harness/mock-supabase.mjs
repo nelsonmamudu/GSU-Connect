@@ -8,6 +8,9 @@
  *
  *   node qa-harness/mock-supabase.mjs          # :54321
  *   MOCK_PORT=54322 node qa-harness/mock-supabase.mjs
+ *   GSU_FIXTURE_NOW=2026-12-28T12:10:05.704Z … # freeze every fixture timestamp
+ *                                              #   (what the comparison kit runs
+ *                                              #    Home rows against)
  */
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -29,10 +32,28 @@ const EMPTY_ACCOUNT = process.env.MOCK_EMPTY === '1';
 const SLOW_CHATS_MS = Math.max(0, Number(process.env.MOCK_SLOW_CHATS_MS || 0));
 const FAIL_CHATS = process.env.MOCK_FAIL_CHATS === '1';
 
-const iso = (minutesAgo) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
-const day = (daysAhead) => new Date(Date.now() + daysAhead * 86_400_000).toISOString();
+/*
+ * GSU_FIXTURE_NOW=<ISO> — freeze every fixture timestamp to one instant.
+ *
+ * Without it the fixture row is `Date.now()` at module load, so the plate a
+ * comparison sheet carries is a photograph of whenever the double last booted:
+ * restart it a day later and Home's Today card moves from "TUE 29 DEC" to
+ * "WED 30 DEC", "Up next · tomorrow" becomes "Today", and 1.79 million pixels
+ * of the chapter-04 sheets change with it. The comparison kit pins this to the
+ * anchor the Book's Home rows were built on (2026-12-28T12:10:05.704Z) and
+ * installs the same clock in the page, which is what makes a re-capture a
+ * re-capture rather than a new reading. Nothing else sets it, so tests and
+ * manual runs keep the live clock.
+ */
+const FIXTURE_NOW = process.env.GSU_FIXTURE_NOW
+  ? Date.parse(process.env.GSU_FIXTURE_NOW)
+  : Date.now();
+if (Number.isNaN(FIXTURE_NOW)) throw new Error(`GSU_FIXTURE_NOW is not an ISO instant: ${process.env.GSU_FIXTURE_NOW}`);
+
+const iso = (minutesAgo) => new Date(FIXTURE_NOW - minutesAgo * 60_000).toISOString();
+const day = (daysAhead) => new Date(FIXTURE_NOW + daysAhead * 86_400_000).toISOString();
 const dateOnly = (daysAhead) =>
-  new Date(Date.now() + daysAhead * 86_400_000).toISOString().slice(0, 10);
+  new Date(FIXTURE_NOW + daysAhead * 86_400_000).toISOString().slice(0, 10);
 
 const departments = [
   { id: 'cs', name: 'Computer Science', faculty: 'Science', duration_years: 4 },
@@ -79,16 +100,16 @@ function profile(over = {}) {
 }
 
 const people = [
-  profile({}),
-  profile({ id: 'u-ibrahim', full_name: 'Ibrahim Sani', matric_no: 'UG25/SCI/2210', department: 'Computer Science', level: '200', role: 'class_rep', study_courses: ['CSC 201', 'CSC 205', '__spot__:LT2 reading room'], last_seen: iso(3), email: 'ibrahim.sani@gsu.edu.ng' }),
-  profile({ id: 'u-fatima', full_name: 'Fatima Abdullahi', matric_no: 'UG24/LAW/1188', department: 'Law', level: '300', faculty: 'Arts and Social Sciences', last_seen: iso(18), email: 'fatima.a@gsu.edu.ng', study_courses: ['LAW 301', 'LAW 305'], study_bio: 'Moot court practice group, Tuesday evenings.' }),
-  profile({ id: 'u-yusuf', full_name: 'Yusuf Adamu', matric_no: 'UG23/ENV/0814', department: 'Environmental Management', level: '400', role: 'student', last_seen: iso(120), study_courses: ['ENV 401', 'ENV 403'] }),
-  profile({ id: 'u-halima', full_name: 'Halima Garba', matric_no: 'UG25/MCM/3301', department: 'Mass Communication', level: '100', faculty: 'Arts and Social Sciences', last_seen: iso(40), study_courses: ['GST 201', 'MAC 104'] }),
-  profile({ id: 'u-okafor', full_name: 'Dr. Emeka Okafor', matric_no: null, staff_id: 'GSU/STF/1042', department: 'Computer Science', level: 'Staff', role: 'lecturer', study_courses: [], study_bio: 'CSC 205 and CSC 305 lecturer.', last_seen: iso(9), email: 'e.okafor@gsu.edu.ng' }),
-  profile({ id: 'u-mshelia', full_name: 'Dr. Grace Mshelia', matric_no: null, staff_id: 'GSU/STF/1150', department: 'Environmental Management', level: 'Staff', role: 'dept_admin', study_courses: [], last_seen: iso(75), email: 'g.mshelia@gsu.edu.ng' }),
+  profile({ photo_url: '/launch/people-1.jpg', full_name: 'Amina Bello', department: 'Computer Science', level: '200' }),
+  profile({ id: 'u-ibrahim', photo_url: '/launch/people-2.jpg', full_name: 'Ibrahim Sani', matric_no: 'UG25/SCI/2210', department: 'Computer Science', level: '200', role: 'class_rep', study_courses: ['CSC 201', 'CSC 205', '__spot__:LT2 reading room'], last_seen: iso(3), email: 'ibrahim.sani@gsu.edu.ng' }),
+  profile({ id: 'u-fatima', photo_url: '/launch/people-3.jpg', full_name: 'Fatima Abdullahi', matric_no: 'UG24/LAW/1188', department: 'Law', level: '300', faculty: 'Arts and Social Sciences', last_seen: iso(18), email: 'fatima.a@gsu.edu.ng', study_courses: ['LAW 301', 'LAW 305'], study_bio: 'Moot court practice group, Tuesday evenings.' }),
+  profile({ id: 'u-yusuf', photo_url: '/launch/people-4.jpg', full_name: 'Yusuf Adamu', matric_no: 'UG23/ENV/0814', department: 'Environmental Management', level: '400', role: 'student', last_seen: iso(120), study_courses: ['ENV 401', 'ENV 403'] }),
+  profile({ id: 'u-halima', photo_url: '/launch/people-5.jpg', full_name: 'Halima Garba', matric_no: 'UG25/MCM/3301', department: 'Mass Communication', level: '100', faculty: 'Arts and Social Sciences', last_seen: iso(40), study_courses: ['GST 201', 'MAC 104'] }),
+  profile({ id: 'u-okafor', photo_url: '/launch/people-6.jpg', full_name: 'Dr. Emeka Okafor', matric_no: null, staff_id: 'GSU/STF/1042', department: 'Computer Science', level: 'Staff', role: 'lecturer', study_courses: [], study_bio: 'CSC 205 and CSC 305 lecturer.', last_seen: iso(9), email: 'e.okafor@gsu.edu.ng' }),
+  profile({ id: 'u-mshelia', photo_url: '/launch/people-7.jpg', full_name: 'Dr. Grace Mshelia', matric_no: null, staff_id: 'GSU/STF/1150', department: 'Environmental Management', level: 'Staff', role: 'dept_admin', study_courses: [], last_seen: iso(75), email: 'g.mshelia@gsu.edu.ng' }),
   profile({ id: 'u-registry', full_name: 'Registry Office', matric_no: null, staff_id: 'GSU/STF/0001', department: 'Academic Registry', level: 'Staff', role: 'faculty_admin', study_courses: [] }),
-  profile({ id: 'u-sadiq', full_name: 'Sadiq Muhammad', matric_no: 'UG25/QAT/9102', department: 'Environmental Management', level: '200', status: 'pending', role: 'student', email: 'sadiq.m@gsu.edu.ng' }),
-  profile({ id: 'u-zainab', full_name: 'Zainab Idris', matric_no: 'UG25/MED/4420', department: 'Medicine and Surgery', level: '100', status: 'pending', role: 'student', faculty: 'Clinical Sciences' }),
+  profile({ id: 'u-sadiq', photo_url: '/launch/people-8.jpg', full_name: 'Sadiq Muhammad', matric_no: 'UG25/QAT/9102', department: 'Environmental Management', level: '200', status: 'pending', role: 'student', email: 'sadiq.m@gsu.edu.ng' }),
+  profile({ id: 'u-zainab', photo_url: '/launch/people-9.jpg', full_name: 'Zainab Idris', matric_no: 'UG25/MED/4420', department: 'Medicine and Surgery', level: '100', status: 'pending', role: 'student', faculty: 'Clinical Sciences' }),
 ];
 
 const meFor = () => {
@@ -173,8 +194,10 @@ const resources = [
   { id: 'r4', uploaded_by: 'u-halima', title: resEnvelope('GST 201 Communication Skills past questions', 'Past Questions', 1887436), department: 'General Studies', level: '100', course_code: 'GST 201', downloads: 211, file_url: 'https://example.invalid/gst201.pdf', created_at: iso(60 * 24 * 30), approval_status: 'approved' },
 ];
 
+/* `updatedAt` is part of the fixture, not of the request: the post body renders
+   an "Edited" marker from it, so it has to freeze with everything else. */
 const envelope = (category, text) =>
-  `__GSU_META__:${JSON.stringify({ __gsu: 1, category, text, updatedAt: new Date().toISOString() })}`;
+  `__GSU_META__:${JSON.stringify({ __gsu: 1, category, text, updatedAt: new Date(FIXTURE_NOW).toISOString() })}`;
 
 // Matches migration 20261244: named Pulse posts keep expires_at NULL and carry
 // author_department; whispers are anonymous and expire after 7 days.
@@ -188,7 +211,73 @@ const confessions = [
   { id: '44444444-4444-4444-8444-444444444444', content: envelope('Lecture Hall', 'Lab report template is up in Materials. Deadline is Friday 4pm — please do not leave it for Thursday night.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(220), expires_at: null, media_url: null, media_type: null },
   { id: 'w1', content: envelope('Confession', 'The canteen jollof has changed hands. Verdict: better rice, worse stew.'), status: 'approved', post_as: 'anonymous', author_id: 'u-halima', author_name: null, author_department: null, created_at: iso(25), expires_at: day(7) },
   { id: 'w2', content: envelope('Lecture Hall', 'LT2 air conditioning is finally working. Miracles do happen.'), status: 'approved', post_as: 'anonymous', author_id: 'u-ibrahim', author_name: null, author_department: null, created_at: iso(90), expires_at: day(7) },
+  /* Rows 92/93/94. A reshare is a confession that carries another one — the shape
+     migration 20261344 describes. Yusuf's has no words of his own (a plain reshare, whose
+     carries a line of its own so that until rows 93 and 94 draw the reshaped card it still
+     reads as an ordinary post rather than a blank one. Neither is the signed-in student's,
+     so row 92's sheet opens on Reshare; the capture reaches "Undo reshare" by resharing in
+     front of the camera and then undoing it. */
+  { id: 'rs1', content: envelope('Lecture Hall', 'Worth reading before the exam, the 2019 paper is in here too.'), status: 'approved', post_as: 'named', author_id: 'u-yusuf', author_name: 'Yusuf Adamu', author_department: 'Environmental Management', created_at: iso(48), expires_at: null, media_url: null, media_type: null, parent_confession_id: 'p1' },
+  { id: 'rs2', content: envelope('Lecture Hall', 'Third years, do this before you sit the exam.'), status: 'approved', post_as: 'named', author_id: 'u-halima', author_name: 'Halima Garba', author_department: 'Mass Communication', created_at: iso(31), expires_at: null, media_url: null, media_type: null, parent_confession_id: 'p1' },
+
+  /* Row 94's other half: a reshare whose original is no longer in the table at all. The
+     card has to say so, and keep the words the student wrote over it. */
+  { id: 'rs3', content: envelope('Lecture Hall', 'Read this before the exam. The original is gone now, and these words are still mine.'), status: 'approved', post_as: 'named', author_id: 'u-blessing', author_name: 'Blessing Okafor', author_department: 'Computer Science', created_at: iso(22), expires_at: null, media_url: null, media_type: null, parent_confession_id: 'p-deleted' },
+
+  /* Row 86's card: Halima's three convocation photos. The frame's own caption, drawn under
+     the strip rather than above it — the app puts the words first on every card, and this
+     row does not reorder the feed to match one panel. */
+  { id: 'g1', content: envelope('Campus Gist', 'Convocation rehearsal, three angles.'), status: 'approved', post_as: 'named', author_id: 'u-halima', author_name: 'Halima Garba', author_department: 'Mass Communication', created_at: iso(19), expires_at: null, media_url: null, media_type: null, parent_confession_id: null },
+  { id: 'g2', content: envelope('Campus Gist', 'One photo stays the ordinary card, with no chip and no dots.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(9), expires_at: null, media_url: null, media_type: null, parent_confession_id: null },
+  /* Row 87's card: a video post. Nothing about it plays by itself until the student asks. */
+  { id: 'v1', content: envelope('Campus Gist', 'LT2 taps are fixed. Proof, twenty minutes after the plumber left.'), status: 'approved', post_as: 'named', author_id: 'u-fatima', author_name: 'Fatima Bello', author_department: 'Mass Communication', created_at: iso(14), expires_at: null, media_url: null, media_type: null, parent_confession_id: null },
+
+  /* Row 88 (The Door Book, design p.88) — the two looks a post made in Create can carry.
+     Both voice notes play `/qa-placeholder-voice.webm`: a recorded speech-shaped tone, no
+     voice and no content — a placeholder, not a student's recording. `vc1` is signed, so it
+     carries no tag; `vc2` is anonymous, and it is the only card allowed to show 'Voice masked'.
+     `tc1` is the panel's own words on the violet card, `tc2`/`tc3` prove the colour is the
+     post's and not one hard-coded look. All five sit at the BOTTOM of the feed (iso(400)+) on
+     purpose: rows 78/82/83/86/87/92-94 reach their card with .first()/.nth(), and a new card
+     above them would move those captures off their subject. */
+  { id: 'vc1', content: envelope('Campus Gist', 'Recording this instead of typing it, because I will forget the room.'), status: 'approved', post_as: 'named', author_id: 'u-halima', author_name: 'Halima Garba', author_department: 'Mass Communication', created_at: iso(410), expires_at: null, media_url: '/qa-placeholder-voice.webm', media_type: 'voice', parent_confession_id: null },
+
+  { id: 'tc1', content: envelope('Campus Gist', 'If you can read this, you\u2019re still ahead of your assignments.'), status: 'approved', post_as: 'named', author_id: 'u-yusuf', author_name: 'Yusuf Adamu', author_department: 'Environmental Management', created_at: iso(420), expires_at: null, media_url: null, media_type: null, parent_confession_id: null, text_style: 'violet' },
+  { id: 'tc2', content: envelope('Lecture Hall', 'STM 201 moves to LT4 from Monday. Bring the new timetable.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(430), expires_at: null, media_url: null, media_type: null, parent_confession_id: null, text_style: 'green' },
+  { id: 'tc3', content: envelope('Campus Gist', 'Nobody told the security post that convocation was moved.'), status: 'approved', post_as: 'named', author_id: 'u-blessing', author_name: 'Blessing Okafor', author_department: 'Computer Science', created_at: iso(440), expires_at: null, media_url: null, media_type: null, parent_confession_id: null, text_style: 'ink' },
+  /* LAST on purpose. `enforceAnonSpacing` (src/lib/feedSpacing.ts, the For You rule from
+     `home-foryou`) defers an anonymous post to a window with no other one in it and DROPS it
+     when the list runs out first — with w1 and w2 already in the feed, a new whisper placed
+     before four more cards never renders. `vc2` is the oldest card in the fixture set, so the
+     five signed cards behind it open the legal slot and the 'Voice masked' tag can be drawn. */
+  { id: 'vc2', content: envelope('Confession', 'The person who takes the umbrella caps out of LT2, we know it is you.'), status: 'approved', post_as: 'anonymous', author_id: 'u-blessing', author_name: null, author_department: null, created_at: iso(450), expires_at: day(6), media_url: '/qa-placeholder-voice.webm', media_type: 'voice', parent_confession_id: null },
 ];
+
+/* Row 86 (The Door Book, design p.86) — a post with several photos. `confession_media`
+   (migration 20261345) is one row per attachment in order, so a card with three photos has
+   three objects; `g1` deliberately carries NO media_url, because the strip is the list of
+   attachments and not the post's single picture — the two must not be confused for each
+   other on a project that has both. `g2` has exactly one attachment and must stay the
+   ordinary card — no chip, no dots, no strip. */
+const confessionMedia = [
+  { id: 'cm1', confession_id: 'g1', url: '/post-photo-campus.jpg', poster_url: null, kind: 'image', position: 0, duration_seconds: null, transcript: null, alt_text: 'Students revising on the lawn before convocation' },
+  { id: 'cm2', confession_id: 'g1', url: '/post-photo-campus-2.jpg', poster_url: null, kind: 'image', position: 1, duration_seconds: null, transcript: null, alt_text: 'The same group from the side, notebooks open' },
+  { id: 'cm3', confession_id: 'g1', url: '/post-photo-campus-3.jpg', poster_url: null, kind: 'image', position: 2, duration_seconds: null, transcript: null, alt_text: 'The clearing they were sitting in' },
+  { id: 'cm4', confession_id: 'g2', url: '/post-photo-campus.jpg', poster_url: null, kind: 'image', position: 0, duration_seconds: null, transcript: null, alt_text: 'One photo, no strip' },
+  /* Row 87: a video attachment. `duration_seconds` is what the media table stores, and the
+     card prints it on the poster before the file's own metadata arrives. The clip and the
+     voice note are generated placeholders (see public/qa-placeholder-*.webm) — no student
+     media is in this repository. */
+  { id: 'cm5', confession_id: 'v1', url: '/qa-placeholder-clip.webm', poster_url: '/qa-placeholder-poster.jpg', kind: 'video', position: 0, duration_seconds: 3, transcript: null, alt_text: 'The fountain outside the library, running again' },
+  /* Row 88: the same placeholder voice note attached through the media table, which is the
+     shape production guarantees (20261345 backfilled a row for every existing media_url).
+     `duration_seconds` is what the band prints at rest, because at rest nothing is loaded —
+     row 87 measured that `preload="metadata"` streams the whole file. 19 is the length the
+     placeholder actually is, and the length the panel's note prints. */
+  { id: 'cm6', confession_id: 'vc1', url: '/qa-placeholder-voice.webm', poster_url: null, kind: 'audio', position: 0, duration_seconds: 19, transcript: 'Recording this instead of typing it, because I will forget the room.', alt_text: null },
+  { id: 'cm7', confession_id: 'vc2', url: '/qa-placeholder-voice.webm', poster_url: null, kind: 'audio', position: 0, duration_seconds: 19, transcript: null, alt_text: null },
+];
+
 
 const confessionUpvotes = [
   { confession_id: 'p1', user_id: 'u-fatima' },
@@ -209,8 +298,16 @@ const statuses = [
 ];
 
 const momentsList = [
+  /* DEC-06 (Door Book): the student's own live Moment is what the head ring of the rail
+     opens, and `fetchMoments` is newest-first — without a row authored by the signed-in
+     account there is no own moment to open and the row cannot be shown at all. */
+  { id: 'mom-0', author_id: 'u-me', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-2.webm`, poster_url: null, duration_seconds: 6, created_at: iso(8), expires_at: day(1) },
   { id: 'mom-1', author_id: 'u-ibrahim', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-1.webm`, poster_url: null, duration_seconds: 6, created_at: iso(20), expires_at: day(1) },
   { id: 'mom-2', author_id: 'u-fatima', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-2.webm`, poster_url: null, duration_seconds: 6, created_at: iso(65), expires_at: day(1) },
+  /* The design's rail carries four classmates beside your own ring (69–73). */
+  { id: 'mom-3', author_id: 'u-yusuf', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-1.webm`, poster_url: null, duration_seconds: 6, created_at: iso(95), expires_at: day(1) },
+  { id: 'mom-4', author_id: 'u-halima', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-2.webm`, poster_url: null, duration_seconds: 6, created_at: iso(140), expires_at: day(1) },
+  { id: 'mom-5', author_id: 'u-zainab', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-1.webm`, poster_url: null, duration_seconds: 6, created_at: iso(180), expires_at: day(1) },
 ];
 
 const appSettings = [
@@ -251,6 +348,8 @@ const TABLE = {
   events: () => events,
   resources: () => resources,
   confessions: () => confessions,
+  deals: () => deals,
+  confession_media: () => confessionMedia,
   statuses: () => statuses.filter((s) => new Date(s.expires_at) > new Date()),
   notifications: () => notifications.filter((n) => n.user_id === 'u-me'),
   message_reports: () => reports,
@@ -286,6 +385,17 @@ function applyQuery(rows, url) {
     } else if (op === 'is') {
       if (value === 'null') out = out.filter((r) => r[rawKey] === null || r[rawKey] === undefined);
       else out = out.filter((r) => r[rawKey] === true);
+    } else if (op === 'not') {
+      /* `parent_confession_id=not.is.null` is how the reshare read asks for the reshares
+         only, so it has to mean what PostgREST means: negating the operator after it. */
+      const [sub, ...rest] = value.split('.');
+      const v = rest.join('.');
+      if (sub === 'is') {
+        out = out.filter((r) => (v === 'null'
+          ? r[rawKey] !== null && r[rawKey] !== undefined
+          : r[rawKey] !== (v === 'true')));
+      } else if (sub === 'eq') out = out.filter((r) => String(r[rawKey] ?? '') !== v);
+      else if (sub === 'neq') out = out.filter((r) => String(r[rawKey] ?? '') === v);
     } else if (op === 'gt') out = out.filter((r) => eq(r) > value);
     else if (op === 'gte') out = out.filter((r) => eq(r) >= value);
     else if (op === 'lt') out = out.filter((r) => eq(r) < value);
@@ -336,6 +446,43 @@ const noticeAckCounts = {
   '00000000-0000-4000-8000-0000000000a5': { count: 18, mine: true },
 };
 
+/* Row 089 (design p.89 and its page p.626) · the partner deal. The app reads `public.deals`
+   ordered `valid_until.asc` with `limit=20`, and applyQuery honours all three, so the fixture
+   carries exactly the columns DEAL_SELECT names — which are 20261349's columns, not a second
+   spelling of them. The words are the design's own: p.89 draws "Jollof Thursday · 15% off" over
+   "Sponsored · Mama Put Kitchen", and p.626 writes "300 m", "open until 9 PM" and "Behind the
+   Main Gate". 20261349's select policy is `status = 'live' and valid_until > now()`, which this row
+   satisfies: a fixture that did not would be invisible to the app, and an absent card in a capture
+   reads as an unimplemented row rather than an unlisted deal. */
+const deals = [
+  { id: 'd1', partner: 'Mama Put Kitchen', partner_slug: 'mama-put-kitchen', partner_verified: true,
+    title: 'Jollof Thursday · 15% off', category: 'food', discount: '15% off',
+    blurb: 'Thursday only, dine-in or takeaway. Show the code at the counter.',
+    terms: 'One use per student.', image_url: '/post-photo-campus-2.jpg', hours: 'open until 9 PM',
+    distance_m: 300, location_text: 'Behind the Main Gate',
+    maps_url: 'https://maps.google.com/?q=Behind+the+Main+Gate',
+    qr_root: 'gsuconnect://deal/mama-put-kitchen', valid_until: dealValidUntil(),
+    status: 'live', created_at: iso(60 * 24 * 3) },
+];
+/* `sponsored_posts` is dark at launch, so the feed must not read `deals` at all while the switch
+   is off. The switch is answered from here rather than hard-coded, and the capture step turns it
+   back off before it leaves the row, so no other row's plate grows a card. */
+let sponsoredOn = process.env.MOCK_SPONSORED === '1';
+/* p.626 writes "Valid until Friday, 8 PM", so the fixture expires on a Friday at 20:00 local, and
+   it is the NEXT Friday rather than two days out because the screen says "tomorrow" inside a day —
+   the plate's sentence has to survive being captured on any weekday. The row still satisfies
+   20261349's `valid_until > now()`, which is what makes it readable at all. */
+function dealValidUntil() {
+  const end = new Date();
+  end.setHours(20, 0, 0, 0);
+  end.setDate(end.getDate() + ((5 - end.getDay() + 7) % 7 || 7));
+  return end.toISOString();
+}
+/* The design's own digits, p.626: "4821 3907", split 4+4 like the migration returns them. */
+const DEAL_CODES = ['4821 3907', '2075 6148'];
+let dealClaim = null;
+let dealIssue = 0;
+
 const notificationPrefs = { push_enabled: false, notices: true, chats: true, moderation: true, quiet_hours_start: null, quiet_hours_end: null };
 
 const rpcResults = {
@@ -365,6 +512,11 @@ const rpcResults = {
   confirm_review_level: null,
   record_funnel_events: null,
   register_push_device: null,
+  /* The real function answers with every switch. The app falls back to the registry default for
+     any key it does not see (loadFeatureFlags copies only the keys present), so this can name the
+     one a run needs: row 089's captures are taken with MOCK_SPONSORED=1, because `sponsored_posts`
+     is dark at launch and the feed does not even read deals while it is. */
+  feature_flags_public: () => (sponsoredOn ? { sponsored_posts: true } : {}),
   toggle_message_star: null,
   toggle_message_reaction: null,
   toggle_confession_upvote: null,
@@ -381,6 +533,27 @@ const rpcResults = {
   resubmit_signup: null,
   request_staff_vouch: null,
   report_confession: null,
+  /* 20261349 public.deal_code: eight digits split 4+4, one fixed 60-second window, and the code
+     in hand comes back until it expires. A mock that minted a new number per call would hide the
+     exact bug the migration exists to prevent — a code that changes while the caterer is looking
+     at it. report_deal returns nothing at all, which is what the SECURITY DEFINER does. */
+  /* A window, not a fresh number per call: 20261349 rotates a claim only once its own
+     expires_at has passed, and a mock that minted a new code on every request would let the
+     app repaint the digits under the countdown and still look correct. */
+  deal_code: () => {
+    const now = Date.now();
+    if (!dealClaim || new Date(dealClaim.expires_at).getTime() <= now) {
+      dealClaim = {
+        code: DEAL_CODES[dealIssue++ % DEAL_CODES.length],
+        expires_at: new Date(now + 60_000).toISOString(),
+      };
+    }
+    return [{
+      deal_id: 'd1', code: dealClaim.code, expires_at: dealClaim.expires_at,
+      qr_value: `gsuconnect://deal/mama-put-kitchen?code=${dealClaim.code.replace(' ', '')}`,
+    }];
+  },
+  report_deal: null,
   report_anonymous_comment: null,
   open_view_once_message: null,
   nudge_pending_signup: null,
@@ -404,6 +577,14 @@ const personalSchedule = [
 ];
 
 /** Mutations the UI performs during a tour: keep them in memory. */
+/* 20261347: `named_author_id` is a stored generated column — the author's key on
+   a post published named, NULL on a whisper. The double mirrors it on read rather
+   than storing it, so no fixture can drift from the rule: an anonymous row keeps
+   its author_id (the live table's does too) and ships nothing. */
+const namedAuthorId = (c) => (c && c.post_as === 'named' ? c.author_id ?? null : null);
+
+const NO_NAMED_AUTHOR = process.env.MOCK_NO_NAMED_AUTHOR === '1';
+
 const ARRAY_TABLES = { messages, chats, chatMembers, announcements, events, resources, confessions, reports, notifications, people, profiles: people, public_profiles: people, confessionUpvotes, pollVotes, postReplies, postReplyLikes, eventRsvps, personalSchedule };
 // handleMutation is called with the snake_case REST table name; the in-memory
 // stores are camelCase variables, so bridge the two or writes to multiword
@@ -419,12 +600,73 @@ const SNAKE_CASE_TABLES = {
 };
 const tableStore = (table) => ARRAY_TABLES[table] ?? SNAKE_CASE_TABLES[table];
 
+/**
+ * Mirrors migration 20261343's `confessions_owner_column_guard()`.
+ *
+ * The double has no roles per row and no auth.uid(), so the persona stands in
+ * for the moderator check and every other writer is treated as the post's
+ * author — which is the only writer the app's own menu offers. The point of
+ * putting this here rather than letting PATCH write anything is that row 97's
+ * capture then proves the rule as well as the control: an owner write that the
+ * migration would refuse fails in the harness too.
+ */
+/* `text_style` is deliberately NOT in the list. Row 088's card colour is written when the post
+   is made and never edited afterwards — a restyle button would let a post that is already
+   quoted elsewhere change colour under the quote. So an author PATCH naming it hits the refusal
+   below, which is what 20261348's comment says the app does not need to re-check. */
+const OWNER_COLUMNS = ['pinned_at', 'archived_at', 'comments_locked', 'poll_results_rule',
+  'deleted_at', 'deleted_by', 'updated_at'];
+function guardConfessionPatch(patch, targets) {
+  if (['founder', 'admin'].includes(persona)) return null;
+  const rows = [...(targets || [])];
+  for (const key of Object.keys(patch)) {
+    if (key === 'status' || key === 'content') continue;
+    if (!OWNER_COLUMNS.includes(key)) {
+      return `confessions: an author may change only pin, archive, comments, poll-results, delete, and the post body for 24 hours (${key})`;
+    }
+  }
+  for (const row of rows) {
+    // The row policy, not just the column list: 20261343's policy is
+    // `author_id = auth.uid()`, and the double's only signed identity is u-me.
+    // A write to somebody else's post is filtered to zero rows in production,
+    // so it has to fail here too or row 97 proves nothing about ownership.
+    if (row.author_id && row.author_id !== 'u-me') {
+      return 'confessions: this post belongs to another student (row policy)';
+    }
+    if (patch.status !== undefined && patch.status !== row.status) {
+      return 'confessions: an author may not change a post status';
+    }
+    /* 20261343's trigger OVERWRITES deleted_by with auth.uid() on every change to
+       deleted_at — the column is a record, not a claim the client gets to make.
+       The double has one signed identity, so it stamps u-me and clears it on a
+       restore. Whatever a caller put in deleted_by is dropped, which is exactly
+       what the trigger does. */
+    if (patch.deleted_at !== undefined && patch.deleted_at !== row.deleted_at) {
+      row.deleted_by = patch.deleted_at ? 'u-me' : null;
+      delete patch.deleted_by;
+    }
+    if (patch.content !== undefined && patch.content !== row.content) {
+      const age = Date.now() - Date.parse(String(row.created_at || ''));
+      if (!Number.isFinite(age) || age > 24 * 60 * 60 * 1000) {
+        return 'confessions: an author may edit a post only for 24 hours after writing it';
+      }
+    }
+  }
+  return null;
+}
+
 function handleMutation(table, body, method, url) {
   const rows = body ? (Array.isArray(body) ? body : [body]) : [];
   const store = tableStore(table);
   if (method === 'PATCH' || method === 'PUT') {
     if (!store) return [];
     const patch = rows[0] ?? {};
+    if (table === 'confessions') {
+      const rejection = guardConfessionPatch(patch, applyQuery(store, url));
+      // The caller turns this sentinel into a 42501, so a capture that tries to
+      // write a column the migration refuses sees the same answer here.
+      if (rejection) return { __mockError: rejection };
+    }
     const targets = new Set(applyQuery(store, url));
     const patched = [];
     for (const row of store) if (targets.has(row)) { Object.assign(row, patch); patched.push(row); }
@@ -437,7 +679,21 @@ function handleMutation(table, body, method, url) {
     return null;
   }
   if (table === 'confessions') {
-    const row = { created_at: new Date().toISOString(), ...rows[0] };
+    // The database derives author_id from the session in a BEFORE INSERT
+    // trigger (20261244), and the client never sends it. Do the same, or the
+    // writer's own post is invisible to my_confessions and the app cannot tell
+    // an owner menu from a reader menu.
+    const row = {
+      created_at: new Date().toISOString(),
+      author_id: 'u-me',
+      pinned_at: null,
+      archived_at: null,
+      comments_locked: false,
+      deleted_at: null,
+      deleted_by: null,
+      parent_confession_id: null,
+      ...rows[0],
+    };
     confessions.unshift(row);
     return row;
   }
@@ -533,6 +789,14 @@ const server = createServer(async (req, res) => {
       '00000000-0000-4000-8000-0000000000a5': { count: 18, mine: true },
     });
     return json(res, 200, { ok: true });
+  }
+
+  /* Row 089 · the capture step needs both halves of the switch in one process: the tile with
+     `sponsored_posts` on, and the feed without it after. Turning the switch is a server decision,
+     so it is switched here rather than by editing the fixture in flight. */
+  if (path === '/__sponsored') {
+    sponsoredOn = body?.on === true;
+    return json(res, 200, { sponsored_posts: sponsoredOn });
   }
 
   // Persona switch, used by the capture script between runs.
@@ -751,6 +1015,10 @@ const server = createServer(async (req, res) => {
         const pid = body?.p_post;
         const text = String(body?.p_body ?? '').trim();
         const post = confessions.find((c) => c.id === pid);
+        // 20261343 section 3: the flag is checked on the insert path only, so an
+        // archived post still reads its replies and a locked post keeps the
+        // replies it already has while refusing new ones.
+        if (post?.comments_locked) return json(res, 403, { message: 'Comments are off on this post', code: '42501' });
         if (!post || post.post_as !== 'named' || text.length < 1 || text.length > 500) {
           return json(res, 400, { message: 'Reply must be 1–500 characters on a named post.' });
         }
@@ -777,6 +1045,37 @@ const server = createServer(async (req, res) => {
           liked: idx < 0,
           like_count: postReplyLikes.filter((l) => l.reply_id === rid).length,
         }]);
+      }
+      /* Mirrors public.my_confessions() as migration 20261244 defines it: the
+         caller's own rows, columns in the same order, plus the three owner flags
+         20261343 adds. This is the only place the app learns which feed posts it
+         owns — a reader gets no author id, only `named_author_id` (20261347), the
+         key the row itself hands out when it was published as named. */
+      if (name === 'my_confessions') {
+        return json(res, 200, confessions
+          .filter((c) => c.author_id === 'u-me')
+          .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+          .map((c) => ({
+            id: c.id,
+            content: c.content,
+            status: c.status,
+            created_at: c.created_at,
+            post_as: c.post_as ?? null,
+            author_name: c.author_name ?? null,
+            author_department: c.author_department ?? null,
+            named_author_id: namedAuthorId(c),
+            media_url: c.media_url ?? null,
+            media_type: c.media_type ?? null,
+            expires_at: c.expires_at ?? null,
+            poll_question: c.poll_question ?? null,
+            poll_options: c.poll_options ?? null,
+            poll_ends_at: c.poll_ends_at ?? null,
+            pinned_at: c.pinned_at ?? null,
+            archived_at: c.archived_at ?? null,
+            comments_locked: c.comments_locked ?? false,
+            deleted_at: c.deleted_at ?? null,
+            deleted_by: c.deleted_by ?? null,
+          })));
       }
       if (name === 'my_event_rsvps') {
         return json(res, 200, eventRsvps.filter((r) => r.user_id === 'u-me').map((r) => ({ event_id: r.event_id })));
@@ -884,10 +1183,40 @@ const server = createServer(async (req, res) => {
         if (FAIL_CHATS) return json(res, 500, { message: 'injected chat load failure (MOCK_FAIL_CHATS)' });
         if (SLOW_CHATS_MS > 0) await new Promise((resolve) => setTimeout(resolve, SLOW_CHATS_MS));
       }
+      /* 20261343 adds `and c.deleted_at is null` AHEAD of the three branches of
+         can_read_confession(), which is what `confessions read` runs on, so a GET on
+         this table returns no soft-deleted post for anyone — including the author,
+         whose own feed is a feed and who must not keep seeing a post they deleted.
+         The author's read of their own rows is the my_confessions RPC above, which
+         does return deleted rows: Recently deleted (row 99) is the one screen that
+         has to see them. */
+      /* MOCK_NO_NAMED_AUTHOR simulates the project before 20261347 is applied:
+         PostgREST answers a select that names a missing column with 42703, which is
+         what the feed's fallback in supabaseService is written against. */
+      if (table === 'confessions' && NO_NAMED_AUTHOR && String(url.searchParams.get('select') || '').includes('named_author_id')) {
+        return json(res, 400, {
+          code: '42703',
+          message: 'column confessions.named_author_id does not exist',
+          details: null, hint: null,
+        });
+      }
+      if (table === 'confessions') {
+        return json(res, 200, applyQuery(
+          source()
+            .filter((c) => !c.deleted_at)
+            .map((c) => (NO_NAMED_AUTHOR ? { ...c } : { ...c, named_author_id: namedAuthorId(c) })),
+          url
+        ));
+      }
       return json(res, 200, applyQuery(source(), url));
     }
     const single = (req.headers.accept || '').includes('vnd.pgrst.object');
     const result = handleMutation(table, body, req.method, url);
+    if (result && result.__mockError) {
+      // PostgREST renders a raised 42501 as HTTP 403 with the SQLSTATE in the
+      // body, which is what supabase-js hands back as error.code.
+      return json(res, 403, { message: result.__mockError, code: '42501', hint: 'mirrors 20261343' });
+    }
     return json(res, req.method === 'POST' ? 201 : 200, single ? result : Array.isArray(result) ? result : [result].filter(Boolean));
   }
 
@@ -899,6 +1228,6 @@ const server = createServer(async (req, res) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(
-    `[mock-supabase] listening on http://127.0.0.1:${PORT} (persona: ${persona}, empty: ${EMPTY_ACCOUNT ? 'on' : 'off'}, slowChats: ${SLOW_CHATS_MS}ms, failChats: ${FAIL_CHATS ? 'on' : 'off'})`
+    `[mock-supabase] listening on http://127.0.0.1:${PORT} (persona: ${persona}, empty: ${EMPTY_ACCOUNT ? 'on' : 'off'}, slowChats: ${SLOW_CHATS_MS}ms, failChats: ${FAIL_CHATS ? 'on' : 'off'}, fixtureNow: ${new Date(FIXTURE_NOW).toISOString()})`
   );
 });

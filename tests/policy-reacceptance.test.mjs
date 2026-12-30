@@ -178,7 +178,7 @@ test('existing accounts must accept the current policy; accepting records versio
     // A signup with the current policy but missing the consent flags is still refused.
     await assert.rejects(
       db.exec(`insert into auth.users(id, email, raw_user_meta_data) values ('${id(1506)}', 'noconsent@example.invalid', '{"full_name":"No Consent","recovery_email":"noconsent@example.invalid","policy_version":"${policyVersion}"}')`),
-      /Confirm that you are 16 or older/
+      /Age confirmation|16 or older/
     );
   } finally {
     await clearClaim().catch(() => {});
@@ -186,33 +186,59 @@ test('existing accounts must accept the current policy; accepting records versio
   }
 });
 
-test('app gate reuses the signup consent UI and holds approved users before the shell', () => {
+test('app gate is Door Book p.535: one button, the change cards, and it holds approved users before the shell', () => {
   const screen = read('src/components/AuthScreen.tsx');
-  const app = read('src/App.tsx');
+  const gate = read('src/components/auth/TermsNewScreen.tsx');
+  const shell = read('src/components/shell/MainShell.tsx');
   const service = read('src/services/authService.ts');
 
+  // The gate screen is p.535 now, so its guard reads p.535's words. What the two checkboxes used to
+  // carry is not lost, it moved: the age/affiliation statement and the terms-and-privacy agreement
+  // are printed on the page as the change cards and the button label, and the RPC still records both
+  // consent events (age_confirmation and terms_privacy) for the version — the first test in this file
+  // proves that against the chain. What DID leave is the second tick box, because the frame draws one
+  // button, and the privacy sheet link, because the frame's footer is `I accept` plus `Read the full
+  // terms` and nothing else. Both are asserted below so neither comes back unnoticed.
   const policyScreen = screen.slice(screen.indexOf('export const PolicyReacceptanceScreen'));
   for (const copy of [
-    'I’m a current or former GSU student, graduate or staff member aged 16 or over.',
-    'I accept the Terms and the Privacy Policy.',
-    'Please accept both statements to continue.',
-    'data-sheet="terms"',
-    'data-sheet="privacy"',
-    'data-sheet="community-guidelines"',
+    '<TermsNewScreen',
+    'fetchPolicySummary(',
     'acceptCurrentPolicy(userId, policyVersion)',
     'onAccepted()',
   ]) {
-    assert.ok(policyScreen.includes(copy), `policy consent screen must keep signup copy/action: ${copy}`);
+    assert.ok(policyScreen.includes(copy), `policy gate must keep this wiring: ${copy}`);
   }
-  assert.doesNotMatch(policyScreen, /<select\b/, 'no new form control design');
 
-  const gateAt = app.indexOf('if (policyAccepted !== true)');
-  assert.ok(gateAt > 0, 'App renders the policy gate');
-  assert.ok(gateAt < app.indexOf('const activePrimaryTab'), 'policy gate renders before the app shell');
-  assert.match(app, /if \(policyAccepted === false\)/);
-  assert.match(app, /<LazyPolicyReacceptanceScreen/);
-  assert.match(app, /setPolicyAccepted\(true\)/);
-  assert.match(app, /hasAcceptedCurrentPolicy\(\)/);
+  for (const copy of [
+    'We updated our terms',
+    'It takes 30 seconds',
+    'Anonymous posts: the truth, written down',
+    'Deleting your account',
+    'Removed after 30 days',
+    'I accept',
+    'Read the full terms',
+    'data-sheet="terms"',
+  ]) {
+    assert.ok(gate.includes(copy), `p.535 page must carry the frame's own copy: ${copy}`);
+  }
+
+  assert.doesNotMatch(gate, /<select\b/, 'no new form control design');
+  assert.doesNotMatch(gate, /type="checkbox"/, 'p.535 replaced the two checkboxes with one button');
+  assert.doesNotMatch(gate, /data-sheet="privacy"/, 'the frame prints one legal link on this page: the terms');
+  // The summary is content, not a hard-coded page: the cards render from a list, and the fallback is
+  // the Book's own copy so a version with no `policy_change_summary` row still shows the plate.
+  assert.match(gate, /rows\.map\(/, 'the change cards come from a list, not a hard-coded page');
+  assert.ok(gate.includes('POLICY_CHANGES_FALLBACK'), 'the gate is never blank when the row is missing');
+
+  // The gate lives in MainShell, not App — it moved when the shell was split, and this guard followed
+  // it. It still has to sit before the shell renders, i.e. before the tab bar is decided.
+  const gateAt = shell.indexOf('if (policyAccepted !== true)');
+  assert.ok(gateAt > 0, 'the shell renders the policy gate');
+  assert.ok(gateAt < shell.indexOf('const activePrimaryTab'), 'policy gate renders before the app shell');
+  assert.match(shell, /if \(policyAccepted === false\)/);
+  assert.match(shell, /<LazyPolicyReacceptanceScreen/);
+  assert.match(shell, /setPolicyAccepted\(true\)/);
+  assert.match(shell, /hasAcceptedCurrentPolicy\(\)/);
 
   assert.match(service, /rpc\('has_accepted_current_policy'\)/);
   assert.match(service, /rpc\('accept_current_policy', \{\s*p_user_id: uid,\s*p_policy_version: version/);

@@ -1,0 +1,8130 @@
+{
+ "items": [
+  {
+   "id": "A-001",
+   "file": "shots/A-001.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Welcome",
+   "title": "Welcome",
+   "note": "First screen for anyone signed out.",
+   "via": null,
+   "spots": [
+    {
+     "x": 204.8125,
+     "y": 819,
+     "w": 33.265625,
+     "h": 15,
+     "to": "A-002"
+    },
+    {
+     "x": 263.046875,
+     "y": 819,
+     "w": 72.953125,
+     "h": 15,
+     "to": "A-004"
+    }
+   ]
+  },
+  {
+   "id": "A-002",
+   "file": "shots/A-002.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Welcome",
+   "title": "Terms of Use",
+   "note": "",
+   "via": {
+    "from": "A-001",
+    "how": "Tap",
+    "name": "Terms"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-003",
+   "file": "shots/A-003.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Welcome",
+   "title": "Terms of Use · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "A-002",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "A-004",
+   "file": "shots/A-004.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Welcome",
+   "title": "Privacy Policy",
+   "note": "",
+   "via": {
+    "from": "A-001",
+    "how": "Tap",
+    "name": "Privacy Policy"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-005",
+   "file": "shots/A-005.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Welcome",
+   "title": "Privacy Policy · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "A-004",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "A-006",
+   "file": "shots/A-006.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Welcome",
+   "title": "Welcome · dark",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "A-007",
+   "file": "shots/A-007.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Sign in",
+   "title": "Sign in",
+   "note": "Matric number, staff ID or verified email.",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Sign in"
+   },
+   "spots": [
+    {
+     "x": 16,
+     "y": 349.609375,
+     "w": 361,
+     "h": 54,
+     "to": "A-008"
+    }
+   ]
+  },
+  {
+   "id": "A-008",
+   "file": "shots/A-008.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Sign in",
+   "title": "Empty form error",
+   "note": "",
+   "via": {
+    "from": "A-007",
+    "how": "Tap",
+    "name": "Sign in (empty form)"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-009",
+   "file": "shots/A-009.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Sign in",
+   "title": "Form filled",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 327,
+     "y": 253.609375,
+     "w": 44,
+     "h": 28,
+     "to": "A-010"
+    }
+   ]
+  },
+  {
+   "id": "A-010",
+   "file": "shots/A-010.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Sign in",
+   "title": "Password shown",
+   "note": "",
+   "via": {
+    "from": "A-009",
+    "how": "Tap",
+    "name": "Show password"
+   },
+   "spots": [
+    {
+     "x": 16,
+     "y": 375.109375,
+     "w": 361,
+     "h": 54,
+     "to": "A-011"
+    }
+   ]
+  },
+  {
+   "id": "A-011",
+   "file": "shots/A-011.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Sign in",
+   "title": "Signing in",
+   "note": "",
+   "via": {
+    "from": "A-010",
+    "how": "Tap",
+    "name": "Sign in"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-012",
+   "file": "shots/A-012.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Sign in",
+   "title": "Wrong details",
+   "note": "One vague error, so nobody can test which IDs exist.",
+   "via": {
+    "from": null,
+    "how": "Result of",
+    "name": "wrong password"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-013",
+   "file": "shots/A-013.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Sign in",
+   "title": "Sign in · dark",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Sign in"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-014",
+   "file": "shots/A-014.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Forgot password",
+   "title": "Forgot password",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Forgot password?"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-015",
+   "file": "shots/A-015.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Forgot password",
+   "title": "ID filled",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 16,
+     "y": 267.375,
+     "w": 361,
+     "h": 54,
+     "to": "A-016"
+    }
+   ]
+  },
+  {
+   "id": "A-016",
+   "file": "shots/A-016.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Forgot password",
+   "title": "Reset link sent",
+   "note": "",
+   "via": {
+    "from": "A-015",
+    "how": "Tap",
+    "name": "Send reset link"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-017",
+   "file": "shots/A-017.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 1 · student",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Create account"
+   },
+   "spots": [
+    {
+     "x": 16,
+     "y": 534.578125,
+     "w": 361,
+     "h": 54,
+     "to": "A-018"
+    }
+   ]
+  },
+  {
+   "id": "A-018",
+   "file": "shots/A-018.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 1 · missing details",
+   "note": "",
+   "via": {
+    "from": "A-017",
+    "how": "Tap",
+    "name": "Continue"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-019",
+   "file": "shots/A-019.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Department picker",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Department"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-020",
+   "file": "shots/A-020.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 1 · filled",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 16,
+     "y": 560.078125,
+     "w": 361,
+     "h": 54,
+     "to": "A-021"
+    }
+   ]
+  },
+  {
+   "id": "A-021",
+   "file": "shots/A-021.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 2 · secure account",
+   "note": "Email, password and the two consents.",
+   "via": {
+    "from": "A-020",
+    "how": "Tap",
+    "name": "Continue"
+   },
+   "spots": [
+    {
+     "x": 16,
+     "y": 469.5625,
+     "w": 361,
+     "h": 54,
+     "to": "A-022"
+    }
+   ]
+  },
+  {
+   "id": "A-022",
+   "file": "shots/A-022.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 2 · missing details",
+   "note": "",
+   "via": {
+    "from": "A-021",
+    "how": "Tap",
+    "name": "Create account"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-023",
+   "file": "shots/A-023.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Weak password",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "A-024",
+   "file": "shots/A-024.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 2 · filled",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 16,
+     "y": 469.5625,
+     "w": 361,
+     "h": 54,
+     "to": "A-025"
+    }
+   ]
+  },
+  {
+   "id": "A-025",
+   "file": "shots/A-025.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 3 · add proof",
+   "note": "ID card, admission letter or a colleague vouch. Optional.",
+   "via": {
+    "from": "A-024",
+    "how": "Tap",
+    "name": "Create account"
+   },
+   "spots": [
+    {
+     "x": 16,
+     "y": 231.375,
+     "w": 361,
+     "h": 62.984375,
+     "to": "A-026"
+    },
+    {
+     "x": 16,
+     "y": 294.359375,
+     "w": 361,
+     "h": 62.984375,
+     "to": "A-029"
+    }
+   ]
+  },
+  {
+   "id": "A-026",
+   "file": "shots/A-026.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 3 · ID card chosen",
+   "note": "",
+   "via": {
+    "from": "A-025",
+    "how": "Tap",
+    "name": "ID card Photo of the front"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-027",
+   "file": "shots/A-027.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 3 · proof added",
+   "note": "",
+   "via": {
+    "from": "A-025",
+    "how": "Pick",
+    "name": "a photo of the ID card"
+   },
+   "spots": [
+    {
+     "x": 16,
+     "y": 499.328125,
+     "w": 361,
+     "h": 54,
+     "to": "A-028"
+    }
+   ]
+  },
+  {
+   "id": "A-028",
+   "file": "shots/A-028.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "In review",
+   "note": "Signed in straight away, waiting for approval.",
+   "via": {
+    "from": "A-027",
+    "how": "Tap",
+    "name": "Submit for review"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-029",
+   "file": "shots/A-029.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 3 · admission letter",
+   "note": "",
+   "via": {
+    "from": "A-025",
+    "how": "Tap",
+    "name": "Admission letter"
+   },
+   "spots": [
+    {
+     "x": 16,
+     "y": 357.34375,
+     "w": 361,
+     "h": 62.984375,
+     "to": "A-030"
+    }
+   ]
+  },
+  {
+   "id": "A-030",
+   "file": "shots/A-030.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 3 · colleague vouch",
+   "note": "",
+   "via": {
+    "from": "A-029",
+    "how": "Tap",
+    "name": "Colleague vouch"
+   },
+   "spots": [
+    {
+     "x": 16,
+     "y": 563.328125,
+     "w": 361,
+     "h": 54,
+     "to": "A-031"
+    }
+   ]
+  },
+  {
+   "id": "A-031",
+   "file": "shots/A-031.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Skipped proof",
+   "note": "",
+   "via": {
+    "from": "A-030",
+    "how": "Tap",
+    "name": "Skip for now"
+   },
+   "spots": []
+  },
+  {
+   "id": "A-032",
+   "file": "shots/A-032.jpg",
+   "section": "Welcome, sign in and sign up",
+   "group": "Create account",
+   "title": "Step 1 · staff",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Staff"
+   },
+   "spots": []
+  },
+  {
+   "id": "B-001",
+   "file": "shots/B-001.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "In review",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "B-002",
+   "file": "shots/B-002.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "In review · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "B-001",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "B-003",
+   "file": "shots/B-003.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "In review · check status",
+   "note": "",
+   "via": {
+    "from": "B-001",
+    "how": "Tap",
+    "name": "Check status"
+   },
+   "spots": []
+  },
+  {
+   "id": "B-004",
+   "file": "shots/B-004.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "Not approved",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 147.796875,
+     "y": 815.109375,
+     "w": 97.40625,
+     "h": 44,
+     "to": "B-006"
+    }
+   ]
+  },
+  {
+   "id": "B-005",
+   "file": "shots/B-005.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "Not approved · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "B-004",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "B-006",
+   "file": "shots/B-006.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "Not approved · check status",
+   "note": "",
+   "via": {
+    "from": "B-004",
+    "how": "Tap",
+    "name": "Check status"
+   },
+   "spots": []
+  },
+  {
+   "id": "B-007",
+   "file": "shots/B-007.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "Not approved · correct details and resubmit",
+   "note": "",
+   "via": {
+    "from": "B-004",
+    "how": "Tap",
+    "name": "Correct details and resubmit"
+   },
+   "spots": []
+  },
+  {
+   "id": "B-008",
+   "file": "shots/B-008.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "Suspended",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 147.796875,
+     "y": 691.71875,
+     "w": 97.40625,
+     "h": 44,
+     "to": "B-009"
+    }
+   ]
+  },
+  {
+   "id": "B-009",
+   "file": "shots/B-009.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "Suspended · check status",
+   "note": "",
+   "via": {
+    "from": "B-008",
+    "how": "Tap",
+    "name": "Check status"
+   },
+   "spots": []
+  },
+  {
+   "id": "B-010",
+   "file": "shots/B-010.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "In review · edit my details",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Edit my details"
+   },
+   "spots": []
+  },
+  {
+   "id": "B-011",
+   "file": "shots/B-011.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "In review · edit my details · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "B-010",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "B-012",
+   "file": "shots/B-012.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "In review · ask a classmate to vouch",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Ask a classmate to vouch"
+   },
+   "spots": []
+  },
+  {
+   "id": "B-013",
+   "file": "shots/B-013.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "Account gates",
+   "title": "In review · ask a classmate to vouch · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "B-012",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "B-014",
+   "file": "shots/B-014.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "First-run prompts",
+   "title": "Updated Terms and Privacy Policy",
+   "note": "Existing accounts must accept a new policy version.",
+   "via": null,
+   "spots": [
+    {
+     "x": 16,
+     "y": 310.28125,
+     "w": 361,
+     "h": 54,
+     "to": "B-015"
+    }
+   ]
+  },
+  {
+   "id": "B-015",
+   "file": "shots/B-015.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "First-run prompts",
+   "title": "Policy · not ticked",
+   "note": "",
+   "via": {
+    "from": "B-014",
+    "how": "Tap",
+    "name": "Continue"
+   },
+   "spots": []
+  },
+  {
+   "id": "B-016",
+   "file": "shots/B-016.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "First-run prompts",
+   "title": "Policy · both ticked",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "B-017",
+   "file": "shots/B-017.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "First-run prompts",
+   "title": "Verify a recovery email",
+   "note": "A strip on Pulse after sign-in, not a blocking screen.",
+   "via": null,
+   "spots": [
+    {
+     "x": 65,
+     "y": 247.828125,
+     "w": 127.25,
+     "h": 44,
+     "to": "B-018"
+    }
+   ]
+  },
+  {
+   "id": "B-018",
+   "file": "shots/B-018.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "First-run prompts",
+   "title": "Recovery email form",
+   "note": "",
+   "via": {
+    "from": "B-017",
+    "how": "Tap",
+    "name": "Add one now"
+   },
+   "spots": []
+  },
+  {
+   "id": "B-019",
+   "file": "shots/B-019.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "First-run prompts",
+   "title": "Stay in the loop",
+   "note": "Asked before the system permission box, at most twice.",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "B-020",
+   "file": "shots/B-020.jpg",
+   "section": "Account gates and first-run prompts",
+   "group": "First-run prompts",
+   "title": "Notifications are off",
+   "note": "Shown once when the phone is blocking notifications.",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "C-001",
+   "file": "shots/C-001.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Feed",
+   "title": "Pulse · For you",
+   "note": "Moments, pinned notice, whispers and posts in one feed.",
+   "via": null,
+   "spots": [
+    {
+     "x": 136.328125,
+     "y": 232.078125,
+     "w": 120.34375,
+     "h": 40,
+     "to": "C-005"
+    }
+   ]
+  },
+  {
+   "id": "C-002",
+   "file": "shots/C-002.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Feed",
+   "title": "For you · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "C-001",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "C-003",
+   "file": "shots/C-003.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Feed",
+   "title": "For you · scrolled 2",
+   "note": "",
+   "via": {
+    "from": "C-002",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "C-004",
+   "file": "shots/C-004.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Feed",
+   "title": "For you · scrolled 3",
+   "note": "",
+   "via": {
+    "from": "C-003",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "C-005",
+   "file": "shots/C-005.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Feed",
+   "title": "Pulse · My dept",
+   "note": "",
+   "via": {
+    "from": "C-001",
+    "how": "Tap",
+    "name": "My dept"
+   },
+   "spots": [
+    {
+     "x": 256.671875,
+     "y": 232.078125,
+     "w": 120.328125,
+     "h": 40,
+     "to": "C-008"
+    }
+   ]
+  },
+  {
+   "id": "C-006",
+   "file": "shots/C-006.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Feed",
+   "title": "My dept · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "C-005",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "C-007",
+   "file": "shots/C-007.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Feed",
+   "title": "My dept · scrolled 2",
+   "note": "",
+   "via": {
+    "from": "C-006",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "C-008",
+   "file": "shots/C-008.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Feed",
+   "title": "Pulse · Whispers",
+   "note": "Anonymous to students, traceable by moderators.",
+   "via": {
+    "from": "C-005",
+    "how": "Tap",
+    "name": "Whispers"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-009",
+   "file": "shots/C-009.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Feed",
+   "title": "Whispers · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "C-008",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "C-010",
+   "file": "shots/C-010.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Feed",
+   "title": "Pull to refresh",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Pull down on",
+    "name": "the feed"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-011",
+   "file": "shots/C-011.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Post card",
+   "note": "Reply, reshare, like, save and share under each post.",
+   "via": null,
+   "spots": [
+    {
+     "x": 181,
+     "y": 518.28125,
+     "w": 53.875,
+     "h": 44,
+     "to": "C-012"
+    },
+    {
+     "x": 241.4375,
+     "y": 518.28125,
+     "w": 44,
+     "h": 44,
+     "to": "C-013"
+    },
+    {
+     "x": 130.4375,
+     "y": 518.28125,
+     "w": 44,
+     "h": 44,
+     "to": "C-014"
+    },
+    {
+     "x": 292,
+     "y": 518.28125,
+     "w": 44,
+     "h": 44,
+     "to": "C-015"
+    }
+   ]
+  },
+  {
+   "id": "C-012",
+   "file": "shots/C-012.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Liked",
+   "note": "",
+   "via": {
+    "from": "C-011",
+    "how": "Tap",
+    "name": "Like post (2)"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-013",
+   "file": "shots/C-013.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Saved",
+   "note": "",
+   "via": {
+    "from": "C-011",
+    "how": "Tap",
+    "name": "Save post"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-014",
+   "file": "shots/C-014.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Marked for resharing",
+   "note": "",
+   "via": {
+    "from": "C-011",
+    "how": "Tap",
+    "name": "Mark for resharing on this device"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-015",
+   "file": "shots/C-015.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Share sheet",
+   "note": "",
+   "via": {
+    "from": "C-011",
+    "how": "Tap",
+    "name": "Share post"
+   },
+   "spots": [
+    {
+     "x": 204,
+     "y": 506,
+     "w": 72,
+     "h": 84,
+     "to": "C-016"
+    }
+   ]
+  },
+  {
+   "id": "C-016",
+   "file": "shots/C-016.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Sent to a chat",
+   "note": "",
+   "via": {
+    "from": "C-015",
+    "how": "Tap",
+    "name": "Send to Ibrahim Sani"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-017",
+   "file": "shots/C-017.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Post card · before options",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 333,
+     "y": 156.859375,
+     "w": 44,
+     "h": 44,
+     "to": "C-018"
+    }
+   ]
+  },
+  {
+   "id": "C-018",
+   "file": "shots/C-018.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Post options",
+   "note": "",
+   "via": {
+    "from": "C-017",
+    "how": "Tap",
+    "name": "Options for this post"
+   },
+   "spots": [
+    {
+     "x": 28,
+     "y": 698,
+     "w": 337,
+     "h": 60,
+     "to": "C-019"
+    }
+   ]
+  },
+  {
+   "id": "C-019",
+   "file": "shots/C-019.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Post hidden",
+   "note": "Undo shows at the top of the feed for 5 seconds, out of view from here.",
+   "via": {
+    "from": "C-018",
+    "how": "Tap",
+    "name": "Not interested"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-020",
+   "file": "shots/C-020.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Report · choose a reason",
+   "note": "",
+   "via": {
+    "from": "C-018",
+    "how": "Tap",
+    "name": "Report post"
+   },
+   "spots": [
+    {
+     "x": 28,
+     "y": 512,
+     "w": 337,
+     "h": 52,
+     "to": "C-021"
+    }
+   ]
+  },
+  {
+   "id": "C-021",
+   "file": "shots/C-021.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Report · confirm",
+   "note": "",
+   "via": {
+    "from": "C-020",
+    "how": "Tap",
+    "name": "Harassment or bullying"
+   },
+   "spots": [
+    {
+     "x": 200.5,
+     "y": 788,
+     "w": 168.5,
+     "h": 44,
+     "to": "C-022"
+    }
+   ]
+  },
+  {
+   "id": "C-022",
+   "file": "shots/C-022.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post actions",
+   "title": "Report sent",
+   "note": "",
+   "via": {
+    "from": "C-021",
+    "how": "Tap",
+    "name": "Send report"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-023",
+   "file": "shots/C-023.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post detail",
+   "title": "Post and replies",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "the post"
+   },
+   "spots": [
+    {
+     "x": 317,
+     "y": 4,
+     "w": 44,
+     "h": 44,
+     "to": "C-025"
+    },
+    {
+     "x": 16,
+     "y": 306.328125,
+     "w": 361,
+     "h": 196.90625,
+     "to": "C-026"
+    }
+   ]
+  },
+  {
+   "id": "C-024",
+   "file": "shots/C-024.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post detail",
+   "title": "Post · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "C-023",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "C-025",
+   "file": "shots/C-025.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post detail",
+   "title": "Post menu",
+   "note": "",
+   "via": {
+    "from": "C-023",
+    "how": "Tap",
+    "name": "More post actions"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-026",
+   "file": "shots/C-026.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post detail",
+   "title": "Photo viewer",
+   "note": "",
+   "via": {
+    "from": "C-023",
+    "how": "Tap",
+    "name": "View attached photo"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-027",
+   "file": "shots/C-027.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post detail",
+   "title": "Reply liked",
+   "note": "",
+   "via": {
+    "from": "C-023",
+    "how": "Tap",
+    "name": "Like reply"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-028",
+   "file": "shots/C-028.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post detail",
+   "title": "Replying to a person",
+   "note": "",
+   "via": {
+    "from": "C-023",
+    "how": "Tap",
+    "name": "Reply"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-029",
+   "file": "shots/C-029.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post detail",
+   "title": "Reply typed",
+   "note": "",
+   "via": {
+    "from": "C-028",
+    "how": "Type",
+    "name": "“Please share chapter 4 too.”"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-030",
+   "file": "shots/C-030.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Post detail",
+   "title": "Reply posted",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Send"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-031",
+   "file": "shots/C-031.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Polls and events in the feed",
+   "title": "Poll · not voted",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 70,
+     "y": 403.78125,
+     "w": 307,
+     "h": 44,
+     "to": "C-032"
+    }
+   ]
+  },
+  {
+   "id": "C-032",
+   "file": "shots/C-032.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Polls and events in the feed",
+   "title": "Poll · voted",
+   "note": "",
+   "via": {
+    "from": "C-031",
+    "how": "Tap",
+    "name": "Vote for LT2 reading room"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-033",
+   "file": "shots/C-033.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Polls and events in the feed",
+   "title": "Event card",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 289,
+     "y": 154.53125,
+     "w": 76,
+     "h": 36,
+     "to": "C-034"
+    }
+   ]
+  },
+  {
+   "id": "C-034",
+   "file": "shots/C-034.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Polls and events in the feed",
+   "title": "Event · going",
+   "note": "",
+   "via": {
+    "from": "C-033",
+    "how": "Tap",
+    "name": "RSVP"
+   },
+   "spots": [
+    {
+     "x": 90,
+     "y": 143.28125,
+     "w": 187,
+     "h": 58.5,
+     "to": "C-035"
+    }
+   ]
+  },
+  {
+   "id": "C-035",
+   "file": "shots/C-035.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Polls and events in the feed",
+   "title": "Event opens in Calendar",
+   "note": "",
+   "via": {
+    "from": "C-034",
+    "how": "Tap",
+    "name": "Open calendar: CSC 205 Lecture"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-036",
+   "file": "shots/C-036.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Whispers",
+   "title": "Whisper card",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 123.890625,
+     "y": 781.859375,
+     "w": 53.3125,
+     "h": 44,
+     "to": "C-037"
+    }
+   ]
+  },
+  {
+   "id": "C-037",
+   "file": "shots/C-037.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Whispers",
+   "title": "Heat added",
+   "note": "",
+   "via": {
+    "from": "C-036",
+    "how": "Tap",
+    "name": "Add heat"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-038",
+   "file": "shots/C-038.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Whispers",
+   "title": "Whisper detail",
+   "note": "Replies on whispers are paused in this release.",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Open full post"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-039",
+   "file": "shots/C-039.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Pulse · composer entry",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 88,
+     "y": 293.078125,
+     "w": 273,
+     "h": 44,
+     "to": "C-040"
+    }
+   ]
+  },
+  {
+   "id": "C-040",
+   "file": "shots/C-040.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "New post",
+   "note": "",
+   "via": {
+    "from": "C-039",
+    "how": "Tap",
+    "name": "What's happening on campus?"
+   },
+   "spots": [
+    {
+     "x": 121.46875,
+     "y": 231.953125,
+     "w": 78.6875,
+     "h": 44,
+     "to": "C-041"
+    },
+    {
+     "x": 208.15625,
+     "y": 231.953125,
+     "w": 83.546875,
+     "h": 44,
+     "to": "C-042"
+    }
+   ]
+  },
+  {
+   "id": "C-041",
+   "file": "shots/C-041.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Audience · My dept",
+   "note": "",
+   "via": {
+    "from": "C-040",
+    "how": "Tap",
+    "name": "My dept"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-042",
+   "file": "shots/C-042.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Audience · My class",
+   "note": "",
+   "via": {
+    "from": "C-040",
+    "how": "Tap",
+    "name": "My class"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-043",
+   "file": "shots/C-043.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Text typed",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Type",
+    "name": "“Study group for CSC 205 meets at 7pm in the Main Library. Bring past questions.”"
+   },
+   "spots": [
+    {
+     "x": 200.5,
+     "y": 556.453125,
+     "w": 164.5,
+     "h": 48,
+     "to": "C-044"
+    }
+   ]
+  },
+  {
+   "id": "C-044",
+   "file": "shots/C-044.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Topic changed",
+   "note": "",
+   "via": {
+    "from": "C-043",
+    "how": "Tap",
+    "name": "Campus Gist"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-045",
+   "file": "shots/C-045.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Photo attached",
+   "note": "",
+   "via": {
+    "from": "C-040",
+    "how": "Pick",
+    "name": "a photo"
+   },
+   "spots": [
+    {
+     "x": 254.234375,
+     "y": 100.203125,
+     "w": 60.765625,
+     "h": 44,
+     "to": "C-046"
+    }
+   ]
+  },
+  {
+   "id": "C-046",
+   "file": "shots/C-046.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Posted",
+   "note": "",
+   "via": {
+    "from": "C-045",
+    "how": "Tap",
+    "name": "Post"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-047",
+   "file": "shots/C-047.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "New poll",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Add a live poll"
+   },
+   "spots": [
+    {
+     "x": 28,
+     "y": 475.953125,
+     "w": 114.25,
+     "h": 44,
+     "to": "C-048"
+    }
+   ]
+  },
+  {
+   "id": "C-048",
+   "file": "shots/C-048.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Third option added",
+   "note": "",
+   "via": {
+    "from": "C-047",
+    "how": "Tap",
+    "name": "+ Add option (2/4)"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-049",
+   "file": "shots/C-049.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Poll filled",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 227.5625,
+     "y": 100.203125,
+     "w": 87.4375,
+     "h": 44,
+     "to": "C-050"
+    }
+   ]
+  },
+  {
+   "id": "C-050",
+   "file": "shots/C-050.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Poll posted",
+   "note": "",
+   "via": {
+    "from": "C-049",
+    "how": "Tap",
+    "name": "Post poll"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-051",
+   "file": "shots/C-051.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "New whisper",
+   "note": "Name hidden from students.",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Switch to anonymous whisper"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-052",
+   "file": "shots/C-052.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Whisper typed",
+   "note": "",
+   "via": {
+    "from": "C-051",
+    "how": "Type",
+    "name": "“Whoever fixed the LT2 fans, thank you.”"
+   },
+   "spots": [
+    {
+     "x": 254.234375,
+     "y": 100.203125,
+     "w": 60.765625,
+     "h": 44,
+     "to": "C-053"
+    }
+   ]
+  },
+  {
+   "id": "C-053",
+   "file": "shots/C-053.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Whisper sent",
+   "note": "",
+   "via": {
+    "from": "C-052",
+    "how": "Tap",
+    "name": "Post"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-054",
+   "file": "shots/C-054.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Feed",
+   "title": "My posts · empty",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "See my posts"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-055",
+   "file": "shots/C-055.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "Moments row",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 102,
+     "y": 120.078125,
+     "w": 68,
+     "h": 100,
+     "to": "C-056"
+    },
+    {
+     "x": 16,
+     "y": 120.078125,
+     "w": 72,
+     "h": 100,
+     "to": "C-062"
+    }
+   ]
+  },
+  {
+   "id": "C-056",
+   "file": "shots/C-056.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "Moment viewer",
+   "note": "",
+   "via": {
+    "from": "C-055",
+    "how": "Tap",
+    "name": "Ibrahim’s moment"
+   },
+   "spots": [
+    {
+     "x": 287,
+     "y": 24,
+     "w": 44,
+     "h": 44,
+     "to": "C-057"
+    }
+   ]
+  },
+  {
+   "id": "C-057",
+   "file": "shots/C-057.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "Sound on",
+   "note": "",
+   "via": {
+    "from": "C-056",
+    "how": "Tap",
+    "name": "Turn sound on"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-058",
+   "file": "shots/C-058.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "Appreciated",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Appreciate this moment"
+   },
+   "spots": [
+    {
+     "x": 28,
+     "y": 790,
+     "w": 249,
+     "h": 48,
+     "to": "C-059"
+    }
+   ]
+  },
+  {
+   "id": "C-059",
+   "file": "shots/C-059.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "Paused while replying",
+   "note": "",
+   "via": {
+    "from": "C-058",
+    "how": "Tap",
+    "name": "Reply to Ibrahim Sani"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-060",
+   "file": "shots/C-060.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "Moment reply typed",
+   "note": "",
+   "via": {
+    "from": "C-059",
+    "how": "Type",
+    "name": "“I will be there!”"
+   },
+   "spots": [
+    {
+     "x": 277,
+     "y": 792,
+     "w": 44,
+     "h": 44,
+     "to": "C-061"
+    }
+   ]
+  },
+  {
+   "id": "C-061",
+   "file": "shots/C-061.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "Moment reply sent",
+   "note": "",
+   "via": {
+    "from": "C-060",
+    "how": "Tap",
+    "name": "Send reply"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-062",
+   "file": "shots/C-062.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "Moment camera",
+   "note": "The green picture is the test camera.",
+   "via": {
+    "from": "C-055",
+    "how": "Tap",
+    "name": "Add a moment"
+   },
+   "spots": [
+    {
+     "x": 154.5,
+     "y": 698,
+     "w": 84,
+     "h": 84,
+     "to": "C-063"
+    }
+   ]
+  },
+  {
+   "id": "C-063",
+   "file": "shots/C-063.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "Recording",
+   "note": "",
+   "via": {
+    "from": "C-062",
+    "how": "Tap",
+    "name": "Start recording a moment"
+   },
+   "spots": [
+    {
+     "x": 154.5,
+     "y": 698,
+     "w": 84,
+     "h": 84,
+     "to": "C-064"
+    }
+   ]
+  },
+  {
+   "id": "C-064",
+   "file": "shots/C-064.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "Review the clip",
+   "note": "The clip preview is black because the test camera has no playable video.",
+   "via": {
+    "from": "C-063",
+    "how": "Tap",
+    "name": "Stop recording"
+   },
+   "spots": [
+    {
+     "x": 16,
+     "y": 780,
+     "w": 361,
+     "h": 48,
+     "to": "C-065"
+    }
+   ]
+  },
+  {
+   "id": "C-065",
+   "file": "shots/C-065.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "After sharing",
+   "note": "",
+   "via": {
+    "from": "C-064",
+    "how": "Tap",
+    "name": "Share to Moments"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-066",
+   "file": "shots/C-066.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Moments",
+   "title": "Camera blocked",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Add a moment"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-067",
+   "file": "shots/C-067.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Photo ready to post",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "What's happening on campus?"
+   },
+   "spots": []
+  },
+  {
+   "id": "C-068",
+   "file": "shots/C-068.jpg",
+   "section": "Pulse, posts and moments",
+   "group": "Write a post",
+   "title": "Photo upload failed",
+   "note": "",
+   "via": {
+    "from": "C-067",
+    "how": "Result of",
+    "name": "a failed photo upload"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-001",
+   "file": "shots/D-001.jpg",
+   "section": "Chats",
+   "group": "Chats list",
+   "title": "Chats list",
+   "note": "Rooms on top, then every conversation.",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Chats"
+   },
+   "spots": [
+    {
+     "x": 73.59375,
+     "y": 182.078125,
+     "w": 105.90625,
+     "h": 36,
+     "to": "D-003"
+    },
+    {
+     "x": 187.5,
+     "y": 182.078125,
+     "w": 84.90625,
+     "h": 36,
+     "to": "D-004"
+    },
+    {
+     "x": 280.40625,
+     "y": 182.078125,
+     "w": 80.34375,
+     "h": 36,
+     "to": "D-005"
+    },
+    {
+     "x": 368.75,
+     "y": 182.078125,
+     "w": 71.640625,
+     "h": 36,
+     "to": "D-006"
+    }
+   ]
+  },
+  {
+   "id": "D-002",
+   "file": "shots/D-002.jpg",
+   "section": "Chats",
+   "group": "Chats list",
+   "title": "Chats list · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "D-001",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "D-003",
+   "file": "shots/D-003.jpg",
+   "section": "Chats",
+   "group": "Chats list",
+   "title": "Filter · Unread",
+   "note": "",
+   "via": {
+    "from": "D-001",
+    "how": "Tap",
+    "name": "Unread"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-004",
+   "file": "shots/D-004.jpg",
+   "section": "Chats",
+   "group": "Chats list",
+   "title": "Filter · Classes",
+   "note": "",
+   "via": {
+    "from": "D-001",
+    "how": "Tap",
+    "name": "Classes"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-005",
+   "file": "shots/D-005.jpg",
+   "section": "Chats",
+   "group": "Chats list",
+   "title": "Filter · Groups",
+   "note": "",
+   "via": {
+    "from": "D-001",
+    "how": "Tap",
+    "name": "Groups"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-006",
+   "file": "shots/D-006.jpg",
+   "section": "Chats",
+   "group": "Chats list",
+   "title": "Filter · Direct",
+   "note": "",
+   "via": {
+    "from": "D-001",
+    "how": "Tap",
+    "name": "Direct"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-007",
+   "file": "shots/D-007.jpg",
+   "section": "Chats",
+   "group": "Swipe and hold a chat",
+   "title": "Chats list at rest",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 16,
+     "y": 441.671875,
+     "w": 361,
+     "h": 78,
+     "to": "D-008"
+    },
+    {
+     "x": 16,
+     "y": 441.671875,
+     "w": 361,
+     "h": 78,
+     "to": "D-009"
+    },
+    {
+     "x": 16,
+     "y": 597.671875,
+     "w": 361,
+     "h": 78,
+     "to": "D-010"
+    }
+   ]
+  },
+  {
+   "id": "D-008",
+   "file": "shots/D-008.jpg",
+   "section": "Chats",
+   "group": "Swipe and hold a chat",
+   "title": "Swipe right on a chat",
+   "note": "",
+   "via": {
+    "from": "D-007",
+    "how": "Swipe right on",
+    "name": "Ibrahim Sani"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-009",
+   "file": "shots/D-009.jpg",
+   "section": "Chats",
+   "group": "Swipe and hold a chat",
+   "title": "Swipe left on a chat",
+   "note": "",
+   "via": {
+    "from": "D-007",
+    "how": "Swipe left on",
+    "name": "Ibrahim Sani"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-010",
+   "file": "shots/D-010.jpg",
+   "section": "Chats",
+   "group": "Swipe and hold a chat",
+   "title": "Chat menu",
+   "note": "Pin, read, mute, archive, delete.",
+   "via": {
+    "from": "D-007",
+    "how": "Long-press",
+    "name": "Fatima Abdullahi"
+   },
+   "spots": [
+    {
+     "x": 127,
+     "y": 363.671875,
+     "w": 250,
+     "h": 45.390625,
+     "to": "D-011"
+    },
+    {
+     "x": 127,
+     "y": 372.453125,
+     "w": 250,
+     "h": 45.390625,
+     "to": "D-012"
+    },
+    {
+     "x": 127,
+     "y": 327.0625,
+     "w": 250,
+     "h": 45.390625,
+     "to": "D-013"
+    }
+   ]
+  },
+  {
+   "id": "D-011",
+   "file": "shots/D-011.jpg",
+   "section": "Chats",
+   "group": "Swipe and hold a chat",
+   "title": "Pinned",
+   "note": "",
+   "via": {
+    "from": "D-010",
+    "how": "Tap",
+    "name": "Pin"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-012",
+   "file": "shots/D-012.jpg",
+   "section": "Chats",
+   "group": "Swipe and hold a chat",
+   "title": "Muted",
+   "note": "",
+   "via": {
+    "from": "D-010",
+    "how": "Tap",
+    "name": "Mute"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-013",
+   "file": "shots/D-013.jpg",
+   "section": "Chats",
+   "group": "Swipe and hold a chat",
+   "title": "Marked read or unread",
+   "note": "",
+   "via": {
+    "from": "D-010",
+    "how": "Tap",
+    "name": "Mark as read"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-014",
+   "file": "shots/D-014.jpg",
+   "section": "Chats",
+   "group": "Swipe and hold a chat",
+   "title": "Archived",
+   "note": "",
+   "via": {
+    "from": "D-010",
+    "how": "Tap",
+    "name": "Archive"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-015",
+   "file": "shots/D-015.jpg",
+   "section": "Chats",
+   "group": "Swipe and hold a chat",
+   "title": "Archived chats",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Archived 1"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-016",
+   "file": "shots/D-016.jpg",
+   "section": "Chats",
+   "group": "Swipe and hold a chat",
+   "title": "Delete chat · confirm",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Delete"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-017",
+   "file": "shots/D-017.jpg",
+   "section": "Chats",
+   "group": "Search chats",
+   "title": "Search field",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 16,
+     "y": 116.078125,
+     "w": 361,
+     "h": 52,
+     "to": "D-018"
+    }
+   ]
+  },
+  {
+   "id": "D-018",
+   "file": "shots/D-018.jpg",
+   "section": "Chats",
+   "group": "Search chats",
+   "title": "Search opens",
+   "note": "Chats search uses the same screen as campus search.",
+   "via": {
+    "from": "D-017",
+    "how": "Tap",
+    "name": "Search chats"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-019",
+   "file": "shots/D-019.jpg",
+   "section": "Chats",
+   "group": "Search chats",
+   "title": "Results",
+   "note": "",
+   "via": {
+    "from": "D-018",
+    "how": "Type",
+    "name": "“lab”"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-020",
+   "file": "shots/D-020.jpg",
+   "section": "Chats",
+   "group": "Search chats",
+   "title": "No results",
+   "note": "",
+   "via": {
+    "from": "D-019",
+    "how": "Type",
+    "name": "“zzzq”"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-021",
+   "file": "shots/D-021.jpg",
+   "section": "Chats",
+   "group": "New chat and new group",
+   "title": "Chats header",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 236.5,
+     "y": 10,
+     "w": 44,
+     "h": 44,
+     "to": "D-022"
+    }
+   ]
+  },
+  {
+   "id": "D-022",
+   "file": "shots/D-022.jpg",
+   "section": "Chats",
+   "group": "New chat and new group",
+   "title": "New chat",
+   "note": "",
+   "via": {
+    "from": "D-021",
+    "how": "Tap",
+    "name": "New chat"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-023",
+   "file": "shots/D-023.jpg",
+   "section": "Chats",
+   "group": "New chat and new group",
+   "title": "New chat · search",
+   "note": "",
+   "via": {
+    "from": "D-022",
+    "how": "Type",
+    "name": "“halima”"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-024",
+   "file": "shots/D-024.jpg",
+   "section": "Chats",
+   "group": "New chat and new group",
+   "title": "Opening a new chat",
+   "note": "Waits for the server to send the new chat.",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "HG Halima Garba Mass Communication · 100L"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-025",
+   "file": "shots/D-025.jpg",
+   "section": "Chats",
+   "group": "New chat and new group",
+   "title": "New chat, no messages yet",
+   "note": "",
+   "via": {
+    "from": "D-024",
+    "how": "Then",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "D-026",
+   "file": "shots/D-026.jpg",
+   "section": "Chats",
+   "group": "New chat and new group",
+   "title": "New group",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "New group Create a community for a faculty, department or se"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-027",
+   "file": "shots/D-027.jpg",
+   "section": "Chats",
+   "group": "New chat and new group",
+   "title": "Name and members chosen",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "YA Yusuf Adamu Environmental Management"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-028",
+   "file": "shots/D-028.jpg",
+   "section": "Chats",
+   "group": "New chat and new group",
+   "title": "Group created",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Create"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-029",
+   "file": "shots/D-029.jpg",
+   "section": "Chats",
+   "group": "Direct chat",
+   "title": "Chats list · open a chat",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 16,
+     "y": 675.671875,
+     "w": 361,
+     "h": 78,
+     "to": "D-030"
+    }
+   ]
+  },
+  {
+   "id": "D-030",
+   "file": "shots/D-030.jpg",
+   "section": "Chats",
+   "group": "Direct chat",
+   "title": "Direct chat",
+   "note": "Opens at the newest message.",
+   "via": {
+    "from": "D-029",
+    "how": "Tap",
+    "name": "Ibrahim Sani"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-031",
+   "file": "shots/D-031.jpg",
+   "section": "Chats",
+   "group": "Direct chat",
+   "title": "Older messages 1",
+   "note": "Photo, voice note, file, reply, forward, contact, calls and view-once.",
+   "via": {
+    "from": "D-030",
+    "how": "Scroll up",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "D-032",
+   "file": "shots/D-032.jpg",
+   "section": "Chats",
+   "group": "Direct chat",
+   "title": "Older messages 2",
+   "note": "",
+   "via": {
+    "from": "D-031",
+    "how": "Scroll up",
+    "name": ""
+   },
+   "spots": [
+    {
+     "x": 286.5,
+     "y": 718,
+     "w": 90.5,
+     "h": 44,
+     "to": "D-033"
+    }
+   ]
+  },
+  {
+   "id": "D-033",
+   "file": "shots/D-033.jpg",
+   "section": "Chats",
+   "group": "Direct chat",
+   "title": "Back to latest",
+   "note": "",
+   "via": {
+    "from": "D-032",
+    "how": "Tap",
+    "name": "Scroll to latest messages"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-034",
+   "file": "shots/D-034.jpg",
+   "section": "Chats",
+   "group": "Write and send",
+   "title": "Empty message box",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "D-035",
+   "file": "shots/D-035.jpg",
+   "section": "Chats",
+   "group": "Write and send",
+   "title": "Typing",
+   "note": "The microphone becomes a send button.",
+   "via": {
+    "from": "D-034",
+    "how": "Type",
+    "name": "“On my way. Save me a seat by the window.”"
+   },
+   "spots": [
+    {
+     "x": 339,
+     "y": 784,
+     "w": 44,
+     "h": 44,
+     "to": "D-036"
+    }
+   ]
+  },
+  {
+   "id": "D-036",
+   "file": "shots/D-036.jpg",
+   "section": "Chats",
+   "group": "Write and send",
+   "title": "Sent",
+   "note": "",
+   "via": {
+    "from": "D-035",
+    "how": "Tap",
+    "name": "Send message"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-037",
+   "file": "shots/D-037.jpg",
+   "section": "Chats",
+   "group": "Write and send",
+   "title": "Long message grows the box",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "D-038",
+   "file": "shots/D-038.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Chat before a long-press",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "D-039",
+   "file": "shots/D-039.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Menu on the newest message",
+   "note": "",
+   "via": {
+    "from": "D-038",
+    "how": "Long-press",
+    "name": "the newest message"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-040",
+   "file": "shots/D-040.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Message higher up",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 12,
+     "y": 190.109375,
+     "w": 287.8125,
+     "h": 90.390625,
+     "to": "D-041"
+    }
+   ]
+  },
+  {
+   "id": "D-041",
+   "file": "shots/D-041.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Actions on their message",
+   "note": "Quick reactions on top, then what you can do with the message.",
+   "via": {
+    "from": "D-040",
+    "how": "Long-press",
+    "name": "a received message"
+   },
+   "spots": [
+    {
+     "x": 250,
+     "y": 210.109375,
+     "w": 44,
+     "h": 44,
+     "to": "D-042"
+    },
+    {
+     "x": 18,
+     "y": 166.109375,
+     "w": 44,
+     "h": 44,
+     "to": "D-043"
+    },
+    {
+     "x": 12,
+     "y": 268.109375,
+     "w": 250,
+     "h": 45.390625,
+     "to": "D-044"
+    },
+    {
+     "x": 12,
+     "y": 313.5,
+     "w": 250,
+     "h": 45.390625,
+     "to": "D-045"
+    },
+    {
+     "x": 12,
+     "y": 358.890625,
+     "w": 250,
+     "h": 45.390625,
+     "to": "D-046"
+    },
+    {
+     "x": 12,
+     "y": 404.28125,
+     "w": 250,
+     "h": 45.390625,
+     "to": "D-047"
+    },
+    {
+     "x": 12,
+     "y": 449.671875,
+     "w": 250,
+     "h": 45.390625,
+     "to": "D-050"
+    },
+    {
+     "x": 12,
+     "y": 540.453125,
+     "w": 250,
+     "h": 44.390625,
+     "to": "D-051"
+    },
+    {
+     "x": 12,
+     "y": 495.0625,
+     "w": 250,
+     "h": 45.390625,
+     "to": "D-054"
+    }
+   ]
+  },
+  {
+   "id": "D-042",
+   "file": "shots/D-042.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "All reactions",
+   "note": "",
+   "via": {
+    "from": "D-041",
+    "how": "Tap",
+    "name": "More reactions"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-043",
+   "file": "shots/D-043.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Reaction added",
+   "note": "",
+   "via": {
+    "from": "D-041",
+    "how": "Tap",
+    "name": "React with Thumbs up"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-044",
+   "file": "shots/D-044.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Reply strip",
+   "note": "",
+   "via": {
+    "from": "D-041",
+    "how": "Tap",
+    "name": "Reply"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-045",
+   "file": "shots/D-045.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Copied",
+   "note": "",
+   "via": {
+    "from": "D-041",
+    "how": "Tap",
+    "name": "Copy"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-046",
+   "file": "shots/D-046.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Starred",
+   "note": "",
+   "via": {
+    "from": "D-041",
+    "how": "Tap",
+    "name": "Star"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-047",
+   "file": "shots/D-047.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Forward to",
+   "note": "",
+   "via": {
+    "from": "D-041",
+    "how": "Tap",
+    "name": "Forward"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-048",
+   "file": "shots/D-048.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Forward · search",
+   "note": "",
+   "via": {
+    "from": "D-047",
+    "how": "Type",
+    "name": "“fat”"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-049",
+   "file": "shots/D-049.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Forwarded",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "FA Fatima Abdullahi Law"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-050",
+   "file": "shots/D-050.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Message info",
+   "note": "",
+   "via": {
+    "from": "D-041",
+    "how": "Tap",
+    "name": "Message info"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-051",
+   "file": "shots/D-051.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Report message",
+   "note": "",
+   "via": {
+    "from": "D-041",
+    "how": "Tap",
+    "name": "Report message"
+   },
+   "spots": [
+    {
+     "x": 28,
+     "y": 507.5,
+     "w": 130.25,
+     "h": 44,
+     "to": "D-052"
+    }
+   ]
+  },
+  {
+   "id": "D-052",
+   "file": "shots/D-052.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Report · reason chosen",
+   "note": "",
+   "via": {
+    "from": "D-051",
+    "how": "Tap",
+    "name": "Misinformation"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-053",
+   "file": "shots/D-053.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Message reported",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Submit report"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-054",
+   "file": "shots/D-054.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Delete for me",
+   "note": "",
+   "via": {
+    "from": "D-041",
+    "how": "Tap",
+    "name": "Delete"
+   },
+   "spots": [
+    {
+     "x": 200.5,
+     "y": 788,
+     "w": 168.5,
+     "h": 44,
+     "to": "D-055"
+    }
+   ]
+  },
+  {
+   "id": "D-055",
+   "file": "shots/D-055.jpg",
+   "section": "Chats",
+   "group": "Message actions",
+   "title": "Deleted for me",
+   "note": "",
+   "via": {
+    "from": "D-054",
+    "how": "Tap",
+    "name": "Delete for me"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-056",
+   "file": "shots/D-056.jpg",
+   "section": "Chats",
+   "group": "Edit and delete your message",
+   "title": "Your message",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 153.734375,
+     "y": 327.828125,
+     "w": 227.265625,
+     "h": 51.09375,
+     "to": "D-057"
+    }
+   ]
+  },
+  {
+   "id": "D-057",
+   "file": "shots/D-057.jpg",
+   "section": "Chats",
+   "group": "Edit and delete your message",
+   "title": "Actions on your message",
+   "note": "Adds Edit and Delete for everyone.",
+   "via": {
+    "from": "D-056",
+    "how": "Long-press",
+    "name": "your message"
+   },
+   "spots": [
+    {
+     "x": 131,
+     "y": 678.171875,
+     "w": 250,
+     "h": 45.390625,
+     "to": "D-058"
+    },
+    {
+     "x": 131,
+     "y": 723.5625,
+     "w": 250,
+     "h": 44.390625,
+     "to": "D-060"
+    }
+   ]
+  },
+  {
+   "id": "D-058",
+   "file": "shots/D-058.jpg",
+   "section": "Chats",
+   "group": "Edit and delete your message",
+   "title": "Editing",
+   "note": "",
+   "via": {
+    "from": "D-057",
+    "how": "Tap",
+    "name": "Edit message"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-059",
+   "file": "shots/D-059.jpg",
+   "section": "Chats",
+   "group": "Edit and delete your message",
+   "title": "Edited",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Save edited message"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-060",
+   "file": "shots/D-060.jpg",
+   "section": "Chats",
+   "group": "Edit and delete your message",
+   "title": "Delete for everyone · confirm",
+   "note": "",
+   "via": {
+    "from": "D-057",
+    "how": "Tap",
+    "name": "Delete for everyone"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-061",
+   "file": "shots/D-061.jpg",
+   "section": "Chats",
+   "group": "Edit and delete your message",
+   "title": "Deleted for everyone",
+   "note": "",
+   "via": {
+    "from": "D-060",
+    "how": "Tap",
+    "name": "Delete"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-062",
+   "file": "shots/D-062.jpg",
+   "section": "Chats",
+   "group": "Message gestures",
+   "title": "Chat at rest",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 12,
+     "y": 189.78125,
+     "w": 211.015625,
+     "h": 51.09375,
+     "to": "D-063"
+    }
+   ]
+  },
+  {
+   "id": "D-063",
+   "file": "shots/D-063.jpg",
+   "section": "Chats",
+   "group": "Message gestures",
+   "title": "Swipe to reply · mid-swipe",
+   "note": "",
+   "via": {
+    "from": "D-062",
+    "how": "Swipe right on",
+    "name": "a message"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-064",
+   "file": "shots/D-064.jpg",
+   "section": "Chats",
+   "group": "Message gestures",
+   "title": "Swipe to reply · released",
+   "note": "",
+   "via": {
+    "from": "D-063",
+    "how": "Let go",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "D-065",
+   "file": "shots/D-065.jpg",
+   "section": "Chats",
+   "group": "Message gestures",
+   "title": "Before a double-tap",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 12,
+     "y": 189.78125,
+     "w": 211.015625,
+     "h": 51.09375,
+     "to": "D-066"
+    }
+   ]
+  },
+  {
+   "id": "D-066",
+   "file": "shots/D-066.jpg",
+   "section": "Chats",
+   "group": "Message gestures",
+   "title": "Double-tap to react",
+   "note": "",
+   "via": {
+    "from": "D-065",
+    "how": "Double-tap",
+    "name": "a message"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-067",
+   "file": "shots/D-067.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Attach button",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 10,
+     "y": 784,
+     "w": 44,
+     "h": 44,
+     "to": "D-068"
+    }
+   ]
+  },
+  {
+   "id": "D-068",
+   "file": "shots/D-068.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Attach menu",
+   "note": "",
+   "via": {
+    "from": "D-067",
+    "how": "Tap",
+    "name": "Attach"
+   },
+   "spots": [
+    {
+     "x": 143,
+     "y": 669,
+     "w": 107,
+     "h": 95,
+     "to": "D-069"
+    },
+    {
+     "x": 28,
+     "y": 669,
+     "w": 107,
+     "h": 95,
+     "to": "D-070"
+    },
+    {
+     "x": 258,
+     "y": 669,
+     "w": 107,
+     "h": 95,
+     "to": "D-071"
+    }
+   ]
+  },
+  {
+   "id": "D-069",
+   "file": "shots/D-069.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Location",
+   "note": "Not offered yet.",
+   "via": {
+    "from": "D-068",
+    "how": "Tap",
+    "name": "Location"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-070",
+   "file": "shots/D-070.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Poll in a direct chat",
+   "note": "Polls are for groups only.",
+   "via": {
+    "from": "D-068",
+    "how": "Tap",
+    "name": "Poll"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-071",
+   "file": "shots/D-071.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Share a contact",
+   "note": "",
+   "via": {
+    "from": "D-068",
+    "how": "Tap",
+    "name": "Contact"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-072",
+   "file": "shots/D-072.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Contact sent",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "FA Fatima Abdullahi Law · 300L"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-073",
+   "file": "shots/D-073.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Share an event",
+   "note": "",
+   "via": {
+    "from": "D-068",
+    "how": "Tap",
+    "name": "Share an event"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-074",
+   "file": "shots/D-074.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Event filled",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "D-075",
+   "file": "shots/D-075.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Event sent",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Share Event"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-076",
+   "file": "shots/D-076.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Send photo",
+   "note": "",
+   "via": {
+    "from": "D-068",
+    "how": "Tap",
+    "name": "Photo"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-077",
+   "file": "shots/D-077.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Caption typed",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "D-078",
+   "file": "shots/D-078.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "View once on",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Toggle View Once photo"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-079",
+   "file": "shots/D-079.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Photo sent",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Send Photo"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-080",
+   "file": "shots/D-080.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "Send file",
+   "note": "",
+   "via": {
+    "from": "D-068",
+    "how": "Tap",
+    "name": "File"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-081",
+   "file": "shots/D-081.jpg",
+   "section": "Chats",
+   "group": "Attach and send",
+   "title": "File sent",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Send File"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-082",
+   "file": "shots/D-082.jpg",
+   "section": "Chats",
+   "group": "Voice notes",
+   "title": "Microphone button",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 339,
+     "y": 784,
+     "w": 44,
+     "h": 44,
+     "to": "D-083"
+    }
+   ]
+  },
+  {
+   "id": "D-083",
+   "file": "shots/D-083.jpg",
+   "section": "Chats",
+   "group": "Voice notes",
+   "title": "Recording",
+   "note": "",
+   "via": {
+    "from": "D-082",
+    "how": "Tap",
+    "name": "Hold or tap to record voice note"
+   },
+   "spots": [
+    {
+     "x": 229,
+     "y": 792,
+     "w": 44,
+     "h": 44,
+     "to": "D-084"
+    }
+   ]
+  },
+  {
+   "id": "D-084",
+   "file": "shots/D-084.jpg",
+   "section": "Chats",
+   "group": "Voice notes",
+   "title": "View once on",
+   "note": "",
+   "via": {
+    "from": "D-083",
+    "how": "Tap",
+    "name": "Send as view once"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-085",
+   "file": "shots/D-085.jpg",
+   "section": "Chats",
+   "group": "Voice notes",
+   "title": "Listen before sending",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Preview voice note before sending"
+   },
+   "spots": [
+    {
+     "x": 335,
+     "y": 777,
+     "w": 48,
+     "h": 48,
+     "to": "D-086"
+    }
+   ]
+  },
+  {
+   "id": "D-086",
+   "file": "shots/D-086.jpg",
+   "section": "Chats",
+   "group": "Voice notes",
+   "title": "Voice note sent",
+   "note": "",
+   "via": {
+    "from": "D-085",
+    "how": "Tap",
+    "name": "Send voice note"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-087",
+   "file": "shots/D-087.jpg",
+   "section": "Chats",
+   "group": "Voice notes",
+   "title": "Voice note playing",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Play voice note"
+   },
+   "spots": []
+  },
+  {
+   "id": "D-088",
+   "file": "shots/D-088.jpg",
+   "section": "Chats",
+   "group": "Voice notes",
+   "title": "Microphone blocked",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Hold or tap to record voice note"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-001",
+   "file": "shots/E-001.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Open what was sent",
+   "title": "Photo in a chat",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 26,
+     "y": 307.875,
+     "w": 259.8125,
+     "h": 141.703125,
+     "to": "E-002"
+    }
+   ]
+  },
+  {
+   "id": "E-002",
+   "file": "shots/E-002.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Open what was sent",
+   "title": "Photo open",
+   "note": "",
+   "via": {
+    "from": "E-001",
+    "how": "Tap",
+    "name": "the photo"
+   },
+   "spots": [
+    {
+     "x": 333,
+     "y": 283.046875,
+     "w": 44,
+     "h": 44,
+     "to": "E-003"
+    }
+   ]
+  },
+  {
+   "id": "E-003",
+   "file": "shots/E-003.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Open what was sent",
+   "title": "File in a chat",
+   "note": "",
+   "via": {
+    "from": "E-002",
+    "how": "Tap",
+    "name": "Close image preview"
+   },
+   "spots": [
+    {
+     "x": 237.8125,
+     "y": 637.921875,
+     "w": 44,
+     "h": 44,
+     "to": "E-004"
+    }
+   ]
+  },
+  {
+   "id": "E-004",
+   "file": "shots/E-004.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Open what was sent",
+   "title": "File open",
+   "note": "The page area is blank only because the test browser has no PDF viewer.",
+   "via": {
+    "from": "E-003",
+    "how": "Tap",
+    "name": "the file"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-005",
+   "file": "shots/E-005.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Open what was sent",
+   "title": "View-once photo",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 26,
+     "y": 624.640625,
+     "w": 156.046875,
+     "h": 56,
+     "to": "E-006"
+    }
+   ]
+  },
+  {
+   "id": "E-006",
+   "file": "shots/E-006.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Open what was sent",
+   "title": "View-once open",
+   "note": "It can be opened once, then it is hidden.",
+   "via": {
+    "from": "E-005",
+    "how": "Tap",
+    "name": "the view-once photo"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-007",
+   "file": "shots/E-007.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Chat header",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 66,
+     "y": 0,
+     "w": 261,
+     "h": 44,
+     "to": "E-008"
+    }
+   ]
+  },
+  {
+   "id": "E-008",
+   "file": "shots/E-008.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Person info",
+   "note": "",
+   "via": {
+    "from": "E-007",
+    "how": "Tap",
+    "name": "the chat title"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-009",
+   "file": "shots/E-009.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Info menu",
+   "note": "",
+   "via": {
+    "from": "E-008",
+    "how": "Tap",
+    "name": "More chat info actions"
+   },
+   "spots": [
+    {
+     "x": 161,
+     "y": 56,
+     "w": 216,
+     "h": 44,
+     "to": "E-010"
+    }
+   ]
+  },
+  {
+   "id": "E-010",
+   "file": "shots/E-010.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Conversation options",
+   "note": "",
+   "via": {
+    "from": "E-009",
+    "how": "Tap",
+    "name": "Conversation options"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-011",
+   "file": "shots/E-011.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Muted from info",
+   "note": "",
+   "via": {
+    "from": "E-008",
+    "how": "Tap",
+    "name": "Mute"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-012",
+   "file": "shots/E-012.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Profile from info",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Profile"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-013",
+   "file": "shots/E-013.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Starred in this chat",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Starred messages 1"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-014",
+   "file": "shots/E-014.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Encryption and privacy",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Encryption & privacy"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-015",
+   "file": "shots/E-015.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Report this person",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Report Ibrahim"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-016",
+   "file": "shots/E-016.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Block this person",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Block contact"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-017",
+   "file": "shots/E-017.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Person blocked",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Block"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-018",
+   "file": "shots/E-018.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Person info",
+   "title": "Blocked chat",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Back to chat"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-019",
+   "file": "shots/E-019.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Search in a chat",
+   "title": "Person info · Search button",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Open info for Ibrahim Sani"
+   },
+   "spots": [
+    {
+     "x": 16,
+     "y": 227,
+     "w": 115,
+     "h": 82,
+     "to": "E-020"
+    }
+   ]
+  },
+  {
+   "id": "E-020",
+   "file": "shots/E-020.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Search in a chat",
+   "title": "Search from person info",
+   "note": "Opens the whole-campus search, not a search inside this chat.",
+   "via": {
+    "from": "E-019",
+    "how": "Tap",
+    "name": "Search"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-021",
+   "file": "shots/E-021.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Search in a chat",
+   "title": "Conversation options",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Conversation options"
+   },
+   "spots": [
+    {
+     "x": 28,
+     "y": 524,
+     "w": 337,
+     "h": 60,
+     "to": "E-022"
+    }
+   ]
+  },
+  {
+   "id": "E-022",
+   "file": "shots/E-022.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Search in a chat",
+   "title": "Search inside this chat",
+   "note": "",
+   "via": {
+    "from": "E-021",
+    "how": "Tap",
+    "name": "Search messages in this chat"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-023",
+   "file": "shots/E-023.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Search in a chat",
+   "title": "Matches",
+   "note": "",
+   "via": {
+    "from": "E-022",
+    "how": "Type",
+    "name": "“library”"
+   },
+   "spots": [
+    {
+     "x": 249,
+     "y": 52,
+     "w": 44,
+     "h": 44,
+     "to": "E-024"
+    }
+   ]
+  },
+  {
+   "id": "E-024",
+   "file": "shots/E-024.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Search in a chat",
+   "title": "Previous match",
+   "note": "",
+   "via": {
+    "from": "E-023",
+    "how": "Tap",
+    "name": "Previous match"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-025",
+   "file": "shots/E-025.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Search in a chat",
+   "title": "No matches",
+   "note": "",
+   "via": {
+    "from": "E-024",
+    "how": "Type",
+    "name": "“zzzq”"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-026",
+   "file": "shots/E-026.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "Class group",
+   "note": "Poll, event, photo and reactions.",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "E-027",
+   "file": "shots/E-027.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "Group · older messages",
+   "note": "",
+   "via": {
+    "from": "E-026",
+    "how": "Scroll up",
+    "name": ""
+   },
+   "spots": [
+    {
+     "x": 26,
+     "y": 606.984375,
+     "w": 259.8125,
+     "h": 34,
+     "to": "E-028"
+    }
+   ]
+  },
+  {
+   "id": "E-028",
+   "file": "shots/E-028.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "Poll voted",
+   "note": "",
+   "via": {
+    "from": "E-027",
+    "how": "Tap",
+    "name": "Friday 4pm"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-029",
+   "file": "shots/E-029.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "Tap a reaction",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "1 reaction by Ibrahim Sani"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-030",
+   "file": "shots/E-030.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group info",
+   "title": "Group info",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Open info for 200L Environmental Management"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-031",
+   "file": "shots/E-031.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group info",
+   "title": "Group info · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "E-030",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "E-032",
+   "file": "shots/E-032.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group info",
+   "title": "Members",
+   "note": "",
+   "via": {
+    "from": "E-030",
+    "how": "Tap",
+    "name": "Members"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-033",
+   "file": "shots/E-033.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group info",
+   "title": "Member profile",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "YA Yusuf Adamu Environmental Management · 400L Student"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-034",
+   "file": "shots/E-034.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group info",
+   "title": "Study group · bottom of info",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 16,
+     "y": 767.5,
+     "w": 361,
+     "h": 52,
+     "to": "E-035"
+    }
+   ]
+  },
+  {
+   "id": "E-035",
+   "file": "shots/E-035.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group info",
+   "title": "Leave group · confirm",
+   "note": "",
+   "via": {
+    "from": "E-034",
+    "how": "Tap",
+    "name": "Leave group"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-036",
+   "file": "shots/E-036.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group info",
+   "title": "After leaving",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Leave group"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-037",
+   "file": "shots/E-037.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group info",
+   "title": "Class room cannot be left",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Leave group"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-038",
+   "file": "shots/E-038.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "New poll in a group",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Poll"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-039",
+   "file": "shots/E-039.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "Group poll filled",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "E-040",
+   "file": "shots/E-040.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "Group poll sent",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Post Poll"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-041",
+   "file": "shots/E-041.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "Official channel",
+   "note": "Students can read, staff post.",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "E-042",
+   "file": "shots/E-042.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "Group invitation",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 32,
+     "y": 469.171875,
+     "w": 160.5,
+     "h": 44,
+     "to": "E-043"
+    }
+   ]
+  },
+  {
+   "id": "E-043",
+   "file": "shots/E-043.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "Invitation accepted",
+   "note": "",
+   "via": {
+    "from": "E-042",
+    "how": "Tap",
+    "name": "Accept"
+   },
+   "spots": []
+  },
+  {
+   "id": "E-044",
+   "file": "shots/E-044.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "Rooms row",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 178,
+     "y": 244.078125,
+     "w": 76,
+     "h": 93.59375,
+     "to": "E-045"
+    }
+   ]
+  },
+  {
+   "id": "E-045",
+   "file": "shots/E-045.jpg",
+   "section": "Chat media, info and groups",
+   "group": "Group chat",
+   "title": "Join class",
+   "note": "",
+   "via": {
+    "from": "E-044",
+    "how": "Tap",
+    "name": "Join class"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-001",
+   "file": "shots/F-001.jpg",
+   "section": "Campus tools",
+   "group": "Campus home",
+   "title": "Campus",
+   "note": "Today, this week, then tools.",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Campus"
+   },
+   "spots": [
+    {
+     "x": 173.703125,
+     "y": 518.265625,
+     "w": 45.578125,
+     "h": 70,
+     "to": "F-004"
+    },
+    {
+     "x": 172,
+     "y": 362.265625,
+     "w": 126.203125,
+     "h": 44,
+     "to": "F-005"
+    }
+   ]
+  },
+  {
+   "id": "F-002",
+   "file": "shots/F-002.jpg",
+   "section": "Campus tools",
+   "group": "Campus home",
+   "title": "Campus · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "F-001",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "F-003",
+   "file": "shots/F-003.jpg",
+   "section": "Campus tools",
+   "group": "Campus home",
+   "title": "Campus · scrolled 2",
+   "note": "",
+   "via": {
+    "from": "F-002",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "F-004",
+   "file": "shots/F-004.jpg",
+   "section": "Campus tools",
+   "group": "Campus home",
+   "title": "Another day",
+   "note": "",
+   "via": {
+    "from": "F-001",
+    "how": "Tap",
+    "name": "Thursday, December 24, classes scheduled"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-005",
+   "file": "shots/F-005.jpg",
+   "section": "Campus tools",
+   "group": "Campus home",
+   "title": "Class chat from Campus",
+   "note": "",
+   "via": {
+    "from": "F-001",
+    "how": "Tap",
+    "name": "Open class chat"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-006",
+   "file": "shots/F-006.jpg",
+   "section": "Campus tools",
+   "group": "Class check-in",
+   "title": "Check in button",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 50,
+     "y": 362.265625,
+     "w": 114,
+     "h": 44,
+     "to": "F-007"
+    }
+   ]
+  },
+  {
+   "id": "F-007",
+   "file": "shots/F-007.jpg",
+   "section": "Campus tools",
+   "group": "Class check-in",
+   "title": "Class check-in · no live code",
+   "note": "",
+   "via": {
+    "from": "F-006",
+    "how": "Tap",
+    "name": "Check in to CSC 205 Lecture"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-008",
+   "file": "shots/F-008.jpg",
+   "section": "Campus tools",
+   "group": "Class check-in",
+   "title": "Class check-in · live",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "F-009",
+   "file": "shots/F-009.jpg",
+   "section": "Campus tools",
+   "group": "Class check-in",
+   "title": "Code typed",
+   "note": "",
+   "via": {
+    "from": "F-008",
+    "how": "Type",
+    "name": "a wrong code"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-010",
+   "file": "shots/F-010.jpg",
+   "section": "Campus tools",
+   "group": "Class check-in",
+   "title": "Wrong code",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Confirm check-in"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-011",
+   "file": "shots/F-011.jpg",
+   "section": "Campus tools",
+   "group": "Class check-in",
+   "title": "Checked in",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Confirm check-in"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-012",
+   "file": "shots/F-012.jpg",
+   "section": "Campus tools",
+   "group": "Timetable",
+   "title": "Timetable",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 174.125,
+     "y": 110.078125,
+     "w": 44.71875,
+     "h": 70,
+     "to": "F-013"
+    }
+   ]
+  },
+  {
+   "id": "F-013",
+   "file": "shots/F-013.jpg",
+   "section": "Campus tools",
+   "group": "Timetable",
+   "title": "A day with classes",
+   "note": "",
+   "via": {
+    "from": "F-012",
+    "how": "Tap",
+    "name": "Thursday, 24, has classes"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-014",
+   "file": "shots/F-014.jpg",
+   "section": "Campus tools",
+   "group": "Timetable",
+   "title": "Friday",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Friday, 25, has classes"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-015",
+   "file": "shots/F-015.jpg",
+   "section": "Campus tools",
+   "group": "Timetable",
+   "title": "Add to schedule",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Add a study block"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-016",
+   "file": "shots/F-016.jpg",
+   "section": "Campus tools",
+   "group": "Timetable",
+   "title": "Add to schedule · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "F-015",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "F-017",
+   "file": "shots/F-017.jpg",
+   "section": "Campus tools",
+   "group": "Timetable",
+   "title": "Missing details",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "F-018",
+   "file": "shots/F-018.jpg",
+   "section": "Campus tools",
+   "group": "Timetable",
+   "title": "Filled in",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "F-019",
+   "file": "shots/F-019.jpg",
+   "section": "Campus tools",
+   "group": "Timetable",
+   "title": "Saved to the schedule",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Save"
+   },
+   "spots": [
+    {
+     "x": 327,
+     "y": 380.109375,
+     "w": 44,
+     "h": 44,
+     "to": "F-020"
+    }
+   ]
+  },
+  {
+   "id": "F-020",
+   "file": "shots/F-020.jpg",
+   "section": "Campus tools",
+   "group": "Timetable",
+   "title": "Delete entry · confirm",
+   "note": "",
+   "via": {
+    "from": "F-019",
+    "how": "Tap",
+    "name": "Delete Read chapter 4"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-021",
+   "file": "shots/F-021.jpg",
+   "section": "Campus tools",
+   "group": "Timetable",
+   "title": "Entry deleted",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Confirm"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-022",
+   "file": "shots/F-022.jpg",
+   "section": "Campus tools",
+   "group": "Calendar",
+   "title": "Calendar",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 174.140625,
+     "y": 333.875,
+     "w": 44.703125,
+     "h": 46,
+     "to": "F-023"
+    }
+   ]
+  },
+  {
+   "id": "F-023",
+   "file": "shots/F-023.jpg",
+   "section": "Campus tools",
+   "group": "Calendar",
+   "title": "A day with two events",
+   "note": "",
+   "via": {
+    "from": "F-022",
+    "how": "Tap",
+    "name": "Thursday 24 December, 2 events"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-024",
+   "file": "shots/F-024.jpg",
+   "section": "Campus tools",
+   "group": "Calendar",
+   "title": "Reminder on",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Set reminder for CSC 205 Lecture"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-025",
+   "file": "shots/F-025.jpg",
+   "section": "Campus tools",
+   "group": "Calendar",
+   "title": "Next month",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Next month"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-026",
+   "file": "shots/F-026.jpg",
+   "section": "Campus tools",
+   "group": "Calendar",
+   "title": "Add from Calendar",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Add to schedule"
+   },
+   "spots": [
+    {
+     "x": 286.75,
+     "y": 238.953125,
+     "w": 78.25,
+     "h": 44,
+     "to": "F-027"
+    }
+   ]
+  },
+  {
+   "id": "F-027",
+   "file": "shots/F-027.jpg",
+   "section": "Campus tools",
+   "group": "Calendar",
+   "title": "Entry type · exam",
+   "note": "",
+   "via": {
+    "from": "F-026",
+    "how": "Tap",
+    "name": "Exam"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-028",
+   "file": "shots/F-028.jpg",
+   "section": "Campus tools",
+   "group": "Notice Board",
+   "title": "Notice Board",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "F-029",
+   "file": "shots/F-029.jpg",
+   "section": "Campus tools",
+   "group": "Notice Board",
+   "title": "Notice Board · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "F-028",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "F-030",
+   "file": "shots/F-030.jpg",
+   "section": "Campus tools",
+   "group": "Notice Board",
+   "title": "Notices · University",
+   "note": "",
+   "via": {
+    "from": "F-028",
+    "how": "Tap",
+    "name": "University"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-031",
+   "file": "shots/F-031.jpg",
+   "section": "Campus tools",
+   "group": "Notice Board",
+   "title": "Notices · Faculty",
+   "note": "",
+   "via": {
+    "from": "F-028",
+    "how": "Tap",
+    "name": "Faculty"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-032",
+   "file": "shots/F-032.jpg",
+   "section": "Campus tools",
+   "group": "Notice Board",
+   "title": "Notices · Department",
+   "note": "",
+   "via": {
+    "from": "F-028",
+    "how": "Tap",
+    "name": "Department"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-033",
+   "file": "shots/F-033.jpg",
+   "section": "Campus tools",
+   "group": "Notice Board",
+   "title": "Notices · Level",
+   "note": "",
+   "via": {
+    "from": "F-028",
+    "how": "Tap",
+    "name": "Level"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-034",
+   "file": "shots/F-034.jpg",
+   "section": "Campus tools",
+   "group": "Notice Board",
+   "title": "Notices · My Submissions",
+   "note": "",
+   "via": {
+    "from": "F-028",
+    "how": "Tap",
+    "name": "My Submissions"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-035",
+   "file": "shots/F-035.jpg",
+   "section": "Campus tools",
+   "group": "Notice Board",
+   "title": "Notice search",
+   "note": "",
+   "via": {
+    "from": "F-028",
+    "how": "Type",
+    "name": "“lab”"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-036",
+   "file": "shots/F-036.jpg",
+   "section": "Campus tools",
+   "group": "Notice Board",
+   "title": "Notice search · nothing found",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "F-037",
+   "file": "shots/F-037.jpg",
+   "section": "Campus tools",
+   "group": "Notice detail",
+   "title": "Board",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 16,
+     "y": 230.078125,
+     "w": 361,
+     "h": 188.078125,
+     "to": "F-038"
+    }
+   ]
+  },
+  {
+   "id": "F-038",
+   "file": "shots/F-038.jpg",
+   "section": "Campus tools",
+   "group": "Notice detail",
+   "title": "Notice detail",
+   "note": "Opening it from the board acknowledges it straight away.",
+   "via": {
+    "from": "F-037",
+    "how": "Tap",
+    "name": "Open notice: CSC 205 moves to Lecture Hall B for the rest of"
+   },
+   "spots": [
+    {
+     "x": 291,
+     "y": 6,
+     "w": 44,
+     "h": 44,
+     "to": "F-039"
+    },
+    {
+     "x": 16,
+     "y": 405.5,
+     "w": 361,
+     "h": 52,
+     "to": "F-042"
+    }
+   ]
+  },
+  {
+   "id": "F-039",
+   "file": "shots/F-039.jpg",
+   "section": "Campus tools",
+   "group": "Notice detail",
+   "title": "Notice saved",
+   "note": "",
+   "via": {
+    "from": "F-038",
+    "how": "Tap",
+    "name": "Save notice"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-040",
+   "file": "shots/F-040.jpg",
+   "section": "Campus tools",
+   "group": "Notice detail",
+   "title": "Notice text copied",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Copy notice text"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-041",
+   "file": "shots/F-041.jpg",
+   "section": "Campus tools",
+   "group": "Notice detail",
+   "title": "Share notice",
+   "note": "",
+   "via": {
+    "from": "F-038",
+    "how": "Tap",
+    "name": "Share notice"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-042",
+   "file": "shots/F-042.jpg",
+   "section": "Campus tools",
+   "group": "Notice detail",
+   "title": "Deadline goes to Calendar",
+   "note": "",
+   "via": {
+    "from": "F-038",
+    "how": "Tap",
+    "name": "Add deadline to calendar"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-043",
+   "file": "shots/F-043.jpg",
+   "section": "Campus tools",
+   "group": "Notice detail",
+   "title": "Department notice",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Open notice: 200L Environmental Management: lab report deadl"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-044",
+   "file": "shots/F-044.jpg",
+   "section": "Campus tools",
+   "group": "Notice detail",
+   "title": "Department notice · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "F-043",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "F-045",
+   "file": "shots/F-045.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "Library",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 71.8125,
+     "y": 168.078125,
+     "w": 130.234375,
+     "h": 40,
+     "to": "F-046"
+    },
+    {
+     "x": 210.046875,
+     "y": 168.078125,
+     "w": 95.125,
+     "h": 40,
+     "to": "F-047"
+    },
+    {
+     "x": 313.171875,
+     "y": 168.078125,
+     "w": 69.9375,
+     "h": 40,
+     "to": "F-048"
+    },
+    {
+     "x": 313,
+     "y": 239.078125,
+     "w": 48,
+     "h": 30,
+     "to": "F-049"
+    },
+    {
+     "x": 70,
+     "y": 407.5625,
+     "w": 255,
+     "h": 39.59375,
+     "to": "F-051"
+    },
+    {
+     "x": 337,
+     "y": 425.296875,
+     "w": 40,
+     "h": 40,
+     "to": "F-052"
+    }
+   ]
+  },
+  {
+   "id": "F-046",
+   "file": "shots/F-046.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "Library · Past questions",
+   "note": "",
+   "via": {
+    "from": "F-045",
+    "how": "Tap",
+    "name": "Past questions"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-047",
+   "file": "shots/F-047.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "Library · Handouts",
+   "note": "",
+   "via": {
+    "from": "F-045",
+    "how": "Tap",
+    "name": "Handouts"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-048",
+   "file": "shots/F-048.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "Library · Notes",
+   "note": "",
+   "via": {
+    "from": "F-045",
+    "how": "Tap",
+    "name": "Notes"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-049",
+   "file": "shots/F-049.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "My courses only",
+   "note": "",
+   "via": {
+    "from": "F-045",
+    "how": "Tap",
+    "name": "My courses only"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-050",
+   "file": "shots/F-050.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "No files match",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "F-051",
+   "file": "shots/F-051.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "File preview",
+   "note": "The page area is blank only because the test browser has no PDF viewer.",
+   "via": {
+    "from": "F-045",
+    "how": "Tap",
+    "name": "Preview CSC 205 Data Structures — past questions 2019–2024"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-052",
+   "file": "shots/F-052.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "Saved for offline",
+   "note": "",
+   "via": {
+    "from": "F-045",
+    "how": "Tap",
+    "name": "Save CSC 205 Data Structures — past questions 2019–2024 for "
+   },
+   "spots": []
+  },
+  {
+   "id": "F-053",
+   "file": "shots/F-053.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "Share a file",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Upload material"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-054",
+   "file": "shots/F-054.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "Share a file · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "F-053",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "F-055",
+   "file": "shots/F-055.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "Upload filled in",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "F-056",
+   "file": "shots/F-056.jpg",
+   "section": "Campus tools",
+   "group": "Library",
+   "title": "After upload",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Upload"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-057",
+   "file": "shots/F-057.jpg",
+   "section": "Campus tools",
+   "group": "GPA calculator",
+   "title": "GPA calculator",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 50,
+     "y": 486.78125,
+     "w": 48.828125,
+     "h": 40,
+     "to": "F-059"
+    }
+   ]
+  },
+  {
+   "id": "F-058",
+   "file": "shots/F-058.jpg",
+   "section": "Campus tools",
+   "group": "GPA calculator",
+   "title": "GPA calculator · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "F-057",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "F-059",
+   "file": "shots/F-059.jpg",
+   "section": "Campus tools",
+   "group": "GPA calculator",
+   "title": "Grade chosen",
+   "note": "",
+   "via": {
+    "from": "F-057",
+    "how": "Tap",
+    "name": "Grade A (5 points) for course ENV 203"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-060",
+   "file": "shots/F-060.jpg",
+   "section": "Campus tools",
+   "group": "GPA calculator",
+   "title": "More units",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "More units"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-061",
+   "file": "shots/F-061.jpg",
+   "section": "Campus tools",
+   "group": "GPA calculator",
+   "title": "Course added",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Add course"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-062",
+   "file": "shots/F-062.jpg",
+   "section": "Campus tools",
+   "group": "GPA calculator",
+   "title": "Earlier CGPA added",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "F-063",
+   "file": "shots/F-063.jpg",
+   "section": "Campus tools",
+   "group": "GPA calculator",
+   "title": "Target raised",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Raise target"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-064",
+   "file": "shots/F-064.jpg",
+   "section": "Campus tools",
+   "group": "Study partners",
+   "title": "Study partners",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 282.265625,
+     "y": 212.765625,
+     "w": 62.734375,
+     "h": 36,
+     "to": "F-065"
+    }
+   ]
+  },
+  {
+   "id": "F-065",
+   "file": "shots/F-065.jpg",
+   "section": "Campus tools",
+   "group": "Study partners",
+   "title": "Invite sent or opened",
+   "note": "",
+   "via": {
+    "from": "F-064",
+    "how": "Tap",
+    "name": "Invite Ibrahim Sani"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-066",
+   "file": "shots/F-066.jpg",
+   "section": "Campus tools",
+   "group": "Focus room",
+   "title": "Focus button in the header",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 238.5,
+     "y": 10,
+     "w": 42,
+     "h": 44,
+     "to": "F-067"
+    }
+   ]
+  },
+  {
+   "id": "F-067",
+   "file": "shots/F-067.jpg",
+   "section": "Campus tools",
+   "group": "Focus room",
+   "title": "Focus room",
+   "note": "",
+   "via": {
+    "from": "F-066",
+    "how": "Tap",
+    "name": "Focus streak: 0 days. Open Focus room"
+   },
+   "spots": [
+    {
+     "x": 106.5,
+     "y": 539,
+     "w": 180,
+     "h": 60,
+     "to": "F-068"
+    }
+   ]
+  },
+  {
+   "id": "F-068",
+   "file": "shots/F-068.jpg",
+   "section": "Campus tools",
+   "group": "Focus room",
+   "title": "Sprint running",
+   "note": "",
+   "via": {
+    "from": "F-067",
+    "how": "Tap",
+    "name": "Start focus sprint"
+   },
+   "spots": [
+    {
+     "x": 106.5,
+     "y": 539,
+     "w": 180,
+     "h": 60,
+     "to": "F-069"
+    }
+   ]
+  },
+  {
+   "id": "F-069",
+   "file": "shots/F-069.jpg",
+   "section": "Campus tools",
+   "group": "Focus room",
+   "title": "Sprint paused",
+   "note": "",
+   "via": {
+    "from": "F-068",
+    "how": "Tap",
+    "name": "Pause focus sprint"
+   },
+   "spots": [
+    {
+     "x": 20,
+     "y": 10,
+     "w": 44,
+     "h": 44,
+     "to": "F-070"
+    }
+   ]
+  },
+  {
+   "id": "F-070",
+   "file": "shots/F-070.jpg",
+   "section": "Campus tools",
+   "group": "Focus room",
+   "title": "End sprint · confirm",
+   "note": "",
+   "via": {
+    "from": "F-069",
+    "how": "Tap",
+    "name": "Close focus room"
+   },
+   "spots": []
+  },
+  {
+   "id": "F-071",
+   "file": "shots/F-071.jpg",
+   "section": "Campus tools",
+   "group": "Focus room",
+   "title": "Sprint ended",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "End sprint"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-001",
+   "file": "shots/G-001.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "Explore · People",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Explore"
+   },
+   "spots": [
+    {
+     "x": 55.8125,
+     "y": 232.078125,
+     "w": 84.296875,
+     "h": 36,
+     "to": "G-003"
+    },
+    {
+     "x": 148.109375,
+     "y": 232.078125,
+     "w": 100.40625,
+     "h": 36,
+     "to": "G-004"
+    },
+    {
+     "x": 256.515625,
+     "y": 232.078125,
+     "w": 93.859375,
+     "h": 36,
+     "to": "G-005"
+    },
+    {
+     "x": 358.375,
+     "y": 232.078125,
+     "w": 125.578125,
+     "h": 36,
+     "to": "G-006"
+    },
+    {
+     "x": 137.328125,
+     "y": 183.078125,
+     "w": 118.34375,
+     "h": 34,
+     "to": "G-007"
+    },
+    {
+     "x": 255.671875,
+     "y": 183.078125,
+     "w": 118.328125,
+     "h": 34,
+     "to": "G-008"
+    }
+   ]
+  },
+  {
+   "id": "G-002",
+   "file": "shots/G-002.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "People · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "G-001",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "G-003",
+   "file": "shots/G-003.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "People · My dept",
+   "note": "",
+   "via": {
+    "from": "G-001",
+    "how": "Tap",
+    "name": "My dept"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-004",
+   "file": "shots/G-004.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "People · Class reps",
+   "note": "",
+   "via": {
+    "from": "G-001",
+    "how": "Tap",
+    "name": "Class reps"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-005",
+   "file": "shots/G-005.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "People · Lecturers",
+   "note": "",
+   "via": {
+    "from": "G-001",
+    "how": "Tap",
+    "name": "Lecturers"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-006",
+   "file": "shots/G-006.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "People · Study buddies",
+   "note": "",
+   "via": {
+    "from": "G-001",
+    "how": "Tap",
+    "name": "Study buddies"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-007",
+   "file": "shots/G-007.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "Explore · Market",
+   "note": "Not open in this release.",
+   "via": {
+    "from": "G-001",
+    "how": "Tap",
+    "name": "Market"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-008",
+   "file": "shots/G-008.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "Explore · Rides",
+   "note": "Not open in this release.",
+   "via": {
+    "from": "G-001",
+    "how": "Tap",
+    "name": "Rides"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-009",
+   "file": "shots/G-009.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "Filter button",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 236.5,
+     "y": 10,
+     "w": 44,
+     "h": 44,
+     "to": "G-010"
+    }
+   ]
+  },
+  {
+   "id": "G-010",
+   "file": "shots/G-010.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "Filters",
+   "note": "",
+   "via": {
+    "from": "G-009",
+    "how": "Tap",
+    "name": "Faculty and role filters"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-011",
+   "file": "shots/G-011.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "Filters chosen",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "200L"
+   },
+   "spots": [
+    {
+     "x": 201.5,
+     "y": 782,
+     "w": 167.5,
+     "h": 50,
+     "to": "G-012"
+    }
+   ]
+  },
+  {
+   "id": "G-012",
+   "file": "shots/G-012.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Explore",
+   "title": "Filtered people",
+   "note": "",
+   "via": {
+    "from": "G-011",
+    "how": "Tap",
+    "name": "Show results"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-013",
+   "file": "shots/G-013.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "A person",
+   "title": "People list",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 92,
+     "y": 645.25,
+     "w": 171,
+     "h": 68.140625,
+     "to": "G-014"
+    }
+   ]
+  },
+  {
+   "id": "G-014",
+   "file": "shots/G-014.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "A person",
+   "title": "Person sheet",
+   "note": "",
+   "via": {
+    "from": "G-013",
+    "how": "Tap",
+    "name": "Ibrahim Sani"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-015",
+   "file": "shots/G-015.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "A person",
+   "title": "Person sheet · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "G-014",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "G-016",
+   "file": "shots/G-016.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "A person",
+   "title": "Connect · opening the chat",
+   "note": "Waits for the server to send the new chat.",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Connect with Dr. Emeka Okafor"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-017",
+   "file": "shots/G-017.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "A person",
+   "title": "Connect · the new chat",
+   "note": "",
+   "via": {
+    "from": "G-016",
+    "how": "Then",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "G-018",
+   "file": "shots/G-018.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "A person",
+   "title": "Full profile · Posts",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Profile"
+   },
+   "spots": [
+    {
+     "x": 196.5,
+     "y": 370.15625,
+     "w": 160.5,
+     "h": 44,
+     "to": "G-019"
+    }
+   ]
+  },
+  {
+   "id": "G-019",
+   "file": "shots/G-019.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "A person",
+   "title": "Full profile · About",
+   "note": "",
+   "via": {
+    "from": "G-018",
+    "how": "Tap",
+    "name": "About"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-020",
+   "file": "shots/G-020.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "A person",
+   "title": "Profile photo",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "G-021",
+   "file": "shots/G-021.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "A person",
+   "title": "Profile menu",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "More profile actions"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-022",
+   "file": "shots/G-022.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Search",
+   "title": "Search button",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 236.5,
+     "y": 10,
+     "w": 44,
+     "h": 44,
+     "to": "G-023"
+    }
+   ]
+  },
+  {
+   "id": "G-023",
+   "file": "shots/G-023.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Search",
+   "title": "Search · topics and recent",
+   "note": "",
+   "via": {
+    "from": "G-022",
+    "how": "Tap",
+    "name": "Search people and campus"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-024",
+   "file": "shots/G-024.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Search",
+   "title": "Searching",
+   "note": "",
+   "via": {
+    "from": "G-023",
+    "how": "Type",
+    "name": "“csc”"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-025",
+   "file": "shots/G-025.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Search",
+   "title": "Search results",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "G-026",
+   "file": "shots/G-026.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Search",
+   "title": "Search · nothing found",
+   "note": "",
+   "via": {
+    "from": "G-023",
+    "how": "Type",
+    "name": "“zzzq”"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-027",
+   "file": "shots/G-027.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Search",
+   "title": "Recent searches",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 16,
+     "y": 191.5,
+     "w": 99.453125,
+     "h": 44,
+     "to": "G-028"
+    }
+   ]
+  },
+  {
+   "id": "G-028",
+   "file": "shots/G-028.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Search",
+   "title": "Tap a topic",
+   "note": "",
+   "via": {
+    "from": "G-027",
+    "how": "Tap",
+    "name": "CSC 205"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-029",
+   "file": "shots/G-029.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Notifications",
+   "title": "Bell with a count",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 285,
+     "y": 10,
+     "w": 44,
+     "h": 44,
+     "to": "G-030"
+    }
+   ]
+  },
+  {
+   "id": "G-030",
+   "file": "shots/G-030.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Notifications",
+   "title": "Notifications",
+   "note": "",
+   "via": {
+    "from": "G-029",
+    "how": "Tap",
+    "name": "Notifications, 3 unread"
+   },
+   "spots": [
+    {
+     "x": 32,
+     "y": 171.578125,
+     "w": 329,
+     "h": 97.375,
+     "to": "G-031"
+    },
+    {
+     "x": 32,
+     "y": 268.953125,
+     "w": 329,
+     "h": 64,
+     "to": "G-032"
+    },
+    {
+     "x": 275.046875,
+     "y": 0,
+     "w": 103.953125,
+     "h": 44,
+     "to": "G-033"
+    }
+   ]
+  },
+  {
+   "id": "G-031",
+   "file": "shots/G-031.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Notifications",
+   "title": "Notification opens the notice",
+   "note": "",
+   "via": {
+    "from": "G-030",
+    "how": "Tap",
+    "name": "New notice: CSC 205 moves to Lecture Hall B Dr. Emeka Okafor"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-032",
+   "file": "shots/G-032.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Notifications",
+   "title": "Notification opens the chat",
+   "note": "",
+   "via": {
+    "from": "G-030",
+    "how": "Tap",
+    "name": "Ibrahim Sani sent a message See you at the library at 6. 4h"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-033",
+   "file": "shots/G-033.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Notifications",
+   "title": "All read",
+   "note": "",
+   "via": {
+    "from": "G-030",
+    "how": "Tap",
+    "name": "Mark all read"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-034",
+   "file": "shots/G-034.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Create",
+   "title": "Create button",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 313,
+     "y": 764,
+     "w": 66,
+     "h": 66,
+     "to": "G-035"
+    }
+   ]
+  },
+  {
+   "id": "G-035",
+   "file": "shots/G-035.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Create",
+   "title": "Create",
+   "note": "",
+   "via": {
+    "from": "G-034",
+    "how": "Tap",
+    "name": "Create"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-036",
+   "file": "shots/G-036.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Create",
+   "title": "Create · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "G-035",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "G-037",
+   "file": "shots/G-037.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Create",
+   "title": "Ask the class",
+   "note": "",
+   "via": {
+    "from": "G-035",
+    "how": "Tap",
+    "name": "Ask the class"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-038",
+   "file": "shots/G-038.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Create",
+   "title": "Share a file",
+   "note": "",
+   "via": {
+    "from": "G-035",
+    "how": "Tap",
+    "name": "Share a file"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-039",
+   "file": "shots/G-039.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Create",
+   "title": "Sell an item",
+   "note": "",
+   "via": {
+    "from": "G-035",
+    "how": "Tap",
+    "name": "Sell an item"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-040",
+   "file": "shots/G-040.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Create",
+   "title": "Offer a ride",
+   "note": "",
+   "via": {
+    "from": "G-035",
+    "how": "Tap",
+    "name": "Offer a ride"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-041",
+   "file": "shots/G-041.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Create",
+   "title": "New event",
+   "note": "",
+   "via": {
+    "from": "G-035",
+    "how": "Tap",
+    "name": "Event"
+   },
+   "spots": []
+  },
+  {
+   "id": "G-042",
+   "file": "shots/G-042.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Create",
+   "title": "Notice · students",
+   "note": "Locked. Staff and class reps only.",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "G-043",
+   "file": "shots/G-043.jpg",
+   "section": "Explore, search, notifications and create",
+   "group": "Create",
+   "title": "Class radar · students",
+   "note": "Locked. Staff and class reps only.",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "H-001",
+   "file": "shots/H-001.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Your picture opens your profile",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 335,
+     "y": 10,
+     "w": 44,
+     "h": 44,
+     "to": "H-002"
+    }
+   ]
+  },
+  {
+   "id": "H-002",
+   "file": "shots/H-002.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Your profile",
+   "note": "",
+   "via": {
+    "from": "H-001",
+    "how": "Tap",
+    "name": "Open your profile, Amina Bello Musa"
+   },
+   "spots": [
+    {
+     "x": 144.5,
+     "y": 52,
+     "w": 104,
+     "h": 104,
+     "to": "H-004"
+    }
+   ]
+  },
+  {
+   "id": "H-003",
+   "file": "shots/H-003.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Your profile · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "H-002",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "H-004",
+   "file": "shots/H-004.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Choose a profile picture",
+   "note": "",
+   "via": {
+    "from": "H-002",
+    "how": "Tap",
+    "name": "Choose profile avatar"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-005",
+   "file": "shots/H-005.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Choose a profile picture · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "H-004",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "H-006",
+   "file": "shots/H-006.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Your posts",
+   "note": "",
+   "via": {
+    "from": "H-002",
+    "how": "Tap",
+    "name": "View 1 posts"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-007",
+   "file": "shots/H-007.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "My card",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "My card"
+   },
+   "spots": [
+    {
+     "x": 28,
+     "y": 463,
+     "w": 337,
+     "h": 232,
+     "to": "H-008"
+    }
+   ]
+  },
+  {
+   "id": "H-008",
+   "file": "shots/H-008.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "My card · back",
+   "note": "",
+   "via": {
+    "from": "H-007",
+    "how": "Tap",
+    "name": "Flip connect card"
+   },
+   "spots": [
+    {
+     "x": 24,
+     "y": 788,
+     "w": 345,
+     "h": 44,
+     "to": "H-009"
+    }
+   ]
+  },
+  {
+   "id": "H-009",
+   "file": "shots/H-009.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Share card",
+   "note": "",
+   "via": {
+    "from": "H-008",
+    "how": "Tap",
+    "name": "Share card"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-010",
+   "file": "shots/H-010.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Edit profile",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Edit profile"
+   },
+   "spots": [
+    {
+     "x": 137.703125,
+     "y": 260.203125,
+     "w": 117.59375,
+     "h": 44,
+     "to": "H-014"
+    }
+   ]
+  },
+  {
+   "id": "H-011",
+   "file": "shots/H-011.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Edit profile · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "H-010",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "H-012",
+   "file": "shots/H-012.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Bio written",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 252.421875,
+     "y": 100.203125,
+     "w": 62.578125,
+     "h": 44,
+     "to": "H-013"
+    }
+   ]
+  },
+  {
+   "id": "H-013",
+   "file": "shots/H-013.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Profile saved",
+   "note": "",
+   "via": {
+    "from": "H-012",
+    "how": "Tap",
+    "name": "Save profile"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-014",
+   "file": "shots/H-014.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Change photo",
+   "note": "",
+   "via": {
+    "from": "H-010",
+    "how": "Tap",
+    "name": "Change photo"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-015",
+   "file": "shots/H-015.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Photo picked",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "H-016",
+   "file": "shots/H-016.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Study courses",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Study courses"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-017",
+   "file": "shots/H-017.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "Saved",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Saved 0"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-018",
+   "file": "shots/H-018.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "My Moments",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "My Moments 0"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-019",
+   "file": "shots/H-019.jpg",
+   "section": "Profile and settings",
+   "group": "Your profile",
+   "title": "My files",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "My files 0 uploads · 0 downloads"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-020",
+   "file": "shots/H-020.jpg",
+   "section": "Profile and settings",
+   "group": "Settings",
+   "title": "Settings button",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 319,
+     "y": 4,
+     "w": 44,
+     "h": 44,
+     "to": "H-021"
+    }
+   ]
+  },
+  {
+   "id": "H-021",
+   "file": "shots/H-021.jpg",
+   "section": "Profile and settings",
+   "group": "Settings",
+   "title": "Settings",
+   "note": "",
+   "via": {
+    "from": "H-020",
+    "how": "Tap",
+    "name": "Profile settings"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-022",
+   "file": "shots/H-022.jpg",
+   "section": "Profile and settings",
+   "group": "Settings",
+   "title": "Settings · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "H-021",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "H-023",
+   "file": "shots/H-023.jpg",
+   "section": "Profile and settings",
+   "group": "Account security",
+   "title": "Account security",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Account security Recovery email, password, sessions"
+   },
+   "spots": [
+    {
+     "x": 319.890625,
+     "y": 124.078125,
+     "w": 41.109375,
+     "h": 44,
+     "to": "H-024"
+    },
+    {
+     "x": 16,
+     "y": 219.828125,
+     "w": 361,
+     "h": 65.875,
+     "to": "H-026"
+    }
+   ]
+  },
+  {
+   "id": "H-024",
+   "file": "shots/H-024.jpg",
+   "section": "Profile and settings",
+   "group": "Account security",
+   "title": "Recovery email",
+   "note": "",
+   "via": {
+    "from": "H-023",
+    "how": "Tap",
+    "name": "Add"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-025",
+   "file": "shots/H-025.jpg",
+   "section": "Profile and settings",
+   "group": "Account security",
+   "title": "Recovery email filled in",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "H-026",
+   "file": "shots/H-026.jpg",
+   "section": "Profile and settings",
+   "group": "Account security",
+   "title": "Change password",
+   "note": "",
+   "via": {
+    "from": "H-023",
+    "how": "Tap",
+    "name": "Change password Choose a new password for signing in."
+   },
+   "spots": []
+  },
+  {
+   "id": "H-027",
+   "file": "shots/H-027.jpg",
+   "section": "Profile and settings",
+   "group": "Account security",
+   "title": "New password typed",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 215.078125,
+     "y": 788,
+     "w": 157.921875,
+     "h": 44,
+     "to": "H-028"
+    }
+   ]
+  },
+  {
+   "id": "H-028",
+   "file": "shots/H-028.jpg",
+   "section": "Profile and settings",
+   "group": "Account security",
+   "title": "Passwords do not match",
+   "note": "",
+   "via": {
+    "from": "H-027",
+    "how": "Tap",
+    "name": "Update Password"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-029",
+   "file": "shots/H-029.jpg",
+   "section": "Profile and settings",
+   "group": "Account security",
+   "title": "Sign out of all devices",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Sign out of all devices"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-030",
+   "file": "shots/H-030.jpg",
+   "section": "Profile and settings",
+   "group": "Privacy",
+   "title": "Privacy & access",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Privacy & access Who can see what"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-031",
+   "file": "shots/H-031.jpg",
+   "section": "Profile and settings",
+   "group": "Privacy",
+   "title": "Privacy & access · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "H-030",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "H-032",
+   "file": "shots/H-032.jpg",
+   "section": "Profile and settings",
+   "group": "Privacy",
+   "title": "Blocked people · none",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Manage blocked people 0 blocked"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-033",
+   "file": "shots/H-033.jpg",
+   "section": "Profile and settings",
+   "group": "Privacy",
+   "title": "Muted people · none",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Manage muted people 0 muted"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-034",
+   "file": "shots/H-034.jpg",
+   "section": "Profile and settings",
+   "group": "Notification settings",
+   "title": "Notification settings",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Notifications Push and quiet hours"
+   },
+   "spots": [
+    {
+     "x": 307,
+     "y": 464.453125,
+     "w": 54,
+     "h": 44,
+     "to": "H-035"
+    }
+   ]
+  },
+  {
+   "id": "H-035",
+   "file": "shots/H-035.jpg",
+   "section": "Profile and settings",
+   "group": "Notification settings",
+   "title": "Class reminders switched",
+   "note": "",
+   "via": {
+    "from": "H-034",
+    "how": "Tap",
+    "name": "Class reminders"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-036",
+   "file": "shots/H-036.jpg",
+   "section": "Profile and settings",
+   "group": "Notification settings",
+   "title": "Quiet hours on",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Do not disturb"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-037",
+   "file": "shots/H-037.jpg",
+   "section": "Profile and settings",
+   "group": "Notification settings",
+   "title": "Push switched",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Allow push notifications"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-038",
+   "file": "shots/H-038.jpg",
+   "section": "Profile and settings",
+   "group": "Appearance",
+   "title": "Appearance",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Appearance Theme, glass and text size"
+   },
+   "spots": [
+    {
+     "x": 145.65625,
+     "y": 157.578125,
+     "w": 101.671875,
+     "h": 157.578125,
+     "to": "H-040"
+    }
+   ]
+  },
+  {
+   "id": "H-039",
+   "file": "shots/H-039.jpg",
+   "section": "Profile and settings",
+   "group": "Appearance",
+   "title": "Appearance · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "H-038",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "H-040",
+   "file": "shots/H-040.jpg",
+   "section": "Profile and settings",
+   "group": "Appearance",
+   "title": "Dark",
+   "note": "",
+   "via": {
+    "from": "H-038",
+    "how": "Tap",
+    "name": "Dark"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-041",
+   "file": "shots/H-041.jpg",
+   "section": "Profile and settings",
+   "group": "Appearance",
+   "title": "Another accent colour",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Accent Violet"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-042",
+   "file": "shots/H-042.jpg",
+   "section": "Profile and settings",
+   "group": "Appearance",
+   "title": "Largest text",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "XL"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-043",
+   "file": "shots/H-043.jpg",
+   "section": "Profile and settings",
+   "group": "Appearance",
+   "title": "Largest text on your profile",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "H-044",
+   "file": "shots/H-044.jpg",
+   "section": "Profile and settings",
+   "group": "Appearance",
+   "title": "Largest text on Pulse",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "H-045",
+   "file": "shots/H-045.jpg",
+   "section": "Profile and settings",
+   "group": "Appearance",
+   "title": "Reduce transparency on",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Reduce transparency"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-046",
+   "file": "shots/H-046.jpg",
+   "section": "Profile and settings",
+   "group": "Appearance",
+   "title": "Increase contrast on",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Increase contrast"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-047",
+   "file": "shots/H-047.jpg",
+   "section": "Profile and settings",
+   "group": "More settings",
+   "title": "Language",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Language English"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-048",
+   "file": "shots/H-048.jpg",
+   "section": "Profile and settings",
+   "group": "More settings",
+   "title": "Saved messages",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Saved messages"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-049",
+   "file": "shots/H-049.jpg",
+   "section": "Profile and settings",
+   "group": "Data and account",
+   "title": "Data & storage",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Data & storage Export or delete your data"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-050",
+   "file": "shots/H-050.jpg",
+   "section": "Profile and settings",
+   "group": "Data and account",
+   "title": "Data & storage · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "H-049",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "H-051",
+   "file": "shots/H-051.jpg",
+   "section": "Profile and settings",
+   "group": "Data and account",
+   "title": "Lite Mode on",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Lite Mode"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-052",
+   "file": "shots/H-052.jpg",
+   "section": "Profile and settings",
+   "group": "Data and account",
+   "title": "Download my data",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Download my data Account, notices you posted, files and mess"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-053",
+   "file": "shots/H-053.jpg",
+   "section": "Profile and settings",
+   "group": "Data and account",
+   "title": "Delete account",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Delete account"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-054",
+   "file": "shots/H-054.jpg",
+   "section": "Profile and settings",
+   "group": "Data and account",
+   "title": "Delete account · confirmed",
+   "note": "Not pressed.",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "H-055",
+   "file": "shots/H-055.jpg",
+   "section": "Profile and settings",
+   "group": "More settings",
+   "title": "Help & FAQ",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Help & FAQ"
+   },
+   "spots": [
+    {
+     "x": 32,
+     "y": 128.078125,
+     "w": 329,
+     "h": 44,
+     "to": "H-056"
+    }
+   ]
+  },
+  {
+   "id": "H-056",
+   "file": "shots/H-056.jpg",
+   "section": "Profile and settings",
+   "group": "More settings",
+   "title": "A question open",
+   "note": "",
+   "via": {
+    "from": "H-055",
+    "how": "Tap",
+    "name": "Is this the official GSU app?"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-057",
+   "file": "shots/H-057.jpg",
+   "section": "Profile and settings",
+   "group": "More settings",
+   "title": "About",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "About GSU Connect Version 1.0.17"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-058",
+   "file": "shots/H-058.jpg",
+   "section": "Profile and settings",
+   "group": "Data and account",
+   "title": "Sign out · confirm",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Sign out"
+   },
+   "spots": []
+  },
+  {
+   "id": "H-059",
+   "file": "shots/H-059.jpg",
+   "section": "Profile and settings",
+   "group": "Data and account",
+   "title": "Signed out",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Sign out"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-001",
+   "file": "shots/I-001.jpg",
+   "section": "Staff tools",
+   "group": "Verification queue",
+   "title": "Staff tools on your profile",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "I-002",
+   "file": "shots/I-002.jpg",
+   "section": "Staff tools",
+   "group": "Verification queue",
+   "title": "Verification queue",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Verification queue Review pending member applications 2"
+   },
+   "spots": [
+    {
+     "x": 298.578125,
+     "y": 146,
+     "w": 52.421875,
+     "h": 44,
+     "to": "I-003"
+    },
+    {
+     "x": 30,
+     "y": 290.75,
+     "w": 162.5,
+     "h": 44,
+     "to": "I-004"
+    }
+   ]
+  },
+  {
+   "id": "I-003",
+   "file": "shots/I-003.jpg",
+   "section": "Staff tools",
+   "group": "Verification queue",
+   "title": "Proof open",
+   "note": "",
+   "via": {
+    "from": "I-002",
+    "how": "Tap",
+    "name": "View"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-004",
+   "file": "shots/I-004.jpg",
+   "section": "Staff tools",
+   "group": "Verification queue",
+   "title": "Reject · give a reason",
+   "note": "",
+   "via": {
+    "from": "I-002",
+    "how": "Tap",
+    "name": "Reject"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-005",
+   "file": "shots/I-005.jpg",
+   "section": "Staff tools",
+   "group": "Verification queue",
+   "title": "Reason written",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 200.5,
+     "y": 771,
+     "w": 156.5,
+     "h": 45,
+     "to": "I-006"
+    }
+   ]
+  },
+  {
+   "id": "I-006",
+   "file": "shots/I-006.jpg",
+   "section": "Staff tools",
+   "group": "Verification queue",
+   "title": "Rejected",
+   "note": "",
+   "via": {
+    "from": "I-005",
+    "how": "Tap",
+    "name": "Reject & send reason"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-007",
+   "file": "shots/I-007.jpg",
+   "section": "Staff tools",
+   "group": "Verification queue",
+   "title": "Approved",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Approve"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-008",
+   "file": "shots/I-008.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin workspace · sign-ups",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Admin workspace Reports, roles, groups & departments"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-009",
+   "file": "shots/I-009.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Sign-ups · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "I-008",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "I-010",
+   "file": "shots/I-010.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Reports",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Reports"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-011",
+   "file": "shots/I-011.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Roles & Users",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Roles & Users"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-012",
+   "file": "shots/I-012.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Roles & Users · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "I-011",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "I-013",
+   "file": "shots/I-013.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Access",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Access"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-014",
+   "file": "shots/I-014.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Access · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "I-013",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "I-015",
+   "file": "shots/I-015.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Groups",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Groups"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-016",
+   "file": "shots/I-016.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Departments",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Departments"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-017",
+   "file": "shots/I-017.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Departments · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "I-016",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "I-018",
+   "file": "shots/I-018.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Features",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Features"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-019",
+   "file": "shots/I-019.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Audit log",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Audit log"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-020",
+   "file": "shots/I-020.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Settings",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Settings"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-021",
+   "file": "shots/I-021.jpg",
+   "section": "Staff tools",
+   "group": "Admin workspace",
+   "title": "Admin · Crashes",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Crashes"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-022",
+   "file": "shots/I-022.jpg",
+   "section": "Staff tools",
+   "group": "Admin actions",
+   "title": "Reject sign-up",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Reject"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-023",
+   "file": "shots/I-023.jpg",
+   "section": "Staff tools",
+   "group": "Admin actions",
+   "title": "Review a decision",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Review decision"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-024",
+   "file": "shots/I-024.jpg",
+   "section": "Staff tools",
+   "group": "Admin actions",
+   "title": "Change a role",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Assign role for Dr. Emeka Okafor"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-025",
+   "file": "shots/I-025.jpg",
+   "section": "Staff tools",
+   "group": "Admin actions",
+   "title": "Block an account",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Block"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-026",
+   "file": "shots/I-026.jpg",
+   "section": "Staff tools",
+   "group": "Admin actions",
+   "title": "Add a department",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Add Department"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-027",
+   "file": "shots/I-027.jpg",
+   "section": "Staff tools",
+   "group": "Admin actions",
+   "title": "Delete a department",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Delete Accounting"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-028",
+   "file": "shots/I-028.jpg",
+   "section": "Staff tools",
+   "group": "Admin actions",
+   "title": "Switch a feature",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Turn on Campus market"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-029",
+   "file": "shots/I-029.jpg",
+   "section": "Staff tools",
+   "group": "Admin actions",
+   "title": "Delete a group",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Delete CSC 205 Study Group"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-030",
+   "file": "shots/I-030.jpg",
+   "section": "Staff tools",
+   "group": "Post a notice",
+   "title": "Notice Board for a lecturer",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Campus"
+   },
+   "spots": [
+    {
+     "x": 302.28125,
+     "y": 174.078125,
+     "w": 74.71875,
+     "h": 44,
+     "to": "I-031"
+    }
+   ]
+  },
+  {
+   "id": "I-031",
+   "file": "shots/I-031.jpg",
+   "section": "Staff tools",
+   "group": "Post a notice",
+   "title": "Post a notice",
+   "note": "",
+   "via": {
+    "from": "I-030",
+    "how": "Tap",
+    "name": "Post"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-032",
+   "file": "shots/I-032.jpg",
+   "section": "Staff tools",
+   "group": "Post a notice",
+   "title": "Post a notice · scrolled 1",
+   "note": "",
+   "via": {
+    "from": "I-031",
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "I-033",
+   "file": "shots/I-033.jpg",
+   "section": "Staff tools",
+   "group": "Post a notice",
+   "title": "Notice written",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 235.8125,
+     "y": 100.203125,
+     "w": 79.1875,
+     "h": 44,
+     "to": "I-034"
+    }
+   ]
+  },
+  {
+   "id": "I-034",
+   "file": "shots/I-034.jpg",
+   "section": "Staff tools",
+   "group": "Post a notice",
+   "title": "After posting",
+   "note": "",
+   "via": {
+    "from": "I-033",
+    "how": "Tap",
+    "name": "Publish"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-035",
+   "file": "shots/I-035.jpg",
+   "section": "Staff tools",
+   "group": "Host a check-in",
+   "title": "Campus for a lecturer",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Campus"
+   },
+   "spots": [
+    {
+     "x": 50,
+     "y": 538.265625,
+     "w": 114,
+     "h": 44,
+     "to": "I-036"
+    }
+   ]
+  },
+  {
+   "id": "I-036",
+   "file": "shots/I-036.jpg",
+   "section": "Staff tools",
+   "group": "Host a check-in",
+   "title": "Start class check-in",
+   "note": "",
+   "via": {
+    "from": "I-035",
+    "how": "Tap",
+    "name": "Check in to CSC 205 Lecture"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-037",
+   "file": "shots/I-037.jpg",
+   "section": "Staff tools",
+   "group": "Host a check-in",
+   "title": "Live code and roster",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Start class check-in"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-038",
+   "file": "shots/I-038.jpg",
+   "section": "Staff tools",
+   "group": "Host a check-in",
+   "title": "Check-in ended",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "End check-in session"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-039",
+   "file": "shots/I-039.jpg",
+   "section": "Staff tools",
+   "group": "Class rep",
+   "title": "Class rep profile",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Scroll down",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "I-040",
+   "file": "shots/I-040.jpg",
+   "section": "Staff tools",
+   "group": "Class rep",
+   "title": "Class rep · sign-ups",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Verification queue Review pending member applications 2"
+   },
+   "spots": []
+  },
+  {
+   "id": "I-041",
+   "file": "shots/I-041.jpg",
+   "section": "Staff tools",
+   "group": "Class radar",
+   "title": "Class radar",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Class radar"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-001",
+   "file": "shots/J-001.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Dark mode",
+   "title": "Welcome · dark",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "J-002",
+   "file": "shots/J-002.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Dark mode",
+   "title": "Pulse · dark",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 89.75,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-003"
+    }
+   ]
+  },
+  {
+   "id": "J-003",
+   "file": "shots/J-003.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Dark mode",
+   "title": "Chats · dark",
+   "note": "",
+   "via": {
+    "from": "J-002",
+    "how": "Tap",
+    "name": "Chats"
+   },
+   "spots": [
+    {
+     "x": 160.5,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-004"
+    }
+   ]
+  },
+  {
+   "id": "J-004",
+   "file": "shots/J-004.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Dark mode",
+   "title": "Campus · dark",
+   "note": "",
+   "via": {
+    "from": "J-003",
+    "how": "Tap",
+    "name": "Campus"
+   },
+   "spots": [
+    {
+     "x": 231.25,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-005"
+    }
+   ]
+  },
+  {
+   "id": "J-005",
+   "file": "shots/J-005.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Dark mode",
+   "title": "Explore · dark",
+   "note": "",
+   "via": {
+    "from": "J-004",
+    "how": "Tap",
+    "name": "Explore"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-006",
+   "file": "shots/J-006.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Dark mode",
+   "title": "A chat · dark",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "J-007",
+   "file": "shots/J-007.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Dark mode",
+   "title": "Notice Board · dark",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Notice Board 5 new"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-008",
+   "file": "shots/J-008.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Dark mode",
+   "title": "Calendar · dark",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Calendar Exams & events"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-009",
+   "file": "shots/J-009.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Dark mode",
+   "title": "Library · dark",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Library Past questions"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-010",
+   "file": "shots/J-010.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Dark mode",
+   "title": "Your profile · dark",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "J-011",
+   "file": "shots/J-011.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Dark mode",
+   "title": "Settings · dark",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "J-012",
+   "file": "shots/J-012.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "No connection",
+   "title": "No connection · Pulse",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 89.75,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-013"
+    }
+   ]
+  },
+  {
+   "id": "J-013",
+   "file": "shots/J-013.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "No connection",
+   "title": "No connection · Chats",
+   "note": "",
+   "via": {
+    "from": "J-012",
+    "how": "Tap",
+    "name": "Chats"
+   },
+   "spots": [
+    {
+     "x": 160.5,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-014"
+    }
+   ]
+  },
+  {
+   "id": "J-014",
+   "file": "shots/J-014.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "No connection",
+   "title": "No connection · Campus",
+   "note": "",
+   "via": {
+    "from": "J-013",
+    "how": "Tap",
+    "name": "Campus"
+   },
+   "spots": [
+    {
+     "x": 231.25,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-015"
+    }
+   ]
+  },
+  {
+   "id": "J-015",
+   "file": "shots/J-015.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "No connection",
+   "title": "No connection · Explore",
+   "note": "",
+   "via": {
+    "from": "J-014",
+    "how": "Tap",
+    "name": "Explore"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-016",
+   "file": "shots/J-016.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "No connection",
+   "title": "No connection · a chat you opened earlier",
+   "note": "The messages from earlier are still there.",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "J-017",
+   "file": "shots/J-017.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "No connection",
+   "title": "Sending with no connection",
+   "note": "The message stays in the box, ready to send again.",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Send message"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-018",
+   "file": "shots/J-018.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "No connection",
+   "title": "No connection · a chat not opened before",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "J-019",
+   "file": "shots/J-019.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "No connection",
+   "title": "Back online",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "J-020",
+   "file": "shots/J-020.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "No connection",
+   "title": "No connection · before opening Campus",
+   "note": "Campus has not been opened since sign in.",
+   "via": null,
+   "spots": [
+    {
+     "x": 160.5,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-021"
+    }
+   ]
+  },
+  {
+   "id": "J-021",
+   "file": "shots/J-021.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "No connection",
+   "title": "No connection · first time opening Campus",
+   "note": "On the web. The Android app carries every screen with it.",
+   "via": {
+    "from": "J-020",
+    "how": "Tap",
+    "name": "Campus"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-022",
+   "file": "shots/J-022.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "No connection",
+   "title": "Back online · Campus opens by itself",
+   "note": "",
+   "via": {
+    "from": "J-021",
+    "how": "Reconnect",
+    "name": ""
+   },
+   "spots": []
+  },
+  {
+   "id": "J-023",
+   "file": "shots/J-023.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Nothing here yet",
+   "title": "Pulse · nothing yet",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 89.75,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-024"
+    }
+   ]
+  },
+  {
+   "id": "J-024",
+   "file": "shots/J-024.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Nothing here yet",
+   "title": "Chats · nothing yet",
+   "note": "",
+   "via": {
+    "from": "J-023",
+    "how": "Tap",
+    "name": "Chats"
+   },
+   "spots": [
+    {
+     "x": 160.5,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-025"
+    }
+   ]
+  },
+  {
+   "id": "J-025",
+   "file": "shots/J-025.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Nothing here yet",
+   "title": "Campus · nothing yet",
+   "note": "",
+   "via": {
+    "from": "J-024",
+    "how": "Tap",
+    "name": "Campus"
+   },
+   "spots": [
+    {
+     "x": 231.25,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-026"
+    }
+   ]
+  },
+  {
+   "id": "J-026",
+   "file": "shots/J-026.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Nothing here yet",
+   "title": "Explore · nothing yet",
+   "note": "",
+   "via": {
+    "from": "J-025",
+    "how": "Tap",
+    "name": "Explore"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-027",
+   "file": "shots/J-027.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Nothing here yet",
+   "title": "Notice Board · nothing yet",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Notice Board"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-028",
+   "file": "shots/J-028.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Nothing here yet",
+   "title": "Library · nothing yet",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Library Past questions"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-029",
+   "file": "shots/J-029.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Nothing here yet",
+   "title": "Timetable · nothing yet",
+   "note": "",
+   "via": {
+    "from": null,
+    "how": "Tap",
+    "name": "Timetable Today: 0 classes"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-030",
+   "file": "shots/J-030.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Nothing here yet",
+   "title": "Notifications · nothing yet",
+   "note": "",
+   "via": null,
+   "spots": []
+  },
+  {
+   "id": "J-031",
+   "file": "shots/J-031.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Loading",
+   "title": "Pulse · loading",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 89.75,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-032"
+    }
+   ]
+  },
+  {
+   "id": "J-032",
+   "file": "shots/J-032.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Loading",
+   "title": "Chats · loading",
+   "note": "",
+   "via": {
+    "from": "J-031",
+    "how": "Tap",
+    "name": "Chats"
+   },
+   "spots": [
+    {
+     "x": 160.5,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-033"
+    }
+   ]
+  },
+  {
+   "id": "J-033",
+   "file": "shots/J-033.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Loading",
+   "title": "Campus · loading",
+   "note": "",
+   "via": {
+    "from": "J-032",
+    "how": "Tap",
+    "name": "Campus"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-034",
+   "file": "shots/J-034.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Server errors",
+   "title": "Pulse · could not load",
+   "note": "",
+   "via": null,
+   "spots": [
+    {
+     "x": 89.75,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-035"
+    }
+   ]
+  },
+  {
+   "id": "J-035",
+   "file": "shots/J-035.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Server errors",
+   "title": "Chats · could not load",
+   "note": "",
+   "via": {
+    "from": "J-034",
+    "how": "Tap",
+    "name": "Chats"
+   },
+   "spots": [
+    {
+     "x": 160.5,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-036"
+    }
+   ]
+  },
+  {
+   "id": "J-036",
+   "file": "shots/J-036.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Server errors",
+   "title": "Campus · could not load",
+   "note": "",
+   "via": {
+    "from": "J-035",
+    "how": "Tap",
+    "name": "Campus"
+   },
+   "spots": [
+    {
+     "x": 231.25,
+     "y": 769,
+     "w": 70.75,
+     "h": 56,
+     "to": "J-037"
+    }
+   ]
+  },
+  {
+   "id": "J-037",
+   "file": "shots/J-037.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Server errors",
+   "title": "Explore · could not load",
+   "note": "",
+   "via": {
+    "from": "J-036",
+    "how": "Tap",
+    "name": "Explore"
+   },
+   "spots": []
+  },
+  {
+   "id": "J-038",
+   "file": "shots/J-038.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Small phone",
+   "title": "Small phone · Pulse",
+   "note": "320 × 640",
+   "via": null,
+   "spots": [
+    {
+     "x": 71.5,
+     "y": 557,
+     "w": 52.5,
+     "h": 56,
+     "to": "J-039"
+    }
+   ]
+  },
+  {
+   "id": "J-039",
+   "file": "shots/J-039.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Small phone",
+   "title": "Small phone · Chats",
+   "note": "",
+   "via": {
+    "from": "J-038",
+    "how": "Tap",
+    "name": "Chats"
+   },
+   "spots": [
+    {
+     "x": 124,
+     "y": 557,
+     "w": 52.5,
+     "h": 56,
+     "to": "J-040"
+    }
+   ]
+  },
+  {
+   "id": "J-040",
+   "file": "shots/J-040.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Small phone",
+   "title": "Small phone · Campus",
+   "note": "",
+   "via": {
+    "from": "J-039",
+    "how": "Tap",
+    "name": "Campus"
+   },
+   "spots": [
+    {
+     "x": 176.5,
+     "y": 557,
+     "w": 52.5,
+     "h": 56,
+     "to": "J-041"
+    }
+   ]
+  },
+  {
+   "id": "J-041",
+   "file": "shots/J-041.jpg",
+   "section": "Dark mode, loading, empty, offline and errors",
+   "group": "Small phone",
+   "title": "Small phone · Explore",
+   "note": "",
+   "via": {
+    "from": "J-040",
+    "how": "Tap",
+    "name": "Explore"
+   },
+   "spots": []
+  }
+ ],
+ "issues": {
+  "D": [],
+  "E": [],
+  "C": [],
+  "H": [],
+  "J": [],
+  "A": [],
+  "B": [],
+  "F": [],
+  "G": [],
+  "I": []
+ }
+}

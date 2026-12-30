@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { Suspense } from 'react';
-import App, { AppErrorBoundary } from './App.tsx';
-import { lazyChunk } from './lib/lazyChunk';
+import App from './App.tsx';
+import { AppErrorBoundary } from './components/system/AppErrorBoundary';
 // Tokens, solid content surfaces, and budgeted Liquid Glass chrome (via index.css).
 import './index.css';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
@@ -150,17 +150,26 @@ async function wireNativeShell() {
 // build has deleted. Vite fires this event instead of failing silently; reload
 // once so the page picks up the current HTML. The guard stops a broken chunk from
 // reloading forever, and is cleared once a load actually succeeds.
+//
+// The same event fires when the phone has simply lost its connection. A reload
+// then trades the whole app for the browser's offline page, so ask the server
+// first. The import still rejects: `lazyChunk` shows its offline screen.
+import { loadFeatureFlags } from './lib/featureFlags';
 import { CHUNK_RELOAD_KEY } from './lib/lazyChunk';
+import { lazyChunk } from './lib/lazyChunk';
+import { serverReachable } from './lib/reachability';
 
-window.addEventListener('vite:preloadError', (event) => {
-  try {
-    if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === '1') return;
-    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1');
-  } catch {
-    return;
-  }
-  event.preventDefault();
-  window.location.reload();
+window.addEventListener('vite:preloadError', () => {
+  void serverReachable().then((reachable) => {
+    if (!reachable) return;
+    try {
+      if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === '1') return;
+      sessionStorage.setItem(CHUNK_RELOAD_KEY, '1');
+    } catch {
+      return;
+    }
+    window.location.reload();
+  });
 });
 
 window.addEventListener('load', () => {
@@ -182,6 +191,11 @@ if ((globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacit
 installCrashReporting();
 installGlassPointerHighlight();
 
+// One read of the server's switch snapshot at boot. Until it lands every screen
+// sees the registry default, and a failed read simply leaves those defaults
+// standing — the switches must never be the reason the app does not start.
+void loadFeatureFlags();
+
 // A sign-out that was offline or interrupted left its push teardown unfinished:
 // delete the old FCM token now. Needs no session; a no-op when nothing is owed.
 void retryPendingPushTeardown();
@@ -193,6 +207,8 @@ const LazyNativeUpdateBanner = lazyChunk(() =>
 );
 
 createRoot(document.getElementById('root')!).render(
+  // One boundary over the banner and the app: a failed banner chunk must not
+  // blank #root (#315).
   <AppErrorBoundary>
     <Suspense fallback={null}>
       <LazyNativeUpdateBanner />

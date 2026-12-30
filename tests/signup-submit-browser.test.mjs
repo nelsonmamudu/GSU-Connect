@@ -107,7 +107,14 @@ function signupDouble() {
       return res.end(JSON.stringify([{key: 'allowed_email_domain', value: 'gsu.edu.ng'}]));
     }
     if (req.method === 'GET' && url.startsWith('/rest/v1/departments')) return res.end(JSON.stringify(DEPTS));
-    if (req.method === 'GET' && url.startsWith('/rest/v1/profiles')) return res.end(JSON.stringify(state.profile));
+    if (req.method === 'GET' && url.startsWith('/rest/v1/profiles')) {
+      // PostgREST shape depends on the request: `.maybeSingle()` asks for
+      // `application/vnd.pgrst.object+json` and gets one row; a plain select
+      // gets an array. Answer in kind or the app sees a row it cannot read.
+      const wantsObject = String(req.headers.accept || '').includes('pgrst.object');
+      if (wantsObject) return res.end(JSON.stringify(state.profile));
+      return res.end(JSON.stringify(state.profile ? [state.profile] : []));
+    }
     if (req.method === 'PATCH' && url.startsWith('/rest/v1/profiles')) {
       state.profilePatches.push(JSON.parse(body || '{}'));
       return res.end(JSON.stringify([{id: 'u-new'}]));
@@ -141,13 +148,21 @@ async function launchApp(t, handler) {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH});
   t.after(() => browser.close());
   const page = await browser.newPage({viewport: {width: 360, height: 640}, serviceWorkers: 'block'});
+  // The launch welcome (privacy + terms) sits in front of the signed-out gate now,
+  // so seed what a returning visitor has already seen; the gate's entry is then
+  // the same "Create account" this suite drives.
+  await page.addInitScript(() => {
+    try { localStorage.setItem('gsu:launch-welcome-seen', '1'); } catch { /* storage blocked */ }
+  });
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   return {page, base: `http://127.0.0.1:${server.httpServer.address().port}`};
 }
 
 async function fillStep1(page) {
   await page.getByRole('button', {name: 'Create account'}).click();
-  await page.getByRole('heading', {name: 'Your details'}).waitFor();
+  // The redesigned role picker ("Who are you at GSU?") comes first; Student is preselected.
+  await page.getByRole('button', {name: 'Continue', exact: true}).click();
+  await page.getByText('Your details', {exact: true}).waitFor();
   await page.locator('#fullName').fill('Amina Bello Musa');
   const id = page.locator('#idNumber');
   await id.fill('ug25/qat/9101');
@@ -264,7 +279,7 @@ test('Step 3 submit with a duplicate Matric Number returns to step 1 and focuses
 
   await page.getByRole('button', {name: 'Submit without proof'}).click();
 
-  await page.getByRole('heading', {name: 'Your details'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByText('Your details', {exact: true}).waitFor({state: 'visible', timeout: 10000});
   await page.getByText('An account with this Matric Number / Staff ID already exists. Try signing in instead.').first().waitFor({state: 'visible', timeout: 5000});
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'idNumber', 'focus returns to the ID field');
   assert.equal(await page.locator('#fullName').inputValue(), 'Amina Bello Musa', 'already-typed details are kept');
@@ -277,20 +292,26 @@ test('Step 3 submit while offline shows a clear message and keeps every typed va
   const {page, base} = await launchApp(t, handler);
   await reachStep3(page, base);
 
+  // The phone is genuinely offline: navigator.onLine is false and the request cannot leave.
+  await page.context().setOffline(true);
   await page.getByRole('button', {name: 'Submit without proof'}).click();
 
-  await page.getByText('Network error. Please check your internet connection and try again.').waitFor({state: 'visible', timeout: 10000});
-  assert.equal(await page.getByRole('heading', {name: 'Add proof'}).count(), 1, 'the person stays on step 3');
+  // Door Book p.532: a send the network never carried gets the failure screen.
+  await page.getByRole('heading', {name: "We couldn't send your sign-up"}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByText('Your answers are saved on this phone. Check your connection and try again.').waitFor({state: 'visible'});
+  await page.getByRole('button', {name: 'Try again', exact: true}).waitFor({state: 'visible'});
 
-  // Data kept: back a step, and everything typed is still there.
-  await page.getByRole('button', {name: 'Back a step'}).click();
-  await page.getByRole('heading', {name: 'Secure your account'}).waitFor();
-  assert.equal(await page.locator('#email').inputValue(), 'amina@example.com');
-  assert.equal(await page.locator('#password').inputValue(), 'CedarRiver2048', 'the password is kept in memory, never in storage');
-  await page.getByRole('button', {name: 'Back a step'}).click();
-  await page.getByRole('heading', {name: 'Your details'}).waitFor();
+  // Data kept: Finish later returns to Welcome with a Resume sign-up card, and Resume restores the answers.
+  await page.getByRole('button', {name: 'Finish later', exact: true}).click();
+  await page.getByRole('button', {name: 'Resume', exact: true}).waitFor({state: 'visible'});
+  await page.getByRole('button', {name: 'Resume', exact: true}).click();
+  await page.getByRole('heading', {name: 'Your details', exact: true}).waitFor({state: 'visible'});
   assert.equal(await page.locator('#fullName').inputValue(), 'Amina Bello Musa');
   assert.equal(await page.locator('#idNumber').inputValue(), 'UG25/QAT/9101');
+  await page.getByRole('button', {name: 'Continue', exact: true}).click();
+  await page.getByRole('heading', {name: 'Secure your account'}).waitFor();
+  assert.equal(await page.locator('#email').inputValue(), 'amina@example.com');
+  assert.equal(await page.locator('#password').inputValue(), '', 'the password is never stored; it is asked for again');
 });
 
 async function batch4Shot(page,name){if(process.env.CAPTURE_REMAINING_DIR){await mkdir(process.env.CAPTURE_REMAINING_DIR,{recursive:true});await page.screenshot({path:`${process.env.CAPTURE_REMAINING_DIR}/${name}.png`,animations:'disabled'});}}

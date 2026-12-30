@@ -9,7 +9,8 @@ import { isMediaBucket } from '../lib/uploadMedia';
 import { uploadPublicMedia } from '../lib/mediaStorage';
 import { teardownPushForSignOut } from '../lib/pushState';
 import { PRIVATE_CAMPUS_MEDIA } from '../config/storageFlags';
-import { isFeatureEnabled } from '../config/featureFlags';
+import { featureEnabled } from '../lib/featureFlags';
+import { LAUNCH_SCOPE } from '../config/launchScope';
 import {
   POLL_DURATION_MS,
   buildPollTallies,
@@ -70,6 +71,10 @@ import {
   MarketplaceCondition,
   MarketplaceListing,
   MarketplaceListingType,
+  type Deal,
+  type DealCategory,
+  type DealCode,
+  type DealReportReason,
   MarketplaceStatus,
   MAX_AVATAR_BYTES,
   MAX_CHAT_DOCUMENT_BYTES,
@@ -105,6 +110,7 @@ import {
   STATUS_BG_COLORS,
   STATUS_TTL_MS,
   StatusType,
+  TextCardStyle,
   toAppTimestamp,
   toMillis,
   UserRole,
@@ -126,36 +132,47 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   return authSignUpUser(input);
 }
 
-/**
- * Redeems a class invite code through the public RPC. Sign-up itself sends the
- * code in auth metadata so handle_new_user redeems it in the same transaction.
- */
-export async function redeemInviteCode(
-  code: string
-): Promise<{ department: string; level: string; inviterName: string } | null> {
-  const { data, error } = await withTimeout(
-    supabase.rpc('redeem_invite_code', { p_code: code.trim().toUpperCase() })
-  );
-  if (error) throw new Error(error.message);
-  const row = Array.isArray(data) ? data[0] : data;
-  if (!row) return null;
-  return {
-    department: String((row as { department?: unknown }).department || ''),
-    level: String((row as { level?: unknown }).level || ''),
-    inviterName: String((row as { inviter_name?: unknown }).inviter_name || ''),
-  };
-}
-
 export const PUBLIC_PROFILE_COLUMNS =
   'id, full_name, role, status, matric_no, staff_id, department, level, photo_url, avatar_id, last_seen, study_courses, study_bio, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at';
 
 const OWN_PROFILE_COLUMNS =
-  'id, full_name, role, status, matric_no, staff_id, faculty, department, level, age_band, photo_url, avatar_id, last_seen, study_courses, study_bio, email, phone, blocked_users, id_card_path, rejection_reason, assigned_reviewer_id, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at, updated_at';
+  'id, full_name, role, status, matric_no, staff_id, faculty, department, level, photo_url, avatar_id, last_seen, study_courses, study_bio, email, phone, blocked_users, id_card_path, rejection_reason, assigned_reviewer_id, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at, updated_at';
 
 // Deliberately excludes author_id: anonymous whispers must never ship their
 // author key to other clients. author_department is NULL on anonymous rows.
+// `named_author_id` (20261347) is the one identity a reader may have: the
+// database hands out the author's key when and only when the post was published
+// named, which is what row 83's Block needs and nothing more.
 const PUBLIC_CONFESSION_COLUMNS =
-  'id, content, status, created_at, post_as, author_name, author_department, media_url, media_type, expires_at, poll_question, poll_options, poll_ends_at';
+  'id, content, status, created_at, post_as, author_name, author_department, named_author_id, parent_confession_id, media_url, media_type, text_style, expires_at, poll_question, poll_options, poll_ends_at';
+
+/* 20261347 is not applied on every project this code runs against, and a select
+   that names a column the database does not have fails the whole request — which
+   would take the feed down to gain a Block row. So each confessions read asks for
+   the full list, and if the server answers that `named_author_id` is missing it
+   asks again without it. The fallback costs exactly one thing: rows arrive with no
+   author key, so the feed offers no Block (the menu keeps Mute), which is the true
+   state of a project that has not run the migration yet rather than a broken one. */
+/* The two columns this branch adds and that an older project does not have. A select
+   naming a column the database lacks fails the WHOLE request, so a read that is refused
+   for one of them is retried without it and the feature it feeds simply is not offered —
+   which is the true state of a project that has not run the migration. */
+/* Row 088 adds `text_style` to the same list for the same reason: 20261348 is not applied on
+   every project, and a select that names a column the database does not have fails the WHOLE
+   feed read. Dropping it costs one feature — no colour cards — and the feed keeps working. */
+const OPTIONAL_CONFESSION_COLUMNS = ['named_author_id', 'parent_confession_id', 'text_style'];
+
+function dropMissingSelectColumn(
+  select: string,
+  error: { message?: string } | null | undefined,
+): string | null {
+  const msg = error?.message || '';
+  let next = select;
+  for (const col of OPTIONAL_CONFESSION_COLUMNS) {
+    if (new RegExp(col, 'i').test(msg)) next = next.replace(`, ${col}`, '');
+  }
+  return next === select ? null : next;
+}
 
 const USERS_PAGE_SIZE = 30;
 const PENDING_PAGE_SIZE = 50;
@@ -618,7 +635,6 @@ interface ProfileRow {
   faculty?: string | null;
   department?: string | null;
   level?: string | null;
-  age_band?: string | null;
   grad_year?: number | null;
   photo_url?: string | null;
   avatar_id?: string | null;
@@ -817,12 +833,21 @@ interface ConfessionRow {
   post_as?: string | null;
   author_name?: string | null;
   author_department?: string | null;
+  named_author_id?: string | null;
+  parent_confession_id?: string | null;
   media_url?: string | null;
   media_type?: string | null;
+  /** Row 88 (20261348): the large-type colour card's name, or null for the ordinary card. */
+  text_style?: string | null;
   expires_at?: string | null;
   poll_question?: string | null;
   poll_options?: unknown;
   poll_ends_at?: string | null;
+  pinned_at?: string | null;
+  archived_at?: string | null;
+  comments_locked?: boolean | null;
+  deleted_at?: string | null;
+  deleted_by?: string | null;
 }
 
 interface CallRow {
@@ -898,7 +923,6 @@ export function mapProfileRowToAppUser(
     idNumberNormalized: normalizeIdNumber(idNumber),
     accountType,
     faculty: row.faculty || null,
-    ageBand: (row.age_band as AppUser['ageBand']) || null,
     department: row.department || 'General',
     level: ((row.level as AcademicLevel) || (isStaff ? 'Staff' : '100')),
     grad_year: row.grad_year ?? null,
@@ -1445,15 +1469,31 @@ function mapConfessionRow(
     audience: meta?.audience === 'dept' || meta?.audience === 'class' ? meta.audience : 'everyone',
     authorName: row.post_as === 'named' ? row.author_name ?? null : null,
     authorDepartment: row.post_as === 'named' ? row.author_department ?? null : null,
+    /* The column is already NULL on an anonymous row by construction; the guard
+       here is so a payload that disagrees cannot name a Whisper's author. */
+    authorId: row.post_as === 'named' ? row.named_author_id ?? null : null,
+    /* Rows 93/94: a quote or a plain reshare is a confession that carries the post it
+       reproduces. Absent on an unmigrated project, where nothing renders as a reshare. */
+    parentId: row.parent_confession_id ?? null,
     poll,
     upvoteCount: upvote?.count ?? 0,
     upvotedByMe: upvote?.mine ?? false,
     moderatedBy: meta?.moderatedBy,
     mediaUrl: row.media_url ?? null,
-    mediaType: row.media_type === 'image' ? 'image' : null,
+    mediaType: row.media_type === 'image' || row.media_type === 'voice' ? row.media_type : null,
+    /* Row 88: the colour card's name, or null. Unknown values fall to null rather than
+       rendering a card in a colour 20261348 does not allow. */
+    textStyle: TEXT_CARD_STYLES.includes(row.text_style as TextCardStyle) ? (row.text_style as TextCardStyle) : null,
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(meta?.updatedAt || row.created_at),
     expiresAt: toAppTimestamp(row.expires_at),
+    /* Only `my_confessions` answers these, so on a reader's copy of the same
+       post they stay at their neutral values. */
+    pinnedAt: toAppTimestamp(row.pinned_at ?? null),
+    archivedAt: toAppTimestamp(row.archived_at ?? null),
+    commentsLocked: row.comments_locked === true,
+    deletedAt: toAppTimestamp(row.deleted_at ?? null),
+    deletedBy: row.deleted_by ?? null,
   };
 }
 
@@ -1705,37 +1745,15 @@ export async function getPendingUserIdCardSignedUrl(
 }
 
 /**
- * Send one reminder email to a pending applicant who has not uploaded proof yet.
- * The review-decision-email function re-checks the reviewer's active session,
- * review scope, pending status and the 20-hour cooldown, then sends through
- * Brevo. It returns the confirmed delivery timestamp only after the provider
- * accepted the message; any failure throws a plain-language reason.
+ * Send one reminder to a pending applicant who has not uploaded proof yet.
+ * Returns the new reminder timestamp. The database rate-limits to one every 20 hours.
  */
 export async function nudgePendingUser(userId: string): Promise<string | null> {
   const cleanId = (userId || '').trim();
   if (!cleanId) throw new Error('That applicant could not be found.');
-  const {data,error}=await supabase.functions.invoke('review-decision-email', {
-    body: { action: 'reminder', target: cleanId },
-  });
-  if(error){
-    let message = 'Could not send the reminder.';
-    const context = (error as { context?: { json?: () => Promise<unknown> } }).context;
-    try {
-      const body = context?.json ? ((await context.json()) as { error?: unknown }) : null;
-      if (body && typeof body.error === 'string' && body.error.trim()) message = body.error.trim();
-    } catch {
-      // Keep the friendly fallback.
-    }
-    throw new Error(message);
-  }
-  if (!data || typeof data !== 'object' || (data as { ok?: unknown }).ok !== true) {
-    const failure = data && typeof data === 'object' && typeof (data as { error?: unknown }).error === 'string'
-      ? (data as { error: string }).error
-      : 'Could not send the reminder.';
-    throw new Error(failure);
-  }
-  const sentAt = (data as { sent_at?: unknown }).sent_at;
-  return typeof sentAt === 'string' && sentAt ? sentAt : null;
+  const {data,error}=await supabase.rpc('nudge_pending_signup',{target:cleanId});
+  if(error)throw new Error(error.message);
+  return typeof data === 'string' ? data : null;
 }
 
 function writeCachedOwnProfile(profile: AppUser): void {
@@ -5088,6 +5106,179 @@ export async function uploadCampusMedia(
   return stored.stored;
 }
 
+/* ------------------------------------------------------------------ reshare
+ * Rows 92, 93 and 94 (The Door Book, chapters/04-home.md). The two-arrows button on a
+ * card does not open Share — it asks how: reshare as it is, add your own words, or send
+ * it somewhere else. Both of the first two write a REAL post whose
+ * `parent_confession_id` (migration 20261344) points at the post it carries, so the
+ * reshare appears on the resharer's profile, reaches their connections, and disappears
+ * when the original is deleted rather than surviving as a frozen copy.
+ *
+ * A reshare is always published as the person who shared it. The frame's whole point is
+ * the line "Ibrahim Musa reshared" above the original, and an anonymous reshare has no
+ * such line to draw — which is also what PostShareSheet already says about whispers
+ * ("never leave Pulse as attributed reposts").
+ */
+export interface ReshareSummary {
+  /** How many reshares this reader's own read can see. Not a server-side tally: it is
+   *  the count of rows the policy handed over, which is the honest number to print. */
+  count: number;
+  /** The reader's own reshare of that post, if they have one. Undo needs the row id,
+   *  and the sheet's first row changes to "Undo reshare" because of it. */
+  mine: string | null;
+}
+
+export async function createResharePost(
+  author: AppUser,
+  parentId: string,
+  quoteText: string,
+  category: ConfessionCategory,
+  audience: PostAudience = 'everyone',
+): Promise<{ id: string }> {
+  const text = clampStr(quoteText.trim(), 800);
+  const id = crypto.randomUUID();
+  const nowIso = new Date().toISOString();
+  const content = encodeEnvelope({
+    __gsu: 1,
+    category,
+    // A plain reshare has no words of its own. The envelope keeps the empty string so a
+    // reader decodes a post with nothing in it rather than a malformed row.
+    text,
+    updatedAt: nowIso,
+  });
+  const { error } = await supabase.from('confessions').insert({
+    id,
+    content,
+    status: 'approved',
+    created_at: nowIso,
+    post_as: 'named',
+    author_name: clampStr(author.fullName, 80),
+    media_url: null,
+    media_type: null,
+    expires_at: null,
+    audience,
+    parent_confession_id: parentId,
+  });
+  if (error) throw new Error(error.message);
+  emitTableSync('confessions');
+  return { id };
+}
+
+/**
+ * Take the reader's own reshare back off the wall. A HARD delete, deliberately: the soft
+ * path (`deleteConfession`, 20261343) exists so a post's comments and likes survive in
+ * Recently deleted for thirty days, and a plain reshare has no words, no comments and
+ * nothing to restore — leaving one in Recently deleted would be a row of blank paper
+ * labelled as somebody's lost post. `confessions delete` (20261126102053) already lets an
+ * author delete their own row, and a reshare is an ordinary row the reader authored.
+ */
+export async function undoResharePost(reshareId: string): Promise<void> {
+  const { error } = await supabase.from('confessions').delete().eq('id', reshareId);
+  if (error) throw new Error(error.message);
+  emitTableSync('confessions');
+}
+
+/**
+ * Every reshare the current reader may see, grouped by the post it carries, in ONE
+ * request. The feed's cards ask for their reshare counts off this map rather than
+ * issuing a read per card — forty cards would be forty round trips on campus wifi.
+ *
+ * A project that has not run 20261344 answers this with "column ... does not exist";
+ * the map comes back empty, no card prints a count and the sheet's Reshare row refuses
+ * with its own sentence. That is the true state of an unmigrated project, and it is the
+ * reason the read is wrapped rather than folded into the feed query, where a missing
+ * column would take the whole feed down.
+ */
+export async function fetchReshareSummaries(
+  viewerId: string,
+): Promise<Map<string, ReshareSummary>> {
+  const out = new Map<string, ReshareSummary>();
+  if (!viewerId) return out;
+  const { data, error } = await supabase
+    .from('confessions')
+    .select('id, parent_confession_id, named_author_id, status')
+    .not('parent_confession_id', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(1000);
+  if (error) return out;
+  for (const row of (data || []) as Array<{
+    id: string;
+    parent_confession_id?: string | null;
+    named_author_id?: string | null;
+  }>) {
+    const parent = row.parent_confession_id;
+    if (!parent) continue;
+    const current = out.get(parent) || { count: 0, mine: null };
+    current.count += 1;
+    if (!current.mine && row.named_author_id && row.named_author_id === viewerId) current.mine = row.id;
+    out.set(parent, current);
+  }
+  return out;
+}
+
+/* Rows 86, 87 and 88 (The Door Book, chapter 04): the attachments a post carries.
+ *
+ * `confession_media` (migration 20261345) is one row per attachment with its own position,
+ * kind, duration and alt text, which is why a post with three photos is three storage
+ * objects rather than one array to read-modify-write. The read is a SINGLE request for the
+ * whole page of cards — twenty posts is one round trip, not twenty — and it is wrapped
+ * rather than folded into the feed query for the same reason the reshare count is: on a
+ * project that has not run 20261345 the table is absent, and a failed read on a table the
+ * database does not have would otherwise take the feed down with it. Here it returns an
+ * empty map, no card draws a carousel, and the feed is whole.
+ */
+const TEXT_CARD_STYLES: TextCardStyle[] = ['violet', 'rose', 'amber', 'green', 'blue', 'ink'];
+
+export interface PostMediaItem {
+  url: string;
+  /** A stored still for a video, so the feed can show a poster without downloading the clip.
+   *  Null on rows written before 20261345 grew the column, and on photos and voice notes. */
+  posterUrl: string | null;
+  kind: 'image' | 'video' | 'audio';
+  durationSeconds: number | null;
+  transcript: string | null;
+  altText: string | null;
+}
+
+export async function fetchPostGallery(
+  postIds: string[],
+): Promise<Map<string, PostMediaItem[]>> {
+  const out = new Map<string, PostMediaItem[]>();
+  const ids = Array.from(new Set(postIds.filter(Boolean))).slice(0, 200);
+  if (ids.length === 0) return out;
+  const { data, error } = await supabase
+    .from('confession_media')
+    .select('confession_id, url, poster_url, kind, position, duration_seconds, transcript, alt_text')
+    .in('confession_id', ids)
+    .order('position', { ascending: true })
+    .limit(2000);
+  if (error) return out;
+  for (const row of (data || []) as Array<{
+    confession_id: string;
+    url: string;
+    poster_url?: string | null;
+    kind?: string | null;
+    position?: number | null;
+    duration_seconds?: number | null;
+    transcript?: string | null;
+    alt_text?: string | null;
+  }>) {
+    const kind = row.kind === 'video' || row.kind === 'audio' ? row.kind : 'image';
+    const list = out.get(row.confession_id) || [];
+    list.push({
+      url: row.url,
+      posterUrl: row.poster_url ?? null,
+      kind,
+      durationSeconds: typeof row.duration_seconds === 'number' ? row.duration_seconds : null,
+      transcript: row.transcript ?? null,
+      altText: row.alt_text ?? null,
+    });
+    out.set(row.confession_id, list);
+  }
+  /* The read is ordered by position, and insertion keeps that order per key. */
+  return out;
+}
+
 export async function reportCampusPost(postId: string, reason: string): Promise<void> {
   const { error } = await supabase.rpc('report_confession', {
     p_post: postId,
@@ -5188,11 +5379,20 @@ export async function deleteMoment(momentId: string): Promise<void> {
 /** Single post read for the pushed Post screen when opened from a shared ?post= link. */
 export async function fetchConfessionById(confessionId: string): Promise<CampusConfession | null> {
   if (!confessionId) return null;
-  const { data, error } = await supabase
-    .from('confessions')
-    .select(PUBLIC_CONFESSION_COLUMNS)
-    .eq('id', confessionId)
-    .maybeSingle();
+  const one = async (columns: string) => {
+    const res = await supabase
+      .from('confessions')
+      .select(columns)
+      .eq('id', confessionId)
+      .maybeSingle();
+    return { data: (res.data ?? null) as ConfessionRow | null, error: res.error };
+  };
+  let read = await one(PUBLIC_CONFESSION_COLUMNS);
+  if (read.error) {
+    const alt = dropMissingSelectColumn(PUBLIC_CONFESSION_COLUMNS, read.error);
+    if (alt) read = await one(alt);
+  }
+  const { data, error } = read;
   if (error) throw new Error(error.message);
   if (!data) return null;
   const [mapped] = await mapConfessionRowsWithUpvotes([data as ConfessionRow]);
@@ -5293,20 +5493,149 @@ export async function toggleConfessionUpvote(
   };
 }
 
+/** How long a deleted post waits in Recently deleted (design p.98, p.99). */
+export const RECENTLY_DELETED_DAYS = 30;
+
+/**
+ * Delete a post (Chapter 04 row 98). This is a SOFT delete: design p.98 promises
+ * "you can restore it from Recently deleted for 30 days" and p.99 draws that list,
+ * so the app stamps `deleted_at` instead of dropping the row.
+ *
+ * Hiding is the database's job, not the caller's: 20261343 adds
+ * `and c.deleted_at is null` to the public-reader branch of
+ * `can_read_confession()`, which is what the `confessions read` policy runs, so the
+ * post leaves every reader's feed, search and deep link at the moment this write
+ * lands — including readers who already have the feed open. `deleted_by` is not
+ * sent: the migration's trigger overwrites that column with auth.uid() on any
+ * change to deleted_at, so a client cannot name somebody else as the one who
+ * deleted it.
+ *
+ * As with every own-row write, RLS filters a no-permission update to zero rows
+ * without raising an error, so the id is asked for back and counted.
+ */
 export async function deleteConfession(confessionId: string): Promise<void> {
   if (!confessionId) throw new Error('Post not found.');
-  // Supabase deliberately returns no error when RLS filters a DELETE down to
-  // zero rows. Request the deleted id so the client can distinguish success
-  // from "not yours / already gone" instead of silently removing it locally.
   const { data, error } = await supabase
     .from('confessions')
-    .delete()
+    .update({ deleted_at: new Date().toISOString() })
     .eq('id', confessionId)
     .select('id');
   if (error) throw new Error(error.message);
   if (!Array.isArray(data) || data.length !== 1) {
     throw new Error('This post was not deleted. It may already be gone, or you may not have permission.');
   }
+  emitTableSync('confessions');
+}
+
+/**
+ * Put a deleted post back (design p.99's Restore). Clears both columns: the post is
+ * live again and the record of who deleted it goes with the deletion. Comments and
+ * likes were never touched by the delete, so restoring needs no re-count — that is
+ * what makes the design's promise true rather than a redraw.
+ */
+export async function restoreConfession(confessionId: string): Promise<void> {
+  if (!confessionId) throw new Error('Post not found.');
+  const { data, error } = await supabase.rpc('restore_own_confession', { p_post: confessionId });
+  if (error) throw new Error(error.message);
+  if (data !== true) {
+    throw new Error('That post could not be restored. It may have been deleted for good.');
+  }
+  emitTableSync('confessions');
+}
+
+/**
+ * Days a deleted post has left, counting up from the stamp (design p.99 prints
+ * "26 days left"). Clamped: a row the prune job has not reached yet must never
+ * print a negative countdown, and a missing stamp is not a deleted post at all.
+ */
+export function recentlyDeletedDaysLeft(deletedAt: AppTimestamp | string | null | undefined): number {
+  const millis = typeof deletedAt === 'string' ? Date.parse(deletedAt) : (deletedAt?.toMillis?.() ?? NaN);
+  if (!Number.isFinite(millis)) return RECENTLY_DELETED_DAYS;
+  const elapsedDays = Math.floor((Date.now() - millis) / 86400000);
+  return Math.max(0, RECENTLY_DELETED_DAYS - elapsedDays);
+}
+
+/**
+ * The author's own three settings on one of their posts (Chapter 04 row 97,
+ * migration 20261343): pinned to their profile, archived out of the feed, and
+ * whether strangers may still reply.
+ *
+ * Column authority, not row authority, keeps this safe. A policy cannot stop an
+ * author who owns the row from also writing `status`, so the migration puts a
+ * trigger on `confessions` that refuses every other column and every status
+ * write from a caller who is not a moderator: `confessions_status_check` admits
+ * pending, approved and rejected, so an author who wants a post gone deletes the
+ * row (see `deleteConfession`) rather than demoting it. The
+ * write asks for the id back for the same reason `deleteConfession` does: RLS
+ * answers a filtered update with no error and no rows.
+ */
+export async function setConfessionFlags(
+  confessionId: string,
+  flags: { pinned?: boolean; archived?: boolean; commentsLocked?: boolean }
+): Promise<void> {
+  if (!confessionId) throw new Error('Post not found.');
+  const patch: Record<string, unknown> = {};
+  if (flags.pinned !== undefined) {
+    patch.pinned_at = flags.pinned ? new Date().toISOString() : null;
+  }
+  if (flags.archived !== undefined) {
+    patch.archived_at = flags.archived ? new Date().toISOString() : null;
+  }
+  if (flags.commentsLocked !== undefined) {
+    patch.comments_locked = flags.commentsLocked;
+  }
+  if (Object.keys(patch).length === 0) return;
+  const { data, error } = await supabase
+    .from('confessions')
+    .update(patch)
+    .eq('id', confessionId)
+    .select('id');
+  if (error) throw new Error(error.message);
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error('That change did not save. Check that this is your own post.');
+  }
+  emitTableSync('confessions');
+}
+
+/** How long an author may still change a post's own words (row 97's Edit). */
+export const POST_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Milliseconds left in the edit window; 0 once it has passed. */
+export function confessionEditMillisLeft(post: Pick<CampusConfession, 'createdAt'>): number {
+  const created = toAppTimestamp(post.createdAt as unknown as string | null);
+  if (!created) return 0;
+  return Math.max(0, POST_EDIT_WINDOW_MS - (Date.now() - created.toMillis()));
+}
+
+/** True while the author is inside the edit window. The server enforces the
+    same 24 hours; this only decides whether the menu offers the row. */
+export function canEditConfession(post: Pick<CampusConfession, 'createdAt'>): boolean {
+  return confessionEditMillisLeft(post) > 0;
+}
+
+/**
+ * Rewrite an approved post's words, category and audience in place (Chapter 04
+ * row 97's Edit). The picture stays: swapping media on a post that others have
+ * already screenshotted is a different job from correcting what you wrote.
+ * `updated_at` rides inside the content envelope, which is where the "Edited"
+ * label on the card reads it from.
+ */
+export async function editConfession(
+  confessionId: string,
+  category: ConfessionCategory,
+  rawText: string,
+  audience: PostAudience = 'everyone'
+): Promise<void> {
+  if (!confessionId) throw new Error('Post not found.');
+  const text = clampStr(rawText.trim(), 800);
+  if (text.length < 4) throw new Error('Write a little more before saving.');
+  const { error } = await supabase
+    .from('confessions')
+    .update({
+      content: encodeEnvelope({ __gsu: 1, category, text, updatedAt: new Date().toISOString(), ...(audience !== 'everyone' ? { audience } : {}) }),
+    })
+    .eq('id', confessionId);
+  if (error) throw new Error(error.message);
   emitTableSync('confessions');
 }
 
@@ -5444,7 +5773,8 @@ export interface WorkspaceRealtimeHandlers {
   onApprovedUsers: (users: AppUser[]) => void;
   onPendingUsers: (users: AppUser[]) => void;
   onAllUsers: (users: AppUser[]) => void;
-  onAnnouncements: (items: Announcement[]) => void;
+  /** 'cache' is the last saved list shown before the network answers; 'network' is live. */
+  onAnnouncements: (items: Announcement[], source?: 'cache' | 'network') => void;
   onResources: (items: AcademicResource[]) => void;
   onMarketplace: (items: MarketplaceListing[]) => void;
   onCalendarEvents: (items: CalendarEvent[]) => void;
@@ -5457,6 +5787,26 @@ export interface WorkspaceRealtimeHandlers {
   onIncomingCalls: (calls: VoiceCallSession[]) => void;
   onPaginationState?: (state: WorkspacePaginationState) => void;
   onError?: (errorMessage: string | null, scope?: WorkspaceErrorScope) => void;
+}
+
+/**
+ * Redeems a class invite code through the public RPC. Sign-up itself sends the
+ * code in auth metadata so handle_new_user redeems it in the same transaction.
+ */
+export async function redeemInviteCode(
+  code: string
+): Promise<{ department: string; level: string; inviterName: string } | null> {
+  const { data, error } = await withTimeout(
+    supabase.rpc('redeem_invite_code', { p_code: code.trim().toUpperCase() })
+  );
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return null;
+  return {
+    department: String((row as { department?: unknown }).department || ''),
+    level: String((row as { level?: unknown }).level || ''),
+    inviterName: String((row as { inviter_name?: unknown }).inviter_name || ''),
+  };
 }
 
 export function subscribeToWorkspaceData(
@@ -5944,7 +6294,7 @@ export function subscribeToWorkspaceData(
     if (!active) return;
     const mapped = currentAnnouncements.map((r) => mapAnnouncementRow(r, latestUsersMap));
     writeCachedAnnouncements(uid, mapped);
-    handlers.onAnnouncements(mapped);
+    handlers.onAnnouncements(mapped, 'network');
   };
 
   const refreshAnnouncements = async () => {
@@ -6118,12 +6468,21 @@ export function subscribeToWorkspaceData(
   };
 
   const refreshConfessions = async () => {
-    const { data, error } = await supabase
-      .from('confessions')
-      .select(PUBLIC_CONFESSION_COLUMNS)
-      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
-      .order('created_at', { ascending: false })
-      .limit(CONFESSIONS_PAGE_SIZE);
+    const page = async (columns: string) => {
+      const res = await supabase
+        .from('confessions')
+        .select(columns)
+        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+        .order('created_at', { ascending: false })
+        .limit(CONFESSIONS_PAGE_SIZE);
+      return { data: (res.data ?? null) as ConfessionRow[] | null, error: res.error };
+    };
+    let read = await page(PUBLIC_CONFESSION_COLUMNS);
+    if (read.error) {
+      const alt = dropMissingSelectColumn(PUBLIC_CONFESSION_COLUMNS, read.error);
+      if (alt) read = await page(alt);
+    }
+    const { data, error } = read;
     if (!active) return;
     if (error) {
       reportError(`Unable to load confessions: ${error.message}`, 'confessions');
@@ -6363,7 +6722,7 @@ export function subscribeToWorkspaceData(
       return;
     }
 
-    if (key === 'hasMoreMarketplace' && isFeatureEnabled('marketplace')) {
+    if (key === 'hasMoreMarketplace' && featureEnabled('marketplace')) {
       const from = currentMarketplaceRows.length;
       const { data, error } = await supabase
         .from('marketplace_listings')
@@ -6399,7 +6758,7 @@ export function subscribeToWorkspaceData(
       return;
     }
 
-    if (key === 'hasMoreRideErrands' && isFeatureEnabled('rides_errands')) {
+    if (key === 'hasMoreRideErrands' && featureEnabled('rides_errands')) {
       const from = currentRideErrandRows.length;
       const { data, error } = await supabase
         .from('rides_errands')
@@ -6417,14 +6776,23 @@ export function subscribeToWorkspaceData(
       return;
     }
 
-    if (key === 'hasMoreConfessions' && isFeatureEnabled('confessions')) {
+    if (key === 'hasMoreConfessions' && LAUNCH_SCOPE.anonymousFeed) {
       const from = currentConfessionRows.length;
-      const { data, error } = await supabase
-        .from('confessions')
-        .select(PUBLIC_CONFESSION_COLUMNS)
-        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
-        .order('created_at', { ascending: false })
-        .range(from, from + CONFESSIONS_PAGE_SIZE - 1);
+      const next = async (columns: string) => {
+        const res = await supabase
+          .from('confessions')
+          .select(columns)
+          .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+          .order('created_at', { ascending: false })
+          .range(from, from + CONFESSIONS_PAGE_SIZE - 1);
+        return { data: (res.data ?? null) as ConfessionRow[] | null, error: res.error };
+      };
+      let read = await next(PUBLIC_CONFESSION_COLUMNS);
+      if (read.error) {
+        const alt = dropMissingSelectColumn(PUBLIC_CONFESSION_COLUMNS, read.error);
+        if (alt) read = await next(alt);
+      }
+      const { data, error } = read;
       if (error) throw new Error(error.message);
       if (!active || !Array.isArray(data)) return;
       const rows = data as ConfessionRow[];
@@ -6465,7 +6833,7 @@ export function subscribeToWorkspaceData(
             if (!active) return;
             void refreshStarred().catch(() => undefined);
             void refreshReports().catch(() => undefined);
-            if (isFeatureEnabled('voice_calls')) {
+            if (featureEnabled('voice_calls')) {
               void refreshIncomingCalls().catch(() => undefined);
             }
           })
@@ -6473,10 +6841,10 @@ export function subscribeToWorkspaceData(
         void refreshAnnouncements().catch(() => undefined);
         void refreshCalendarEvents().catch(() => undefined);
         void refreshResources().catch(() => undefined);
-        if (isFeatureEnabled('marketplace')) void refreshMarketplace().catch(() => undefined);
+        if (featureEnabled('marketplace')) void refreshMarketplace().catch(() => undefined);
         void refreshStatuses().catch(() => undefined);
-        if (isFeatureEnabled('rides_errands')) void refreshRideErrands().catch(() => undefined);
-        if (isFeatureEnabled('confessions')) void refreshConfessions().catch(() => undefined);
+        if (featureEnabled('rides_errands')) void refreshRideErrands().catch(() => undefined);
+        if (LAUNCH_SCOPE.anonymousFeed) void refreshConfessions().catch(() => undefined);
       })
       .catch(() => undefined);
   };
@@ -6487,7 +6855,7 @@ export function subscribeToWorkspaceData(
   try {
     const cachedCampus = readCampusCache(uid);
     if (cachedCampus.calendarEvents.length > 0) handlers.onCalendarEvents(cachedCampus.calendarEvents);
-    if (cachedCampus.announcements.length > 0) handlers.onAnnouncements(cachedCampus.announcements);
+    if (cachedCampus.announcements.length > 0) handlers.onAnnouncements(cachedCampus.announcements, 'cache');
   } catch {
     // A broken cache must never block the workspace from loading.
   }
@@ -6516,22 +6884,22 @@ export function subscribeToWorkspaceData(
       refreshResources()
     )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'marketplace_listings' }, () => {
-      if (isFeatureEnabled('marketplace')) refreshMarketplace();
+      if (featureEnabled('marketplace')) refreshMarketplace();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'statuses' }, () =>
       refreshStatuses()
     )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'rides_errands' }, () => {
-      if (isFeatureEnabled('rides_errands')) refreshRideErrands();
+      if (featureEnabled('rides_errands')) refreshRideErrands();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'confessions' }, () => {
-      if (isFeatureEnabled('confessions')) refreshConfessions();
+      if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'confession_upvotes' }, () => {
-      if (isFeatureEnabled('confessions')) refreshConfessions();
+      if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_votes' }, () => {
-      if (isFeatureEnabled('confessions')) refreshConfessions();
+      if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reports' }, () =>
       refreshReports()
@@ -6540,7 +6908,7 @@ export function subscribeToWorkspaceData(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'calls', filter: `receiver_id=eq.${uid}` },
       () => {
-        if (isFeatureEnabled('voice_calls')) refreshIncomingCalls();
+        if (featureEnabled('voice_calls')) refreshIncomingCalls();
       }
     )
     .subscribe();
@@ -6586,17 +6954,17 @@ export function subscribeToWorkspaceData(
           refreshResources();
           break;
         case 'marketplace_listings':
-          if (isFeatureEnabled('marketplace')) refreshMarketplace();
+          if (featureEnabled('marketplace')) refreshMarketplace();
           break;
         case 'statuses':
           refreshStatuses();
           break;
         case 'rides_errands':
-          if (isFeatureEnabled('rides_errands')) refreshRideErrands();
+          if (featureEnabled('rides_errands')) refreshRideErrands();
           break;
         case 'confessions':
         case 'poll_votes':
-          if (isFeatureEnabled('confessions')) refreshConfessions();
+          if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
           break;
         case 'starred':
           refreshStarred();
@@ -6605,7 +6973,7 @@ export function subscribeToWorkspaceData(
           refreshReports();
           break;
         case 'calls':
-          if (isFeatureEnabled('voice_calls')) refreshIncomingCalls();
+          if (featureEnabled('voice_calls')) refreshIncomingCalls();
           break;
         case 'messages':
           break;
@@ -6895,10 +7263,18 @@ export function subscribeToChatRoom(
     }
   });
 
+  // Back online: refresh the open thread without waiting for a tap.
+  const refreshOnReconnect = () => {
+    void loadLatestMessages(messageRowsMap.size === 0);
+    void loadReadState();
+  };
+  window.addEventListener('online', refreshOnReconnect);
+
   return {
     unsubscribe: () => {
       active = false;
       syncUnsub();
+      window.removeEventListener('online', refreshOnReconnect);
       supabase.removeChannel(dbChannel);
       supabase.removeChannel(memberChannel);
     },
@@ -7087,6 +7463,112 @@ export function subscribeToVoiceCall(
     supabase.removeChannel(dbChannel);
     supabase.removeChannel(rtcBroadcast);
   };
+}
+
+/* ------------------------------------------------------------------ deals
+ *
+ * Design p.89's deal tile (The Door Book, chapter 04) and the page it opens,
+ * p.626. `sponsored_posts` is dark at launch, so this read runs only behind the
+ * switch in the interface — but it still has to survive a project that has not
+ * applied 20261349, which is why a missing `deals` table is an empty list here
+ * rather than an error: Home is one screen, and a feature nobody has turned on
+ * yet must not be able to break it. The same argument is why `text_style` sits in
+ * OPTIONAL_CONFESSION_COLUMNS two hundred lines up.
+ *
+ * Reads are filtered by RLS (`status = 'live' and valid_until > now()`), so this
+ * function deliberately does not re-filter on the client: a second copy of the
+ * rule in TypeScript is a rule that drifts.
+ */
+
+interface DealRow {
+  id: string;
+  partner: string;
+  partner_slug: string;
+  partner_verified: boolean;
+  title: string;
+  category: string;
+  discount: string;
+  blurb: string | null;
+  terms: string | null;
+  image_url: string | null;
+  hours: string | null;
+  distance_m: number | null;
+  location_text: string | null;
+  maps_url: string | null;
+  qr_root: string;
+  valid_until: string;
+}
+
+const DEAL_SELECT = [
+  'id', 'partner', 'partner_slug', 'partner_verified', 'title', 'category', 'discount',
+  'blurb', 'terms', 'image_url', 'hours', 'distance_m', 'location_text', 'maps_url',
+  'qr_root', 'valid_until',
+].join(',');
+
+const DEAL_CATEGORIES: DealCategory[] = ['food', 'print', 'transport', 'data', 'retail', 'services'];
+
+function mapDealRow(row: DealRow): Deal {
+  return {
+    id: row.id,
+    partner: row.partner || 'Partner',
+    partnerSlug: row.partner_slug,
+    partnerVerified: Boolean(row.partner_verified),
+    title: row.title,
+    // Anything the CHECK constraint no longer knows about draws as 'food', the
+    // category the tile's icon and label were designed for. It is never sent back.
+    category: (DEAL_CATEGORIES as string[]).includes(row.category) ? (row.category as DealCategory) : 'food',
+    discount: row.discount,
+    blurb: row.blurb ?? '',
+    terms: row.terms ?? '',
+    imageUrl: row.image_url ?? '',
+    hours: row.hours ?? '',
+    distanceM: Number.isFinite(Number(row.distance_m)) && row.distance_m !== null ? Number(row.distance_m) : null,
+    locationText: row.location_text ?? '',
+    mapsUrl: row.maps_url ?? '',
+    qrRoot: row.qr_root,
+    validUntil: toAppTimestamp(row.valid_until),
+  };
+}
+
+export async function fetchDeals(): Promise<Deal[]> {
+  const { data, error } = await supabase
+    .from('deals')
+    .select(DEAL_SELECT)
+    .order('valid_until', { ascending: true })
+    .limit(20);
+
+  if (error) {
+    // 42P01 / PGRST205: the table is not there yet. Not a failure the student can
+    // act on, and not one worth a toast: there is simply no deal to show.
+    if (/deals|does not exist|Could not find the table/i.test(error.message)) return [];
+    throw new Error(error.message);
+  }
+  return ((data ?? []) as unknown as DealRow[]).map(mapDealRow);
+}
+
+/**
+ * The student's current redemption code. `deal_code` returns the code it already
+ * issued unless that one has expired, so calling this again on a re-render or a
+ * failed countdown is safe — it cannot invalidate the code in the student's hand.
+ */
+export async function issueDealCode(dealId: string): Promise<DealCode> {
+  const { data, error } = await supabase.rpc('deal_code', { p_deal: dealId });
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  const expiresAt = row?.expires_at ? toAppTimestamp(String(row.expires_at)) : null;
+  if (!row?.code || !expiresAt) throw new Error('No redemption code came back for that deal.');
+  return {
+    dealId: String(row.deal_id ?? dealId),
+    code: String(row.code),
+    qrValue: String(row.qr_value ?? ''),
+    expiresAt,
+  };
+}
+
+/** Writes to phase1_private.deal_reports through a definer function. */
+export async function reportDeal(dealId: string, reason: DealReportReason): Promise<void> {
+  const { error } = await supabase.rpc('report_deal', { p_deal: dealId, p_reason: reason });
+  if (error) throw new Error(error.message);
 }
 
 // Kept as a re-export so existing imports keep working; the implementation

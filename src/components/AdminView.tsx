@@ -2,8 +2,8 @@ import {chooseLevelMessage, clearLevelWarning, levelDifference} from '../utils/e
 import { haptic } from '../lib/haptics';
 import { supabase } from '../lib/supabase';
 import { usePermissions } from '../config/permissions';
-import { FEATURE_KEYS, FEATURE_META } from '../config/featureRegistry';
-import { applyFeatureFlags, isFeatureEnabled } from '../config/featureFlags';
+import { FEATURE_KEYS, FEATURES } from '../config/features';
+import { featureEnabled, loadFeatureFlags } from '../lib/featureFlags';
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -97,6 +97,7 @@ import {
   type PendingSort,
 } from '../utils/pendingQueue';
 import { graduationLevelLabel, isGraduateLevel } from '../utils/graduationClass';
+import { requestErrorText } from '../lib/requestError';
 
 interface AdminViewProps {
   currentUser: AppUser;
@@ -194,9 +195,9 @@ function withRegistryKeys(rows: FeatureFlagRow[]): FeatureFlagRow[] {
     if (!byKey.has(key)) {
       merged.push({
         key,
-        label: FEATURE_META[key].label,
-        description: FEATURE_META[key].description,
-        enabled: isFeatureEnabled(key),
+        label: FEATURES[key].label,
+        description: FEATURES[key].description,
+        enabled: featureEnabled(key),
         updated_at: null,
         updated_by: null,
         updated_by_name: null,
@@ -630,11 +631,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setFlagsError(null);
     fetchFeatureFlags()
       .then((rows) => {
-        applyFeatureFlags(rows);
+        void loadFeatureFlags(true);
         if (active) setFeatureFlags(withRegistryKeys(rows));
       })
       .catch((err) => {
-        if (active) setFlagsError(err instanceof Error ? err.message : 'Unable to load feature switches.');
+        if (active) setFlagsError(requestErrorText(err, 'Unable to load feature switches.'));
       })
       .finally(() => {
         if (active) setFlagsLoading(false);
@@ -654,7 +655,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         if (active) setAuditRows(rows);
       })
       .catch((err) => {
-        if (active) setAuditError(err instanceof Error ? err.message : 'Unable to load the audit log.');
+        if (active) setAuditError(requestErrorText(err, 'Unable to load the audit log.'));
       })
       .finally(() => {
         if (active) setAuditLoading(false);
@@ -707,7 +708,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       setGroupBanner(`Deleted group "${group.name}".`);
       scheduleBannerClear(setGroupBanner, 4000);
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'Unable to delete group.');
+      setAdminError(requestErrorText(err, 'Unable to delete group.'));
     } finally {
       setBusyId(null);
     }
@@ -762,7 +763,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     } catch (err) {
       setNudgeState((prev) => ({
         ...prev,
-        [user.uid]: {status:'error', message: err instanceof Error ? err.message : 'Could not send the reminder.'},
+        [user.uid]: {status:'error', message: requestErrorText(err, 'Could not send the reminder.')},
       }));
     }
   };
@@ -807,7 +808,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         url: null,
         isPdf: false,
         loading: false,
-        error: err instanceof Error ? err.message : 'Unable to load verification proof.',
+        error: requestErrorText(err, 'Unable to load verification proof.'),
       });
     }
   };
@@ -826,7 +827,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     } catch (err) {
       setDomainMessage({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Unable to save domain.',
+        text: requestErrorText(err, 'Unable to save domain.'),
       });
     } finally {
       setDomainBusy(false);
@@ -947,11 +948,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
       scheduleBannerClear(setUserBanner, 4000);
     } catch (err) {
       setAdminError(
-        err instanceof Error
-          ? err.message
-          : change.kind === 'role'
-            ? 'Unable to update user role.'
-            : 'Unable to update user department.'
+        requestErrorText(
+          err,
+          change.kind === 'role' ? 'Unable to update user role.' : 'Unable to update user department.'
+        )
       );
     } finally {
       setBusyId(null);
@@ -974,7 +974,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       scheduleBannerClear(setUserBanner, 4000);
     } catch (err) {
       setAdminError(
-        err instanceof Error ? err.message : 'Unable to update user status.'
+        requestErrorText(err, 'Unable to update user status.')
       );
     } finally {
       setBusyId(null);
@@ -1015,7 +1015,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       scheduleBannerClear(setUserBanner, 4000);
     } catch (err) {
       setBlockError(
-        err instanceof Error ? err.message : 'Unable to block this account.'
+        requestErrorText(err, 'Unable to block this account.')
       );
     } finally {
       setBusyId(null);
@@ -1033,7 +1033,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       scheduleBannerClear(setUserBanner, 4000);
     } catch (err) {
       setUserError(
-        err instanceof Error ? err.message : 'Unable to send the password reset email.'
+        requestErrorText(err, 'Unable to send the password reset email.')
       );
     } finally {
       setResetBusyId(null);
@@ -1046,11 +1046,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
     try {
       await setFeatureFlag(flag.key, !flag.enabled);
       const rows = await fetchFeatureFlags();
-      applyFeatureFlags(rows);
+      void loadFeatureFlags(true);
       setFeatureFlags(withRegistryKeys(rows));
     } catch (err) {
       setFlagsError(
-        err instanceof Error ? err.message : 'Unable to update feature flag.'
+        requestErrorText(err, 'Unable to update feature flag.')
       );
     } finally {
       setFlagBusyKey(null);
@@ -1075,7 +1075,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       scheduleBannerClear(setUserBanner, 4000);
     } catch (err) {
       setAdminError(
-        err instanceof Error ? err.message : 'Unable to update alumni mentor exemption.'
+        requestErrorText(err, 'Unable to update alumni mentor exemption.')
       );
     } finally {
       setBusyId(null);
@@ -1098,7 +1098,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       scheduleBannerClear(setUserBanner, 4000);
     } catch (err) {
       setAdminError(
-        err instanceof Error ? err.message : 'Unable to expire alumni account.'
+        requestErrorText(err, 'Unable to expire alumni account.')
       );
     } finally {
       setBusyId(null);
@@ -1112,7 +1112,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       await resolveReportDeleteMessage(report);
     } catch (err) {
       setAdminError(
-        err instanceof Error ? err.message : 'Unable to delete reported message.'
+        requestErrorText(err, 'Unable to delete reported message.')
       );
     } finally {
       setBusyId(null);
@@ -1126,7 +1126,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       await resolveReportSuspendUser(report);
     } catch (err) {
       setAdminError(
-        err instanceof Error ? err.message : 'Unable to suspend reported user.'
+        requestErrorText(err, 'Unable to suspend reported user.')
       );
     } finally {
       setBusyId(null);
@@ -1139,7 +1139,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     try {
       await dismissReport(reportId);
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'Unable to dismiss report.');
+      setAdminError(requestErrorText(err, 'Unable to dismiss report.'));
     } finally {
       setBusyId(null);
     }
@@ -1186,7 +1186,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       );
       scheduleBannerClear(setDeptMessage, 3500);
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'Unable to save department.');
+      setAdminError(requestErrorText(err, 'Unable to save department.'));
     } finally {
       setDeptBusy(false);
     }
@@ -1245,7 +1245,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       setDeptMessage(`Removed "${dept.name}" from directory.`);
       scheduleBannerClear(setDeptMessage, 3500);
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'Unable to delete department.');
+      setAdminError(requestErrorText(err, 'Unable to delete department.'));
     } finally {
       setBusyId(null);
     }

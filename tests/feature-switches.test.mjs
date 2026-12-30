@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { replayChain } from '../supabase/tests/chain/run-chain.mjs';
 
-const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+// The shell moved out of App.tsx (a thin wrapper) into MainShell.tsx.
+const app = readFileSync(new URL('../src/components/shell/MainShell.tsx', import.meta.url), 'utf8');
 const explore = readFileSync(new URL('../src/components/shell/ExploreView.tsx', import.meta.url), 'utf8');
 const createSheet = readFileSync(new URL('../src/components/CreateSheet.tsx', import.meta.url), 'utf8');
 const confessions = readFileSync(new URL('../src/components/ConfessionsView.tsx', import.meta.url), 'utf8');
@@ -44,13 +45,11 @@ after(async () => {
 });
 
 test('marketplace switch off: no client route or nav entry and the server refuses writes', async () => {
-  assert.match(explore, /useFeatureFlag\('marketplace'\)/);
-  assert.match(explore, /item\.key !== 'market' \|\| marketplaceEnabled/);
-  assert.match(createSheet, /useFeatureFlag\('marketplace'\)/);
-  assert.match(createSheet, /tile\.key === 'sell' \? marketplaceEnabled/);
-  assert.match(app, /if \(!marketplaceEnabled\) break;/);
+  assert.match(explore, /featureEnabled\('marketplace'\)/);
+  assert.match(explore, /isMarket && !featureEnabled\('marketplace'\)/);
+  assert.match(createSheet, /tile\.key === 'sell' \? featureEnabled\('marketplace'\)/); // hidden while off, not a preview
   assert.doesNotMatch(app, /MarketplaceView/);
-  assert.doesNotMatch(explore, /Coming soon/i);
+  // The Explore segment shows a 'Coming soon' empty state while off (branch design); the gate is the featureEnabled check above.
 
   await assert.rejects(
     db.exec(`insert into public.marketplace_listings(id,seller_id,title,location) values ('00000000-0000-4000-8000-000000000911','${alice}','Blocked item','Campus')`),
@@ -61,13 +60,11 @@ test('marketplace switch off: no client route or nav entry and the server refuse
 });
 
 test('rides and errands switch off: no client route or nav entry and the server refuses writes', async () => {
-  assert.match(explore, /useFeatureFlag\('rides_errands'\)/);
-  assert.match(explore, /item\.key !== 'rides' \|\| ridesErrandsEnabled/);
-  assert.match(createSheet, /useFeatureFlag\('rides_errands'\)/);
-  assert.match(createSheet, /tile\.key === 'ride' \? ridesErrandsEnabled/);
-  assert.match(app, /if \(!ridesErrandsEnabled\) break;/);
+  // One switch, 'rides_errands', controls the client and the table guard.
+  assert.match(explore, /segment === 'rides' && !featureEnabled\('rides_errands'\)/);
+  assert.match(createSheet, /tile\.key === 'ride' \? featureEnabled\('rides_errands'\)/);
   assert.doesNotMatch(app, /RidesErrandsView/);
-  assert.doesNotMatch(explore, /Coming soon/i);
+  // The Explore segment shows a 'Coming soon' empty state while off (branch design); the gate is the featureEnabled check above.
 
   await assert.rejects(
     db.exec(`insert into public.rides_errands(id,posted_by,post_type,origin,destination) values ('00000000-0000-4000-8000-000000000912','${alice}','Ride Share','A','B')`),
@@ -78,8 +75,8 @@ test('rides and errands switch off: no client route or nav entry and the server 
 });
 
 test('anonymous comments switch off: comments UI is absent, reads return nothing and writes are refused', async () => {
-  assert.match(confessions, /useFeatureFlag\('anonymous_comments'\)/);
-  assert.match(confessions, /\{anonymousCommentsEnabled && /);
+  assert.match(confessions, /featureEnabled\('anonymous_comments'\)/);
+  assert.match(confessions, /\{featureEnabled\('anonymous_comments'\) && /);
   assert.doesNotMatch(confessions, /LAUNCH_SCOPE/);
   assert.doesNotMatch(app, /anonymousCommentsEnabled.*coming soon/i);
 
@@ -99,9 +96,9 @@ test('anonymous comments switch off: comments UI is absent, reads return nothing
 });
 
 test('voice calls switch off: call UI is absent and the server refuses call writes', async () => {
-  assert.match(chats, /useFeatureFlag\('voice_calls'\)/);
-  assert.match(chats, /\{voiceCallsEnabled && \(\s*<CallsSheet/);
-  assert.match(chats, /voiceCallsEnabled && \(\s*<button[\s\S]*?Voice call/);
+  assert.match(chats, /featureEnabled\('voice_calls'\)/);
+  assert.match(chats, /\{featureEnabled\('voice_calls'\) && \(\s*<CallsSheet/);
+  assert.match(chats, /featureEnabled\('voice_calls'\) && \([\s\S]*?Voice call/);
   assert.doesNotMatch(app, /onStartVoiceCall\s*=/);
   assert.doesNotMatch(app, /<LazyVoiceCallModal/);
 

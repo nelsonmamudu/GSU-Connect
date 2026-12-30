@@ -1,7 +1,7 @@
 # Feature status
 
 One row per feature that exists in this repository. The switch key is the
-shared key in `src/config/featureRegistry.ts` and `public.feature_flags`.
+shared key in `src/config/features.ts` and `public.feature_flags`.
 
 | Feature | Status | Switch key | Current value |
 | --- | --- | --- | --- |
@@ -15,12 +15,12 @@ shared key in `src/config/featureRegistry.ts` and `public.feature_flags`.
 
 ## How switches work
 
-- The client registry is `src/config/featureRegistry.ts`. Its defaults are the
+- The one client registry is `src/config/features.ts`. Its defaults are the
   current values above and act as the fallback when the server cannot be reached.
-- `src/config/featureFlags.ts` reads the switches at runtime through the
-  `app_feature_flags` RPC after sign-in. A change on the server needs no rebuild.
-- Screens use the `FeatureGate` component or the `useFeatureFlag` /
-  `isFeatureEnabled` helpers from the same store.
+- `src/lib/featureFlags.ts` reads the live switches through the
+  `feature_flags_public` RPC after sign-in. A change on the server needs no rebuild.
+- Screens use `useFeature` / `featureEnabled` from `src/lib/featureFlags.ts`,
+  or the `FeatureGate` component.
 - Admins change switches in Admin → Features. The server checks `is_admin()`
   in `admin_set_feature_flag` and in the registry guard.
 - The server registry check is `phase1_private.assert_feature_registry()` in

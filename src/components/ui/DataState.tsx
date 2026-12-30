@@ -35,7 +35,7 @@ export function SkeletonRows({
           {Array.from({ length: rows }, (_, i) => (
             <div key={i} className="border-b border-line px-4 py-4 last:border-b-0">
               <div className="flex items-center gap-3">
-                <div className="gx-skel h-11 w-11 shrink-0 rounded-full" />
+                <div className="gx-skel h-11 w-11 shrink-0" style={{ borderRadius: '9999px' }} />
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="gx-skel h-3.5 w-2/5" />
                   <div className="gx-skel h-3 w-1/4" />
@@ -43,7 +43,7 @@ export function SkeletonRows({
               </div>
               <div className="gx-skel mt-3.5 h-3.5 w-11/12" />
               <div className="gx-skel mt-2 h-3.5 w-3/4" />
-              {i === 0 && <div className="gx-skel mt-3 aspect-[4/3] w-full rounded-[18px]" />}
+              {i === 0 && <div className="gx-skel mt-3 aspect-[4/3] w-full" style={{ borderRadius: '18px' }} />}
             </div>
           ))}
         </div>

@@ -68,53 +68,6 @@ function animateGlideStretch(node: HTMLElement | null, distance: number, reduce:
   window.setTimeout(() => { node.style.transform = 'scale(1,1)'; }, 200);
 }
 
-/**
- * The gliding highlight for the tab capsule.
- *
- * Split into its own component so the settle animation is driven once per tab
- * change (a component that re-renders every few seconds must not replay it).
- */
-export function TabGlide({
-  index,
-  count = 4,
-  inset = 6,
-  className = '',
-}: {
-  index: number;
-  count?: number;
-  inset?: number;
-  className?: string;
-}) {
-  const reduce = usePrefersReducedMotion();
-  const innerRef = useRef<HTMLSpanElement | null>(null);
-  const previousIndex = useRef<number | null>(null);
-  const safeCount = Math.max(1, count);
-  const safeIndex = Math.min(Math.max(0, index), safeCount - 1);
-
-  useEffect(() => {
-    const old = previousIndex.current;
-    previousIndex.current = safeIndex;
-    if (old === null || old === safeIndex) return;
-    const width = innerRef.current?.parentElement?.getBoundingClientRect().width ?? 0;
-    animateGlideStretch(innerRef.current, Math.abs(safeIndex - old) * width, reduce);
-  }, [safeIndex, reduce]);
-
-  return (
-    <span
-      aria-hidden="true"
-      className={`gx-tab-glide ${className}`}
-      style={{
-        left: `${inset}px`,
-        width: `calc((100% - ${inset * 2}px) / ${safeCount})`,
-        transform: `translate3d(${safeIndex * 100}%, 0, 0)`,
-        transition: reduce ? 'none' : 'transform 550ms var(--spring)',
-      }}
-    >
-      <span ref={innerRef} className="block h-full w-full rounded-full" />
-    </span>
-  );
-}
-
 export function useSheetOpen(
   open: boolean,
   onClose: () => void,
@@ -158,6 +111,8 @@ interface GlassSheetProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Sit above floating context menus (e.g. the reaction picker opened from one). */
+  topLayer?: boolean;
   subtitle?: string;
   /** Descriptive content begins immediately below the header (e.g. Report). */
   compactHeader?: boolean;
@@ -172,8 +127,20 @@ interface GlassSheetProps {
   morphOrigin?: 'bottom' | 'fab';
   /** Put the round close button on the left side of the sheet header (e.g. My card). */
   closePosition?: 'right' | 'left';
-  /** Sit above floating context menus (e.g. the reaction picker opened from one). */
-  topLayer?: boolean;
+  /**
+   * Draw no header at all. The caller owns the top line (a live code has "End"
+   * and the course there, not a title and a close button), and the title stays
+   * as the accessible name.
+   */
+  bare?: boolean;
+  /**
+   * Keep the grabber, drop the title line. `bare` also removes the grabber, which
+   * is right for a screen the caller frames itself and wrong for a sheet the
+   * design draws as a plain card with no title bar — the help card on design
+   * p.81, whose heading is part of the card, not sheet chrome. The title is still
+   * the dialog's accessible name.
+   */
+  chromeless?: boolean;
 }
 
 interface DragState {
@@ -197,6 +164,8 @@ export function GlassSheet({
   size = 'default',
   morphOrigin = 'bottom',
   closePosition = 'right',
+  bare = false,
+  chromeless = false,
   topLayer = false,
 }: GlassSheetProps) {
   const reduce = usePrefersReducedMotion();
@@ -372,6 +341,13 @@ export function GlassSheet({
                   : 'transform 430ms var(--out)',
         }}
       >
+        {bare ? (
+          // No chrome: the caller's own top line is the header. The heading
+          // stays for the accessible name, and there is nothing to drag by.
+          <h2 id={titleId} className="sr-only">
+            {title}
+          </h2>
+        ) : (
         <div
           className="relative z-10 shrink-0"
           onPointerDown={startDrag}
@@ -384,6 +360,12 @@ export function GlassSheet({
           <div className="flex justify-center pb-1 pt-2.5">
             <span aria-hidden="true" className="h-[5px] w-[38px] rounded-full bg-ink-3/35" />
           </div>
+          {chromeless ? (
+            <h2 id={titleId} className="sr-only">
+              {title}
+            </h2>
+          ) : (
+          <>
           <div className={`flex items-start justify-between gap-3 px-5 pt-1 ${compactHeader ? 'pb-0' : 'pb-3'}`}>
             {closePosition === 'left' ? (
               <>
@@ -436,7 +418,10 @@ export function GlassSheet({
             )}
           </div>
           {subtitle && <p className="-mt-1 break-words px-5 pb-3 text-[15px] leading-snug text-ink-2">{subtitle}</p>}
+          </>
+          )}
         </div>
+        )}
 
         <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">
           {children}

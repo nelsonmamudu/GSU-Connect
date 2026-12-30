@@ -37,6 +37,15 @@ export const HEART_VISIBLE_MS = 700;
 interface UseDoubleTapOptions {
   /** Called with the surface's `data-double-tap-target` attribute. */
   onDoubleTap: (target: string | undefined) => void;
+  /**
+   * Called with the same attribute when a tap stands alone for the whole
+   * double-tap window. This is how a surface keeps both behaviours: a photo can
+   * open the viewer on one tap and like on two, because the viewer no longer
+   * opens on the first tap of a pair — it waits out the window and opens only if
+   * no second tap comes. Without it the first tap navigated away and the second
+   * never reached this hook.
+   */
+  onSingleTap?: (target: string | undefined) => void;
   /** Veto the gesture at the moment it completes. */
   canFire?: (target: string | undefined) => boolean;
 }
@@ -54,13 +63,16 @@ interface DoubleTapHandlers {
   burstKey: number;
 }
 
-export function useDoubleTap({ onDoubleTap, canFire }: UseDoubleTapOptions): DoubleTapHandlers {
+export function useDoubleTap({ onDoubleTap, onSingleTap, canFire }: UseDoubleTapOptions): DoubleTapHandlers {
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const [heartVisible, setHeartVisible] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
 
   const onDoubleTapRef = useRef(onDoubleTap);
   onDoubleTapRef.current = onDoubleTap;
+  const onSingleTapRef = useRef(onSingleTap);
+  onSingleTapRef.current = onSingleTap;
+  const singleTimerRef = useRef<number | null>(null);
   const canFireRef = useRef(canFire);
   canFireRef.current = canFire;
 
@@ -92,6 +104,13 @@ export function useDoubleTap({ onDoubleTap, canFire }: UseDoubleTapOptions): Dou
     const targetOf = (el: Element | null): string | undefined =>
       el?.closest('[data-double-tap-target]')?.getAttribute('data-double-tap-target') ?? undefined;
 
+    const clearSingle = () => {
+      if (singleTimerRef.current !== null) {
+        window.clearTimeout(singleTimerRef.current);
+        singleTimerRef.current = null;
+      }
+    };
+
     const down = (event: PointerEvent) => {
       pressStartRef.current = event.timeStamp || Date.now();
     };
@@ -105,6 +124,7 @@ export function useDoubleTap({ onDoubleTap, canFire }: UseDoubleTapOptions): Dou
       // first half of a double tap.
       if (pressedFor > MAX_TAP_MS) {
         lastTapRef.current = null;
+        clearSingle();
         return;
       }
 
@@ -119,6 +139,7 @@ export function useDoubleTap({ onDoubleTap, canFire }: UseDoubleTapOptions): Dou
         // second tap recorded made the *next* tap pair with it, so a tap after
         // a like toggled the like straight back off.
         lastTapRef.current = null;
+        clearSingle();
         if (canFireRef.current && !canFireRef.current(target)) return;
         setBurstKey((key) => key + 1);
         setHeartVisible(true);
@@ -132,6 +153,17 @@ export function useDoubleTap({ onDoubleTap, canFire }: UseDoubleTapOptions): Dou
       }
 
       lastTapRef.current = { at: now, x: event.clientX, y: event.clientY };
+      // One tap stands on its own until the window closes. Anything the surface
+      // wants to do on a lone tap (opening a photo) waits for this, so it can
+      // never steal the first half of a double tap.
+      clearSingle();
+      if (onSingleTapRef.current) {
+        singleTimerRef.current = window.setTimeout(() => {
+          singleTimerRef.current = null;
+          lastTapRef.current = null;
+          onSingleTapRef.current?.(target);
+        }, DOUBLE_TAP_WINDOW_MS);
+      }
     };
     node.addEventListener('pointerdown', down);
     node.addEventListener('pointerup', up);
@@ -155,6 +187,7 @@ export function useDoubleTap({ onDoubleTap, canFire }: UseDoubleTapOptions): Dou
     return () => {
       detach();
       if (heartTimerRef.current !== null) window.clearTimeout(heartTimerRef.current);
+      if (singleTimerRef.current !== null) window.clearTimeout(singleTimerRef.current);
     };
   }, []);
 

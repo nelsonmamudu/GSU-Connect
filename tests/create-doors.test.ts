@@ -15,7 +15,7 @@ test('Bug A: GlassSheet portals to body and the shell main column has no z-index
   assert.match(glass, /<OverlayPortal>/);
   assert.match(glass, /fixed inset-0 z-\[70\]/);
 
-  const app = read('src/App.tsx');
+  const app = read('src/components/shell/MainShell.tsx');
   const mainCol = app.match(/<div className="([^"]*min-h-\[100dvh\][^"]*min-\[1000px\]:pl-\[240px\][^"]*)"/);
   assert.ok(mainCol, 'main content column exists');
   assert.doesNotMatch(mainCol[1], /z-\[\d+\]|\bz-\d+\b/, 'main column must not create a z-index stacking context');
@@ -27,9 +27,9 @@ test('Bug A: GlassSheet portals to body and the shell main column has no z-index
 
 test('Bug B: composer copy branches on postAs and Pulse rooms lock identity', () => {
   const campus = read('src/components/ConfessionsView.tsx');
-  assert.match(campus, /title:\s*'New whisper'/);
+  assert.match(campus, /'New whisper'/);
   assert.match(campus, /title:\s*'New poll'/);
-  assert.match(campus, /title:\s*'New post'/);
+  assert.match(campus, /'New post'/);
   assert.match(campus, /Authorized moderators can identify authors through a recorded serious-safety lookup\. Posts vanish from the feed after 7 days\./);
   assert.doesNotMatch(campus, /Moderators can only see who wrote a post if it is reported/);
   assert.match(campus, /composerCopy\.title/);
@@ -74,21 +74,29 @@ test('Phase 5 CreateSheet matches Final §7.16 12 tiles and every door routes ho
   assert.doesNotMatch(sheet, /grid-cols-4/);
   assert.doesNotMatch(sheet, /disabled=\{item\.locked\}/, 'locked staff tiles must explain why on tap, not swallow clicks');
 
-  const app = read('src/App.tsx');
+  const app = read('src/components/shell/MainShell.tsx');
   assert.match(app, /case 'upload':\s*openCampusPush\('materials', \{ compose: true, category: 'Past Questions' \}\)/);
   assert.match(app, /case 'material':\s*openCampusPush\('materials', \{ compose: true, category: 'Lecture Notes' \}\)/);
   assert.match(app, /case 'event':\s*openCampusPush\('timetable', \{ compose: true \}\)/);
-  assert.match(app, /case 'sell':\s*if \(!marketplaceEnabled\) break;\s*setExploreSegment\('market'\)/);
-  assert.match(app, /case 'ride':\s*if \(!ridesErrandsEnabled\) break;\s*setExploreSegment\('rides'\)/);
+  assert.match(app, /case 'sell':\s*setExploreSegment\('market'\)/);
+  assert.match(app, /case 'ride':\s*setExploreSegment\('rides'\)/);
+  assert.match(sheet, /tile\.key === 'sell' \? featureEnabled\('marketplace'\)/);
+  assert.match(sheet, /tile\.key === 'ride' \? featureEnabled\('rides_errands'\)/);
+  const explore = read('src/components/shell/ExploreView.tsx');
+  assert.match(explore, /featureEnabled\('marketplace'\)/);
+  assert.match(explore, /segment === 'rides' && !featureEnabled\('rides_errands'\)/);
 });
 
 test('Final RULE 4: one ambient wash on every screen, never per-tab colours', () => {
   const tokens = read('src/styles/tokens.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const rootBlock = tokens.match(/:root\s*\{([\s\S]*?)\}/)?.[1] ?? '';
   const darkBlock = tokens.match(/html\.dark\s*\{([\s\S]*?)\}/)?.[1] ?? '';
-  assert.match(rootBlock, /--wash:\s*radial-gradient\(120% 46% at 0% 0%, rgba\(10, 122, 79, 0\.15\)/);
-  assert.match(rootBlock, /radial-gradient\(90% 40% at 100% 0%, rgba\(246, 185, 26, 0\.18\)/);
-  assert.match(darkBlock, /--wash:\s*radial-gradient\(120% 46% at 0% 0%, rgba\(18, 165, 108, 0\.22\)/);
+  // The Door Book canvas is flat (tokens.css: "The design's canvas is flat white"):
+  // --wash is none in both themes. The wash colours survive as --wash-a / --wash-b.
+  assert.match(rootBlock, /--wash:\s*none;/);
+  assert.match(darkBlock, /--wash:\s*none;/);
+  assert.match(rootBlock, /--wash-a:\s*rgba\(10, 122, 79, 0\.15\)/);
+  assert.match(rootBlock, /--wash-b:\s*rgba\(246, 185, 26, 0\.18\)/);
   assert.doesNotMatch(tokens, /\[data-tab=/, 'per-tab ambient washes were retired by the Final blueprint');
 
   const glass = read('src/styles/glass.css');

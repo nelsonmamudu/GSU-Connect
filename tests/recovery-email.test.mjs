@@ -29,7 +29,7 @@ function harness(overrides = {}) {
     deliverCalls: [],
     rpcImpl: overrides.rpcImpl || (async () => ({data: null, error: null})),
   };
-  const handle = recoveryEmailHandler({
+  const deps = {
     identify: async jwt => {
     if (jwt === 'valid-a') return 'user-a';
     if (jwt === 'valid-b') return 'user-b';
@@ -43,7 +43,18 @@ function harness(overrides = {}) {
     appUrl: () => 'https://campus.example',
     deliver: async (address, link) => { state.deliverCalls.push({address, link}); return true; },
     notifyChange: async (previous, current) => { state.notifyCalls.push({previous, current}); return true; },
-  });
+  };
+  // p.536's code path is only switched on where a project wires up a code template, so the default
+  // deps leave `deliverCode` out — that is the real shape of a project that has not, and the test
+  // below depends on the handler noticing rather than quietly mailing a link instead.
+  state.codeCalls = [];
+  if (overrides.codeDelivery) {
+    deps.deliverCode = async (address, code, minutes) => {
+      state.codeCalls.push({ address, code, minutes });
+      return overrides.codeDelivery !== 'fail';
+    };
+  }
+  const handle = recoveryEmailHandler(deps);
   const post = (input, jwt = 'valid-a', headers = {}) =>
     handle(new Request('https://fn.example', {method: 'POST', headers: {Authorization: `Bearer ${jwt}`, ...headers}, body: JSON.stringify(input)}));
   return {handle, post, calls, state};
@@ -354,4 +365,181 @@ test('confirm action is NOT gated on fresh amr', async (t) => {
   const res = await h(new Request('https://fn.example', { method: 'POST', headers: { Authorization: `Bearer ${jwtWith({ sub: 'user-a', amr: staleAmr })}` }, body: JSON.stringify({ action: 'confirm', token: 'f'.repeat(64) }) }));
   assert.equal(res.status, 200);
   assert.deepEqual(calls, ['confirm_recovery_email'], 'has_verified_recovery must not run on confirm');
+});
+
+/* ------------------------------------------------------------------------- */
+/* p.536 — action:'sendCode' / action:'verifyCode'                           */
+/*                                                                           */
+/* These prove the handler's own behaviour: which gates run, in what order,  */
+/* what the body looks like, and that the database only ever sees a digest.  */
+/* They cannot prove the mail arrives or that the new RPCs bind an inbox,    */
+/* because `20261350_recovery_email_codes.sql` has not been applied anywhere —*/
+/* there is no staging project on this branch and production is out of       */
+/* bounds. That half is reported as untested, not as working.                */
+/* ------------------------------------------------------------------------- */
+
+const freshJwt = () => jwtWith({ sub: 'user-a', amr: [{ method: 'password', timestamp: nowSec() - 60 }] });
+
+test('sendCode: a failing Turnstile token answers exactly like a success and charges nothing', async (t) => {
+  mockCaptcha(t, false);
+  const { post, calls, state } = harness({ codeDelivery: true });
+  const start = Date.now();
+  const res = await post({ action: 'sendCode', email: 'a@example.com', captchaToken: 'bogus' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true, maskedEmail: 'a' + '•'.repeat(3) + '@example.com', minutes: 15 });
+  assert.ok(Date.now() - start >= 350, 'timing floor applies');
+  assert.equal(calls.length, 0, 'no RPC, no quota charge');
+  assert.equal(state.codeCalls.length, 0, 'nothing mailed');
+});
+
+test('sendCode: the address is validated, and the database sees a keyed digest of a uniform 6-digit code', async (t) => {
+  mockCaptcha(t, true);
+  const { post, calls, state } = harness({ codeDelivery: true });
+  assert.equal((await post({ action: 'sendCode', email: 'not-an-email', captchaToken: VALID })).status, 400);
+  assert.equal((await post({ action: 'sendCode', email: `${'a'.repeat(260)}@x.com`, captchaToken: VALID })).status, 400);
+  assert.equal(calls.length, 0);
+
+  const res = await post({ action: 'sendCode', email: '  Mixed.Case@Example.COM ', captchaToken: VALID });
+  assert.equal(res.status, 200);
+  assert.deepEqual((await res.json()).maskedEmail, 'm' + '•'.repeat(8) + 'e@example.com', 'the frame prints the address masked');
+  assert.deepEqual(calls.map(c => c.name), ['has_verified_recovery', 'issue_recovery_email_code']);
+  const args = calls[1].args;
+  assert.equal(args.mail, 'mixed.case@example.com');
+  assert.equal(args.u, 'user-a', 'the account comes from the session, never the body');
+
+  assert.equal(state.codeCalls.length, 1);
+  const { code, minutes, address } = state.codeCalls[0];
+  assert.match(code, /^\d{6}$/, 'six digits, nothing else');
+  assert.equal(minutes, 15, 'the mail body and the countdown agree on the window the frame prints');
+  assert.equal(address, 'mixed.case@example.com');
+  assert.notEqual(args.code_digest, sha256(code), 'an unkeyed digest of a million codes IS the code');
+  assert.equal(args.code_digest, hmacSha256('test-secret', `recovery-code:user-a:${code}`), 'keyed, and bound to the account');
+});
+
+test('sendCode: a project with no code template refuses, and does not mail a link instead', async (t) => {
+  mockCaptcha(t, true);
+  const { post, calls, state } = harness(); // no deliverCode in deps
+  const res = await post({ action: 'sendCode', email: 'a@example.com', captchaToken: VALID });
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { ok: false, message: 'Code delivery is not switched on for this project.' });
+  assert.equal(calls.length, 0, 'no rate-limit slot spent on a build that cannot deliver');
+  assert.equal(state.deliverCalls.length, 0, 'a link was not silently mailed instead');
+});
+
+test('sendCode: a delivery failure is reported as one, not as the success the row might suggest', async (t) => {
+  mockCaptcha(t, true);
+  const { post, state } = harness({ codeDelivery: 'fail' });
+  const res = await post({ action: 'sendCode', email: 'a@example.com', captchaToken: VALID });
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).ok, false);
+  assert.equal(state.codeCalls.length, 1);
+});
+
+test('sendCode: replacing a verified inbox needs a fresh sign-in, and says so with the code the app routes on', async (t) => {
+  mockCaptcha(t, true);
+  const stale = jwtWith({ sub: 'user-a', amr: [{ method: 'password', timestamp: nowSec() - 7200 }] });
+  const { post, calls, state } = harness({ codeDelivery: true, ...verifiedBinding });
+  const res = await post({ action: 'sendCode', email: 'a@example.com', captchaToken: VALID }, stale);
+  assert.equal(res.status, 403);
+  const body = await res.json();
+  assert.equal(body.code, 'reauth_required');
+  assert.equal(body.ok, false);
+  assert.deepEqual(calls.map(c => c.name), ['has_verified_recovery'], 'no code issued');
+  assert.equal(state.codeCalls.length, 0);
+});
+
+test('sendCode: the database answers are passed through with their shape, and nothing is mailed when issuing failed', async (t) => {
+  mockCaptcha(t, true);
+  for (const [message, status] of [
+    ['Too many codes sent. Try again in a little while.', 429],
+    ['An approved account is required to set a recovery email', 403],
+    ['Enter a valid email address', 400],
+    ['boom', 400],
+  ]) {
+    const { post, state } = harness({
+      codeDelivery: true,
+      rpcImpl: async (name) => (name === 'has_verified_recovery' ? { data: false, error: null } : { data: null, error: { message } }),
+    });
+    const res = await post({ action: 'sendCode', email: 'a@example.com', captchaToken: VALID });
+    assert.equal(res.status, status, message);
+    assert.equal((await res.json()).ok, false);
+    assert.equal(state.codeCalls.length, 0, message);
+  }
+});
+
+test('verifyCode: the address in the body cannot choose what gets bound; only the code digest does', async (t) => {
+  const calls = [];
+  const h = recoveryEmailHandler({
+    identify: () => 'user-a',
+    turnstileSecret: () => 'test-secret',
+    rpc: async (name, args) => { calls.push({ name, args }); return { data: { previous: null, current: 'a@example.com' }, error: null }; },
+    appUrl: () => 'https://campus.example',
+    deliver: async () => { throw new Error('must not deliver'); },
+    deliverCode: async () => { throw new Error('must not mail'); },
+    notifyChange: async () => true,
+  });
+  const post = (input) => h(new Request('https://fn.example', { method: 'POST', headers: { Authorization: `Bearer ${freshJwt()}` }, body: JSON.stringify(input) }));
+
+  assert.equal((await post({ action: 'verifyCode', email: 'victim@example.com', code: '12345' })).status, 400, 'five digits is not a code');
+  assert.equal(calls.length, 0);
+
+  const res = await post({ action: 'verifyCode', email: 'victim@example.com', code: '123456' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true, message: 'This inbox is now your verified recovery address.' });
+  assert.deepEqual(calls.map(c => c.name), ['verify_recovery_email_code']);
+  assert.deepEqual(Object.keys(calls[0].args).sort(), ['code_digest', 'u'], 'the submitted email never reaches the RPC');
+  assert.equal(calls[0].args.code_digest, hmacSha256('test-secret', 'recovery-code:user-a:123456'));
+});
+
+test('verifyCode: expired and wrong are different answers, because the frame draws them differently', async (t) => {
+  for (const [message, status, expired] of [
+    ['expired', 400, true],
+    ['That code is not right. 4 tries left.', 400, false],
+    ['Too many tries. Send yourself a new code.', 429, false],
+    ['Address already linked to another account', 409, false],
+    ['Send a new code first', 400, false],
+  ]) {
+    const h = recoveryEmailHandler({
+      identify: () => 'user-a',
+      turnstileSecret: () => 'test-secret',
+      rpc: async () => ({ data: null, error: { message } }),
+      appUrl: () => 'https://campus.example',
+      deliver: async () => true,
+      notifyChange: async () => true,
+    });
+    const res = await h(new Request('https://fn.example', { method: 'POST', headers: { Authorization: `Bearer ${freshJwt()}` }, body: JSON.stringify({ action: 'verifyCode', code: '123456' }) }));
+    assert.equal(res.status, status, message);
+    const body = await res.json();
+    assert.equal(body.ok, false);
+    assert.equal(Boolean(body.expired), expired, message);
+    assert.ok(typeof body.message === 'string' && body.message.length > 0, 'never a bare status');
+  }
+});
+
+test('verifyCode: a replaced inbox is told, best-effort, and a failed notice still confirms', async (t) => {
+  const notify = [];
+  const build = (throws) => recoveryEmailHandler({
+    identify: () => 'user-a',
+    turnstileSecret: () => 'test-secret',
+    rpc: async () => ({ data: { previous: 'old@example.com', current: 'new@example.com' }, error: null }),
+    appUrl: () => 'https://campus.example',
+    deliver: async () => true,
+    notifyChange: async (previous, current) => {
+      notify.push({ previous, current });
+      if (throws) throw new Error('mailer down');
+      return true;
+    },
+  });
+  const req = () => new Request('https://fn.example', { method: 'POST', headers: { Authorization: `Bearer ${freshJwt()}` }, body: JSON.stringify({ action: 'verifyCode', code: '123456' }) });
+  assert.equal((await build(false)(req())).status, 200);
+  assert.equal((await build(true)(req())).status, 200, 'the notice never gates the confirmation');
+  assert.equal(notify.length, 2);
+  assert.deepEqual(notify[0], { previous: 'old@example.com', current: 'new@example.com' });
+});
+
+test('the code actions are POST-only, and an unknown action still answers 400', async () => {
+  const { handle, post } = harness({ codeDelivery: true });
+  assert.equal((await handle(new Request('https://fn.example', { method: 'GET' }))).status, 405);
+  assert.equal((await post({ action: 'sendCode' })).status, 400, 'no email, no session-free path');
+  assert.equal((await post({ action: 'delete' })).status, 400);
 });

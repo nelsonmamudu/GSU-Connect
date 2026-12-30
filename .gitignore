@@ -41,3 +41,16 @@ GSU-Connect-interface-tour*.pdf
 
 # Local acceptance-run output; published evidence lives under docs/
 .cache/
+
+# Drive downloads pulled into the workspace for read-back (30 MB PDFs); never source
+google_drive/
+
+# The atlas renderer's lockfile and vite config are tracked on purpose: a frame
+# renders only with the tailwind plugin in that config, and without the lockfile a
+# fresh clone installs whatever npm serves that day. Both were per-machine while the
+# renderer's src/ was missing; now that comparison/tools/signup/renderer/src/ is in
+# the repo, a frame has to be reproducible from a checkout.
+
+# Published copy of the Book lives in Drive (file id 1tNLYaHYkSHFxLvPcO7hKIrdsvcX4KCJS).
+# The build step writes it here only so it can be uploaded; it is not a repo artifact.
+/Design against the app.pdf

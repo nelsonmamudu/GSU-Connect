@@ -458,12 +458,8 @@ export interface Countdown {
   days: number;
 }
 
-/** The soonest assessed event within the window, or null. */
-export function nextCountdown(events: CalendarEvent[], now: Date = new Date()): Countdown | null {
-  const today = dayKey(now)!;
-  const upcoming = events
-    .map((event) => ({ event, days: dayDelta(today, event.date) }))
+export const nextCountdown = (events: CalendarEvent[], now: Date = new Date()): Countdown | null =>
+  events
+    .map((event) => ({ event, days: dayDelta(dayKey(now)!, event.date) }))
     .filter(({ days }) => days >= 0 && days <= 60)
-    .sort((a, b) => a.days - b.days);
-  return upcoming[0] ?? null;
-}
+    .sort((a, b) => a.days - b.days)[0] ?? null;

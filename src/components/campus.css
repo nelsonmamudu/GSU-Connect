@@ -600,86 +600,6 @@
   line-height: 1.35;
 }
 
-.checkin-sheet-content {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.checkin-code {
-  position: relative;
-  display: grid;
-  min-height: 210px;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 24px;
-  background: #0b0f0d;
-}
-
-.checkin-frame {
-  display: grid;
-  width: min(42vw, 150px);
-  aspect-ratio: 1;
-  place-items: center;
-  border: 2px solid rgb(255 255 255 / 25%);
-  border-radius: 20px;
-  color: #fff;
-}
-
-.checkin-frame svg {
-  width: 55%;
-  height: 55%;
-  opacity: 0.8;
-}
-
-.checkin-code p {
-  position: absolute;
-  right: 12px;
-  bottom: 8px;
-  left: 12px;
-  margin: 0;
-  color: rgb(255 255 255 / 83%);
-  font-size: 12px;
-  text-align: center;
-}
-
-.checkin-confirm {
-  display: flex;
-  min-height: 50px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 0;
-  border-radius: 999px;
-  color: #fff;
-  background: var(--brand-fill);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.checkin-confirm svg {
-  width: 18px;
-  height: 18px;
-}
-
-.checkin-disclaimer {
-  margin: -6px 8px 0;
-  color: var(--ink-2);
-  font-size: 12px;
-  line-height: 1.4;
-  text-align: center;
-}
-
-.checkin-code-enter {
-  animation: checkin-code-in 0.35s ease-out;
-}
-
-@keyframes checkin-code-in {
-  from {
-    opacity: 0;
-  }
-}
-
 @media (max-width: 360px) {
   .campus-root .hero {
     padding: 17px;
@@ -693,10 +613,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-pulse,
-  .checkin-code-enter {
-    animation: none;
-  }
-
   .week-day,
   .door,
   .focus-door,

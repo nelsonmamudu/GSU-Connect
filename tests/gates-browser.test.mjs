@@ -11,6 +11,7 @@ import {createServer as httpServer} from 'node:http';
 import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import {createServer as viteServer} from 'vite';
+import { openSignInRoom } from './launch-signin-helper.mjs';
 
 if (!process.env.CHROMIUM_PATH) {
   throw new Error('CHROMIUM_PATH is not set: the gates browser tests need a Chromium binary.');
@@ -132,11 +133,18 @@ async function launchApp(t, handler) {
 }
 
 async function signIn(page, base) {
-  await page.goto(base);
-  await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByLabel('Matric number or email', {exact: true}).fill('UG25/QAT/9101');
+  await openSignInRoom(page, base);
+  await page.getByLabel('Matric / Staff ID', {exact: true}).fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
+}
+
+async function reachSignIn(page) {
+  // Sign-out lands on Get started (the launch flow remembers the welcome was seen).
+  await page.getByRole('button', {name: 'I already have an account', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('button', {name: 'I already have an account', exact: true}).click();
+  await page.getByRole('button', {name: 'Sign in', exact: true}).click();
+  await page.getByRole('heading', {name: 'Welcome back', exact: true}).waitFor({state: 'visible', timeout: 10000});
 }
 
 async function confirmSignOut(page) {
@@ -186,7 +194,7 @@ test('Pending gate renders, takes focus, and Check status reports honestly; sign
   await page.getByText('Not submitted. Complete your proof to finish verification.').waitFor({state: 'visible', timeout: 5000});
 
   await confirmSignOut(page);
-  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  await reachSignIn(page);
   assert.equal(state.signOuts, 1, 'sign out reaches the auth server');
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'the workspace never rendered');
 });
@@ -211,7 +219,7 @@ test('Rejected gate shows the reviewer reason and Check status reports the decis
   await page.getByText('Account rejected.').waitFor({state: 'visible', timeout: 5000});
 
   await confirmSignOut(page);
-  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  await reachSignIn(page);
 });
 
 test('Suspended gate shows the reason, never exposes a moderator, and sign out leaves to authentication', async t => {
@@ -231,7 +239,7 @@ test('Suspended gate shows the reason, never exposes a moderator, and sign out l
   assert.equal(await page.getByRole('link', {name: /appeal/i}).count(), 0, 'the appeal is a button, not an identified moderator link');
 
   await confirmSignOut(page);
-  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  await reachSignIn(page);
 });
 
 test('Expired alumni gate: the session is signed out and Back to Sign In lands on authentication', async t => {
@@ -244,7 +252,7 @@ test('Expired alumni gate: the session is signed out and Back to Sign In lands o
   await page.getByRole('heading', {name: 'Account expired'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
   await page.getByRole('button', {name: 'Back to Sign In'}).click();
-  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  await reachSignIn(page);
 });
 
 test('Unavailable account gate: sign out leaves to authentication', async t => {
@@ -257,7 +265,7 @@ test('Unavailable account gate: sign out leaves to authentication', async t => {
   await page.getByRole('heading', {name: 'Account not available'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
   await page.getByRole('button', {name: 'Sign out'}).click();
-  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  await reachSignIn(page);
 });
 
 test('Android back on a status gate is consumed by the gate and never enters the app shell', async t => {
@@ -281,7 +289,7 @@ test('Android back on a status gate is consumed by the gate and never enters the
   await dialog.waitFor({state: 'detached'});
   await page.getByRole('heading', {name: 'Your account is in review'}).waitFor({state: 'visible'});
   await confirmSignOut(page);
-  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  await reachSignIn(page);
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'back from a gate must not open the workspace');
 });
 

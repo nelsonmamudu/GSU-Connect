@@ -246,21 +246,14 @@ export async function uploadMediaBlob(blob: Blob, options: UploadMediaOptions): 
   return { key: verified.key, url: verified.publicUrl, contentType: verified.contentType };
 }
 
-/**
- * Uploads a file and returns the public CDN URL to save on the owning row.
- * Without an explicit path, the object gets a random name.
- */
+/** Uploads a file and returns the public CDN URL to save on the owning row. */
 export async function uploadFile(file: File, options: UploadFileOptions = {}): Promise<string> {
   if (!file || file.size < 1) throw new Error('Selected file is empty.');
-
-  const bucket = options.bucket || 'chat-media';
-  const path =
-    options.path?.trim().replace(/^\/+/, '') ||
-    `${crypto.randomUUID()}-${sanitizeFileName(file.name)}`;
-
   const { url } = await uploadMediaBlob(file, {
-    bucket,
-    path,
+    bucket: options.bucket || 'chat-media',
+    path:
+      options.path?.trim().replace(/^\/+/, '') ||
+      `${crypto.randomUUID()}-${sanitizeFileName(file.name)}`,
     contentType: file.type,
     signal: options.signal,
   });

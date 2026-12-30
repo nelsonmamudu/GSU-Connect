@@ -624,6 +624,53 @@ export interface MarketplaceListing {
   updatedAt?: Timestamp | null;
 }
 
+/* Design p.89's deal tile and p.626's deal page (The Door Book, chapter 04/21).
+ *
+ * The row is a published offer from a business near campus. `qrRoot` is stored
+ * rather than built in the client because the partner app is told to expect that
+ * exact address, and the code is appended to it by the server when a student asks
+ * for one. `validUntil` is the only expiry there is: a deal past it reads as
+ * nothing, so `Deal` never carries a status — a student cannot be holding a live
+ * deal that the database has already closed.
+ *
+ * `code`, `qrValue` and `expiresAt` are NOT on this type. They come from
+ * `issueDealCode()`, they belong to one student, and putting them on the shared
+ * card would invite a second read path that thinks codes are public. */
+export type DealCategory = 'food' | 'print' | 'transport' | 'data' | 'retail' | 'services';
+
+export interface Deal {
+  id: string;
+  partner: string;
+  partnerSlug: string;
+  partnerVerified: boolean;
+  title: string;
+  category: DealCategory;
+  /** What the student gets, in the partner's own words: '15% off', 'Free delivery'. */
+  discount: string;
+  blurb: string;
+  terms: string;
+  imageUrl: string;
+  /** Opening hours line, exactly as the partner wrote it: 'open until 9 PM'. */
+  hours: string;
+  distanceM: number | null;
+  locationText: string;
+  mapsUrl: string;
+  qrRoot: string;
+  /** The database column is NOT NULL; null here means the row arrived unreadable. */
+  validUntil: Timestamp | null;
+}
+
+/** A code handed to one student for one deal. `expiresAt` is the server's clock. */
+export interface DealCode {
+  dealId: string;
+  code: string;
+  qrValue: string;
+  /** Never null: the service refuses a response without it. */
+  expiresAt: Timestamp;
+}
+
+export type DealReportReason = 'expired' | 'refused' | 'misleading' | 'location' | 'other';
+
 export type CalendarEventType = 'exam' | 'seminar' | 'deadline' | 'campus_event';
 export type CalendarLevel = 'All' | '100' | '200' | '300' | '400' | '500';
 
@@ -690,15 +737,6 @@ export interface RideErrandPost {
   updatedAt?: Timestamp | null;
 }
 
-export const RIDE_LOCATION_PRESETS: string[] = [
-  'Main Campus',
-  'Main Gate',
-  'Off-Campus (Tumfure)',
-  'Town / Gombe Central',
-  'Library / Science Complex',
-  'College of Medical Sciences',
-];
-
 export type ConfessionCategory =
   | 'Confession'
   | 'Campus Gist'
@@ -729,17 +767,49 @@ export interface CampusConfession {
   authorName?: string | null;
   /** Stamped from profiles on named posts only; always null on whispers. */
   authorDepartment?: string | null;
+  /** The author's account key, present only on a post published as named — and
+      only for readers of the public feed read. `author_id` itself is never
+      selected (an anonymous row still carries one: the column is filled at insert
+      for every post and anonymity is a property of what is shown), so
+      20261347 derives this from `post_as` inside the row. Block (design p.83)
+      needs it: without a key there is no person to block, only a name. */
+  authorId?: string | null;
+  /** Rows 93/94 (migration 20261344): the post this one reproduces — a quote with
+      `text` as the student's own words, or a plain reshare with an empty `text`. */
+  parentId?: string | null;
   /** Server-backed poll (20261244) with per-option tallies and own vote. */
   poll?: import('./lib/postPolls').PostPoll | null;
   moderatedBy?: string;
   /** One optional picture attached to a write-up. */
   mediaUrl?: string | null;
-  mediaType?: 'image' | null;
+  /** Row 088: a feed card can carry a voice note as its own media, so the column's 'voice' has
+   *  to survive the read; every other value stays collapsed to null exactly as before. */
+  mediaType?: 'image' | 'voice' | null;
+  /** Row 88 (migration 20261348): the post's body is drawn as a large-type colour card.
+      NULL is the ordinary card, which is every post written before that migration. */
+  textStyle?: TextCardStyle | null;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
   /** Feed posts leave the feed after 7 days but stay on the author's profile. */
   expiresAt?: Timestamp | null;
+  /** Owner settings (migration 20261343). They travel on `my_confessions` only:
+      a reader is not told that the post they are looking at is pinned or has
+      comments off, because the flag itself is not secret but who set it is. */
+  pinnedAt?: Timestamp | null;
+  archivedAt?: Timestamp | null;
+  commentsLocked?: boolean;
+  /** Soft delete (row 98). Set on the row, not the status: 20261343's
+      `confessions_status_check` has no deleted value, and a post can be deleted
+      while it is still pending review. */
+  deletedAt?: Timestamp | null;
+  /** The account that deleted it, derived by the trigger from auth.uid(). */
+  deletedBy?: string | null;
 }
+
+/** The six names 20261348 allows in `confessions.text_style`. The gradient each one
+    paints lives in the component, so retuning a colour is a CSS change and not a
+    migration. */
+export type TextCardStyle = 'violet' | 'rose' | 'amber' | 'green' | 'blue' | 'ink';
 
 export interface Moment {
   authorPhotoURL?: string;
@@ -1018,35 +1088,6 @@ export const RESOURCE_LEVELS: ResourceLevel[] = [
 ];
 
 export const MAX_RESOURCE_FILE_BYTES = 10 * 1024 * 1024;
-
-export const MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
-  'Textbooks',
-  'Calculators',
-  'Solar Kits',
-  'Electronics',
-  'Lodge / Accommodation',
-  'Other',
-];
-
-export const MARKETPLACE_LISTING_TYPES: MarketplaceListingType[] = [
-  'Sell',
-  'Swap',
-  'Vacancy',
-];
-
-export const MARKETPLACE_CONDITIONS: MarketplaceCondition[] = [
-  'Brand New',
-  'Like New',
-  'Fairly Used',
-  'Available',
-];
-
-export const CALENDAR_EVENT_TYPE_LABELS: Record<CalendarEventType, string> = {
-  exam: 'Exam Timetable',
-  seminar: 'Dept Seminar',
-  deadline: 'Deadline',
-  campus_event: 'Campus Event',
-};
 
 export const CALENDAR_LEVELS: CalendarLevel[] = [
   'All',

@@ -56,6 +56,7 @@ import {
   noticeScopeTiers,
   ScopeTier,
 } from '../config/permissions';
+import { requestErrorText } from '../lib/requestError';
 
 interface AnnouncementsViewProps {
   currentUser: AppUser;
@@ -253,7 +254,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
       setAckState((prev) => ({ ...prev, [notice.id]: { count, mine: true } }));
     } catch (err) {
       if (accountRef.current === account) setActionError(
-        err instanceof Error ? err.message : 'Could not acknowledge that notice.'
+        requestErrorText(err, 'Could not acknowledge that notice.')
       );
     } finally {
       if (accountRef.current === account) setAckBusy(null);
@@ -557,7 +558,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
       resetComposer();
       setComposerOpen(false);
     } catch (err) {
-      if (live.current) setError(err instanceof Error ? err.message : 'Unable to post notice.');
+      if (live.current) setError(requestErrorText(err, 'Unable to post notice.'));
     } finally {
       publishLock.current = false;
       if (live.current) setSubmitting(false);
@@ -575,7 +576,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
     try {
       await reviewAnnouncement(item.id, decision, reviewNotes[item.id] || null);
     } catch (err) {
-      if (live.current) setActionError(err instanceof Error ? err.message : 'Unable to review this notice.');
+      if (live.current) setActionError(requestErrorText(err, 'Unable to review this notice.'));
     } finally {
       reviewLock.current = false;
       if (live.current) setReviewingId(null);
@@ -597,7 +598,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
       setAttachmentPreview(await noticeAttachmentUrlForDisplay(uploaded.url));
       setAttachmentName(file.name);
     } catch (err) {
-      if (live.current) setAttachmentError(err instanceof Error ? err.message : 'Could not upload that file.');
+      if (live.current) setAttachmentError(requestErrorText(err, 'Could not upload that file.'));
     } finally {
       attachmentLock.current = false;
       if (live.current) setAttachmentBusy(false);
@@ -617,7 +618,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
       setConfirmDeleteId(null);
       setSelectedNoticeId(current => current === announcementId ? null : current);
     } catch (err) {
-      if (live.current) setActionError(err instanceof Error ? err.message : 'Unable to delete notice.');
+      if (live.current) setActionError(requestErrorText(err, 'Unable to delete notice.'));
     } finally {
       deleteLock.current = false;
       if (live.current) setDeletingId(null);

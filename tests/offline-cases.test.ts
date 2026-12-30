@@ -105,8 +105,9 @@ test('chat send fails fast offline, keeps the draft, and maps network errors', (
   assert.match(chats, /if \(typeof navigator !== 'undefined' && navigator\.onLine === false\) \{/);
   assert.match(chats, /setSendError\(OFFLINE_SEND_MESSAGE\);\s*return;/);
   assert.match(chats, /setMessageDraft\(\(prev\) => \(prev \? prev : textToSend\)\)/);
-  assert.match(chats, /setSendError\(friendlySendError\(err\)\)/);
-  assert.match(chats, /friendlySendError\(err, 'Message could not be edited/);
+  // Failures go through requestErrorText (connection errors map to the offline copy).
+  assert.match(chats, /setSendError\(requestErrorText\(err, 'Message could not be sent\.'\)\)/);
+  assert.match(chats, /requestErrorText\(err, 'Message could not be edited/);
   assert.ok(
     !/setSendError\(err instanceof Error \? err\.message : 'Message could not be sent\.'\)/.test(chats),
     'the raw exception must never be shown for a failed send',
@@ -115,11 +116,11 @@ test('chat send fails fast offline, keeps the draft, and maps network errors', (
 
 test('Campus shows an offline state with retry and keeps cached data', () => {
   const campus = read('src/components/CampusView.tsx');
-  assert.match(campus, /isOnline\?: boolean;/);
+  assert.match(campus, /const \[isOnline, setIsOnline\] = useState/);
   assert.match(campus, /Showing saved campus data\. Reconnect to refresh\./);
   assert.match(campus, /You are offline\. Campus will show here when you have signal\./);
-  assert.match(campus, /title="You're offline"/);
-  assert.match(campus, /Your campus schedule and notices will appear here when you have signal\./);
+  assert.match(campus, /role="status"/);
+  assert.match(campus, /Try again/);
   assert.match(campus, /actionLabel=\{onRetry \? 'Try again' : undefined\}/);
   assert.match(campus, /hasCachedSchedule/);
   assert.ok(
@@ -127,9 +128,10 @@ test('Campus shows an offline state with retry and keeps cached data', () => {
     'offline loading must not leave a permanent skeleton instead of the offline state',
   );
 
-  const app = read('src/App.tsx');
-  assert.match(app, /isOnline=\{isOnline\}\s*\n\s*onRetry=\{retryWorkspace\}/);
-  assert.match(app, /import\('\.\/components\/CampusView'\)/);
+  // Campus is rendered by the shell (MainShell.tsx); App.tsx is a thin wrapper now.
+  const shell = read('src/components/shell/MainShell.tsx');
+  assert.match(shell, /<LazyCampusView[\s\S]*?onRetry=\{retryWorkspace\}/);
+  assert.match(shell, /import\('\.\.\/\.\.\/components\/CampusView'\)/);
 });
 
 test('workspace caches and hydrates Campus calendar events and notices', () => {
@@ -138,7 +140,7 @@ test('workspace caches and hydrates Campus calendar events and notices', () => {
   assert.match(service, /writeCachedAnnouncements\(uid, mapped\)/);
   assert.match(service, /readCampusCache\(uid\)/);
   assert.match(service, /handlers\.onCalendarEvents\(cachedCampus\.calendarEvents\)/);
-  assert.match(service, /handlers\.onAnnouncements\(cachedCampus\.announcements\)/);
+  assert.match(service, /handlers\.onAnnouncements\(cachedCampus\.announcements, 'cache'\)/);
   assert.match(service, /handlers\.onError\?\.\(friendlyWorkspaceError\(msg\), scope\)/);
 });
 

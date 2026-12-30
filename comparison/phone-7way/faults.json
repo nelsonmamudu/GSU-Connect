@@ -1,0 +1,92 @@
+[
+ {
+  "title": "Chats open scrolled too far down",
+  "detail": "The name and back button start above the top of the screen, with an empty strip under the message box.",
+  "cause": "The chat page is taller than the screen by the height of the bottom bar, and jumping to the newest message scrolls the whole page.",
+  "before": "D-030",
+  "after": "D:Direct chat",
+  "fix": "The name, back button and message box all show as soon as a chat opens.",
+  "where": "App.tsx, ChatsView.tsx"
+ },
+ {
+  "title": "The message menu runs off the screen",
+  "detail": "Long-press the newest message and the last rows cannot be reached. On your own messages the right side is cut off.",
+  "cause": "The menu is measured while it is still growing, so its position is worked out from a smaller size.",
+  "before": "D-058",
+  "after": "D:Actions on your message",
+  "fix": "The whole menu stays on the screen, for any message.",
+  "where": "AnchoredActions.tsx"
+ },
+ {
+  "title": "“More reactions” opens behind the menu",
+  "detail": "The emoji picker is blurred underneath, so nothing in it can be tapped.",
+  "cause": "The picker sits on a lower layer (70) than the menu (120).",
+  "before": "D-043",
+  "after": "D:All reactions",
+  "fix": "The picker opens on top. Closing it brings the menu back.",
+  "where": "MessageActionSheets.tsx"
+ },
+ {
+  "title": "View-once photo: the top bar is off-screen",
+  "detail": "The close button and the “hidden after opening” notice sit above the top of the screen. The Done button at the bottom still works.",
+  "cause": "Same page scroll as fault 1.",
+  "before": "E-006",
+  "after": "E:View-once open",
+  "fix": "The photo opens over the whole screen, with its close button and notice.",
+  "where": "ChatMediaOverlays.tsx"
+ },
+ {
+  "title": "The “Latest” button covers the chat",
+  "detail": "It should be a small button at the bottom right. It fills the row, starts off the left edge and hides messages.",
+  "cause": "The glass style forces a normal layout position and overrides the button’s own placement.",
+  "before": "D-032",
+  "after": "D:Older messages 1",
+  "fix": "It is a small button at the bottom right.",
+  "where": "styles/glass.css"
+ },
+ {
+  "title": "Icons stretch at the largest text size",
+  "detail": "Every icon in Settings and Profile lists becomes a full-width coloured bar.",
+  "cause": "A large-text rule gives the icon the whole row’s width.",
+  "before": "H-042",
+  "after": "H:Largest text",
+  "fix": "Icons keep their size and sit above the label.",
+  "where": "ui/ListGroup.tsx"
+ },
+ {
+  "title": "Square frame around your round picture",
+  "detail": "Your profile picture is a circle, but its ring is drawn as a square.",
+  "cause": "The ring is on a wrapper that has no rounded corners.",
+  "before": "H-002",
+  "after": "H:Your profile",
+  "fix": "The ring follows the round picture.",
+  "where": "UserAvatar.tsx"
+ },
+ {
+  "title": "Web app is lost when you go offline",
+  "detail": "With no connection, opening a screen for the first time reloads the page and leaves the browser’s offline page.",
+  "cause": "A screen that fails to download triggers one reload, without checking for a connection. The Android app carries its screens inside, so it should not be affected.",
+  "before": "J-020",
+  "after": "J:No connection · first time opening Campus",
+  "fix": "The app stays open, says the screen needs a connection, and loads it when you are back online.",
+  "where": "lib/lazyChunk.ts, ui/OfflineScreen.tsx"
+ },
+ {
+  "title": "Sending offline shows a technical error",
+  "detail": "The message shows “TypeError: Failed to fetch”. A chat you had just opened stays on grey placeholders although the banner says “showing saved content”.",
+  "cause": "The send error is shown exactly as the browser reports it.",
+  "before": "J-017",
+  "after": "J:Sending with no connection",
+  "fix": "A plain message says you are offline, and your text stays in the box.",
+  "where": "lib/requestError.ts, ChatsView.tsx"
+ },
+ {
+  "title": "Group previews show “Dr.” as the sender",
+  "detail": "A message from Dr. Emeka Okafor shows as “Dr.: CSC 205 moves…”.",
+  "cause": "The preview uses the first word of the name.",
+  "before": "D-001",
+  "after": "D:Chats list",
+  "fix": "Shows “Dr. Okafor”.",
+  "where": "lib/personName.ts"
+ }
+]

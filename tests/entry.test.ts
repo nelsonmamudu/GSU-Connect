@@ -113,9 +113,11 @@ test('authentication entry copy and identifier paths exclude phone and include v
   // guidance now lives in the login/forgot subtitles and placeholders, and the
   // recovery screen promises a link only conditionally.
   for (const copy of [
-    'Welcome back. Use your matric number or email.',
-    'Matric number or email',
+    'Sign in with your matric number or staff ID.',
+    'Matric / Staff ID',
+    'placeholder="e.g. GSU/21/CSC/1042"',
     "ph: 'GSU/20/ENV/0142'",
+    'Enter your matric number or staff ID.',
     'Enter your matric number or email.',
     'Enter your matric number or email. We’ll send a reset link to the verified recovery email on your account.',
     'If an account matches, we’ve sent a reset link to',
@@ -196,9 +198,12 @@ test('signup returns duplicate IDs to Details and offers proof or skip', () => {
   assert.match(gate, /Not submitted\. Complete your proof to finish verification\./);
   assert.match(screen, /onSignupSessionState\?\.\('submitting'\)/);
   assert.match(screen, /clearSignupDraft\(\);[\s\S]*onSignupSessionState\?\.\('complete'\);[\s\S]*onSignupSessionState\?\.\('idle'\)/);
-  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  assert.match(app, /user && holdSignupSessionRef\.current[\s\S]*deferredSignupUserRef\.current = user[\s\S]*return;/);
-  assert.match(app, /holdSignupSessionRef\.current = false;[\s\S]*setAuthUser\(deferredUser\)/);
+  // The deferred-session handover lives in the shell, not in App: App carries only the boot screen
+  // and the lazy chunk request, so a guard that reads App finds nothing to assert on. It was reading
+  // App when this moved, and the test has been red here since - not by this pass's doing.
+  const shell = readFileSync(new URL('../src/components/shell/MainShell.tsx', import.meta.url), 'utf8');
+  assert.match(shell, /user && holdSignupSessionRef\.current[\s\S]*deferredSignupUserRef\.current = user[\s\S]*return;/);
+  assert.match(shell, /holdSignupSessionRef\.current = false;[\s\S]*setAuthUser\(deferredUser\)/);
 });
 
 test('Settings Appearance offers a theme toggle and no dead glass control', () => {

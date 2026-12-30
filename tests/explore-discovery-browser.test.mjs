@@ -10,6 +10,9 @@ import {chatsDouble} from './chats-list-fixture.mjs';
 
 if(!process.env.CHROMIUM_PATH) throw new Error('CHROMIUM_PATH is required.');
 
+// A late route answer after the page has closed (teardown) must not surface as an unhandled rejection.
+const fulfillSafe=(route,options)=>route.fulfill(options).catch(()=>{});
+
 test('Explore discovery, launch-safe previews, filters, Search and Create',async t=>{
   const {state,handler}=chatsDouble();
   const api=httpServer(handler);api.listen(0,'127.0.0.1');await once(api,'listening');t.after(()=>api.close());
@@ -20,10 +23,13 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   await server.listen();t.after(()=>server.close());
   const base=`http://127.0.0.1:${server.httpServer.address().port}`;
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
-  async function pageFor(t,{width=393,height=852,dark=false,xl=false,query=''}={}){
+  async function pageFor(t,{width=393,height=852,dark=false,xl=false,query='',switchesOff=true}={}){
+    // Switches default to off in these fixtures, so the gated-off assertions below stay meaningful;
+    // the on state has its own subtest. The app's own default is on (launch rule).
+    state.featureFlags=switchesOff?{marketplace:false,rides_errands:false}:{};
     state.discoveryRequests=[];state.discoveryDmError=null;state.discoveryDmDelay=0;state.discoveryDmCount=0;
     const page=await browser.newPage({viewport:{width,height},colorScheme:dark?'dark':'light',reducedMotion:'reduce',serviceWorkers:'block'});
-    page.setDefaultTimeout(10000);t.after(()=>page.close());
+    page.setDefaultTimeout(10000);t.after(()=>page.close().catch(()=>{}));
     const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
     await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
     await page.addInitScript(({dark,xl})=>{
@@ -34,12 +40,12 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
     await page.route('**/*',async route=>{
       const request=route.request(),url=new URL(request.url()),path=url.pathname;
       if(path.includes('/rest/v1/'))state.discoveryRequests.push(path);
-      const send=(status,data)=>route.fulfill({status,json:data,headers:{'access-control-allow-origin':'*'}});
+      const send=(status,data)=>fulfillSafe(route,{status,json:data,headers:{'access-control-allow-origin':'*'}}).catch(()=>{});
       if(path.endsWith('/start_dm')){
         state.discoveryDmCount++;if(state.discoveryDmDelay)await new Promise(r=>setTimeout(r,state.discoveryDmDelay));
         return state.discoveryDmError?send(400,{message:state.discoveryDmError}):send(200,'00000000-0000-4000-8000-0000000000c3');
       }
-      return route.fallback();
+      return route.fallback().catch(()=>{});
     });
     await page.clock.setFixedTime(new Date('2026-12-10T09:40:00Z'));
     await page.goto(base+'/tests/fixtures/explore-discovery.html'+query);
@@ -63,7 +69,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
       assert.equal(await sections(page).getByRole('tab',{name:'Rides',exact:true}).count(),0,'rides tab is absent while the switch is off');
       assert.equal(await sections(page).getByRole('tab',{name:'People',exact:true}).getAttribute('aria-selected'),'true');
       assert.equal(await page.getByText(/coming soon/i).count(),0);
-      assert.equal(await page.getByRole('button',{name:/Request ride|Buy now|Contact seller|Sell an item/}).count(),0);noOverflow(page);noDeferredRequests();
+      assert.equal(await page.getByRole('button',{name:/Request ride|Buy now|Contact seller|Sell an item/}).count(),0);await noOverflow(page);noDeferredRequests();
     });
     await t.test(`Filters geometry and nested focus ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);const opener=page.getByRole('button',{name:'Faculty and role filters',exact:true});await opener.click();await filters(page).waitFor();await noOverflow(page);
@@ -109,8 +115,20 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
     await page.getByRole('button',{name:'Load more members',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'More directory members'}).waitFor();
   });
 
+  await t.test('Market and Rides show on the launch default: the tabs and the Sell and Offer a ride tiles',async t=>{
+    const page=await pageFor(t,{width:393,switchesOff:false});await sections(page).waitFor();
+    assert.equal(await sections(page).getByRole('tab',{name:'Market',exact:true}).count(),1,'market tab shows when the switch is on');
+    assert.equal(await sections(page).getByRole('tab',{name:'Rides',exact:true}).count(),1,'rides tab shows when the switch is on');
+    await page.getByRole('button',{name:'Create',exact:true}).click();await create(page).waitFor();
+    assert.equal(await create(page).getByRole('button',{name:'Sell an item',exact:true}).count(),1);
+    assert.equal(await create(page).getByRole('button',{name:'Offer a ride',exact:true}).count(),1);
+  });
+
   await t.test('Explore keyboard sections and Create remain launch safe with hidden switches off',async t=>{
-    const page=await pageFor(t);await sections(page).getByRole('tab',{name:'People',exact:true}).focus();await page.keyboard.press('End');assert.equal(await sections(page).getByRole('tab',{name:'People',exact:true}).getAttribute('aria-selected'),'true');await page.keyboard.press('Home');
+    const page=await pageFor(t);
+    // Wait for the switched-off segment list (People only) before keyboard navigation, so End lands on People.
+    await page.waitForFunction(()=>document.querySelectorAll('[role=tablist][aria-label="Explore sections"] [role=tab]').length===1);
+    await sections(page).getByRole('tab',{name:'People',exact:true}).focus();await page.keyboard.press('End');assert.equal(await sections(page).getByRole('tab',{name:'People',exact:true}).getAttribute('aria-selected'),'true');await page.keyboard.press('Home');
     await page.getByRole('button',{name:'Create',exact:true}).click();await create(page).waitFor();
     assert.equal(await create(page).getByRole('button',{name:'Sell an item',exact:true}).count(),0);
     assert.equal(await create(page).getByRole('button',{name:'Offer a ride',exact:true}).count(),0);
@@ -166,8 +184,8 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
     await page.route('**/rpc/search_people',async route=>{
       const q=route.request().postDataJSON().q;seen.push(q);
       if(q==='remote')await new Promise(r=>setTimeout(r,550));
-      if(fail)return route.fulfill({status:400,json:{message:'Synthetic directory failure'}});
-      return route.fulfill({status:200,json:[{id:'u-remote',full_name:q==='remote'?'Remote Scholar':'Another Scholar',department:'Remote Studies',level:'200',role:'student',photo_url:null}]});
+      if(fail)return fulfillSafe(route,{status:400,json:{message:'Synthetic directory failure'}}).catch(()=>{});
+      return fulfillSafe(route,{status:200,json:[{id:'u-remote',full_name:q==='remote'?'Remote Scholar':'Another Scholar',department:'Remote Studies',level:'200',role:'student',photo_url:null}]});
     });
     assert.equal(await search(page).getAttribute('placeholder'),'Search people, notices, files, posts');
     await search(page).fill('remote');await page.getByRole('status').filter({hasText:'Searching campus directory…'}).waitFor();
@@ -192,7 +210,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
     await page.route('**/rpc/search_people',async route=>{
       const q=route.request().postDataJSON().q;
       if(q==='delayed')await new Promise(r=>setTimeout(r,700));
-      return route.fulfill({status:200,json:q==='csc'?[{id:'u-ibrahim',full_name:'Ibrahim Sani',department:'Environmental Management',level:'200',role:'class_rep',photo_url:null}]:[{id:'u-old-search',full_name:'Delayed Scholar',department:'Science',level:'200',role:'student',photo_url:null}]});
+      return fulfillSafe(route,{status:200,json:q==='csc'?[{id:'u-ibrahim',full_name:'Ibrahim Sani',department:'Environmental Management',level:'200',role:'class_rep',photo_url:null}]:[{id:'u-old-search',full_name:'Delayed Scholar',department:'Science',level:'200',role:'student',photo_url:null}]});
     });
     await search(page).fill('CSC');await page.waitForResponse(r=>r.url().includes('search_people'));await page.getByRole('region',{name:'People results'}).getByRole('button',{name:/Ibrahim Sani/}).waitFor();
     await search(page).fill('delayed');await page.waitForRequest(r=>r.url().includes('search_people')&&r.postDataJSON().q==='delayed');
@@ -213,7 +231,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   });
 
   await t.test('inline remote People search exposes retry and ignores an old query response',{skip:'ExploreView redesign removed the inline People search field; directory RPC retry and stale-response behavior are covered by the global Search test above'},async t=>{
-    const page=await pageFor(t,{query:'?inline'});let fail=true;await page.route('**/rpc/search_people',async route=>{if(fail)return route.fulfill({status:400,json:{message:'Synthetic search unavailable'}});const q=route.request().postDataJSON().q;if(q==='Ibrahim')await new Promise(r=>setTimeout(r,700));return route.fulfill({status:200,json:[]});});
+    const page=await pageFor(t,{query:'?inline'});let fail=true;await page.route('**/rpc/search_people',async route=>{if(fail)return fulfillSafe(route,{status:400,json:{message:'Synthetic search unavailable'}});const q=route.request().postDataJSON().q;if(q==='Ibrahim')await new Promise(r=>setTimeout(r,700));return fulfillSafe(route,{status:200,json:[]});});
     const input=page.getByRole('searchbox',{name:'Search people by name, department or course code',exact:true});await input.fill('Ibrahim');await page.getByRole('alert').filter({hasText:'Campus directory search is unavailable'}).waitFor();await shot(page,'directory-search-error');fail=false;await page.getByRole('button',{name:'Retry search',exact:true}).click();await input.fill('Fatima');await page.getByRole('button',{name:"Open Fatima Abdullahi's profile",exact:true}).waitFor();await page.waitForTimeout(900);assert.equal(await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).count(),0);assert.equal(await page.getByRole('alert').filter({hasText:'Campus directory search is unavailable'}).count(),0);
   });
 
@@ -240,7 +258,10 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   });
 
   async function signedIn(t,settings={}){
-    const page=await pageFor(t,settings);await page.goto(base);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.locator('#idNumber').fill('UG25/QAT/9101');await page.locator('#password').fill('Campus123');await page.locator('form button[type=submit]').click();
+    const page=await pageFor(t,settings);// A first run lands on the launch intros; seed what a returning visitor has seen,
+    // then follow the redesigned path: Get started → I already have an account → Sign in.
+    await page.addInitScript(()=>{try{localStorage.setItem('gsu:launch-welcome-seen','1');localStorage.setItem('gsu:feed-setup',JSON.stringify({done:true,at:'2026-01-01T00:00:00.000Z',courses:[],interests:[],hostel:'',connections:[]}))}catch{}});
+    await page.goto(base);await page.getByRole('button',{name:'I already have an account',exact:true}).click();await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.locator('#idNumber').fill('UG25/QAT/9101');await page.locator('#password').fill('Campus123');await page.locator('form button[type=submit]').click();
     await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Explore',exact:true}).click();await sections(page).waitFor();return page;
   }
 

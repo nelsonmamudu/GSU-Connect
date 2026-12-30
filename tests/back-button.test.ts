@@ -371,7 +371,8 @@ test('Phase 5 Settings drill-downs are pushes: subpage -> Settings -> Profile ->
 test('Help policy sheets open without pushing #hash entries that pop the shell stack', async () => {
   const { readFileSync } = await import('node:fs');
   const settings = readFileSync('src/components/SettingsView.tsx', 'utf8');
-  const app = readFileSync('src/App.tsx', 'utf8');
+  // The shell's popstate handler moved from App.tsx into MainShell.tsx.
+  const app = readFileSync('src/components/shell/MainShell.tsx', 'utf8');
   assert.match(settings, /data-sheet="terms"/);
   assert.match(settings, /data-sheet="privacy"/);
   assert.doesNotMatch(settings, /location\.hash\s*=\s*['"`]sheet-/);

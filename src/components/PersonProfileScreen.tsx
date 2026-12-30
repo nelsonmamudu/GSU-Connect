@@ -9,6 +9,8 @@ import { UserAvatar } from './UserAvatar';
 import { HeroZoomViewer } from './ui/HeroZoomViewer';
 import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
+import { shortName } from '../lib/personName';
+import { requestErrorText } from '../lib/requestError';
 
 interface PersonProfileScreenProps {
   currentUser: AppUser;
@@ -79,7 +81,7 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
       await setStudyPartnerInvite(currentUser.uid, person.uid, !connected);
       setConnected((value) => !value);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update this study connection.');
+      setError(requestErrorText(err, 'Could not update this study connection.'));
     } finally {
       setConnecting(false);
     }
@@ -94,7 +96,7 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
       setBlocked((value) => !value);
       setMoreOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update the block.');
+      setError(requestErrorText(err, 'Could not update the block.'));
     } finally {
       setBlocking(false);
     }
@@ -110,7 +112,7 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
       setMoreOpen(false);
       onMutesChanged?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update the mute.');
+      setError(requestErrorText(err, 'Could not update the mute.'));
     } finally {
       setMuting(false);
     }
@@ -122,7 +124,7 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
     try {
       onOpenChat(await openOrCreateDmChat(currentUser, person));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not open a conversation.');
+      setError(requestErrorText(err, 'Could not open a conversation.'));
     }
   };
 
@@ -132,12 +134,12 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
         <div role="menu" aria-label={`${person.fullName} profile actions`} className="flex justify-end">
           <div className="glass rounded-[18px] p-1 shadow-float">
             <button type="button" role="menuitem" disabled={blocking} onClick={() => void handleBlock()} className="min-h-[44px] rounded-[14px] px-4 text-left text-[14px] font-semibold text-danger">
-              {blocking ? 'Saving…' : blocked ? 'Unblock' : 'Block'} {person.fullName.split(/\s+/)[0]}
+              {blocking ? 'Saving…' : blocked ? 'Unblock' : 'Block'} {shortName(person.fullName)}
             </button>
             {person.uid !== currentUser.uid && (
               <button type="button" role="menuitem" disabled={muting} onClick={() => void handleMute()} className="flex min-h-[44px] items-center gap-2 rounded-[14px] px-4 text-left text-[14px] font-semibold text-ink-2">
                 <VolumeX className="h-[16px] w-[16px] shrink-0" aria-hidden="true" />
-                {muting ? 'Saving…' : muted ? 'Unmute' : 'Mute'} {person.fullName.split(/\s+/)[0]}
+                {muting ? 'Saving…' : muted ? 'Unmute' : 'Mute'} {shortName(person.fullName)}
               </button>
             )}
           </div>
@@ -180,7 +182,7 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
       {error && <p role="alert" className="mx-4 rounded-[16px] bg-danger-bg px-3.5 py-2.5 text-[13px] text-danger">{error}</p>}
       {muted && (
         <p className="mx-4 rounded-[16px] bg-fill px-3.5 py-2.5 text-[13px] leading-snug text-ink-2">
-          {person.fullName.trim().split(/\s+/)[0]} is muted. Their Pulse posts and comments are hidden from you. Their chat messages still arrive normally.
+          {shortName(person.fullName)} is muted. Their Pulse posts and comments are hidden from you. Their chat messages still arrive normally.
         </p>
       )}
 
@@ -211,7 +213,7 @@ export const PersonProfileScreen: React.FC<PersonProfileScreenProps> = ({
             ))}
           </div>
         ) : (
-          <StateBlock kind="empty" icon={UserRound} title="No posts yet" body={`When ${person.fullName.trim().split(/\s+/)[0]} shares something, it will show up here.`} />
+          <StateBlock kind="empty" icon={UserRound} title="No posts yet" body={`When ${shortName(person.fullName)} shares something, it will show up here.`} />
         )
       ) : (
         <div className="space-y-5 px-4">

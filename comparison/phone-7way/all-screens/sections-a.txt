@@ -1,0 +1,199 @@
+# WhatsApp
+1|Welcome and sign-up
+21|Chats list and filters
+28|Meta AI chat
+37|New chat and finding a person
+39|Chatting
+51|Menu, reactions, replies, selecting and forwarding
+61|Editing, message info and deleting
+71|Pinning a message
+74|Sending photos
+82|Restyling a photo with AI
+91|Photo quality, crop, stickers, text and drawing
+112|Photo viewer
+116|View once
+122|Camera effects and backgrounds
+131|Making an image with AI
+140|Video and round video notes
+149|Sending a location
+158|Sending a contact
+162|Sending and scanning documents
+173|Polls
+179|Events
+195|Stickers and GIFs
+207|Making stickers with AI
+215|Voice notes and transcripts
+222|Contact info
+225|Searching in a chat
+231|Media, links, files and starred messages
+236|Muting a chat and alert tone
+240|Chat theme, colour and wallpaper
+254|Saving to Photos
+256|Disappearing messages
+262|Locking a chat and advanced privacy
+267|Verifying a security code
+270|Favourites and contact lists
+279|Exporting and clearing a chat
+282|Blocking and reporting
+288|Making a group
+295|Group picture
+303|Group info, permissions and admins
+315|Group link, QR code and member tags
+321|Group members and changes
+327|Adding a contact
+332|Communities
+353|Broadcast messages
+361|Searching everything
+367|Swiping, archiving and pinning chats
+374|Locked chats and secret code
+389|Selecting several chats
+393|Status home
+396|Photo status and who can see it
+412|Text status
+417|Music status
+430|Collage status
+436|Voice status
+439|Channels
+447|Calls home
+449|Talking to Meta AI by voice
+462|Voice and video calls
+468|Sharing the screen in a call
+479|Group calls
+485|Call links and scheduled calls
+497|Call history
+501|Contacts tab and invite
+502|Short status line
+504|Profile and settings home
+512|Changing phone number
+514|Links and second account
+519|Paid plans
+528|Custom chat lists
+543|Broadcast lists
+547|Linked devices
+555|Account, two-step sign-in, email and passkeys
+569|Requesting your account data
+571|Deleting the account
+576|Privacy
+579|Chat settings
+581|Backing up chats
+590|Transcripts and private processing
+594|Moving chats to a new phone
+596|Settings, notifications, storage and about
+601|QR code and inviting friends
+603|Home screen widgets
+# Telegram
+1|Welcome and sign-up
+13|Profile photo editor
+30|Chats list and new message
+33|Chatting
+37|Menu, reactions, replies and copying
+43|Pinning a message
+45|Forwarding
+50|Deleting and selecting messages
+54|Sending photos
+61|Gifts, Stars and Premium
+75|Crypto wallet
+77|Sending files
+79|Sending a location
+86|Shared checklists
+91|Sending audio and contacts
+96|Stickers and making your own
+110|Voice notes and round video notes
+115|Contact info
+116|Voice, video and group calls
+129|Muting and alert tones
+137|Searching in a chat
+140|Contact menu and chat themes
+146|Secret chats
+149|Sharing a contact
+152|Auto-delete and clearing messages
+156|Blocking, copying a number
+160|QR code
+162|Editing and deleting a contact
+173|Making a group
+178|Group info
+179|Scheduled video chats
+183|Live streams
+193|Leaving a group and topics
+196|Group type, links and permissions
+200|Scheduled chat in the group
+201|Stories
+213|Selecting, archiving and deleting chats
+222|Contacts
+226|Calls tab
+228|Searching everything
+233|Settings home and username
+239|Own profile and story albums
+244|Saved messages
+246|Call settings
+247|Devices and signing in on the web
+252|Chat folders
+258|Notification settings
+261|Privacy and security
+267|Data and storage
+275|Appearance, dark mode and app icon
+282|Text size
+285|Appearance and icon changed
+288|Power saving
+289|Stars and affiliate programs
+292|Editing the profile
+296|Logging out and signing in again
+301|Loading and folders in the chats list
+# Threads
+1|Overview of the main screens
+13|Signing in and joining
+19|Writing a post
+22|Sharing to an Instagram story
+25|A post and who can reply
+33|Posts that vanish after a day
+40|Topics on a post
+42|Photo editor: text, stickers, layout and colour
+81|Alt text and tagging people
+89|Stickers, music and quoting in a post
+100|Adding a location
+105|Scheduling a post and drafts
+110|Post insights
+115|Post notifications and menu on your post
+118|Meta AI chat
+129|Muting a chat
+131|Copy, save, pin and archive a post
+136|Who can reply, hiding counts and deleting
+144|Home feed
+149|Reading and writing replies
+156|Someone's profile
+162|Making your own feed
+169|Sharing a profile, muting and blocking
+175|Reporting an account
+181|Photo full screen and liking
+184|Reposting and quoting
+189|Drawing on a post before reposting
+201|Sharing a post
+211|Sorting replies and post activity
+216|Post menu
+219|Reporting a post
+224|Feeds menu
+225|Communities and live chats
+235|Community menu and flair
+239|Following feed and tuning your feed
+244|Posts that vanished
+245|Search and filters
+256|Messages
+261|Activity
+265|Own profile
+272|About, followers and interests
+281|Editing the profile
+288|Finished profile and links
+294|Profile insights
+299|QR code
+301|Settings and Accounts Center
+306|Account and deactivating
+310|Switching accounts and settings home
+312|Notification settings
+317|Privacy
+320|Content preferences and hidden words
+326|Account status and more settings
+328|Time spent and break reminders
+332|Help and reporting a problem
+340|Logging out
+342|Opening the app
+344|Home screen widgets

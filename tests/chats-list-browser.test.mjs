@@ -6,6 +6,7 @@ import {createServer as httpServer} from 'node:http';
 import {chromium} from 'playwright-core';
 import {createServer as viteServer} from 'vite';
 import {chatsDouble, C2, C5} from './chats-list-fixture.mjs';
+import { openSignInRoom } from './launch-signin-helper.mjs';
 
 if (!process.env.CHROMIUM_PATH) {
   throw new Error('CHROMIUM_PATH is not set: the chats-list browser tests need a Chromium binary.');
@@ -33,9 +34,8 @@ async function launchApp(t, handler) {
 }
 
 async function signIn(page, base) {
-  await page.goto(base);
-  await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByLabel('Matric number or email').fill('UG25/QAT/9101');
+  await openSignInRoom(page, base);
+  await page.getByLabel('Matric / Staff ID').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
   await page.getByRole('button', {name: 'Chats'}).first().click();
@@ -175,7 +175,7 @@ test('Mute and pin persist across a reload; pin targets the row that was long-pr
   await page.waitForTimeout(2500);
   if (await page.getByRole('button', {name: 'Sign in'}).isVisible().catch(() => false)) {
     await page.getByRole('button', {name: 'Sign in'}).click();
-    await page.getByLabel('Matric number or email').fill('UG25/QAT/9101');
+    await page.getByLabel('Matric / Staff ID').fill('UG25/QAT/9101');
     await page.locator('#password').fill('Campus123');
     await page.locator('form button[type=submit]').click();
   }
@@ -217,9 +217,8 @@ test('Loading skeleton renders while chats load, then resolves to the list', asy
   const {state, handler} = chatsDouble();
   state.chatDelayMs = 1500;
   const {page, base} = await launchApp(t, handler);
-  await page.goto(base);
-  await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByLabel('Matric number or email').fill('UG25/QAT/9101');
+  await openSignInRoom(page, base);
+  await page.getByLabel('Matric / Staff ID').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
   await page.getByRole('button', {name: 'Chats'}).first().click();
@@ -254,6 +253,30 @@ test('Offline pill appears when the browser goes offline and clears on reconnect
   await page.getByText(/You're offline/).waitFor({state: 'visible', timeout: 5000});
   await page.context().setOffline(false);
   await page.getByText(/You're offline/).waitFor({state: 'detached', timeout: 5000});
+});
+
+test('A lost connection never shows the browser\'s own error, and offline the pill is the only notice', async (t) => {
+  const {handler} = chatsDouble();
+  const {page, base} = await launchApp(t, handler);
+  await signIn(page, base);
+  await rowButton(page, 'Ibrahim Sani').waitFor({state: 'visible', timeout: 15000});
+
+  // The phone still reports a network, but nothing gets through.
+  await page.route('**/rest/v1/**', (route) => route.abort('internetdisconnected'));
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  const notice = page.getByRole('alert').filter({hasText: 'You appear to be offline. Check your connection and try again.'});
+  await notice.waitFor({state: 'visible', timeout: 30000});
+  assert.equal(await page.getByText(/Failed to fetch/).count(), 0);
+
+  await page.context().setOffline(true);
+  await page.getByText(/You're offline/).waitFor({state: 'visible', timeout: 5000});
+  assert.equal(await notice.count(), 0, 'the pill already says it');
+
+  await page.unroute('**/rest/v1/**');
+  await page.context().setOffline(false);
+  await page.getByText(/You're offline/).waitFor({state: 'detached', timeout: 5000});
+  assert.equal(await notice.count(), 0, 'the notice does not outlive the connection problem');
+  assert.equal(await rowButton(page, 'Ibrahim Sani').count(), 1);
 });
 
 test('Delete chat: Cancel keeps the row; confirmation hides without archiving or erasing messages, including after reload', async (t) => {

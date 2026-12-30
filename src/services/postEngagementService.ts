@@ -222,6 +222,35 @@ export async function fetchPostReactionCounts(postIds: string[]): Promise<PostRe
   })).filter((row) => row.postId && row.emoji && row.count > 0);
 }
 
+/**
+ * When the reactions on these posts happened, inside a window, as epoch
+ * milliseconds per post. `post_reaction_times()` returns timestamps only —
+ * no user id, no emoji — so this can tell a hot post from a popular one
+ * without ever exposing who reacted. An empty answer means "no recent
+ * reactions", and a failed read is treated the same way: no chip beats a
+ * wrong chip.
+ */
+export async function fetchRecentReactionTimes(
+  postIds: string[],
+  windowMinutes: number,
+): Promise<Record<string, number[]>> {
+  const ids = [...new Set(postIds.filter(isUuid))];
+  if (ids.length === 0) return {};
+  const { data, error } = await supabase.rpc('post_reaction_times', {
+    p_posts: ids,
+    p_window_minutes: windowMinutes,
+  });
+  if (error || !Array.isArray(data)) return {};
+  const byPost: Record<string, number[]> = {};
+  for (const row of data as Array<Record<string, unknown>>) {
+    const postId = String(row.post_id ?? '');
+    const at = Date.parse(String(row.reacted_at ?? ''));
+    if (!postId || !Number.isFinite(at)) continue;
+    (byPost[postId] ??= []).push(at);
+  }
+  return byPost;
+}
+
 /** The account's muted people, newest first. Empty when the table cannot be read. */
 export async function fetchMutedUserIds(uid: string): Promise<string[]> {
   if (!uid) return [];

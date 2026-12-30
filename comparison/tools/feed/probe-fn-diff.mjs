@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { replayChain, repoRoot } from '/home/user/GSU-Connect/supabase/tests/chain/run-chain.mjs';
+const cur = await replayChain();
+const man = JSON.parse(readFileSync(path.join(repoRoot,'supabase/access/function-grants.json'),'utf8'));
+const names = new Set(man.functions.map(f=>f.signature));
+for (const [sig,row] of cur.final) if (!names.has(sig)) console.log('MISSING', sig, JSON.stringify(row), 'definer='+row.definer);
+const chain = new Set();
+for (const [sig] of cur.final) chain.add(sig);
+for (const f of man.functions) if (!chain.has(f.signature)) console.log('STALE', f.signature);

@@ -1,4 +1,6 @@
 import React from 'react';
+import { OfflineScreen } from '../components/ui/OfflineScreen';
+import { serverReachable } from './reachability';
 
 /**
  * Shared reload guard for failed lazy chunks.
@@ -16,6 +18,9 @@ import React from 'react';
  * (the Suspense fallback) by never settling the import — nothing is thrown.
  * Second failure: the reload did not help, so the error is surfaced to
  * AppErrorBoundary instead of looping.
+ *
+ * With no connection neither applies: a reload would swap the whole app for the
+ * browser's offline page. The screen says so and loads itself on reconnect.
  */
 export const CHUNK_RELOAD_KEY = 'gsu:chunk-reload';
 
@@ -105,10 +110,8 @@ export function createChunkRecoverer(
 }
 
 /**
- * Runs one lazy import with recovery. An import cancelled by
- * `vite:preloadError` + `preventDefault()` resolves to `undefined` instead of
- * rejecting; an undefined module or missing default export is treated as a
- * chunk failure, never passed on to React.
+ * Runs one lazy import with recovery. An undefined module or a missing default
+ * export is treated as a chunk failure, never passed on to React.
  */
 export async function chunkLoad<T>(
   load: () => Promise<{ default: T }>,
@@ -148,6 +151,83 @@ const recoverChunk = createChunkRecoverer({
   isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine),
 });
 
+/**
+ * What stands in for a screen that cannot be downloaded offline: `inline` in the
+ * page, `cover` for sheets and full-screen views, `none` for optional extras
+ * (prompts, badges) nobody asked to open.
+ */
+export type OfflineStandIn = 'inline' | 'cover' | 'none';
+
+const RECONNECT_CHECK_MS = 8000;
+
+/**
+ * Stylesheets that failed to download. Vite requests each one only once, so
+ * without this a screen opened after reconnecting would come back unstyled.
+ */
+const failedStyles = new Set<HTMLLinkElement>();
+if (typeof window !== 'undefined') {
+  window.addEventListener?.('error', ({ target }) => {
+    if (target instanceof HTMLLinkElement && target.rel === 'stylesheet') failedStyles.add(target);
+  }, true);
+}
+
+/** Requests the failed stylesheets again; rejects if any fails a second time. */
+function reloadFailedStyles(): Promise<unknown> {
+  return Promise.all([...failedStyles].map((failed) => new Promise<void>((resolve, reject) => {
+    const retry = failed.cloneNode() as HTMLLinkElement;
+    retry.onload = () => resolve();
+    retry.onerror = () => reject(new Error(`Could not load ${retry.href}`));
+    failedStyles.delete(failed);
+    failed.replaceWith(retry);
+  })));
+}
+
+/** Shows the stand-in, then swaps in the real component once it downloads. */
+function resumeWhenOnline<T extends React.ComponentType<any>>(
+  load: () => Promise<{ default: T }>,
+  standIn: OfflineStandIn,
+): T {
+  let ready: T | null = null;
+  const Resumable = (props: Record<string, unknown>) => {
+    const [Screen, setScreen] = React.useState<T | null>(() => ready);
+    React.useEffect(() => {
+      if (Screen) return;
+      let live = true;
+      let busy = false;
+      const attempt = async () => {
+        if (busy) return;
+        busy = true;
+        // Once the server answers, a failure is an ordinary one: some browsers
+        // also remember a failed import, and the reload clears that.
+        const mod = (await serverReachable()) && live
+          ? await chunkLoad(load, recoverChunk).catch(() => null)
+          : null;
+        busy = false;
+        if (!mod) return;
+        ready = mod.default;
+        if (live) setScreen(() => mod.default);
+      };
+      // Straight away too: the screen may be reopened long after reconnecting.
+      void attempt();
+      const timer = window.setInterval(() => void attempt(), RECONNECT_CHECK_MS);
+      const onOnline = () => void attempt();
+      window.addEventListener('online', onOnline);
+      return () => {
+        live = false;
+        window.clearInterval(timer);
+        window.removeEventListener('online', onOnline);
+      };
+    }, [Screen]);
+    if (Screen) return React.createElement(Screen as React.ComponentType<any>, props);
+    if (standIn === 'none' || props.open === false) return null;
+    return React.createElement(OfflineScreen, {
+      layout: standIn,
+      onClose: props.onClose as (() => void) | undefined,
+    });
+  };
+  return Resumable as unknown as T;
+}
+
 interface RetryableChunk {
   /** Re-requests the import if this chunk is in the failed state. */
   retryFailed: () => boolean;
@@ -170,17 +250,30 @@ export function retryFailedChunks(): boolean {
 
 /**
  * Drop-in replacement for `React.lazy(() => import(...))` that recovers from
- * deleted/failed chunks instead of crashing (F02), and can retry a failed
- * import in place. React.lazy caches a rejected import forever, so a Retry
- * button needs this wrapper to re-request the chunk.
+ * deleted/failed chunks instead of crashing (F02), can retry a failed import in
+ * place (React.lazy caches a rejected import forever), and shows the offline
+ * stand-in for screens that cannot be downloaded without a connection.
  */
 export function lazyChunk<T extends React.ComponentType<any>>(
   load: () => Promise<{ default: T }>,
+  standIn: OfflineStandIn = 'none',
 ): React.LazyExoticComponent<T> {
+  const loadStyled = () => (failedStyles.size > 0 ? reloadFailedStyles().then(load) : load());
   let status: 'idle' | 'pending' | 'ready' | 'failed' = 'idle';
   let pending: Promise<void> | null = null;
   let Component: T | null = null;
   let failure: unknown = null;
+
+  // The first automatic attempt goes through the guarded policy; if the server
+  // is unreachable it shows the stand-in instead of reloading into a blank page.
+  const firstAttempt = async (): Promise<{ default: T }> => {
+    try {
+      return await chunkLoad(loadStyled, (error) => Promise.reject(error));
+    } catch (error) {
+      if (!(await serverReachable())) return { default: resumeWhenOnline(loadStyled, standIn) };
+      return recoverChunk(error);
+    }
+  };
 
   const start = (retry: boolean) => {
     if (status === 'pending') return;
@@ -190,7 +283,7 @@ export function lazyChunk<T extends React.ComponentType<any>>(
       // A retry is an explicit user action (or a Back navigation): try the
       // network again directly instead of spending the reload guard a second
       // time. The guarded policy stays for the first automatic attempt.
-      request = retry ? load() : chunkLoad(load, recoverChunk);
+      request = retry ? chunkLoad(loadStyled, (error) => Promise.reject(error)) : firstAttempt();
     } catch (error) {
       failure = error;
       status = 'failed';

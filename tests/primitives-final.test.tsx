@@ -162,7 +162,8 @@ test('Data states: layout-matched shimmer skeletons, 76px empty tile, floating o
   assert.match(offline, /Some actions need a connection\. Check unsent messages after reconnecting\./);
   assert.doesNotMatch(offline, /Messages will send when you reconnect/);
 
-  const app = read('src/App.tsx');
+  // The offline capsule renders from the shell (MainShell), not App.
+  const app = read('src/components/shell/MainShell.tsx');
   assert.match(app, /<OfflinePill \/>/);
   assert.doesNotMatch(app, /Offline · Showing saved content\. Messages will send/);
 });

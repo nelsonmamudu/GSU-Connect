@@ -9,6 +9,7 @@ import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
 import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
+import { requestErrorText } from '../lib/requestError';
 
 interface SavedScreenProps {
   currentUser: AppUser;
@@ -44,7 +45,7 @@ export const SavedScreen: React.FC<SavedScreenProps> = ({
         await serverToggleSavedPost(currentUser.uid, postId);
         setSavedIds(readSavedPostIds(currentUser.uid));
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not remove this bookmark. Please try again.');
+        setError(requestErrorText(err, 'Could not remove this bookmark. Please try again.'));
       }
     })();
   };

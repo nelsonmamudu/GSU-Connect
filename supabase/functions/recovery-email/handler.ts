@@ -1,4 +1,10 @@
-// Recovery-email verification Edge Function — request + confirm only.
+// Recovery-email verification Edge Function — request + confirm, and p.536's sendCode + verifyCode.
+//
+// Four actions, one inbox. `send`/`confirm` are the shipped link pair. `sendCode`/`verifyCode` are the
+// Door Book's six-digit version of the same promise (p.536 draws code boxes, not a link), and they
+// keep every gate the link path has — Turnstile before any charge, the fresh-auth requirement when an
+// inbox is being replaced, a salted IP, a response floor — because they protect the same thing: the
+// address that gets to reset this account's password.
 //
 // Flow: an authenticated user requests a verification link for a candidate
 // inbox. We mail a single-use, 60-minute https link carrying a 256-bit token
@@ -33,6 +39,12 @@ interface Dependencies {
   ): Promise<{ data?: unknown; error: { message?: string } | null }>;
   appUrl(): string | undefined;
   deliver(address: string, link: string): Promise<boolean>;
+  /**
+   * p.536: mail the 6-digit code instead of a link. Optional on purpose — a project without a code
+   * template cannot silently fall back to mailing a link, because the screen has nothing to type into.
+   * With `deliverCode` absent, `action:'sendCode'` refuses (503) and the row stays unverified.
+   */
+  deliverCode?(address: string, code: string, minutes: number): Promise<boolean>;
   /** Best-effort notice to the OLD inbox after a successful change. Never gates the confirm. */
   notifyChange?(previous: string, current: string): Promise<boolean>;
 }
@@ -190,6 +202,49 @@ const INVALID_LINK = 'Link invalid, expired or already used. Request a fresh lin
 const EMAIL_RE = /^[a-z0-9][a-z0-9._+-]*@[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/;
 
 /**
+ * p.536 — the same inbox, confirmed by typing six digits instead of opening a link.
+ *
+ * The design prints code boxes and the line "Codes expire after 15 minutes", so the window is a
+ * constant the mail body and the client countdown agree on; the database holds the expiry it was
+ * issued with, and this function never trusts a countdown from the browser.
+ *
+ * Only the digest goes to the database, and it is keyed by a secret rather than a bare SHA-256: a
+ * 6-digit code is a million possibilities, so an unkeyed digest in a leaked table is the code.
+ * `recovery-code:<account>:<code>` binds the digest to the account that was mailed, so a code issued
+ * for one account cannot be typed on another even by something that can compute digests.
+ */
+const CODE_TTL_MINUTES = 15;
+const CODE_RE = /^\d{6}$/;
+const INVALID_CODE = 'That code is not right.';
+
+const jsonReply = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), { status, headers });
+
+/** Uniform 6 digits: 256 is not a multiple of 10, so out-of-range bytes are redrawn, not folded. */
+const randomCode = (): string => {
+  const bytes = new Uint8Array(6);
+  for (let i = 0; i < bytes.length; i += 1) {
+    let value = 0;
+    do {
+      value = crypto.getRandomValues(new Uint8Array(1))[0];
+    } while (value >= 250);
+    bytes[i] = value % 10;
+  }
+  return Array.from(bytes, (d) => String(d)).join('');
+};
+
+/** i••••@gmail.com — the shape the frame prints under "We sent a code to". */
+const maskAddress = (mail: string): string => {
+  const at = mail.indexOf('@');
+  if (at <= 0) return mail;
+  const name = mail.slice(0, at);
+  const domain = mail.slice(at);
+  const head = name.slice(0, 1);
+  const tail = name.length > 2 ? name.slice(-1) : '';
+  return `${head}${'•'.repeat(Math.max(3, name.length - 2))}${tail}${domain}`;
+};
+
+/**
  * The installed app's own link, matching the gsuconnect:// intent filter.
  * A constant: the mailed address can only ever be this registered callback,
  * never something assembled from the request.
@@ -240,6 +295,111 @@ export function recoveryEmailHandler(deps: Dependencies) {
           200,
           'This inbox is now your verified recovery address.'
         );
+      }
+
+      // ---- sendCode: p.536, mail six digits instead of a link ---------------
+      //
+      // Same gates, same order, as `send`: Turnstile before any RPC or quota charge, the fresh-auth
+      // requirement when an inbox is being replaced, the IP hashed rather than stored, the response
+      // floor on the Turnstile-failure branch. What differs is the credential: a code, digested with
+      // the pepper below, and no link anywhere — which is the whole point of the page.
+      if (input.action === 'sendCode') {
+        const mail = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+        if (mail.length > 254 || !EMAIL_RE.test(mail)) {
+          return jsonReply(400, { ok: false, message: 'Enter a valid email address' });
+        }
+        // Config before crypto: a project with no code template must not spend a Turnstile
+        // verification, an issue row and a rate-limit slot to discover it cannot mail. This answers the
+        // same for every caller, so it is a build fact, not account state.
+        if (!deps.deliverCode) {
+          return jsonReply(503, { ok: false, message: 'Code delivery is not switched on for this project.' });
+        }
+        const nativeApp = isNativeAppRequest(req, (input as { platform?: unknown }).platform);
+        if (!nativeApp && !(await verifyTurnstile((input as { captchaToken?: unknown }).captchaToken, deps.turnstileSecret()))) {
+          await waitResponseFloor(startedAt);
+          // Identical to a real success, so a failing bot learns nothing about which check refused it.
+          return jsonReply(200, { ok: true, maskedEmail: maskAddress(mail), minutes: CODE_TTL_MINUTES });
+        }
+        const binding = await deps.rpc('has_verified_recovery', { u });
+        if (binding.error) return jsonReply(503, { ok: false, message: 'Could not send a code right now. Try again later.' });
+        if (binding.data === true && !hasFreshAuthentication(auth.slice(7))) {
+          return jsonReply(403, {
+            ok: false,
+            code: 'reauth_required',
+            message: 'Sign in again to change your recovery email.',
+          });
+        }
+        const pepper = deps.turnstileSecret()?.trim();
+        if (!pepper) return jsonReply(503, { ok: false, message: 'Could not send a code right now. Try again later.' });
+
+        const clientIp = extractClientIp(req);
+        const ipHash = clientIp ? await hmacSha256(pepper, `recovery-ip:${clientIp}`) : '';
+        const code = randomCode();
+        const r = await deps.rpc('issue_recovery_email_code', {
+          u,
+          mail,
+          code_digest: await hmacSha256(pepper, `recovery-code:${u}:${code}`),
+          ip_hash: ipHash,
+        });
+        if (r.error) {
+          const msg = String(r.error.message || '');
+          if (msg.includes('Too many codes')) return jsonReply(429, { ok: false, message: 'Too many codes sent. Try again in a little while.' });
+          if (msg.includes('approved account')) return jsonReply(403, { ok: false, message: 'Confirm your account before adding a recovery email.' });
+          if (msg.includes('valid email')) return jsonReply(400, { ok: false, message: 'Enter a valid email address' });
+          return jsonReply(400, { ok: false, message: 'Could not send a code right now. Try again later.' });
+        }
+
+        // The row exists before the mail does — as in `send`, where the challenge is issued and then
+        // delivered — so a failed send leaves an expiring code rather than a half-written promise, and
+        // the caller is told it failed rather than being shown the confirmation the row would imply.
+        return (await deps.deliverCode(mail, code, CODE_TTL_MINUTES))
+          ? jsonReply(200, { ok: true, maskedEmail: maskAddress(mail), minutes: CODE_TTL_MINUTES })
+          : jsonReply(503, { ok: false, message: 'Delivery failed. Try again later.' });
+      }
+
+      // ---- verifyCode: exchange the six digits for the bound inbox ----------
+      //
+      // The submitted address is deliberately ignored: `verify_recovery_email_code` binds the email
+      // stored on the live code row, so nothing typed here can steer which inbox becomes the
+      // recovery address. Only the account's own session (or the service role) reaches the RPC.
+      if (input.action === 'verifyCode') {
+        const code = typeof input.code === 'string' ? input.code.trim() : '';
+        if (!CODE_RE.test(code)) return jsonReply(400, { ok: false, message: INVALID_CODE });
+        const pepper = deps.turnstileSecret()?.trim();
+        if (!pepper) return jsonReply(503, { ok: false, message: 'Could not check that code. Try again.' });
+        const r = await deps.rpc('verify_recovery_email_code', {
+          u,
+          code_digest: await hmacSha256(pepper, `recovery-code:${u}:${code}`),
+        });
+        if (r.error) {
+          const msg = String(r.error.message || '');
+          // The frame separates the two answers: expired offers "Send again", a wrong code counts down.
+          if (msg === 'expired') {
+            return jsonReply(400, { ok: false, expired: true, message: 'That code has expired. Send yourself a new one.' });
+          }
+          if (msg.includes('already linked')) {
+            return jsonReply(409, { ok: false, message: 'That address is already linked to another account.' });
+          }
+          if (msg.includes('tries left') || msg.includes('That code is not right')) {
+            return jsonReply(400, { ok: false, message: msg });
+          }
+          if (msg.includes('Too many tries')) return jsonReply(429, { ok: false, message: msg });
+          return jsonReply(400, { ok: false, message: 'Send a new code and try again.' });
+        }
+        const bound = (r.data ?? {}) as { previous?: string | null; current?: string | null };
+        if (
+          typeof bound.previous === 'string' &&
+          bound.previous &&
+          bound.previous !== bound.current &&
+          deps.notifyChange
+        ) {
+          try {
+            await deps.notifyChange(bound.previous, bound.current ?? '');
+          } catch {
+            console.error('recovery-email: change notification failed');
+          }
+        }
+        return jsonReply(200, { ok: true, message: 'This inbox is now your verified recovery address.' });
       }
 
       // ---- send: issue a fresh challenge -----------------------------------

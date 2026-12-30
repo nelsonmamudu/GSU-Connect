@@ -3,6 +3,7 @@ import { lazyChunk } from '../../lib/lazyChunk';
 import { Bell, ChevronLeft } from 'lucide-react';
 import type { AppUser } from '../../types';
 import { UserAvatar } from '../UserAvatar';
+import { BrandMark } from '../system/BrandMark';
 import { haptic } from '../../lib/haptics';
 import { focusRing } from '../ui/styles';
 import { GlassBend } from '../system/GlassBend';
@@ -13,22 +14,18 @@ const NotificationBell = lazyChunk(() =>
   import('../NotificationCentre').then((m) => ({ default: m.NotificationBell })),
 );
 
-export function greetingForHour(date = new Date()): string {
-  const hour = date.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-}
-
 export function AvatarButton({
   user,
   active,
   online = true,
+  size = 'md',
   onClick,
 }: {
   user: AppUser;
   active?: boolean;
   online?: boolean;
+  /** The design's Home bar uses the 32px avatar; pushed bars keep 40px. */
+  size?: 'sm' | 'md';
   onClick: () => void;
 }) {
   return (
@@ -49,7 +46,7 @@ export function AvatarButton({
         name={user.fullName}
         photoURL={user.photoURL}
         avatarId={user.avatarId}
-        size="md"
+        size={size}
         roundedClass="rounded-full"
         online={online}
         fallbackClassName="bg-brand-fill text-on-brand"
@@ -81,10 +78,18 @@ interface ScreenHeaderProps {
    * `large` (default): transparent bar over a 34px Large Title; past 30px of
    * scroll the glass bar + centred 17px title fade in (Final §4.1).
    * `compact`: fixed glass bar from the start (Profile, Admin, detail screens).
+   * `brand`: Home only — the design's header. Avatar on the left, the wordmark in
+   * the middle, then the contextual action and the bell on the right, and no
+   * Large Title underneath: the feed starts straight after the tab row.
    */
-  variant?: 'large' | 'compact';
+  variant?: 'large' | 'compact' | 'brand';
   /** Wide content column (Chats split view / Admin) instead of 720pt. */
   wide?: boolean;
+  /**
+   * Pushed bar with the bare green chevron the design draws on 383 — no glass
+   * circle behind it. Only My attendance asks for this.
+   */
+  plainBack?: boolean;
 }
 
 /**
@@ -112,9 +117,11 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   shellBackAttr = true,
   variant = 'large',
   wide = false,
+  plainBack = false,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
-  const isCompact = variant === 'compact';
+  const isBrand = variant === 'brand';
+  const isCompact = variant === 'compact' || isBrand;
 
   useEffect(() => {
     if (isCompact) return;
@@ -147,11 +154,48 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   return (
     <>
               <div
-          className={`sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] transition-[background-color,box-shadow] duration-200 ${
-            barSolid ? 'glass-bar' : 'bg-transparent'
+          className={`sticky top-0 z-30 ${
+            // Root tabs keep the capsule off the top edge where there is no
+            // status-bar inset (a browser tab). Pushed bars stay flush.
+            onBack || isBrand
+              ? 'pt-[env(safe-area-inset-top,0px)]'
+              : 'pt-[max(10px,env(safe-area-inset-top))]'
+          } transition-[background-color,box-shadow] duration-200 ${
+            isBrand ? 'bg-bar' : barSolid ? 'glass-bar' : 'bg-transparent'
           }`}
+          style={
+            isBrand
+              ? ({ backdropFilter: 'blur(20px) saturate(180%)', WebkitBackdropFilter: 'blur(20px) saturate(180%)' } as React.CSSProperties)
+              : undefined
+          }
         >
-          {barSolid ? <GlassBend /> : null}
+          {barSolid && !isBrand ? <GlassBend /> : null}
+          {isBrand ? (
+            /* Design `HomeHeader`: 48px bar, 32px avatar, the mark + wordmark
+               centred by justify-between, then two 34px fill chips. */
+            <div className={`relative mx-auto flex h-12 w-full items-center justify-between px-4 ${colWidth}`}>
+              <AvatarButton user={user} onClick={onOpenProfile} online={false} size="sm" />
+              <div className="flex min-w-0 items-center gap-1.5 text-[19px] font-bold tracking-[-0.03em] text-ink">
+                <BrandMark size={22} />
+                <span className="truncate">GSU Connect</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2.5">
+                {contextual}
+                {showBell &&
+                  (onOpenNotifications ? (
+                    <Suspense
+                      fallback={
+                        <span aria-hidden="true" className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-fill text-ink">
+                          <Bell className="h-[17px] w-[17px]" strokeWidth={2.2} />
+                        </span>
+                      }
+                    >
+                      <NotificationBell uid={user.uid} onOpen={onOpenNotifications} variant="chip" />
+                    </Suspense>
+                  ) : null)}
+              </div>
+            </div>
+          ) : (
           <div
           className={`relative mx-auto flex h-[44px] w-full items-center justify-between gap-2 px-[14px] ${colWidth}`}
         >
@@ -165,12 +209,21 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                 }}
                 aria-label={backLabel}
                 data-shell-back={shellBackAttr ? 'true' : undefined}
-                className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing}`}
+                className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing} ${
+                  /* 383: the design sets the bare chevron at the page's 16px
+                     padding; this shell pads the page, so pull the control back. */
+                  plainBack ? '-ml-[25px]' : ''
+                }`}
               >
-                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
-                  {/* Zip parity: chrome back chevron at 2.4 stroke. */}
-                  <ChevronLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
-                </span>
+                {plainBack ? (
+                  /* 383: the design's bare chevron, 28px at 2.6, no circle. */
+                  <ChevronLeft className="-ml-2 h-7 w-7 text-brand" strokeWidth={2.6} aria-hidden="true" />
+                ) : (
+                  <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
+                    {/* Zip parity: chrome back chevron at 2.4 stroke. */}
+                    <ChevronLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
+                  </span>
+                )}
               </button>
             ) : null}
             {/* Root tabs left-align the collapsed title into the empty leading
@@ -218,7 +271,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
             ) : (
               <>
                 {showCapsule && (
-                  <div className="glass ds-header-capsule shrink-0">
+                  <div className={`glass ds-header-capsule shrink-0${contextual ? ' flex items-center' : ''}`}>
                     {contextual}
                     {contextual && showBell && onOpenNotifications && (
                       <span aria-hidden="true" className="h-5 w-[0.5px] shrink-0 bg-line-strong" />
@@ -245,6 +298,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
             )}
           </div>
         </div>
+          )}
       </div>
 
       {!isCompact && (

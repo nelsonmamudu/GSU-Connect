@@ -50,6 +50,14 @@ const handler = recoveryEmailHandler({
         'Confirm your GSU Connect recovery email',
         `Open this link while signed in to the GSU Connect account that requested it. It expires in 60 minutes. If you did not request it, ignore it.\n\n${link}`
       ),
+    // p.536: the six-digit answer to "is this really your inbox". Present on this project, so the
+    // code actions are switched on here — the handler refuses them where the template is missing.
+    deliverCode: (mail: string, code: string, minutes: number) =>
+      brevo(
+        mail,
+        'Your GSU Connect recovery code',
+        `Your GSU Connect recovery code is ${code}. It expires in ${minutes} minutes.\n\nGSU Connect will never ask you for this code in an email, a message or a phone call. If you did not request it, nothing has happened to your account — you can ignore this message.`
+      ),
     notifyChange: (previous: string, _current: string) =>
       brevo(
         previous,

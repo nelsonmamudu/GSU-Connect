@@ -46,7 +46,7 @@ import { AvatarPickerDialog } from './AvatarPickerDialog';
 import { ShareSheet } from './ShareSheet';
 import { useToast, type ToastTone } from './system/Toast';
 import type { Badge, BadgeFamily, PointsBreakdown, StreakState } from '../lib/engagement';
-import { useFeatureFlag } from '../config/featureFlags';
+import { useFeature } from '../lib/featureFlags';
 
 export type { AppTheme };
 
@@ -105,8 +105,8 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   canAccessAdmin = false,
   reviewCount = 0,
 }) => {
-  const momentsEnabled = useFeatureFlag('moments');
-  const confessionsEnabled = useFeatureFlag('confessions');
+  const momentsEnabled = useFeature('moments');
+  const confessionsEnabled = useFeature('confessions');
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
   const [profileSheet, setProfileSheet] = useState<'card' | 'posts' | 'moments' | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -218,7 +218,23 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   const unlockedBadges = allBadges.filter((b) => b.unlocked);
   const levelLabel = formatCompactLevelLabel(currentUser.level, currentUser.is_alumni);
 
-  const namedPosts = myPosts.filter((p) => p.postAs !== 'anonymous' && p.category !== 'Confession');
+  /* What the profile lists as "your posts": the named ones, archived posts left
+     out because this sheet is the public face of the account (row 97's Archive
+     takes a post off the profile and out of the feed while My posts keeps it),
+     and a pinned post leading the list — the only place a pin lands until the
+     profile's pinned slot itself is built (row 101). `sort` is stable, so the
+     rest keep the newest-first order the read returns. */
+  const namedPosts = myPosts
+    .filter(
+      (p) =>
+        p.postAs !== 'anonymous' &&
+        p.category !== 'Confession' &&
+        !p.archivedAt &&
+        // A deleted post is not on your profile either — it waits in Recently
+        // deleted (design p.99) and comes back only if you restore it.
+        !p.deletedAt,
+    )
+    .sort((a, b) => Number(Boolean(b.pinnedAt)) - Number(Boolean(a.pinnedAt)));
   const savedIds = readSavedPostIds(currentUser.uid);
   void savedVersion;
   const savedPosts = [...confessions, ...namedPosts].filter(
@@ -540,7 +556,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
                 key={post.id}
                 wrap
                 title={post.poll?.question || post.text}
-                subtitle={`${post.category} · ${formatShortTime(post.createdAt)}`}
+                subtitle={`${post.pinnedAt ? 'Pinned · ' : ''}${post.category} · ${formatShortTime(post.createdAt)}`}
                 chevron
                 onClick={
                   onOpenPost

@@ -7,6 +7,7 @@ import {createServer as createHttpServer} from 'node:http';
 import {createServer} from 'vite';
 import {chromium} from 'playwright-core';
 import {chatsDouble} from './chats-list-fixture.mjs';
+import { openSignInRoom } from './launch-signin-helper.mjs';
 
 if (!process.env.CHROMIUM_PATH) throw new Error('CHROMIUM_PATH is required for prototype alignment tests.');
 
@@ -121,8 +122,7 @@ test('prototype fidelity: real feed, Library and Chats controls', async t => {
   for (const settings of [{width:320},{width:393,dark:true},{width:320,xl:true},{width:1280}]) {
     await t.test(`Chats filter strip at ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);
-      await page.goto(base);
-      await page.getByRole('button',{name:'Sign in',exact:true}).click();
+      await openSignInRoom(page, base);
       await page.locator('#idNumber').fill('UG25/QAT/9101');
       await page.locator('#password').fill('Campus123');
       await page.locator('form button[type=submit]').click();

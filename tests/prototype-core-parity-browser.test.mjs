@@ -30,7 +30,7 @@ async function launchApp(t, handler) {
 async function signIn(page, base) {
   await page.goto(base);
   await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByLabel('Matric number or email').fill('UG25/QAT/9101');
+  await page.getByLabel('Matric / Staff ID').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
   await page.getByRole('button', {name: 'Chats'}).first().click();
@@ -78,5 +78,5 @@ test('original A root geometry, literal wording and pinned-room navigation',{ski
  await segments.getByRole('tab',{name:'Rides',exact:true}).click();
  await page.waitForFunction(()=>{const t=document.querySelector('[aria-label=\"Explore sections\"]'),s=t?.querySelector('.gx-seg-thumb');if(!t||!s)return false;const a=t.getBoundingClientRect(),b=s.getBoundingClientRect();return Math.abs(a.right-b.right-2)<0.2;});
  await nav.getByRole('button',{name:'Pulse',exact:true}).click();
- await page.getByRole('button',{name:/What's happening on campus\?/}).waitFor();
+ await page.getByRole('button',{name:'Create',exact:true}).waitFor();
 });

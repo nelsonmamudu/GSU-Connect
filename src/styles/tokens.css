@@ -16,8 +16,11 @@
  *
  * Green has two explicit roles so dark mode matches the Final prototype AND AA:
  *   - `--brand` (text/icons/borders): #0A7A4F light, #4BE0A0 dark.
- *   - `--brand-fill` (+ `--brand-fill-hover`): rich #0A7A4F in BOTH themes with
- *     white `--on-brand` (5.37:1), never neon mint buttons in dark mode.
+ *   - `--brand-fill` (+ `--brand-fill-hover`): the design's #00875A in the light
+ *     with a white `--on-brand` (4.8:1), and the design's mint #2BD68C in the
+ *     dark with a BLACK `--on-brand` (11.1:1) — white on that mint is 1.89:1,
+ *     which is why the dark label is ink and not paper. `--on-accent` follows
+ *     `--on-brand` in both themes.
  *
  * Legacy semantic names (`--color-canvas`, `--color-brand-subtle`,
  * `--color-hi`, `--color-mute`, …) alias these tokens so screens migrate one
@@ -78,12 +81,8 @@
   /* Exact Final prototype token names, aliased onto the app's semantic roles. */
   --tint: #0a7a4f;
   --tint2: #12a56c;
-  --deep: #0b3d2e;
-  --orange: #ff9500;
-  --blue: #0a84ff;
-  --purple: #af52de;
+  --indigo: #5856d6;
   --card: var(--surface);
-  --card2: var(--sunken);
   --sunk: #ebeeea;
   --label: var(--ink);
   --label2: #47504b;
@@ -93,16 +92,11 @@
   --tint-text: #0a7a4f;
   --wash-a: rgba(10, 122, 79, 0.15);
   --wash-b: rgba(246, 185, 26, 0.18);
-  --incoming: #ffffff;
-  --out-a: #12a56c;
-  --out-b: #0a7a4f;
   --glass-rgb: 255, 255, 255;
   --rim: 255, 255, 255;
   --edge: 0.07;
   --shadow-rgb: 8, 40, 28;
   --gi: var(--glass-level, 0.6);
-  --ga: calc(0.30 + var(--gi) * 0.42);
-  --gb: calc(10px + var(--gi) * 16px);
   --spring: linear(0, .103, .317, .543, .734, .873, .962, 1.011, 1.032, 1.037, 1.032, 1.024, 1.016, 1.009, 1.004, 1.001, .999, .999, .999, .999, .999, 1, 1 100%);
   --spring-soft: linear(0, .059, .189, .344, .494, .627, .736, .821, .884, .93, .961, .982, .995, 1.002, 1.005, 1.007, 1.007, 1.006, 1.005, 1.004, 1.003, 1.002, 1.002, 1.001, 1.001, 1, 1 100%);
   --out: cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -113,35 +107,47 @@
   --mono: "SF Mono", ui-monospace, Menlo, "JetBrains Mono", monospace;
 
   /* Surfaces & ink (Final --bg / --card / --card2 / --l1). */
-  --bg: #f2f4f1;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --sunken: #f4f6f3;
+  --sunken: #f2f2f7;
+  /* The bar the Home header + tab row sit on (design `--bar`). */
+  --bar: rgba(250, 250, 252, 0.94);
   --ink: #0b0f0d;
   /* Counter chips: white on #FF3B30 is only 3.55:1, so the chip uses a
      deeper red that clears AA for 11px text. The dot keeps #FF3B30. */
   --red-badge: #c42016;
-  --ink-2: #3c4043;
+  --ink-2: #5f6367;
   --ink-3: #596066;
-  --line: rgba(60, 60, 67, 0.13);
+  --line: rgba(60, 60, 67, 0.16);
   --line-strong: rgba(60, 60, 67, 0.24);
 
   /* iOS system fills (segmented tracks, search fields, poll options). */
   --fill: rgba(120, 120, 128, 0.12);
   --fill-2: rgba(120, 120, 128, 0.2);
 
+  /* Sign-up chapter (design 15-56) surfaces that are painted inline rather than
+     through a utility class: the design's neutral well, its soft green and red
+     tints, the group card the dark department list draws, the sheet scrim and
+     the selected handle chip. Both themes declare all six so an inline style
+     needs no theme branch. */
+
   /* GSU Green — one tint for actions, active states, links, chat unread. */
-  --brand: #0a7a4f;
-  --brand-fill: #0a7a4f;
-  --brand-fill-hover: #096b45;
+  /* The design's accent. The fill is #00875A (white on it is 4.55:1); the text
+     and icon role is one step deeper (#007A51, 5.38:1 on white) so links, tab
+     labels and icons still clear AA on the tinted canvas and the soft green. */
+  --brand: #007a51;
+  --brand-glow: radial-gradient(120% 80% at 50% 0%, #17c98a 0%, #00875a 45%, #02402c 100%);
+  --brand-fill: #00875a;
+  --brand-fill-hover: #00704a;
   --tint-2: #12a56c;
-  --brand-soft: #e5f0ea;
-  --brand-ink: #075e3b;
-  --brand-deep: #0b3d2e;
+  --brand-soft: #e3f2ec;
+  --brand-ink: #00613f;
+  --brand-deep: #00402c;
   --on-brand: #ffffff;
-  --tint-bg: rgba(10, 122, 79, 0.11);
+  --tint-bg: rgba(0, 135, 90, 0.11);
 
   /* Gold — deadlines, streaks, rewards, the sun motif. Fill, never body text. */
-  --gold: #f6b91a;
+  --gold: #f5a300;
   --gold-soft: #fdf3d3;
   --gold-ink: #7a5200;
   --on-gold: #0b0f0d;
@@ -152,9 +158,12 @@
      the page background inside applyAccentPrefs (JS), so the soft surfaces
      lean without a CSS color-mix. Brand greens and gold stay fixed. */
   --accent: var(--brand-fill);
-  --accent-ink: #075537;
-  --accent-soft: #dff2ea;
+  --accent-ink: #00643f;
+  --accent-soft: #e3f2ec;
   --on-accent: var(--on-brand);
+  /* The deep-green hero card is dark in both themes, so its label stays white
+     even though a bright accent fill in the dark carries ink. */
+  --on-brand-deep: #ffffff;
 
   /* Red — system alerts/badges, cancelled class, urgent radar only. */
   --red: #ff3b30;
@@ -171,8 +180,6 @@
   --pink: #ff2d55;
   --pink-soft: #fdeaf0;
   --pink-ink: #b81d43;
-  --purple: #af52de;
-  --orange: #ff9f0a;
   --teal: #30b0c7;
 
   --night: #070a08;
@@ -197,22 +204,10 @@
     rgba(255, 255, 255, 0.14) 100%
   );
 
-  /* RULE 4: ONE wash on every screen — green top-left 15%, gold top-right 18%. */
-  --wash:
-    radial-gradient(120% 46% at 0% 0%, rgba(10, 122, 79, 0.15), transparent 62%),
-    radial-gradient(90% 40% at 100% 0%, rgba(246, 185, 26, 0.18), transparent 62%);
-
-  /* Radii (Final §3.3): cards/groups 22, inner 16–18, notice 24, hero 28, sheet 38. */
-  --r-card: 22px;
-  --r-notice: 24px;
-  --r-hero: 28px;
-  --r-inner: 16px;
-  --r-sheet: 38px;
-
-  /* Content cards rest flat on a 0.5px hairline; only heroes/popovers lift. */
+  /* The design's canvas is flat white: no ambient tint behind the content. */
+  --wash: none;
   --sh-card: 0 0 0 0.5px var(--line);
-  --sh-hero: 0 18px 36px rgba(11, 61, 46, 0.3);
-  --sh-pop: 0 18px 48px -12px rgba(10, 40, 25, 0.28);
+
 }
 
 html.dark {
@@ -224,14 +219,14 @@ html.dark {
   --tint-text: #4be0a0;
   --wash-a: rgba(10, 122, 79, 0.28);
   --wash-b: rgba(246, 185, 26, 0.1);
-  --incoming: #232927;
   --glass-rgb: 34, 40, 37;
   --edge: 0.4;
   --shadow-rgb: 0, 0, 0;
 
-  --bg: #070a08;
-  --surface: #151917;
-  --sunken: #1d2220;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --sunken: #1d1d1f;
+  --bar: rgba(24, 24, 26, 0.92);
   --ink: #f5f8f6;
   --red-badge: #c42016;
   --ink-2: #b4bbb7;
@@ -242,24 +237,28 @@ html.dark {
   --fill: rgba(120, 120, 128, 0.24);
   --fill-2: rgba(120, 120, 128, 0.36);
 
-  /* Tint text/icons brighten to #4BE0A0; solid buttons stay rich #0A7A4F + white. */
-  --brand: #4be0a0;
-  --brand-fill: #0a7a4f;
-  --brand-fill-hover: #096b45;
+  /* The design brightens the accent to #2BD68C in the dark and sets the label
+     on a filled button to black (white on #2BD68C is 1.8:1, unreadable). */
+  --brand: #2bd68c;
+  --brand-fill: #2bd68c;
+  --brand-fill-hover: #24bd7b;
   --tint-2: #12a56c;
-  --brand-soft: #152b21;
-  --brand-ink: #4be0a0;
+  --brand-soft: #072217;
+  --brand-ink: #2bd68c;
   --brand-deep: #0b3d2e;
-  --on-brand: #ffffff;
-  --tint-bg: rgba(75, 224, 160, 0.16);
+  --on-brand: #000000;
+  --tint-bg: rgba(43, 214, 140, 0.16);
 
-  --gold: #f6b91a;
+  --gold: #f5a300;
   --gold-soft: #2b250f;
   --gold-ink: #ffd45e;
   --on-gold: #0b0f0d;
 
-  /* Accent ink/soft flip for the dark canvas; the fill and on-accent
-     white text stay the same as :root (inherited). */
+  /* Accent ink/soft flip for the dark canvas, and the fill and its label are
+     re-declared here so they resolve against THIS theme's values: a custom
+     property declared in :root keeps the colour it had there. */
+  --accent: var(--brand-fill);
+  --on-accent: var(--on-brand);
   --accent-ink: var(--brand-ink);
   --accent-soft: #12271e;
 
@@ -275,8 +274,6 @@ html.dark {
   --pink: #ff2d55;
   --pink-soft: #2e141c;
   --pink-ink: #ff8fa8;
-  --purple: #bf5af2;
-  --orange: #ff9f0a;
   --teal: #40c8e0;
 
   --night: #040605;
@@ -288,28 +285,16 @@ html.dark {
   --glass-bar-fill: rgba(18, 22, 20, calc(0.88 + var(--glass-level, 0.6) * 0.10));
   --glass-dark-fill: rgba(8, 10, 9, 0.56);
   --glass-edge: rgba(255, 255, 255, 0.14);
-  --glass-top: rgba(255, 255, 255, 0.22);
+  --glass-top: rgba(255, 255, 255, 0.06);
   --glass-shadow:
     0 12px 34px rgba(0, 0, 0, 0.5),
     0 2px 6px rgba(0, 0, 0, 0.3);
-  --glass-sheen: linear-gradient(
-    120deg,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(255, 255, 255, 0) 36%,
-    rgba(255, 255, 255, 0) 68%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
+  --glass-sheen: none;
 
-  /* Dark wash covers the whole viewport so OLED phones never see a flat black void:
-     green top-left, warm gold top-right, and a quiet deep-green floor. */
-  --wash:
-    radial-gradient(120% 46% at 0% 0%, rgba(18, 165, 108, 0.22), transparent 62%),
-    radial-gradient(90% 40% at 100% 0%, rgba(246, 185, 26, 0.12), transparent 62%),
-    radial-gradient(120% 55% at 50% 100%, rgba(10, 122, 79, 0.16), transparent 70%);
 
-  --sh-card: 0 0 0 0.5px var(--line);
-  --sh-hero: 0 18px 36px rgba(0, 0, 0, 0.45);
-  --sh-pop: 0 18px 50px -12px rgba(0, 0, 0, 0.8);
+  /* Flat black canvas, like the design's dark screens. */
+  --wash: none;
+
 }
 
 /*
@@ -362,10 +347,15 @@ html.dark[data-increase-contrast="true"] {
  */
 @theme inline {
   /* RULE 2: one sans family for display AND body (no Bricolage / DM Sans). */
+  /* `Inter` is not a face this app ships — no @font-face, no link — so naming it
+     ahead of `system-ui` made every non-Apple platform (Linux, Android, plain
+     Windows) fall to the platform default and never reach the self-hosted brand
+     face. "Instrument Sans" takes that slot: SF Pro on Apple, our own face
+     everywhere else, generic fallbacks last. Mirrors `--sans` above. */
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-    Inter, "Segoe UI", system-ui, "Instrument Sans", sans-serif;
+    "Instrument Sans", "Segoe UI", system-ui, sans-serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    Inter, "Segoe UI", system-ui, "Instrument Sans", sans-serif;
+    "Instrument Sans", "Segoe UI", system-ui, sans-serif;
   --font-serif: "New York", "Newsreader", "Iowan Old Style", Charter, Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
 
@@ -377,6 +367,9 @@ html.dark[data-increase-contrast="true"] {
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
+  --color-bar: var(--bar);
+  /* The design's Today card surface (`bg-brand-glow`). */
+  --color-brand-glow: var(--brand-glow);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-fill: var(--fill);
@@ -394,6 +387,7 @@ html.dark[data-increase-contrast="true"] {
   --color-brand-deep: var(--brand-deep);
   --color-brand-strong: var(--brand-ink);
   --color-on-brand: var(--on-brand);
+  --color-on-brand-deep: var(--on-brand-deep);
 
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
@@ -431,7 +425,7 @@ html.dark[data-increase-contrast="true"] {
 
   /* Outgoing chat bubble stays rich GSU Green in both themes with white text. */
   --color-bubble-out: var(--brand-fill);
-  --color-on-bubble-out: #ffffff;
+  --color-on-bubble-out: var(--on-brand);
 
   /* Legacy aliases so unmigrated views adopt Final tokens without breaking. */
   --color-ink-soft: var(--ink-2);
@@ -448,7 +442,7 @@ html.dark[data-increase-contrast="true"] {
   --color-accent-deep: var(--accent-ink);
   --color-accent-subtle: var(--accent-soft);
   --color-on-accent: var(--on-accent);
-  --color-accent-on-brand: var(--on-accent);
+  --color-accent-on-brand: var(--on-brand-deep);
 
   --color-violet: var(--ink-2);
   --color-violet-subtle: var(--sunken);
@@ -478,12 +472,14 @@ html.dark[data-increase-contrast="true"] {
   --color-scrollbar-thumb: var(--line-strong);
   --color-scrollbar-thumb-hover: var(--ink-3);
 
+  /* Content cards rest on the hairline; `shadow-card` is used by the shout and
+     connect cards. */
+  --shadow-card: var(--sh-card);
+
   /* Final radius scale (§3.3). */
   --radius-card: 22px;
   --radius-sheet: 38px;
   --radius-hero: 28px;
   --radius-block: 16px;
 
-  --shadow-card: var(--sh-card);
-  --shadow-pop: var(--sh-pop);
 }

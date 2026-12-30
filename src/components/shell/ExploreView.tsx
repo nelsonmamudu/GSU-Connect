@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Search, Sparkles } from 'lucide-react';
 import type { AppUser, ChatThread } from '../../types';
 import { PeopleView } from '../PeopleView';
 import { haptic } from '../../lib/haptics';
-import { useFeatureFlag } from '../../config/featureFlags';
+import { featureEnabled, useFeatures } from '../../lib/featureFlags';
 
 export type ExploreSegment = 'people' | 'market' | 'rides';
 
@@ -45,22 +45,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   onSegmentChange,
   ...peopleProps
 }) => {
-  const marketplaceEnabled = useFeatureFlag('marketplace');
-  const ridesErrandsEnabled = useFeatureFlag('rides_errands');
-  const segments = useMemo(
-    () =>
-      SEGMENTS.filter(
-        (item) =>
-          (item.key !== 'market' || marketplaceEnabled) &&
-          (item.key !== 'rides' || ridesErrandsEnabled),
-      ),
-    [marketplaceEnabled, ridesErrandsEnabled],
-  );
   const [localSegment, setLocalSegment] = useState<ExploreSegment>('people');
-  const requestedSegment = controlledSegment ?? localSegment;
-  const segment = segments.some((item) => item.key === requestedSegment)
-    ? requestedSegment
-    : 'people';
+  const segment = controlledSegment ?? localSegment;
   const setSegment = (next: ExploreSegment) => {
     setLocalSegment(next);
     onSegmentChange?.(next);
@@ -71,14 +57,17 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       onActiveFiltersChange?.(false);
     }
   }, [segment, filtersOpen, onFiltersOpenChange, onActiveFiltersChange]);
-  useEffect(() => {
-    if (requestedSegment !== segment) {
-      setLocalSegment('people');
-      onSegmentChange?.('people');
-    }
-  }, [requestedSegment, segment, onSegmentChange]);
+
+  // A switched-off segment has no tab (#309): the list follows the switches, so\n  // Market and Rides are absent until their switch is on.
+  const [marketOn, ridesOn] = useFeatures(['marketplace', 'rides_errands']);
+  const segments = SEGMENTS.filter(
+    (item) => (item.key !== 'market' || marketOn) && (item.key !== 'rides' || ridesOn),
+  );
 
   const isMarket = segment === 'market';
+  const comingSoon =
+    (isMarket && !featureEnabled('marketplace')) ||
+    (segment === 'rides' && !featureEnabled('rides_errands'));
 
   return (
     <div className="-mx-4 space-y-0">
@@ -171,11 +160,17 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               </>
             )}
           </div>
+          <span className="inline-flex h-[26px] items-center gap-1.5 rounded-full bg-tint-bg px-2.5 text-[12px] font-semibold text-tint-text">
+            <Sparkles className="h-[13px] w-[13px]" aria-hidden="true" />
+            {comingSoon ? 'Coming soon' : isMarket ? 'No listings yet' : 'No rides yet'}
+          </span>
           <h2 className="font-display text-[20px] font-semibold leading-[1.25] tracking-[-0.014em] text-ink">
             {isMarket ? 'Campus market' : 'Rides & errands'}
           </h2>
           <p className="mx-auto mb-3.5 mt-1 max-w-[270px] text-[15px] leading-[1.32] text-ink-2">
-            {isMarket ? 'No listings yet.' : 'No rides yet.'}
+            {isMarket
+              ? 'We’re launching with notices, chats and study tools first. Buy and sell books, calculators and hostel gear with verified students.'
+              : 'We’re launching with notices, chats and study tools first. Share a ride to town or ask a classmate to pick something up.'}
           </p>
           <button
             type="button"

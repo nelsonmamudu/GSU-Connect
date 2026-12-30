@@ -1,22 +1,23 @@
-import React, { type ReactNode } from 'react';
-import { useFeatureFlag } from '../../config/featureFlags';
-import type { FeatureKey } from '../../config/featureRegistry';
+/**
+ * Renders its children only while the switch is on.
+ *
+ * Use this for a whole surface (a tab, a section of Settings, a composer). For a
+ * single control use `useFeature()` and leave the control out of the tree
+ * entirely — a disabled or greyed button is not "hidden", it is a promise the
+ * feature is coming, and that is not what the launch scope promises.
+ */
+import type { ReactNode } from 'react';
+import { useFeature } from '../../lib/featureFlags';
+import type { FeatureKey } from '../../config/features';
 
 interface FeatureGateProps {
   feature: FeatureKey;
-  fallback?: ReactNode;
   children: ReactNode;
+  /** Rendered while the switch is off. Omit for nothing at all. */
+  fallback?: ReactNode;
 }
 
-/**
- * Renders children only while a switch is on. When the switch is off the
- * feature is absent: no placeholder, no greyed-out view and no route content.
- */
-export const FeatureGate: React.FC<FeatureGateProps> = ({
-  feature,
-  fallback = null,
-  children,
-}) => {
-  const enabled = useFeatureFlag(feature);
-  return enabled ? <>{children}</> : <>{fallback}</>;
-};
+export function FeatureGate({ feature, children, fallback = null }: FeatureGateProps) {
+  const on = useFeature(feature);
+  return <>{on ? children : fallback}</>;
+}

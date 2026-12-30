@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 import {createServer} from 'vite';
+import { openWelcome } from './launch-signin-helper.mjs';
 
 test('direct Auth never waits on a client-only challenge; server-verified reset still retries and sends its token',async t=>{
   const server=await createServer({define:{'import.meta.env.VITE_TURNSTILE_SITE_KEY':'"fixture"','import.meta.env.VITE_SUPABASE_URL':'"http://auth.invalid"','import.meta.env.VITE_SUPABASE_ANON_KEY':'"fixture"'},server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'});
@@ -27,12 +28,13 @@ test('direct Auth never waits on a client-only challenge; server-verified reset 
     }
     return route.abort();
   });
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await openWelcome(page, `http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByText(/Notices, classmates and study materials for Gombe State University students/).waitFor();
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await page.locator('#idNumber').fill('qa@example.test');await page.locator('#password').fill('1234567');
-  await page.getByText('Welcome back. Use your matric number or email.',{exact:true}).waitFor();
-  await page.locator('form button[type=submit]').click();await page.getByRole('alert').filter({hasText:/That didn't work/}).waitFor();
+  await page.getByRole('heading',{name:'Welcome back',exact:true}).waitFor();
+  await page.locator('form button[type=submit]').click();// The redesigned login names the failing half under its field (Door Book ch.02), not a banner.
+  await page.getByText('We couldn’t find an account with that ID. Check it, or create one.',{exact:true}).waitFor();
   const loginCall=calls.find(c=>c.path==='/auth/v1/token');
   assert.equal(loginCall.data.gotrue_meta_security?.captcha_token,undefined);
   assert.equal(loads,0,'direct sign-in must not depend on the Cloudflare script');
@@ -59,10 +61,12 @@ test('direct Auth never waits on a client-only challenge; server-verified reset 
   await page.getByRole('alert').waitFor();
   assert.equal(calls.find(c=>c.path==='/auth/v1/signup').data.gotrue_meta_security?.captcha_token,undefined);
   assert.equal(loads,0,'direct sign-up must not depend on the Cloudflare script');
-  await page.getByRole('button',{name:'Back a step'}).click();
-  await page.getByRole('button',{name:'Back a step'}).click();
-  await page.locator('.zip-back').click();
-  await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('button',{name:/Forgot password\?/}).click();
+  // Return to a clean sign-in screen, then open the forgot-password flow.
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await page.getByRole('button',{name:'I already have an account',exact:true}).click();
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await page.getByRole('button',{name:/Forgot password\?/}).click();
+  await page.getByRole('heading',{name:'Forgot password',exact:true}).waitFor();
   await page.getByRole('button',{name:'try again',exact:true}).click();
   const widget=page.locator('[data-testwidget]');
   const capture=async name=>{if(process.env.TURNSTILE_SCREENSHOTS)await mkdir('qa-screenshots',{recursive:true});await widget.waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=390),true);await widget.scrollIntoViewIfNeeded();if(process.env.TURNSTILE_SCREENSHOTS)await page.screenshot({path:`qa-screenshots/batch3c-${name}.png`});};

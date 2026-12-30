@@ -1,0 +1,1068 @@
+[
+ {
+  "id": "feed-order",
+  "cls": "ADD",
+  "parent": "home-foryou",
+  "what": "Sort chip 'Top ⌄' at the right end of the tab strip (For You only)",
+  "icon": "chevron-down 14 px, after the word 'Top'",
+  "place": "Pill x=296 y=103 w=72 h=30 (right margin 22, same as the cards). Hit box 72x44, y=96.",
+  "style": "Fill = --fill, text 13/600 --label, radius full. Label shows the current choice: Top or Newest.",
+  "tap": "Opens `feed-order` (sheet). Default Top, remembered per device.",
+  "extra": "The three tabs stop being evenly spaced: left-align them, 24 px gap: For You x=22, Connections x=101, Campus x=214 (labels stay 15/600, active underline follows the label). Chip shows on For You only; on Connections and Campus the strip is left-aligned and no chip is drawn.",
+  "overlays": [
+   {
+    "f": "home-foryou",
+    "k": "add",
+    "x": 296,
+    "y": 103,
+    "w": 72,
+    "h": 30,
+    "icon": "chevron-down",
+    "isz": 14,
+    "title": "Top",
+    "chev": false,
+    "pill": true
+   },
+   {
+    "f": "home-foryou",
+    "k": "shift",
+    "x": 22,
+    "y": 104,
+    "w": 252,
+    "h": 30,
+    "dy": 0,
+    "note": "tabs left-aligned: x=22 / 101 / 214"
+   }
+  ],
+  "was": "",
+  "n": 1
+ },
+ {
+  "id": "gist-menu-other",
+  "cls": "WIRE",
+  "parent": "pulse-feed",
+  "what": "The '...' on every anonymous card (also on pulse-detail header)",
+  "icon": "ellipsis (already drawn, 24 px)",
+  "place": "Drawn at the card's top-right: x=340 y=238. Hit box 44x44 centred on the icon (first card: x=328 y=227).",
+  "style": "Already drawn; do not restyle.",
+  "tap": "Opens `gist-menu-other` (sheet). Report -> report-reasons. 'Reply privately' -> anon-chat-start only when switch anonymous_chat is on, otherwise hide that row.",
+  "extra": "pulse-detail draws the same '...' in its header (x=350 y=66).",
+  "overlays": [
+   {
+    "f": "pulse-feed",
+    "k": "wire",
+    "label": "",
+    "x": 328,
+    "y": 227,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "f": "pulse-feed",
+    "k": "wire",
+    "label": "",
+    "x": 328,
+    "y": 515,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "f": "pulse-detail",
+    "k": "wire",
+    "label": "",
+    "x": 340,
+    "y": 56,
+    "w": 44,
+    "h": 44
+   }
+  ],
+  "was": "",
+  "n": 2
+ },
+ {
+  "id": "gist-menu-own",
+  "cls": "WIRE",
+  "parent": "gists-mine",
+  "what": "The '...' on your own card",
+  "icon": "ellipsis (already drawn)",
+  "place": "Drawn at x=340 y=177 on each card. Hit box 44x44.",
+  "style": "Already drawn.",
+  "tap": "Opens `gist-menu-own` (sheet): one row, Delete (red) -> gist-delete-confirm.",
+  "extra": "Same rule on your own card in pulse-feed and pulse-detail (the card is yours when author id = you).",
+  "overlays": [
+   {
+    "f": "gists-mine",
+    "k": "wire",
+    "label": "",
+    "x": 328,
+    "y": 165,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "f": "gists-mine",
+    "k": "wire",
+    "label": "",
+    "x": 328,
+    "y": 440,
+    "w": 44,
+    "h": 44
+   }
+  ],
+  "was": "",
+  "n": 3
+ },
+ {
+  "id": "anon-search",
+  "cls": "ADD",
+  "parent": "pulse-feed",
+  "what": "Search button in the Anonymous header",
+  "icon": "search 19 px (same weight as trending-up)",
+  "place": "38x38 circle x=240 y=78, 8 px left of the trending button (trending is x=286..324). Hit box 44x44 (x=237 y=75).",
+  "style": "Identical to the trending and info buttons: 38 circle, --fill, icon --label.",
+  "tap": "Opens `anon-search` (full screen). Results use the dark cards and never show a name.",
+  "extra": "Order of the three buttons, left to right: search, trending, info.",
+  "overlays": [
+   {
+    "f": "pulse-feed",
+    "k": "add",
+    "x": 240,
+    "y": 78,
+    "w": 38,
+    "h": 38,
+    "icon": "search",
+    "isz": 19,
+    "circle": true
+   }
+  ],
+  "was": "",
+  "n": 4
+ },
+ {
+  "id": "edit-draw",
+  "cls": "WIRE",
+  "parent": "create-captured",
+  "what": "Edit toolbar icon [pencil]",
+  "icon": "pencil 22 px (already drawn, inside a 44 px circle)",
+  "place": "Icon at x=341 y=253; circle and hit box x=330 y=242 w=44 h=44.",
+  "style": "Already drawn.",
+  "tap": "Opens `edit-draw`. Fault D-004: the wiring table sends all six toolbar icons to edit-stickers; each goes to its own screen.",
+  "extra": "Toolbar order top to bottom: download (toast 'Saved to your phone'), type, smile, pencil, eighth-note, crop.",
+  "overlays": [
+   {
+    "f": "create-captured",
+    "k": "wire",
+    "label": "",
+    "x": 330,
+    "y": 242,
+    "w": 44,
+    "h": 44
+   }
+  ],
+  "was": "",
+  "n": 5
+ },
+ {
+  "id": "edit-music",
+  "cls": "WIRE",
+  "parent": "create-captured",
+  "what": "Edit toolbar icon [eighth-note]",
+  "icon": "eighth-note 22 px (already drawn, inside a 44 px circle)",
+  "place": "Icon at x=341 y=309; circle and hit box x=330 y=298 w=44 h=44.",
+  "style": "Already drawn.",
+  "tap": "Opens `edit-music`. Fault D-004: the wiring table sends all six toolbar icons to edit-stickers; each goes to its own screen.",
+  "extra": "Toolbar order top to bottom: download (toast 'Saved to your phone'), type, smile, pencil, eighth-note, crop.",
+  "overlays": [
+   {
+    "f": "create-captured",
+    "k": "wire",
+    "label": "",
+    "x": 330,
+    "y": 298,
+    "w": 44,
+    "h": 44
+   }
+  ],
+  "was": "",
+  "n": 6
+ },
+ {
+  "id": "edit-crop",
+  "cls": "WIRE",
+  "parent": "create-captured",
+  "what": "Edit toolbar icon [crop]",
+  "icon": "crop 22 px (already drawn, inside a 44 px circle)",
+  "place": "Icon at x=341 y=365; circle and hit box x=330 y=354 w=44 h=44.",
+  "style": "Already drawn.",
+  "tap": "Opens `edit-crop`. Fault D-004: the wiring table sends all six toolbar icons to edit-stickers; each goes to its own screen.",
+  "extra": "Toolbar order top to bottom: download (toast 'Saved to your phone'), type, smile, pencil, eighth-note, crop.",
+  "overlays": [
+   {
+    "f": "create-captured",
+    "k": "wire",
+    "label": "",
+    "x": 330,
+    "y": 354,
+    "w": 44,
+    "h": 44
+   }
+  ],
+  "was": "",
+  "n": 7
+ },
+ {
+  "id": "create-multi",
+  "cls": "WIRE",
+  "parent": "create-gallery",
+  "what": "'Next' with 2 to 10 photos selected",
+  "icon": "none (text button, already drawn)",
+  "place": "Next is x=336 y=65 w=37 h=25; hit box 72x44 at x=319 y=54. The numbered green badges (1,2,3...) are already drawn.",
+  "style": "Already drawn.",
+  "tap": "2 to 10 selected -> `create-multi` (edit strip). Exactly 1 selected -> `create-captured`. 0 selected -> Next is greyed (--l3), not tappable. Eleventh tap shows toast 'You can pick up to 10'.",
+  "extra": "",
+  "overlays": [
+   {
+    "f": "create-gallery",
+    "k": "wire",
+    "label": "",
+    "x": 319.8,
+    "y": 54,
+    "w": 72,
+    "h": 44
+   }
+  ],
+  "was": "",
+  "n": 8
+ },
+ {
+  "id": "event-create-2",
+  "cls": "FIX",
+  "parent": "event-create",
+  "what": "The bottom button on event-create must say 'Next', not 'Publish event' (design fault D-022). event-create-2 already has its own Publish (top right), cover, date wheel, place row and audience row",
+  "icon": "none (text button, relabel)",
+  "place": "Relabel the drawn button at x=20 y=758 w=350 h=52 from 'Publish event' to 'Next'. Same button, same style.",
+  "style": "Unchanged style (--acc fill, 17/600 white, full radius).",
+  "tap": "Next -> `event-create-2` (cover, date and time wheel, place search, audience list). Publish (top right of event-create-2, x=312 y=62) -> `create-posted`.",
+  "extra": "Why: event-create-2 repeats When / Where / Who can see with real pickers and carries the Publish button; two Publish buttons on two steps cannot both be right. Step 1 = name + rough when/where/who; step 2 = cover, exact date/time, place search, audience, Publish.",
+  "overlays": [
+   {
+    "f": "event-create",
+    "k": "wire",
+    "label": "Publish event -> Next",
+    "x": 20,
+    "y": 758,
+    "w": 350,
+    "h": 52
+   }
+  ],
+  "was": "Next on event-create",
+  "n": 9
+ },
+ {
+  "id": "quick-poll",
+  "cls": "ADD",
+  "parent": "create-poll",
+  "what": "Segmented control 'Poll | This or That'",
+  "icon": "none",
+  "place": "x=20 y=102 w=350 h=36 (radius full), directly under the header. Everything below moves down 48 px (Question label goes from y=114 to y=162).",
+  "style": "Same segmented style as Hot/New/Near you on pulse-feed: --fill track, white selected pill, 13/600.",
+  "tap": "'This or That' segment swaps the form for `quick-poll` in place (no push). Poll is selected by default.",
+  "extra": "Content ends at y=626 after the move, still inside the frame.",
+  "overlays": [
+   {
+    "f": "create-poll",
+    "k": "add",
+    "x": 20,
+    "y": 102,
+    "w": 350,
+    "h": 36,
+    "title": "Poll   |   This or That",
+    "seg": true
+   },
+   {
+    "f": "create-poll",
+    "k": "shift",
+    "x": 16,
+    "y": 106,
+    "w": 358,
+    "h": 470,
+    "dy": 48,
+    "note": "everything below moves down 48 px"
+   }
+  ],
+  "was": "",
+  "n": 10
+ },
+ {
+  "id": "moment-mine-play",
+  "cls": "WIRE",
+  "parent": "home-foryou",
+  "what": "Your own ring (first in the Moments row)",
+  "icon": "plus badge already drawn at the ring's bottom-right",
+  "place": "Ring+label: x=16 y=150 w=74 h=96 (ring 60 px). Hit box = ring + label.",
+  "style": "Already drawn.",
+  "tap": "Ring -> `moment-mine-play` (you watching your own Moment; the viewer stack at its bottom -> `moments-mine`). The small + badge -> create-menu. If you have no live Moment the ring -> create-menu.",
+  "extra": "Fix to the old wiring: it went straight to moments-mine.",
+  "overlays": [
+   {
+    "f": "home-foryou",
+    "k": "wire",
+    "label": "",
+    "x": 18,
+    "y": 148,
+    "w": 76,
+    "h": 98
+   }
+  ],
+  "was": "",
+  "n": 11
+ },
+ {
+  "id": "moments-history",
+  "cls": "ADD",
+  "parent": "moments-mine",
+  "what": "Archive button in the 'Viewed by' sheet header; and an 'Archive' ring-tile on profile-moments-tab",
+  "icon": "archive 16 px",
+  "place": "moments-mine: 32x32 circle x=24 y=388 (mirror of the close X, which is x=334..366). Hit box 44x44 x=18 y=382.  profile-moments-tab: 4th tile after the three rings, x=282 y=150, ring 72 px dashed --l3, archive 24 px inside, label 'Archive' 12/600 at y=226.",
+  "style": "moments-mine: same fill as the X button. profile-moments-tab: same size as the rings so the row stays one rhythm.",
+  "tap": "Both open `moments-history` (private archive; Select -> select mode U-008).",
+  "extra": "",
+  "overlays": [
+   {
+    "f": "moments-mine",
+    "k": "add",
+    "x": 24,
+    "y": 388,
+    "w": 32,
+    "h": 32,
+    "icon": "archive",
+    "isz": 16,
+    "circle": true,
+    "dark": true
+   },
+   {
+    "f": "profile-moments-tab",
+    "k": "add",
+    "x": 282,
+    "y": 150,
+    "w": 74,
+    "h": 74,
+    "icon": "archive",
+    "isz": 24,
+    "circle": true,
+    "dashed": true,
+    "title2": "Archive"
+   }
+  ],
+  "was": "",
+  "n": 12
+ },
+ {
+  "id": "clip-menu",
+  "cls": "ADD",
+  "parent": "clips-viewer",
+  "what": "'...' button on the Clip",
+  "icon": "ellipsis 22 px, white",
+  "place": "Top-right: 40x40 circle x=335 y=58 (right edge 375, centred over the action rail at x=355). Not in the rail: the rail already ends at y=728 and the tab bar starts at y=754.",
+  "style": "Fill rgba(0,0,0,.28), icon white. Hit box 44x44 x=333 y=56.",
+  "tap": "Opens `clip-menu` (sheet): Report -> report-reasons; Tip creator -> tip-sheet only when creator_tips is on; Copy link; Not interested.",
+  "extra": "Decision: top-right, because the rail has no free slot (see changes C-004).",
+  "overlays": [
+   {
+    "f": "clips-viewer",
+    "k": "add",
+    "x": 335,
+    "y": 58,
+    "w": 40,
+    "h": 40,
+    "icon": "ellipsis",
+    "isz": 22,
+    "circle": true,
+    "dark": true
+   }
+  ],
+  "was": "",
+  "n": 13
+ },
+ {
+  "id": "sound-page",
+  "cls": "WIRE",
+  "parent": "clips-viewer",
+  "what": "'Original sound · name' line under the caption",
+  "icon": "music note (already drawn, 14 px)",
+  "place": "Line is x=16 y=708 w=270 h=19. Hit box x=8 y=694 w=290 h=44.",
+  "style": "Already drawn.",
+  "tap": "Opens `sound-page` (who made it, Clips using it, 'Use this sound').",
+  "extra": "",
+  "overlays": [
+   {
+    "f": "clips-viewer",
+    "k": "wire",
+    "label": "",
+    "x": 8,
+    "y": 694,
+    "w": 290,
+    "h": 44
+   }
+  ],
+  "was": "",
+  "n": 14
+ },
+ {
+  "id": "clips-how",
+  "cls": "FIX",
+  "parent": "clips-intro",
+  "what": "Whole 'Clip vs Moment vs Post?' callout becomes the door, with a closing link 'Read the full guide ›'",
+  "icon": "info 16 px (already drawn at the callout's left)",
+  "place": "Callout x=28 y=643 w=334 h=78 is the hit box. Add one line at its end: 'Read the full guide ›' 13/600 --acc, x=70 y=709; the callout grows 20 px.",
+  "style": "No new component: the callout is already a --fill card.",
+  "tap": "Opens `clips-how`. Also: a row 'How do Clips work?' on content-types (x=34 y=620) and on settings-help (first row group).",
+  "extra": "The frame cuts off 'Make a Clip' at the bottom (design fault D-021): the sheet content must scroll inside the sheet; the home bar never covers a button. This is why the link is NOT placed below the buttons as first planned.",
+  "overlays": [
+   {
+    "f": "clips-intro",
+    "k": "wire",
+    "label": "",
+    "x": 28,
+    "y": 643,
+    "w": 334,
+    "h": 78
+   },
+   {
+    "f": "clips-intro",
+    "k": "add",
+    "x": 70,
+    "y": 709,
+    "w": 150,
+    "h": 18,
+    "title": "Read the full guide ›",
+    "link": true
+   }
+  ],
+  "was": "Read the full guide link at the foot",
+  "n": 15
+ },
+ {
+  "id": "reps-lecturers",
+  "cls": "ADD",
+  "parent": "explore-people",
+  "what": "Two cards 'Class reps' and 'Lecturers' above the grid (For you tab)",
+  "icon": "users-round 22 px (Class reps), presentation 22 px (Lecturers)",
+  "place": "Row y=148 h=64, two cards 175 wide: x=16 and x=199 (gap 8), radius 22. The grid below moves down 72 px.",
+  "style": "Card --fill, icon in a 36 px tile --acc 12%, label 15/600, sub-label 13 --l2 ('Your faculty').",
+  "tap": "Each opens `reps-lecturers` with its segment preselected (the segmented control there is Class reps | Lecturers | Creators; the Creators tab here keeps its own tab).",
+  "extra": "The cards show on the For you tab only.",
+  "overlays": [
+   {
+    "f": "explore-people",
+    "k": "add",
+    "x": 16,
+    "y": 148,
+    "w": 175,
+    "h": 64,
+    "icon": "users-round",
+    "isz": 22,
+    "title": "Class reps",
+    "sub": "Your faculty",
+    "chev": true
+   },
+   {
+    "f": "explore-people",
+    "k": "add",
+    "x": 199,
+    "y": 148,
+    "w": 175,
+    "h": 64,
+    "icon": "presentation",
+    "isz": 22,
+    "title": "Lecturers",
+    "sub": "Your faculty",
+    "chev": true
+   },
+   {
+    "f": "explore-people",
+    "k": "shift",
+    "x": 16,
+    "y": 152,
+    "w": 358,
+    "h": 480,
+    "dy": 72,
+    "note": "grid moves down 72 px"
+   }
+  ],
+  "was": "",
+  "n": 16
+ },
+ {
+  "id": "invites-mine",
+  "cls": "ADD",
+  "parent": "explore-invite",
+  "what": "'My invites' row under the Campus Connector progress bar",
+  "icon": "ticket 20 px in a 36 px tile",
+  "place": "x=28 y=590 w=334 h=56. Tile x=36, title 15/600 at x=82, sub 13/400 --l2, chevron-right 18 at x=336.",
+  "style": "--fill row, radius 18.",
+  "tap": "Opens `invites-mine`. Sub line: '3 codes left this week'; after all used: 'All used'.",
+  "extra": "",
+  "overlays": [
+   {
+    "f": "explore-invite",
+    "k": "add",
+    "x": 28,
+    "y": 590,
+    "w": 334,
+    "h": 56,
+    "icon": "ticket",
+    "isz": 20,
+    "title": "My invites",
+    "sub": "3 codes left this week",
+    "chev": true
+   }
+  ],
+  "was": "",
+  "n": 17
+ },
+ {
+  "id": "contest-entry",
+  "cls": "FIX",
+  "parent": "clash-hub",
+  "what": "The 'Photo contest' card is already drawn in 'This week's challenges' (earlier register said ADD)",
+  "icon": "camera (already drawn, in a pink 44 tile)",
+  "place": "Card x=16 y=534 w=358 h=76.",
+  "style": "Already drawn.",
+  "tap": "Opens `contest-entry`. Dark: the whole screen is behind campus_clash.",
+  "extra": "",
+  "overlays": [
+   {
+    "f": "clash-hub",
+    "k": "wire",
+    "label": "",
+    "x": 16,
+    "y": 534,
+    "w": 358,
+    "h": 76
+   }
+  ],
+  "was": "ADD the 'Photo contest' card",
+  "n": 18
+ },
+ {
+  "id": "friends-drop",
+  "cls": "ADD",
+  "parent": "drop-result",
+  "what": "Segmented control 'Campus | Friends' under the result card",
+  "icon": "none",
+  "place": "x=20 y=418 w=350 h=36. Friends list rows begin y=470, 56 px each, up to the buttons (y=696).",
+  "style": "Same segmented style as elsewhere (--fill track, white selected pill).",
+  "tap": "'Friends' swaps the lower area for `friends-drop` (ranked list of connections only). Campus is default and shows the empty area as drawn.",
+  "extra": "Behind switch daily_drop.",
+  "overlays": [
+   {
+    "f": "drop-result",
+    "k": "add",
+    "x": 20,
+    "y": 418,
+    "w": 350,
+    "h": 36,
+    "title": "Campus   |   Friends",
+    "seg": true
+   }
+  ],
+  "was": "",
+  "n": 19
+ },
+ {
+  "id": "streak-milestones",
+  "cls": "ADD",
+  "parent": "streak-detail",
+  "what": "'Milestones' row under the Streak-shield card",
+  "icon": "trophy 20 px in a 40 px tile",
+  "place": "x=16 y=730 w=358 h=56 (below the shield card, which ends y=718). It sits under the tab bar in the 844 frame; the screen scrolls.",
+  "style": "--fill row, radius 22, tile like the shield tile (blue).",
+  "tap": "Opens `streak-milestones`.",
+  "extra": "Behind streaks_points. Second row 'Points' below it (door points-page) at y=798.",
+  "overlays": [
+   {
+    "f": "streak-detail",
+    "k": "add",
+    "x": 16,
+    "y": 730,
+    "w": 358,
+    "h": 56,
+    "icon": "trophy",
+    "isz": 20,
+    "title": "Milestones",
+    "chev": true
+   }
+  ],
+  "was": "",
+  "n": 20
+ },
+ {
+  "id": "points-page",
+  "cls": "ADD",
+  "parent": "profile-me and streak-detail",
+  "what": "'Points' chip on profile-me; 'Points' row on streak-detail",
+  "icon": "star 15 px in the chip; coins 20 px in the row",
+  "place": "profile-me: chip inserted after Badges, x=273 y=443 h=34 w=100 (Wrapped moves from x=273 to x=381, the row scrolls sideways). streak-detail: row x=16 y=798 w=358 h=56 under Milestones.",
+  "style": "Chip: same as Badges (icon 15 + label 14/600, --fill, full radius). Label 'Points'. Row: --fill, radius 22.",
+  "tap": "Both open `points-page`.",
+  "extra": "Behind streaks_points: the chip and the row are not rendered when dark.",
+  "overlays": [
+   {
+    "f": "profile-me",
+    "k": "add",
+    "x": 273,
+    "y": 443,
+    "w": 100,
+    "h": 34,
+    "icon": "star",
+    "isz": 15,
+    "title": "Points",
+    "pill": true
+   },
+   {
+    "f": "profile-me",
+    "k": "shift",
+    "x": 381,
+    "y": 443,
+    "w": 130,
+    "h": 34,
+    "dy": 108,
+    "note": "Wrapped / Role tools move right 108 px"
+   },
+   {
+    "f": "streak-detail",
+    "k": "add",
+    "x": 16,
+    "y": 798,
+    "w": 358,
+    "h": 56,
+    "icon": "coins",
+    "isz": 20,
+    "title": "Points",
+    "chev": true
+   }
+  ],
+  "was": "",
+  "n": 21
+ },
+ {
+  "id": "chats-archived",
+  "cls": "ADD",
+  "parent": "chats-list",
+  "what": "'Archived' row at the top of the list (only when n > 0)",
+  "icon": "archive 20 px",
+  "place": "x=16 y=204 w=358 h=52, directly under the chip row (chips end y=194). The first chat row moves from y=206 to y=260.",
+  "style": "Text 'Archived' 15/600, count in --l2 at right, chevron-right 18. No fill, hairline below.",
+  "tap": "Opens `chats-archived`. Row is hidden when no chat is archived. The 'Requests 2' chip in the strip is a different list; keep it.",
+  "extra": "",
+  "overlays": [
+   {
+    "f": "chats-list",
+    "k": "add",
+    "x": 16,
+    "y": 204,
+    "w": 358,
+    "h": 52,
+    "icon": "archive",
+    "isz": 20,
+    "title": "Archived",
+    "value": "2",
+    "chev": true
+   },
+   {
+    "f": "chats-list",
+    "k": "shift",
+    "x": 16,
+    "y": 208,
+    "w": 358,
+    "h": 420,
+    "dy": 54,
+    "note": "list moves down 54 px"
+   }
+  ],
+  "was": "",
+  "n": 22
+ },
+ {
+  "id": "emoji-keyboard",
+  "cls": "WIRE",
+  "parent": "chat-thread",
+  "what": "Smiley in the message field",
+  "icon": "face-slightly-smiling 22 px (already drawn)",
+  "place": "Icon x=289 y=781. Hit box 44x44 x=278 y=770.",
+  "style": "Already drawn.",
+  "tap": "Opens `emoji-keyboard` (replaces the system keyboard; tabs Emoji | GIF (later) | Stickers, Recents first).",
+  "extra": "The same smiley on chat-course.",
+  "overlays": [
+   {
+    "f": "chat-thread",
+    "k": "wire",
+    "label": "",
+    "x": 278,
+    "y": 770,
+    "w": 44,
+    "h": 44
+   }
+  ],
+  "was": "",
+  "n": 23
+ },
+ {
+  "id": "class-chat-extras",
+  "cls": "WIRE",
+  "parent": "chat-course",
+  "what": "Three drawn controls: header info, 'Seen by 62', pinned banner",
+  "icon": "info 22 px; eye 12 px; pin 14 px (all already drawn)",
+  "place": "Info: hit x=341 y=55 w=44 h=44. 'Seen by 62': x=48 y=245 w=290 h=44. Pinned banner: x=12 y=110 w=366 h=58.",
+  "style": "Already drawn.",
+  "tap": "info -> `class-chat-extras` (course info); 'Seen by 62' -> list sheet; banner -> scroll to the message, long-press on banner (rep only) -> Unpin.",
+  "extra": "One screen, three doors.",
+  "overlays": [
+   {
+    "f": "chat-course",
+    "k": "wire",
+    "label": "",
+    "x": 341,
+    "y": 55,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "f": "chat-course",
+    "k": "wire",
+    "label": "",
+    "x": 48,
+    "y": 245,
+    "w": 290,
+    "h": 44
+   },
+   {
+    "f": "chat-course",
+    "k": "wire",
+    "label": "",
+    "x": 12,
+    "y": 110,
+    "w": 366,
+    "h": 58
+   }
+  ],
+  "was": "",
+  "n": 24
+ },
+ {
+  "id": "class-page-menu",
+  "cls": "FIX",
+  "parent": "class-detail",
+  "what": "The '...' is already drawn in the header (earlier register said ADD). Menu rows per the design: Add to calendar, Mute this class, Share, Report a problem with the course info",
+  "icon": "ellipsis 24 px (already drawn, green)",
+  "place": "Icon x=350 y=66; hit box 44x44 x=340 y=56.",
+  "style": "Already drawn.",
+  "tap": "Opens `class-page-menu` (sheet). 'Leave class' is not designed: do not build it; membership comes from the course list.",
+  "extra": "",
+  "overlays": [
+   {
+    "f": "class-detail",
+    "k": "wire",
+    "label": "",
+    "x": 340,
+    "y": 56,
+    "w": 44,
+    "h": 44
+   }
+  ],
+  "was": "ADD a ... with files, mute, leave class",
+  "n": 25
+ },
+ {
+  "id": "pq-answers",
+  "cls": "ADD",
+  "parent": "pq-detail",
+  "what": "'All answers' row after the two Top answers",
+  "icon": "messages-square 20 px",
+  "place": "x=16 y=474 w=358 h=52 (the last answer card ends y=458). Title 'All answers' 15/600, count '7' in --l2, chevron-right 18.",
+  "style": "--fill row, radius 18.",
+  "tap": "Opens `pq-answers`.",
+  "extra": "Count is real; hide the row when there are 2 or fewer answers (all already shown).",
+  "overlays": [
+   {
+    "f": "pq-detail",
+    "k": "add",
+    "x": 16,
+    "y": 474,
+    "w": 358,
+    "h": 52,
+    "icon": "messages-square",
+    "isz": 20,
+    "title": "All answers",
+    "value": "7",
+    "chev": true
+   }
+  ],
+  "was": "",
+  "n": 26
+ },
+ {
+  "id": "offline-files",
+  "cls": "FIX",
+  "parent": "library-mine and settings-data",
+  "what": "Earlier register said 'My files row on library-mine'; library-mine IS the My files screen. Doors: a 'Manage' link on the 'Downloaded for offline' header, and a 'Downloads' row on settings-data",
+  "icon": "chevron-right 18 px (row)",
+  "place": "library-mine: 'Manage ›' 13/600 --acc, right-aligned to x=374 on the header line y=394, hit box x=300 y=382 w=74 h=44.  settings-data: row x=16 y=456 w=358 h=52 under Download media (rows are 52 apart), title 'Downloads', value '24 MB', chevron-right x=344.",
+  "style": "Same as the other settings-data rows.",
+  "tap": "Both open `offline-files` (space used bar, swipe a file to remove from the phone).",
+  "extra": "",
+  "overlays": [
+   {
+    "f": "library-mine",
+    "k": "add",
+    "x": 300,
+    "y": 390.5,
+    "w": 74,
+    "h": 24,
+    "title": "Manage ›",
+    "link": true
+   },
+   {
+    "f": "settings-data",
+    "k": "add",
+    "x": 16,
+    "y": 456,
+    "w": 358,
+    "h": 52,
+    "title": "Downloads",
+    "value": "24 MB",
+    "chev": true,
+    "plainrow": true
+   }
+  ],
+  "was": "My files row on library-mine",
+  "n": 27
+ },
+ {
+  "id": "edit-profile-more",
+  "cls": "ADD",
+  "parent": "profile-edit",
+  "what": "Four rows continuing the list under 'Profile theme': Courses, Study place, Links, Cover",
+  "icon": "book-open, map-pin, link, image, each 18 px white in a 30 px tile",
+  "place": "Rows are 52 px apart, same as the drawn rows: y=637, 689, 741, 793 (x=16 w=358). Tile 30x30 radius 8 at x=32; title 17/400 at x=74; value right-aligned ending x=332; chevron-right 18 at x=344. The last row is under the home bar: the form scrolls.",
+  "style": "Tile colours: --blue, --orange, --teal, --pink (tokens). Values: Courses '5', Study place 'Library', Links '2', Cover 'Default'.",
+  "tap": "Each opens a small editor (no frame exists; spec in U-021 of 07-not-designed). Done saves all, Cancel discards.",
+  "extra": "",
+  "overlays": [
+   {
+    "f": "profile-edit",
+    "k": "add",
+    "x": 16,
+    "y": 637,
+    "w": 358,
+    "h": 52,
+    "icon": "book-open",
+    "isz": 18,
+    "title": "Courses",
+    "value": "5",
+    "chev": true,
+    "plainrow": true
+   },
+   {
+    "f": "profile-edit",
+    "k": "add",
+    "x": 16,
+    "y": 689,
+    "w": 358,
+    "h": 52,
+    "icon": "map-pin",
+    "isz": 18,
+    "title": "Study place",
+    "value": "Library",
+    "chev": true,
+    "plainrow": true
+   },
+   {
+    "f": "profile-edit",
+    "k": "add",
+    "x": 16,
+    "y": 741,
+    "w": 358,
+    "h": 52,
+    "icon": "link",
+    "isz": 18,
+    "title": "Links",
+    "value": "2",
+    "chev": true,
+    "plainrow": true
+   },
+   {
+    "f": "profile-edit",
+    "k": "add",
+    "x": 16,
+    "y": 793,
+    "w": 358,
+    "h": 52,
+    "icon": "image",
+    "isz": 18,
+    "title": "Cover",
+    "value": "Default",
+    "chev": true,
+    "plainrow": true
+   }
+  ],
+  "was": "",
+  "n": 28
+ },
+ {
+  "id": "saved-collections",
+  "cls": "FIX",
+  "parent": "profile-saved",
+  "what": "The collections are already drawn as the 2x2 grid (earlier register said ADD a row); the + is drawn",
+  "icon": "plus 24 px (already drawn)",
+  "place": "Cards: x=16 y=102 w=173 h=225 / x=201 y=102 / x=16 y=337 / x=201 y=337. Plus hit box x=340 y=56 w=44 h=44.",
+  "style": "Already drawn.",
+  "tap": "Card -> `saved-collections` (open one). Plus -> 'New collection' sheet (name field + Create). Long-press a card: Rename / Delete. 'All posts' cannot be deleted.",
+  "extra": "",
+  "overlays": [
+   {
+    "f": "profile-saved",
+    "k": "wire",
+    "label": "",
+    "x": 16,
+    "y": 102,
+    "w": 173,
+    "h": 225
+   },
+   {
+    "f": "profile-saved",
+    "k": "wire",
+    "label": "",
+    "x": 201,
+    "y": 102,
+    "w": 173,
+    "h": 225
+   },
+   {
+    "f": "profile-saved",
+    "k": "wire",
+    "label": "",
+    "x": 16,
+    "y": 337,
+    "w": 173,
+    "h": 225
+   },
+   {
+    "f": "profile-saved",
+    "k": "wire",
+    "label": "",
+    "x": 201,
+    "y": 337,
+    "w": 173,
+    "h": 225
+   },
+   {
+    "f": "profile-saved",
+    "k": "wire",
+    "label": "",
+    "x": 340,
+    "y": 56,
+    "w": 44,
+    "h": 44
+   }
+  ],
+  "was": "ADD a Collections row",
+  "n": 29
+ },
+ {
+  "id": "admin-audit-detail",
+  "cls": "FIX",
+  "parent": "admin-audit",
+  "what": "`admin-audit` is the frame that draws the audit list (4 rows). Earlier register guessed admin-security",
+  "icon": "chevron-right 16 px --l3, ADD at the right of each row",
+  "place": "Rows are 67 px tall from y=100: row 1 y=100..167, 2 y=167..234, 3 y=234..301, 4 y=301..368 (x=16 w=358). Chevron x=356, vertically centred on the second text line (y=138+67n).",
+  "style": "Rows are drawn without a chevron; add one so they read as tappable.",
+  "tap": "A row opens `admin-audit-detail`. admin-audit itself opens from admin-dashboard ('Audit log') and from the admin tool list.",
+  "extra": "",
+  "overlays": [
+   {
+    "f": "admin-audit",
+    "k": "wire",
+    "label": "",
+    "x": 16,
+    "y": 100,
+    "w": 358,
+    "h": 67
+   },
+   {
+    "f": "admin-audit",
+    "k": "wire",
+    "label": "",
+    "x": 16,
+    "y": 167,
+    "w": 358,
+    "h": 67
+   },
+   {
+    "f": "admin-audit",
+    "k": "wire",
+    "label": "",
+    "x": 16,
+    "y": 234,
+    "w": 358,
+    "h": 67
+   },
+   {
+    "f": "admin-audit",
+    "k": "wire",
+    "label": "",
+    "x": 16,
+    "y": 301,
+    "w": 358,
+    "h": 67
+   },
+   {
+    "f": "admin-audit",
+    "k": "add",
+    "x": 356,
+    "y": 138,
+    "w": 16,
+    "h": 16,
+    "icon": "chevron-right",
+    "isz": 16,
+    "muted": true
+   },
+   {
+    "f": "admin-audit",
+    "k": "add",
+    "x": 356,
+    "y": 205,
+    "w": 16,
+    "h": 16,
+    "icon": "chevron-right",
+    "isz": 16,
+    "muted": true
+   },
+   {
+    "f": "admin-audit",
+    "k": "add",
+    "x": 356,
+    "y": 272,
+    "w": 16,
+    "h": 16,
+    "icon": "chevron-right",
+    "isz": 16,
+    "muted": true
+   },
+   {
+    "f": "admin-audit",
+    "k": "add",
+    "x": 356,
+    "y": 339,
+    "w": 16,
+    "h": 16,
+    "icon": "chevron-right",
+    "isz": 16,
+    "muted": true
+   }
+  ],
+  "was": "Parent admin-security",
+  "n": 30
+ }
+]

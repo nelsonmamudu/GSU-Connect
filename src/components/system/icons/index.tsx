@@ -181,6 +181,16 @@ export const DsPin = makeIcon(
   </>,
 );
 
+/** Celebration: a party popper with streamers and confetti (design p.61). */
+export const DsConfetti = makeIcon(
+  'confetti',
+  <>
+    <path d="M4.5 19.5 9 9l6 6-10.5 4.5Z" />
+    <path d="M13.5 4.5v2M18 6l-1.4 1.4M19.5 11h-2M17 15.5l-1.4-1.4" />
+    <path d="M11 4.5c1.2 1 2 1.6 3.2 1.6" />
+  </>,
+);
+
 export const DsStar = makeIcon(
   'star',
   <>
@@ -321,6 +331,17 @@ export const DsLock = makeIcon(
   </>,
 );
 
+/** Archive: a lid with the box under it, and the two lines a stored post folds
+    into (Chapter 04 row 97). */
+export const DsArchive = makeIcon(
+  'archive',
+  <>
+    <rect x="3.5" y="4" width="17" height="4.5" rx="1.5" />
+    <path d="M5.5 8.5v9a2.5 2.5 0 0 0 2.5 2.5h8a2.5 2.5 0 0 0 2.5-2.5v-9" />
+    <path d="M10 12h4" />
+  </>,
+);
+
 export const DsCalendar = makeIcon(
   'calendar',
   <>
@@ -397,6 +418,7 @@ export const DS_ICONS = {
   more: DsMore,
   pin: DsPin,
   star: DsStar,
+  confetti: DsConfetti,
   reply: DsReply,
   check: DsCheck,
   checks: DsChecks,

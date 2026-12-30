@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { BellOff, ChevronDown, Clock, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
 import {
   DsArrowUp as ArrowUp,
   DsCheck as Check,
@@ -17,18 +19,60 @@ import {
   type ConfessionCategory,
   type CampusConfession,
 } from '../../types';
-import { GlassSegmented } from '../ui/Glass';
+import HomeCampusStream from './HomeCampusStream';
+import PostDeal from '../feed/PostDeal';
+import { TodayCard } from './TodayCard';
 import { UserAvatar } from '../UserAvatar';
+import { focusRing } from '../ui/styles';
+import { GlassSheet } from '../ui/Glass';
+import { feedOrderLabel, useFeedOrder, useFeedOrderLabel } from '../../lib/feedOrder';
+import { useFeature } from '../../lib/featureFlags';
 import { countArrivedSince } from '../../lib/feedFreshness';
 import { MomentsStrip } from '../MomentsStrip';
 import { ConfessionsView } from '../ConfessionsView';
-import { FeatureGate } from '../system/FeatureGate';
-import { useFeatureFlag } from '../../config/featureFlags';
+import { fetchDeals } from '../../services/supabaseService';
+import type { Deal } from '../../types';
 import { haptic } from '../../lib/haptics';
 import { formatTime12, localDateKey, sortEventsChronologically } from '../../lib/campusSchedule';
 import { shouldReduceMotion } from '../../lib/motionPref';
+import { useAttendanceOverview } from '../../hooks/useAttendanceOverview';
+import { lazyChunk } from '../../lib/lazyChunk';
+import { connectedUids, feedSetupEntry, markFeedSetupDone, needsFeedSetup, type FeedSetupStep } from '../../lib/feedSetup';
+import { pushSettingsPath, shouldShowPushBanner, snoozePushBanner } from '../../lib/pushBanner';
+import { currentPushState } from '../../lib/push';
+/* Chapter 04 · Home's motion, from docs/motion. Imported once, used by the tab strip, the pane
+ * swap and every pressed control on rows 69–73; the old shell transitions this replaces are
+ * listed, screen by screen, in comparison/design-vs-app/home/README.md. */
+import { HM_MOTION_CSS, hmFadeThrough, hmPush } from '../../lib/homeMotion';
 
-type PulseSegment = 'for-you' | 'my-dept' | 'whispers';
+
+
+// Chapter 03 · “Fill my feed” opens in front of Home the first time. Lazy, so
+// the seven setup screens and their permission alerts never enter Home's chunk.
+const LazyFillMyFeed = lazyChunk(() =>
+  import('../setup/FillMyFeed').then((m) => ({ default: m.FillMyFeed })),
+);
+
+// Chapter 04, row 089 · the deal page (design p.626). Lazy for the same reason as the setup
+// flow, and for one more: the redemption symbol is drawn by the QR encoder, which has no
+// business in Home's chunk on the projects that keep `sponsored_posts` dark.
+const LazyDealDetailScreen = lazyChunk(() =>
+  import('../DealDetailScreen').then((m) => ({ default: m.DealDetailScreen })),
+);
+
+/**
+ * Home's three tabs, as the design draws them: For You, Connections, Campus.
+ * `whispers` is not a tab — Anonymous is its own destination — but the composer
+ * can still open the anonymous room, so it stays as an internal segment until
+ * the Create sheet routes it there (feed chapter).
+ */
+type PulseSegment = 'for-you' | 'connections' | 'campus' | 'whispers';
+
+const HOME_TABS: ReadonlyArray<{ key: PulseSegment; label: string }> = [
+  { key: 'for-you', label: 'For You' },
+  { key: 'connections', label: 'Connections' },
+  { key: 'campus', label: 'Campus' },
+];
 
 interface PulseViewProps {
   currentUser: AppUser;
@@ -52,9 +96,15 @@ interface PulseViewProps {
     poll?: boolean;
   } | null;
   momentAddNonce: number;
+  /** The pull-to-refresh row, rendered inline under the tabs (design p.74). */
+  refreshIndicator?: React.ReactNode;
   onOpenChat: (chatId: string) => void;
   onOpenNotice: (noticeId: string | null) => void;
   onOpenCalendar: () => void;
+  /** Today's flame chip: My attendance, opened on this card's course. */
+  onOpenAttendance?: (courseCode: string) => void;
+  /** Home → Campus ends with “All notices”, which opens the board itself. */
+  onOpenNoticeBoard?: () => void;
   onExplore: () => void;
   onOpenOwnProfile?: () => void;
   /** Final §7.3: tapping a signed post pushes Post detail + replies. */
@@ -84,9 +134,12 @@ export const PulseView: React.FC<PulseViewProps> = ({
   onLoadMoreConfessions,
   composeIntent,
   momentAddNonce,
+  refreshIndicator,
   onOpenChat,
   onOpenNotice,
   onOpenCalendar,
+  onOpenAttendance,
+  onOpenNoticeBoard,
   onExplore: _onExplore,
   onOpenOwnProfile,
   onOpenPost,
@@ -95,14 +148,73 @@ export const PulseView: React.FC<PulseViewProps> = ({
   replyCounts,
   onReplyCountsChange,
 }) => {
-  const momentsEnabled = useFeatureFlag('moments');
-  const confessionsEnabled = useFeatureFlag('confessions');
   const [segment, setSegment] = useState<PulseSegment>('for-you');
+  /*
+   * fade-through (04-home.md, rows 69–72): the pane that leaves fades out over 140 ms, THEN
+   * the arriving pane fades in with scale 0.98 → 1 over 220 ms. Both panes exist for the first
+   * half, so the outgoing copy is parked here and dropped when the recipe is over; the entering
+   * element is handed the id it is arriving AS, so the very first paint of a tab does not run
+   * the recipe (the pack: "Never re-run the entrance on scroll back").
+   */
+  const paneRef = useRef<HTMLDivElement | null>(null);
+  const ghostRef = useRef<HTMLDivElement | null>(null);
+  const pendingRef = useRef<string | null>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+  const [ghost, setGhost] = useState<PulseSegment | null>(null);
+  const ghostHolder = useRef<HTMLElement | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  /**
+   * The Today card's flame chip is this student's attendance streak for the
+   * course on the card. Read once for For You (the only segment that shows the
+   * card) and only when someone is signed in, so the other segments and the
+   * signed-out shell never pay for it.
+   */
+  const attendance = useAttendanceOverview({
+    enabled: segment === 'for-you' && Boolean(currentUser?.uid),
+    userId: currentUser?.uid,
+  });
+  const streakForCourse = React.useCallback(
+    (courseCode: string) => {
+      const wanted = (courseCode || '').trim().toUpperCase();
+      if (!wanted) return 0;
+      const course = attendance.overview?.courses.find(
+        (entry) => entry.course_code.trim().toUpperCase() === wanted,
+      );
+      return course?.current_streak ?? 0;
+    },
+    [attendance.overview],
+  );
+  /*
+   * Chapter 03 · Fill my feed. Asked once per phone, before the first Home.
+   * Skipping counts as done, so it can never become a wall.
+   */
+  const [setupStart, setSetupStart] = useState<FeedSetupStep | null>(() =>
+    needsFeedSetup() ? feedSetupEntry() ?? 'courses' : null
+  );
+  /** Read from the flow's store; bumped when the flow finishes. */
+  const [connectionsVersion, setConnectionsVersion] = useState(0);
+  const connections = useMemo(() => {
+    void connectionsVersion;
+    return connectedUids();
+  }, [connectionsVersion]);
+  const connectionNames = useMemo(() => {
+    if (!connections.length) return [];
+    const byUid = new Map(approvedUsers.map((person) => [person.uid, person.fullName]));
+    return connections.map((uid) => byUid.get(uid) || '').filter(Boolean);
+  }, [connections, approvedUsers]);
+  /** Design 67: the “notifications are off” banner lives on Home. */
+  const [pushBanner, setPushBanner] = useState(() => shouldShowPushBanner(currentPushState()));
   const [showScrollTop, setShowScrollTop] = useState(false);
-
-  useEffect(() => {
-    if (!confessionsEnabled && segment === 'whispers') setSegment('for-you');
-  }, [confessionsEnabled, segment]);
+  /* The Door Book's added control #1 (P#110 `feed-order`): a sort chip at the right end
+     of Home's tab strip, on For You only, opening a sheet that chooses the order.
+     Default Top, remembered per device (lib/feedOrder). */
+  const [feedOrder, setFeedOrder] = useFeedOrder();
+  const [feedOrderOpen, setFeedOrderOpen] = useState(false);
+  /** DEC-13: at 320 the chip is icon-only (44 px). A media query, not a Tailwind
+   *  variant — the stylesheet is at its cap and this state is already known to the
+   *  browser (lib/feedOrder). */
+  const feedOrderWide = useFeedOrderLabel();
   /**
    * How many posts arrived while the student was reading further down.
    *
@@ -146,6 +258,47 @@ export const PulseView: React.FC<PulseViewProps> = ({
     setNewPostCount((count) => count + countArrivedSince(confessions, previous));
   }, [confessions]);
 
+  /*
+   * fade-through, run after the arriving pane is painted. The ghost div React rendered is an
+   * empty shell — the outgoing markup is moved into it here, the animation plays, and both the
+   * node and the pending flag are dropped when it finishes so nothing is left holding a
+   * composited layer into the next plate. Measured with Reduce Motion on, the recipe collapses
+   * to the pack's 160 ms cross-fade; with `prefers-reduced-motion` the CSS twins apply.
+   */
+  useEffect(() => {
+    if (!ghost || !ghostHolder.current) return;
+    const host = ghostRef.current;
+    const enter = paneRef.current;
+    if (!host) { ghostHolder.current = null; setGhost(null); pendingRef.current = null; return; }
+    host.appendChild(ghostHolder.current);
+    ghostHolder.current = null;
+    const ms = hmFadeThrough(enter, host);
+    const done = window.setTimeout(() => {
+      setGhost(null);
+      pendingRef.current = null;
+    }, ms);
+    return () => window.clearTimeout(done);
+  }, [ghost]);
+
+  /* The pill: one shared element under the strip, moved to the active tab's box. Positioned in
+     JS because the labels are left-aligned and unequal in width — the pattern's "ONE shared
+     element that slides between tabs" cannot be done with an inset on the cell. */
+  useEffect(() => {
+    const el = tabRefs.current[segment];
+    const strip = stripRef.current;
+    if (!el || !strip) return;
+    const read = () => {
+      const a = el.getBoundingClientRect();
+      const b = strip.getBoundingClientRect();
+      setPill({ left: a.left - b.left, width: a.width });
+    };
+    read();
+    /* A width change (rotation, the 320 breakpoint) must re-place the pill without a fade. */
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(read) : null;
+    ro?.observe(strip);
+    return () => ro?.disconnect();
+  }, [segment]);
+
   React.useEffect(() => {
     if (!composeIntent) return;
     setSegment(composeIntent.postAs === 'anonymous' ? 'whispers' : 'for-you');
@@ -179,7 +332,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
   );
 
   const visibleNotices = useMemo(() => {
-    if (segment !== 'my-dept') return approvedNotices;
+    if (segment !== 'campus') return approvedNotices;
     const mine = approvedNotices.filter(
       (n) =>
         (n.audienceKind === 'department' && n.audienceValue === currentUser.department) ||
@@ -196,7 +349,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
         .filter((event) => event.date >= today && !event.personal)
         .filter(
           (event) =>
-            segment !== 'my-dept' || !event.department || event.department === currentUser.department,
+            segment !== 'campus' || !event.department || event.department === currentUser.department,
         ),
     );
   }, [calendarEvents, segment, currentUser.department]);
@@ -212,6 +365,61 @@ export const PulseView: React.FC<PulseViewProps> = ({
   const inlineNotice = visibleNotices[0] ?? null;
   const inlineEvent = upcomingEvents[0] ?? null;
 
+  /* Row 089 · the deal tile. `sponsored_posts` is dark at launch, so the read is not merely
+     hidden by the switch — it is never issued. A project that has not applied 20261349 also
+     comes back empty rather than failing, because `fetchDeals` treats a missing table as no
+     deals. The tile takes the FIRST live deal: p.89 shows one deal per feed, not a stack, and
+     the list is already ordered by the window closing soonest. */
+  const sponsoredOn = useFeature('sponsored_posts');
+  const confessionsOn = useFeature('confessions');
+  // With confessions switched off, the Whispers segment falls back to For you (real fix from main #309).
+  useEffect(() => {
+    if (!confessionsOn && segment === 'whispers') setSegment('for-you');
+  }, [confessionsOn, segment]);
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [openDeal, setOpenDeal] = useState<Deal | null>(null);
+  /*
+   * Row 69's one deeper screen that Home owns: the sponsored card's deal page arrives by `push`
+   * (x 100% → 0, 340 ms, EASE.ios) while Home slides to −30% under the recipe's 0.12 scrim, and
+   * back is the mirror. The screen is held mounted through its own exit — `dealLeaving` — because
+   * the alternative is a detached clone of it in the document, which would put two nodes with the
+   * same test ids on the page for half a second and teach the Playwright runners to flake.
+   */
+  const [dealLeaving, setDealLeaving] = useState(false);
+  const closeDeal = useCallback(() => {
+    if (dealLeaving) return;
+    const leave = document.querySelector<HTMLElement>('[data-testid="deal-detail"]');
+    setDealLeaving(true);
+    const ms = leave ? hmPush(paneRef.current, leave, 'back') : 0;
+    window.setTimeout(() => {
+      setOpenDeal(null);
+      setDealLeaving(false);
+    }, ms + 40);
+  }, [dealLeaving]);
+
+  useEffect(() => {
+    if (!openDeal || dealLeaving) return;
+    const enter = document.querySelector<HTMLElement>('[data-testid="deal-detail"]');
+    if (!enter) return;
+    hmPush(enter, paneRef.current, 'fwd');
+  }, [openDeal, dealLeaving]);
+
+
+
+  useEffect(() => {
+    if (!sponsoredOn) {
+      setDeals([]);
+      return undefined;
+    }
+    let alive = true;
+    fetchDeals()
+      .then((rows) => { if (alive) setDeals(rows); })
+      .catch(() => { if (alive) setDeals([]); });
+    return () => { alive = false; };
+  }, [sponsoredOn]);
+
+  const inlineDeal = sponsoredOn ? deals[0] ?? null : null;
+
   const feedSlot = useCallback(
     (afterIndex: number) => {
       if (afterIndex === -1 && inlineNotice) {
@@ -220,6 +428,20 @@ export const PulseView: React.FC<PulseViewProps> = ({
             key={`official-${inlineNotice.id}`}
             notice={inlineNotice}
             onOpen={() => openNotice(inlineNotice.id)}
+          />
+        );
+      }
+      if (afterIndex === 3 && inlineDeal) {
+        /* Slot 3 is the first index the two existing inserts leave free: -1 is the official
+           notice, 1 is the event. The design draws the deal among the posts, not above them. */
+        return (
+          <PostDeal
+            key={`deal-${inlineDeal.id}`}
+            deal={inlineDeal}
+            onOpen={(deal) => {
+              haptic('light');
+              setOpenDeal(deal);
+            }}
           />
         );
       }
@@ -238,11 +460,38 @@ export const PulseView: React.FC<PulseViewProps> = ({
       }
       return null;
     },
-    [inlineNotice, inlineEvent, openNotice, onOpenCalendar, onToggleRsvp],
+    [inlineNotice, inlineEvent, inlineDeal, openNotice, onOpenCalendar, onToggleRsvp],
   );
 
+  /*
+   * Chapter 03 · the one-time setup flow. It is drawn over Home rather than
+   * replacing it: the feed underneath keeps loading, so finishing the flow lands
+   * on a warm feed. `Skip` anywhere ends it for good, and `?setup=1` reopens it.
+   */
+  if (setupStart) {
+    // Portalled to <body>: PulseView sits inside the tab pane's stacking
+    // context, and the flow must cover the tab bar, not sit under it.
+    return createPortal(
+      <React.Suspense fallback={<div aria-hidden="true" />}>
+        <LazyFillMyFeed
+          currentUser={currentUser}
+          people={approvedUsers}
+          startAt={setupStart}
+          onEditProfile={onOpenOwnProfile}
+          onDone={() => {
+            markFeedSetupDone();
+            setSetupStart(null);
+            setConnectionsVersion((version) => version + 1);
+          }}
+        />
+      </React.Suspense>,
+      document.body
+    );
+  }
+
   return (
-    <div className="mx-auto w-full max-w-[720px]">
+    <div className="hm-root mx-auto w-full max-w-[720px]">
+      <style>{HM_MOTION_CSS}</style>
       {liveRadarChat && liveRadarChat.radarStatus && (
         <button
           type="button"
@@ -250,7 +499,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
             haptic('light');
             onOpenChat(liveRadarChat.id);
           }}
-          className="gx-press glass mb-2.5 flex w-full items-center gap-2.5 rounded-[18px] p-2.5 text-left"
+          className="hm-m-press mb-2.5 flex w-full items-center gap-2.5 rounded-[18px] bg-surface p-2.5 text-left ring-[0.5px] ring-line"
         >
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand">
             <Radio className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -279,35 +528,267 @@ export const PulseView: React.FC<PulseViewProps> = ({
         </button>
       )}
 
-      <FeatureGate feature="moments">
-        {segment !== 'whispers' && (
-          <MomentsStrip
-            currentUserId={currentUser.uid}
-            currentUser={currentUser}
-            addNonce={momentAddNonce}
-            hideHeader
-          />
-        )}
-      </FeatureGate>
+      {/*
+       * Design 67 · the banner, on Home, only while notifications are really
+       * off, and at most once a week. Both doors put it away: Open Settings
+       * (the phone's own screen) and Maybe later.
+       */}
+      {pushBanner && segment === 'for-you' && (
+        <div className="mb-2.5 rounded-[20px] p-3.5" style={{ background: 'var(--gold-soft)' }}>
+          <div className="flex items-center gap-2 text-[15px] font-bold" style={{ color: 'var(--gold-ink)' }}>
+            <BellOff className="h-[18px] w-[18px]" aria-hidden="true" /> Notifications are off
+          </div>
+          <p className="mt-1 text-[13.5px] leading-snug text-ink">
+            You miss messages, class changes and replies. Turn them back on in your phone&apos;s settings.
+          </p>
+          <div className="mt-2.5 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                snoozePushBanner();
+                setPushBanner(false);
+                void import('../../lib/push')
+                  .then((module) => module.nativeSettingsOpener())
+                  .catch(() => undefined);
+              }}
+              className="hit-44 rounded-full bg-brand-fill px-4 py-1.5 text-[13.5px] font-semibold text-on-brand"
+            >
+              Open Settings
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                snoozePushBanner();
+                setPushBanner(false);
+              }}
+              className="hit-44 rounded-full bg-fill px-4 py-1.5 text-[13.5px] font-semibold text-ink"
+            >
+              Maybe later
+            </button>
+          </div>
+          <p className="mt-2 text-[12px] text-ink-2">{pushSettingsPath()}</p>
+        </div>
+      )}
 
-      <div className="no-scrollbar -mx-4 mb-2.5 mt-0.5 overflow-x-auto px-4">
-        <GlassSegmented
-          className="gx-pulse-seg w-max min-w-full"
-          label="Pulse sections"
-          items={[
-            { key: 'for-you', label: 'For you' },
-            { key: 'my-dept', label: 'My dept' },
-            ...(confessionsEnabled ? [{ key: 'whispers' as const, label: 'Whispers' }] : []),
-          ]}
-          value={segment}
-          onChange={(next) => {
-            haptic('selection');
-            setSegment(next);
+      <div
+        ref={stripRef}
+        role="tablist"
+        aria-label="Home sections"
+        className="hm-strip sticky top-[calc(48px+env(safe-area-inset-top,0px))] z-20 -mx-4 flex items-center border-b border-line bg-bar px-4"
+        style={{ backdropFilter: 'blur(20px) saturate(180%)', WebkitBackdropFilter: 'blur(20px) saturate(180%)' }}
+      >
+        {/* Control #1 changes the strip itself: the three tabs stop being evenly spaced
+            and sit left-aligned 24 px apart, with the rule under the label rather than
+            under the cell — the chip needs the right-hand end. */}
+        {/* ONE shared element (tabs): it sits under the strip's label row and moves between
+            tabs — 3 px tall, rounded, on SP.snappy. React never animates it; the browser
+            tweens `transform` and `width` because the element is never re-mounted. At rest the
+            plate sees one 3 px brand rule under the chosen label, exactly as before. */}
+        <span
+          aria-hidden="true"
+          className="hm-m-pill pointer-events-none absolute bottom-0 left-0 h-[3px] rounded-full bg-brand"
+          style={{
+            transform: `translateX(${pill ? Math.round(pill.left) : 0}px)`,
+            width: pill ? Math.round(pill.width) : 0,
+            opacity: pill ? 1 : 0,
           }}
         />
+        <div className="flex min-w-0 items-center gap-6">
+          {HOME_TABS.map((tab) => {
+            const active = segment === tab.key;
+            return (
+              <button
+                key={tab.key}
+                ref={(el) => { tabRefs.current[tab.key] = el; }}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  if (active) return;
+                  haptic('selection');
+                  /* Re-tapping the tab you are on does not reload anything; the pack's own
+                     rule for tabs ("Never reload the content just because the tab was tapped
+                     again"). Only a change of segment parks a ghost. */
+                  const host = paneRef.current;
+                  if (host && host.children.length && !pendingRef.current) {
+                    pendingRef.current = segment;
+                    const copy = host.cloneNode(true) as HTMLElement;
+                    copy.removeAttribute('ref');
+                    ghostHolder.current = copy;
+                    setGhost(tab.key as PulseSegment);
+                  }
+                  setSegment(tab.key);
+                }}
+                /* Old shell motion removed here: `gx-press` (transform .3s var(--spring)) and
+                   `transition-colors` on the label. The tab is a chip, not a surface, so it
+                   presses at the pack's .92 and its colour fades over 140 ms — the `tabs`
+                   pattern's own numbers, carried by .hm-m-tab. */
+                className={`hm-m-chip hm-m-tab relative flex h-11 items-end whitespace-nowrap pb-1.5 text-[15px] font-semibold ${focusRing} ${
+                  active ? 'text-ink' : 'text-ink-2'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+        {/* For You only (15-door-controls.md #1): a 72x30 pill with a 14 px chevron after
+            the word that is already chosen, in a 44 px-tall hit box, its right edge on the
+            feed card's edge (the Book measures 22 in on a 390 page with a 20 margin; this
+            Home keeps its own 16 px margin, so the alignment — not the number — carries);
+            at 320 the word drops and the pill stays 44 px (DEC-13). */}
+        {segment === 'for-you' && (
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              setFeedOrderOpen(true);
+            }}
+            aria-haspopup="dialog"
+            aria-expanded={feedOrderOpen}
+            aria-label={`Feed order: ${feedOrderLabel(feedOrder)}`}
+            data-testid="feed-order-chip"
+            className={`hm-m-chip hit-44 ml-auto flex shrink-0 items-center ${focusRing}`}
+            style={{ height: 44 }}
+          >
+            <span
+              className={`inline-flex items-center justify-center rounded-full bg-fill text-[13px] font-semibold text-ink ${
+                feedOrderWide ? 'gap-1 px-3' : 'gap-0 px-0'
+              }`}
+              style={{ height: 30, width: feedOrderWide ? 72 : 44 }}
+            >
+              {feedOrderWide && feedOrderLabel(feedOrder)}
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </span>
+          </button>
+        )}
+        {segment === 'whispers' && (
+          <span className="mb-px shrink-0 self-center rounded-full bg-fill px-2.5 py-1 text-[12px] font-semibold text-ink">
+            Anonymous
+          </span>
+        )}
       </div>
 
-      {!confessionsEnabled ? null : segment === 'whispers' ? (
+      {/* P#110 `feed-order`: the sheet the chip opens. Two real orders — the feed's own
+          score, and latest-first — and the Book's third row, which goes to the app's real
+          "choose what my feed shows" screen (the one-time Fill my feed picker), because
+          `settings-anon-feed`, the screen the Book names, is not built. */}
+      <GlassSheet open={feedOrderOpen} onClose={() => setFeedOrderOpen(false)} title="Order posts by" chromeless>
+        {/* Measured on the Book's own frame (390): a 28 px centred title, two 84 px rows
+            with a 46 px rounded tile, a 20 px label over a 15 px grey line, a hairline
+            between them, and the chosen row marked by a green check at the trailing edge.
+            "What matters to you first" is not printed: our Top is the feed's own like and
+            reply score, and the app does not rank a student by what matters to them. */}
+        <div className="t-t1 pb-4 pt-1 text-center text-ink">Order posts by</div>
+        <div role="radiogroup" aria-label="Order posts by">
+          {([
+            { key: 'top', icon: Sparkles, title: 'Top', sub: 'Most liked and discussed', tone: 'bg-brand-fill text-on-brand' },
+            { key: 'newest', icon: Clock, title: 'Newest', sub: 'Latest posts first', tone: 'bg-sky-fill text-on-brand' },
+          ] as const).map(({ key, icon: Icon, title, sub, tone }, i) => {
+            const chosen = feedOrder === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={chosen}
+                onClick={() => {
+                  haptic('light');
+                  setFeedOrder(key);
+                  setFeedOrderOpen(false);
+                }}
+                style={{ minHeight: 84 }}
+                className={`gx-row t-t3 text-ink ${i === 1 ? 'border-t border-line' : ''}`}
+              >
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tone}`}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="t-t3 block font-medium">{title}</span>
+                  <span className="t-sub block font-normal text-ink-2">{sub}</span>
+                </span>
+                {chosen && <Check className="h-7 w-7 shrink-0 text-brand" aria-hidden="true" />}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              setFeedOrderOpen(false);
+              setSetupStart(feedSetupEntry() ?? 'courses');
+            }}
+            style={{ minHeight: 84 }}
+            className="gx-row t-t3 mt-5 text-ink"
+          >
+            <span
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-on-brand"
+              style={{ background: 'var(--indigo)' }}
+            >
+              <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="t-t3 min-w-0 flex-1 font-medium">Choose what my feed shows</span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-ink-2" aria-hidden="true" />
+          </button>
+        </div>
+      </GlassSheet>
+
+      {/* Design p.74: the pull row lives here, in the feed under the tabs, and
+          pushes the moments down instead of floating over them. */}
+      {refreshIndicator}
+
+      {/* Design 72 draws Campus as a notice board: no moment rail above it. */}
+      {segment !== 'whispers' && segment !== 'campus' && (
+        <MomentsStrip
+          currentUserId={currentUser.uid}
+          currentUser={currentUser}
+          addNonce={momentAddNonce}
+          hideHeader
+        />
+      )}
+
+      {/*
+       * The pane itself. `key` is the segment, so arriving on a tab mounts a fresh node the
+       * recipe can animate; the ghost below holds the pane that is leaving, taken out of the
+       * document and re-parked here (React owns the live tree, and a WAAPI animation cannot run
+       * on a node it has already removed). Both are children of `.hm-pane-host`, which is the
+       * strip's containing block for the sliding pill.
+       */}
+      <div className="hm-pane-host relative">
+        {/* The pane that is leaving, parked here for the length of the recipe. React owns this
+            element as an empty div and never reconciles what the effect puts inside it; when the
+            transition is over the state flips and the whole copy — clone included — is dropped.
+            It is absolutely positioned so the arriving pane holds the flow, and it sits under the
+            arriving pane, which is what makes the recipe read as one surface dissolving into the
+            next rather than two panels crossing. */}
+        {ghost && (
+          <div aria-hidden="true" ref={ghostRef} className="pointer-events-none absolute inset-x-0 top-0" />
+        )}
+      <div className="relative z-[1]" ref={paneRef} data-segment={segment}>
+      {segment === 'for-you' && (
+        <TodayCard
+          events={calendarEvents}
+          onOpen={() => { haptic('light'); onOpenCalendar(); }}
+          streakFor={streakForCourse}
+          onOpenAttendance={onOpenAttendance}
+        />
+      )}
+
+      {segment === 'campus' ? (
+        <HomeCampusStream
+          announcements={visibleNotices}
+          classUpdates={chats}
+          loading={confessionsLoading && !approvedNotices.length}
+          onOpenNotice={onOpenNotice}
+          onOpenChat={onOpenChat}
+          onOpenNoticeBoard={() => {
+            haptic('light');
+            onOpenNoticeBoard?.();
+          }}
+        />
+      ) : segment === 'whispers' ? (
         <ConfessionsView
           currentUser={currentUser}
           confessions={confessions}
@@ -328,6 +809,28 @@ export const PulseView: React.FC<PulseViewProps> = ({
           chats={chats}
         />
       ) : (
+        segment === 'connections' && connections.length === 0 ? (
+          <div className="mx-1 mt-3 rounded-[22px] border border-line bg-card p-6 text-center">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-[18px] bg-brand-soft text-brand">
+              <Users className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <p className="mt-3 text-[17px] font-semibold text-ink">No connections yet</p>
+            <p className="mt-1 text-[14px] leading-snug text-ink-2">
+              Connections shows what the people you connected with are posting. Pick a few and this tab fills
+              itself.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                setSetupStart('follow');
+              }}
+              className="mt-4 h-11 rounded-full bg-brand-fill px-5 text-[15px] font-semibold text-on-brand"
+            >
+              Connect people
+            </button>
+          </div>
+        ) : (
         <ConfessionsView
           currentUser={currentUser}
           confessions={confessions}
@@ -340,8 +843,9 @@ export const PulseView: React.FC<PulseViewProps> = ({
           loadingMore={loadingMoreConfessions}
           onLoadMore={onLoadMoreConfessions}
           composeIntent={composeIntent}
-          room={segment === 'my-dept' ? 'named' : 'all'}
-          deptOnly={segment === 'my-dept'}
+          room={segment === 'connections' ? 'named' : 'all'}
+          onlyAuthorNames={segment === 'connections' ? connectionNames : undefined}
+          onlyAuthorIds={segment === 'connections' ? connections : undefined}
           hideScopeSwitcher
           onOpenOwnProfile={onOpenOwnProfile}
           feedSlot={feedSlot}
@@ -351,7 +855,17 @@ export const PulseView: React.FC<PulseViewProps> = ({
           replyCounts={replyCounts}
           onReplyCountsChange={onReplyCountsChange}
         />
+        )
       )}
+
+      </div>
+      </div>
+
+      {(openDeal || dealLeaving) ? (
+        <React.Suspense fallback={null}>
+          <LazyDealDetailScreen deal={openDeal!} onBack={closeDeal} />
+        </React.Suspense>
+      ) : null}
 
       {showScrollTop && (
         <button
@@ -365,7 +879,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
               ? `Show ${newPostCount} new ${newPostCount === 1 ? 'post' : 'posts'}`
               : 'Back to top of Pulse'
           }
-          className="glass gx-press sticky top-[60px] z-20 mx-auto flex min-h-[44px] w-fit items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-brand"
+          className="glass-pill hm-m-chip sticky top-[60px] z-20 mx-auto flex min-h-[44px] w-fit items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-brand"
         >
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
           {newPostCount > 0
@@ -427,7 +941,7 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
       <button
         type="button"
         onClick={onOpen}
-        className="hit-44 gx-press inline-flex h-9 min-h-9 shrink-0 items-center rounded-full bg-brand-fill px-3.5 text-[14px] font-bold text-on-brand"
+        className="hit-44 hm-m-chip inline-flex h-9 min-h-9 shrink-0 items-center rounded-full bg-brand-fill px-3.5 text-[14px] font-bold text-on-brand"
       >
         Read in Campus
       </button>
@@ -507,7 +1021,7 @@ const EventSlot: React.FC<{
           disabled={busy}
           aria-pressed={going}
           onClick={() => void toggle()}
-          className={`hit-44 gx-press inline-flex h-9 min-h-9 w-[76px] shrink-0 items-center justify-center gap-1 rounded-full px-2 text-[15px] font-bold disabled:opacity-60 ${
+          className={`hit-44 hm-m-chip inline-flex h-9 min-h-9 w-[76px] shrink-0 items-center justify-center gap-1 rounded-full px-2 text-[15px] font-bold disabled:opacity-60 ${
             going ? 'bg-tint-bg text-brand' : 'bg-brand-fill text-on-brand'
           }`}
         >

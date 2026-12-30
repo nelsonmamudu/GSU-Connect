@@ -90,7 +90,7 @@ export function StaffPathPicker({
                 aria-hidden="true"
                 className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
                   selected
-                    ? 'bg-brand-fill text-white'
+                    ? 'bg-brand-fill text-on-brand'
                     : 'shadow-[inset_0_0_0_2px_var(--ink-3)] text-transparent'
                 }`}
               >

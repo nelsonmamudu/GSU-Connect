@@ -39,6 +39,8 @@ export function AnchoredActions({open, label, anchor, children, dim = true, onCl
       const originX = viewport?.offsetLeft ?? 0;
       const originY = viewport?.offsetTop ?? 0;
       const source = anchor?.isConnected ? anchor.getBoundingClientRect() : null;
+      // Layout size, not getBoundingClientRect: the menu scales up from 70%, so
+      // a rect taken here is too small and the full-size menu runs off-screen.
       const boxWidth = dialog.offsetWidth;
       const boxHeight = dialog.offsetHeight;
       const sent = Boolean(anchor?.classList.contains('gx-bubble-me'));

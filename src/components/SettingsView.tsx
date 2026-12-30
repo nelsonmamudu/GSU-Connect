@@ -24,6 +24,7 @@ import {
   Megaphone,
   MessageCircle,
   Moon,
+  Play,
   Plus,
   Shield,
   ShieldCheck,
@@ -36,13 +37,17 @@ import {
   X,
 } from 'lucide-react';
 import { APP_VERSION } from '../lib/appVersion';
+import { supabase } from '../lib/supabase';
 import {
   changeOwnPassword,
+  fetchMyConfessions,
   fetchMyDataExport,
   fetchMyRecoveryStatus,
   fetchOwnRecoveryEmail,
   isReauthRequired,
+  recentlyDeletedDaysLeft,
   requestOwnAccountDeletion,
+  restoreConfession,
   requestRecoveryEmailVerification,
   signOutUser,
   toggleBlockUser,
@@ -63,9 +68,6 @@ import {
   type PushState,
 } from '../lib/push';
 import { isNativeShell } from '../lib/platform';
-import { SettingsAppLockPage, AppLockWhyPage, useAppLockState } from './AppLock';
-import { AddToHomeScreen } from './AddToHomeScreen';
-import { appLockRowLabel, biometricName, requireAppLock, type AppLockAction } from '../lib/appLock';
 import {
   formatCompactLevelLabel,
   formatFileSize,
@@ -80,11 +82,17 @@ import { SUPPORT_EMAIL } from '../lib/constants';
 import { saveFileToDevice } from '../lib/saveFile';
 import { friendlyEntryError } from '../utils/entryErrors';
 import { maskEmail } from '../utils/maskEmail';
+/* Door Book p.536 — the code-confirmed recovery email page. Behind `VITE_RECOVERY_CODE`, which is
+   unset in production: with the flag off this import pulls in the screen but no row offers it, and
+   `settings/security` keeps the link-based flow that ships today. */
+import { RecoveryLaterScreen } from './auth/RecoveryLaterScreen';
+import { recoveryCodeMode, sendRecoveryCode, verifyRecoveryCode } from '../lib/recoveryCode';
 import { haptic, isHapticsEnabled, setHapticsEnabled } from '../lib/haptics';
 import { useAndroidBack } from '../lib/backButton';
 import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import { liteModeReason, useLiteMode, type LiteModeSetting } from '../lib/liteMode';
+import { useVideoAutoplay, videoAutoplayReason, type VideoAutoplaySetting } from '../lib/postVideoPrefs';
 import { clearOfflineLibrary, useOfflineLibrary } from '../lib/offlineLibrary';
 import { readSavedPostIds } from '../lib/postEngagement';
 import { fetchMutedUserIds, setMuted } from '../services/postEngagementService';
@@ -112,7 +120,6 @@ import {
 import { useTurnstile } from './Turnstile';
 import { GlassSegmented } from './ui/Glass';
 import { useToast } from './system/Toast';
-import { supabase } from '../lib/supabase';
 import { IconTile } from './ui/IconTile';
 import { ListGroup, ListRow, Toggle } from './ui/ListGroup';
 import { Button } from './ui/Button';
@@ -122,11 +129,9 @@ import { avatarGradientClass } from '../lib/avatarGradient';
 import { EditProfileSheet } from './EditProfileSheet';
 import { AvatarPickerDialog } from './AvatarPickerDialog';
 import { SavedScreen } from './SavedScreen';
+import { requestErrorText } from '../lib/requestError';
 
 export type ThemePreference = 'light' | 'dark' | 'auto';
-
-const INVITE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
 type InviteCodeRow = {
   id: string;
   code: string;
@@ -139,12 +144,16 @@ type InviteCodeRow = {
   created_at: string;
 };
 
+const INVITE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const INVITE_CODE_COLUMNS = 'id, code, department, level, max_uses, uses, expires_at, revoked_at, created_at';
+
 /** Crypto-random 8-character code without confusing 0/O/1/I. */
 function generateInviteCode(): string {
   const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => INVITE_CODE_ALPHABET[b % INVITE_CODE_ALPHABET.length]).join('');
 }
+
 type SettingsIcon = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 
 export interface SettingsViewProps {
@@ -231,6 +240,28 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       .catch(() => { if (alive) setMutedLoadError(true); });
     return () => { alive = false; };
   }, [page, currentUser.uid]);
+  /* Recently deleted (design p.99). `fetchMyConfessions` is the one read that
+     still returns a deleted post — 20261343 keeps deleted_at rows in
+     my_confessions() for exactly this screen, while can_read_confession() hides
+     them from every other reader — so the list filters them back out of the
+     author's own posts and shows only what is waiting. */
+  const [deletedPosts, setDeletedPosts] = useState<CampusConfession[] | null>(null);
+  const [deletedLoadError, setDeletedLoadError] = useState(false);
+  const [restoreBusyId, setRestoreBusyId] = useState<string | null>(null);
+  const restoreLock = useRef(false);
+  const [deletedRetry, setDeletedRetry] = useState(0);
+  useEffect(() => {
+    if (page !== 'deleted') return;
+    let alive = true;
+    fetchMyConfessions()
+      .then((rows) => {
+        if (!alive) return;
+        setDeletedPosts(rows.filter((row) => row.deletedAt).sort((a, b) => (b.deletedAt?.toMillis?.() ?? 0) - (a.deletedAt?.toMillis?.() ?? 0)));
+        setDeletedLoadError(false);
+      })
+      .catch(() => { if (alive) setDeletedLoadError(true); });
+    return () => { alive = false; };
+  }, [page, currentUser.uid, deletedRetry]);
   const [notifRetry, setNotifRetry] = useState(0);
   const [notifLoadError, setNotifLoadError] = useState(false);
   const toast = useToast();
@@ -243,6 +274,92 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const [inviteMaxUses, setInviteMaxUses] = useState('1');
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteBusy, setInviteBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (page !== 'invite-codes') return;
+    let alive = true;
+    setInviteLoading(true);
+    setInviteLoadError(false);
+    void supabase
+      .from('invite_codes')
+      .select(INVITE_CODE_COLUMNS)
+      .eq('created_by', currentUser.uid)
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!alive) return;
+        setInviteLoading(false);
+        if (error) {
+          setInviteLoadError(true);
+          return;
+        }
+        setInviteCodes((data as InviteCodeRow[] | null) || []);
+      });
+    return () => { alive = false; };
+  }, [page, currentUser.uid, inviteRetry]);
+
+  const handleCreateInviteCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (inviteBusy) return;
+    const department = inviteDepartment.trim();
+    const level = inviteLevel.trim();
+    const maxUses = Number(inviteMaxUses);
+    if (!department || !level) {
+      setInviteError('Department and level are required.');
+      return;
+    }
+    if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > 100) {
+      setInviteError('Uses must be a whole number from 1 to 100.');
+      return;
+    }
+    setInviteError(null);
+    setInviteBusy('create');
+    try {
+      const { data, error } = await supabase
+        .from('invite_codes')
+        .insert({ code: generateInviteCode(), created_by: currentUser.uid, department, level, max_uses: maxUses })
+        .select(INVITE_CODE_COLUMNS)
+        .single();
+      if (error) throw new Error(error.message);
+      if (live.current) setInviteCodes((prev) => [data as InviteCodeRow, ...prev]);
+      showSavedToast('Invite code created.');
+    } catch (err) {
+      if (live.current) setInviteError(err instanceof Error ? err.message : 'Could not create the invite code.');
+    } finally {
+      if (live.current) setInviteBusy(null);
+    }
+  };
+
+  const handleRevokeInviteCode = async (row: InviteCodeRow) => {
+    if (inviteBusy) return;
+    setInviteError(null);
+    setInviteBusy(row.id);
+    try {
+      const revokedAt = new Date().toISOString();
+      const { error } = await supabase
+        .from('invite_codes')
+        .update({ revoked_at: revokedAt })
+        .eq('id', row.id)
+        .eq('created_by', currentUser.uid);
+      if (error) throw new Error(error.message);
+      if (live.current) {
+        setInviteCodes((prev) => prev.map((item) => (item.id === row.id ? { ...item, revoked_at: revokedAt } : item)));
+      }
+      showSavedToast('Invite code revoked.');
+    } catch (err) {
+      if (live.current) setInviteError(err instanceof Error ? err.message : 'Could not revoke the invite code.');
+    } finally {
+      if (live.current) setInviteBusy(null);
+    }
+  };
+
+  const handleCopyInviteCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      showSavedToast('Invite code copied.');
+    } catch {
+      setInviteError('Could not copy the code. Select it and copy it instead.');
+    }
+  };
   const [signingOut, setSigningOut] = useState(false);
   const [signOutScope, setSignOutScope] = useState<'local' | 'global'>('local');
   const signOutRef = useRef<HTMLDivElement>(null);
@@ -251,6 +368,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const passwordModalTitleId = React.useId();
   const { setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
+  const { setting: videoAutoplay, setSetting: setVideoAutoplay } = useVideoAutoplay();
   const offlineLibrary = useOfflineLibrary(currentUser.uid);
   const display = useDisplayPrefs();
   // Appearance → Accent: four swatches plus the Clear→Tinted slider. Both
@@ -262,28 +380,6 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
 
   const showSavedToast = (message: string) => {
     toast.show(message, 'success');
-  };
-
-  // App Lock (Face ID / fingerprint) and the add-to-home guide.
-  const [addToHomeOpen, setAddToHomeOpen] = useState(false);
-  const appLockState = useAppLockState();
-  const isMinor = currentUser.ageBand === 'under16' || currentUser.ageBand === '16-17';
-  const appLockDelayLabel =
-    appLockState.delay === 'immediately'
-      ? 'Immediately'
-      : appLockState.delay === '1m'
-        ? 'After 1 min'
-        : appLockState.delay === '5m'
-          ? 'After 5 min'
-          : 'After 1 hour';
-  const guardAppLock = async (action: AppLockAction): Promise<boolean> => {
-    setActionError(null);
-    const ok = await requireAppLock(action);
-    if (!ok) {
-      haptic('warning');
-      setActionError(`${biometricName()} was not recognised, or no biometrics. Use your phone passcode and try again.`);
-    }
-    return ok;
   };
 
   // Edit profile / photo pickers (opened from the Settings account row)
@@ -334,30 +430,6 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     window.addEventListener('gsu:app-resumed', onResume);
     return () => window.removeEventListener('gsu:app-resumed', onResume);
   }, [page]);
-
-  useEffect(() => {
-    if (page !== 'invite-codes') return;
-    let alive = true;
-    setInviteLoading(true);
-    setInviteLoadError(false);
-    void supabase
-      .from('invite_codes')
-      .select('id, code, department, level, max_uses, uses, expires_at, revoked_at, created_at')
-      .eq('created_by', currentUser.uid)
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (!alive) return;
-        setInviteLoading(false);
-        if (error) {
-          setInviteLoadError(true);
-          return;
-        }
-        setInviteCodes((data as InviteCodeRow[] | null) || []);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [page, currentUser.uid, inviteRetry]);
 
   const applyNotificationPrefs = async (
     patch: Partial<NotificationPreferences> & { clearQuietHours?: boolean },
@@ -459,6 +531,9 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   };
 
   // Recovery email
+  /* Staging switch (never flipped from this repo): 'off' keeps the link flow below, 'staging' runs
+     the deterministic local code path, 'edge' posts to recovery-email's sendCode/verifyCode. */
+  const recoveryCodesOn = recoveryCodeMode() !== 'off';
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [recoveryStatus, setRecoveryStatus] = useState<{
     verified: boolean;
@@ -477,7 +552,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const [reauthRequiredRecovery, setReauthRequiredRecovery] = useState(false);
 
   useEffect(() => {
-    if (page !== 'security') return;
+    if (page !== 'security' && page !== 'recovery') return;
     let active = true;
     const load = () => {
       setLoadingRecovery(true); setRecoveryLoadError(false);
@@ -536,7 +611,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   };
 
   useEffect(() => {
-    if (page !== 'security') { setRecoveryPassword(''); setEditingRecovery(false); setRecoveryError(null); }
+    if (page !== 'security' && page !== 'recovery') { setRecoveryPassword(''); setEditingRecovery(false); setRecoveryError(null); }
   }, [page]);
 
   // Change password
@@ -562,7 +637,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       return;
     }
     if (newPasswordInput !== confirmPasswordInput) {
-      setPasswordError('The new passwords don’t match.');
+      setPasswordError('New passwords do not match.');
       return;
     }
     mutationLocks.current.add('password');
@@ -575,12 +650,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       setConfirmPasswordInput('');
       showSavedToast('Password changed successfully.');
     } catch (err) {
-      const raw = err instanceof Error ? err.message : '';
-      setPasswordError(
-        /invalid.*(login|credential)|wrong.*password|current.*password/i.test(raw)
-          ? 'That isn’t your current password.'
-          : friendlyEntryError(err, 'Could not change password.'),
-      );
+      setPasswordError(friendlyEntryError(err, 'Could not change password.'));
     } finally {
       mutationLocks.current.delete('password');
       if (live.current) setSavingPassword(false);
@@ -688,7 +758,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       );
     } catch (err) {
       setExportNotice(
-        err instanceof Error ? `Could not prepare your data: ${err.message}` : 'Could not prepare your data.'
+        requestErrorText(err, 'Could not prepare your data.')
       );
     } finally {
       mutationLocks.current.delete('export');
@@ -750,77 +820,6 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     } finally {
       mutationLocks.current.delete('delete');
       if (live.current) setDeletingAccount(false);
-    }
-  };
-
-  const handleCreateInviteCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (inviteBusy) return;
-    const department = inviteDepartment.trim();
-    const level = inviteLevel.trim();
-    const maxUses = Number(inviteMaxUses);
-    if (!department || !level) {
-      setInviteError('Department and level are required.');
-      return;
-    }
-    if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > 100) {
-      setInviteError('Uses must be a whole number from 1 to 100.');
-      return;
-    }
-    setInviteError(null);
-    setInviteBusy('create');
-    try {
-      const code = generateInviteCode();
-      const { data, error } = await supabase
-        .from('invite_codes')
-        .insert({
-          code,
-          created_by: currentUser.uid,
-          department,
-          level,
-          max_uses: maxUses,
-        })
-        .select('id, code, department, level, max_uses, uses, expires_at, revoked_at, created_at')
-        .single();
-      if (error) throw new Error(error.message);
-      setInviteCodes((prev) => [data as InviteCodeRow, ...prev]);
-      showSavedToast('Invite code created.');
-    } catch (err) {
-      setInviteError(err instanceof Error ? err.message : 'Could not create the invite code.');
-    } finally {
-      if (live.current) setInviteBusy(null);
-    }
-  };
-
-  const handleRevokeInviteCode = async (row: InviteCodeRow) => {
-    if (inviteBusy) return;
-    setInviteError(null);
-    setInviteBusy(row.id);
-    try {
-      const revokedAt = new Date().toISOString();
-      const { error } = await supabase
-        .from('invite_codes')
-        .update({ revoked_at: revokedAt })
-        .eq('id', row.id)
-        .eq('created_by', currentUser.uid);
-      if (error) throw new Error(error.message);
-      setInviteCodes((prev) =>
-        prev.map((item) => (item.id === row.id ? { ...item, revoked_at: revokedAt } : item)),
-      );
-      showSavedToast('Invite code revoked.');
-    } catch (err) {
-      setInviteError(err instanceof Error ? err.message : 'Could not revoke the invite code.');
-    } finally {
-      if (live.current) setInviteBusy(null);
-    }
-  };
-
-  const handleCopyInviteCode = async (code: string) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      showSavedToast('Invite code copied.');
-    } catch {
-      setInviteError('Could not copy the code. Select it and copy it instead.');
     }
   };
 
@@ -900,10 +899,11 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const inputCls =
     'min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus/50';
 
+  let body: React.ReactNode = null;
+
+  // Class reps, dept admins, faculty admins and the founder can issue student invite codes (#306).
   const canManageInviteCodes = ['class_rep', 'dept_admin', 'faculty_admin', 'founder'].includes(currentUser.role);
   const canSetInviteScope = currentUser.role === 'founder';
-
-  let body: React.ReactNode = null;
 
   const renderSettingsRow = (row: {
     title: string;
@@ -933,13 +933,23 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     );
   };
 
-  if (page === 'applock') {
-    body = <SettingsAppLockPage onNavigate={(tab) => onNavigate(tab as AppTab)} />;
-  } else if (page === 'applock-why') {
-    body = <AppLockWhyPage onNavigate={(tab) => onNavigate(tab as AppTab)} />;
-  } else if (page === 'root') {
-    const accountRows = [
+  if (page === 'root') {
+    const accountRows: { title: string; subtitle?: string; icon: SettingsIcon; color: string; destination: AppTab }[] = [
       { title: 'Account security', subtitle: 'Recovery email, password, sessions', icon: Lock, color: '#0A84FF', destination: 'settings/security' },
+      /* The Book gives the recovery email its own row on the account page (p.500 pushes it from
+         both settings-account and settings-devices). Only offered when the code path is switched on,
+         so the shipped production list is untouched. */
+      ...(recoveryCodesOn
+        ? [{
+            title: 'Recovery email',
+            subtitle: recoveryStatus?.verified
+              ? recoveryStatus.maskedEmail || 'Confirmed'
+              : recoveryEmail ? 'Not confirmed yet' : 'Add one so we can reach you',
+            icon: Mail,
+            color: '#30B0C7',
+            destination: 'settings/recovery' as AppTab,
+          }]
+        : []),
       { title: 'Privacy & access', subtitle: 'Who can see what', icon: Eye, color: '#30B0C7', destination: 'settings/privacy' },
       { title: 'Notifications', subtitle: 'Push and quiet hours', icon: Bell, color: '#FF3B30', destination: 'settings/notifications' },
     ] as const;
@@ -947,6 +957,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       { title: 'Appearance', subtitle: 'Theme, glass and text size', icon: Sparkles, color: '#0A7A4F', destination: 'settings/appearance' },
       { title: 'Language', subtitle: 'English', icon: Globe, color: '#AF52DE', destination: 'settings/language' },
       { title: 'Saved messages', icon: Bookmark, color: '#FF9500', destination: 'settings/saved' },
+      { title: 'Recently deleted', subtitle: '30 days to restore', icon: Trash2, color: '#FF3B30', destination: 'settings/deleted' },
       { title: 'Data & storage', subtitle: 'Export or delete your data', icon: Download, color: '#8E8E93', destination: 'settings/data' },
     ] as const;
     const aboutRows = [
@@ -989,21 +1000,6 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
         <section>
           <div className="sect mb-2 mt-1 px-1"><h2>App</h2></div>
           <ListGroup className="grp">{appRows.map(renderSettingsRow)}</ListGroup>
-          {!isNativeShell() && (
-            <ListGroup className="grp mt-3">
-              <ListRow
-                icon={Plus}
-                tone="green"
-                title="Add to home screen"
-                subtitle="Shortcut on your phone"
-                chevron
-                onClick={() => {
-                  haptic('light');
-                  setAddToHomeOpen(true);
-                }}
-              />
-            </ListGroup>
-          )}
         </section>
 
         <section>
@@ -1417,58 +1413,12 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           </ListGroup>
         </section>
         <section>
-          <GroupLabel>App Lock</GroupLabel>
-          <ListGroup>
-            <ListRow
-              icon={ShieldCheck}
-              tone="green"
-              title={appLockRowLabel()}
-              subtitle="Locks the app when you leave. You stay signed in."
-              trailing={<span className="text-[15px] text-ink-2">{appLockState.enabled ? appLockDelayLabel : 'Off'}</span>}
-              chevron
-              onClick={() => onNavigate('settings/applock')}
-            />
-          </ListGroup>
-        </section>
-        <section>
           <GroupLabel>Blocked people</GroupLabel>
           <ListGroup>
-            <ListRow
-              icon={Shield}
-              tone="gray"
-              title="Manage blocked people"
-              subtitle={`${blockedIds.length} blocked`}
-              chevron
-              onClick={() => void (async () => { if (await guardAppLock('lists')) onNavigate('settings/blocked'); })()}
-            />
-            <ListRow
-              icon={VolumeX}
-              tone="gray"
-              title="Manage muted people"
-              subtitle={mutedIds === null ? 'Loading muted people' : `${mutedIds.length} muted`}
-              chevron
-              onClick={() => void (async () => { if (await guardAppLock('lists')) onNavigate('settings/muted'); })()}
-            />
+            <ListRow icon={Shield} tone="gray" title="Manage blocked people" subtitle={`${blockedIds.length} blocked`} chevron onClick={() => onNavigate('settings/blocked')} />
+            <ListRow icon={VolumeX} tone="gray" title="Manage muted people" subtitle={mutedIds === null ? 'Loading muted people' : `${mutedIds.length} muted`} chevron onClick={() => onNavigate('settings/muted')} />
           </ListGroup>
         </section>
-        {isMinor && (
-          <section>
-            <GroupLabel>Under 18</GroupLabel>
-            <ListGroup>
-              <div className="px-4 py-3.5">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-semibold text-warn">Under 18</span>
-                  <span className="text-[13px] text-ink-2">These settings stay locked for your safety.</span>
-                </div>
-                <div className="door door-locked-rows mt-2.5" aria-label="Locked settings">
-                  <div className="door-locked-row"><Lock className="h-[13px] w-[13px] shrink-0" aria-hidden="true" /> Who can message me · connections only</div>
-                  <div className="door-locked-row"><Lock className="h-[13px] w-[13px] shrink-0" aria-hidden="true" /> Anonymous posting · off</div>
-                  <div className="door-locked-row"><Lock className="h-[13px] w-[13px] shrink-0" aria-hidden="true" /> Location sharing · off</div>
-                </div>
-              </div>
-            </ListGroup>
-          </section>
-        )}
       </div>
     );
   } else if (page === 'security') {
@@ -1486,6 +1436,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                       type="button"
                       disabled={loadingRecovery || recoveryLoadError}
                       onClick={() => {
+                        if (recoveryCodesOn) { haptic('light'); onNavigate('settings/recovery'); return; }
                         setRecoveryInput(recoveryEmail);
                         setRecoveryPassword('');
                         setRecoveryError(null);
@@ -1606,14 +1557,11 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             wrap
             chevron
             onClick={() => {
-              void (async () => {
-                if (!(await guardAppLock('password'))) return;
-                setCurrentPasswordInput('');
-                setNewPasswordInput('');
-                setConfirmPasswordInput('');
-                setPasswordError(null);
-                setPasswordModalOpen(true);
-              })();
+              setCurrentPasswordInput('');
+              setNewPasswordInput('');
+              setConfirmPasswordInput('');
+              setPasswordError(null);
+              setPasswordModalOpen(true);
             }}
           />
           <ListRow
@@ -1670,6 +1618,31 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             {liteModeReason(liteSetting)}. Large photos wait for a tap and story videos only play
             on tap. Auto turns on at 2G/3G.
           </p>
+        </section>
+
+        {/* Row 087, design p.87: "Autoplay is an opt-in choice in Settings > Data and storage
+            and is never used when Reduce Motion is on." The feed asks one function that
+            question (src/lib/postVideoPrefs.ts); this switch only writes the answer, and the
+            line under it states which rule currently outranks it. */}
+        <section>
+          <GroupLabel>Video autoplay</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={Play}
+              tone="green"
+              title="Autoplay video in the feed"
+              subtitle="Plays a clip quietly when most of it is on screen, on Wi-Fi only."
+              wrap
+              trailing={
+                <Toggle
+                  checked={videoAutoplay === 'on'}
+                  onChange={(value: boolean) => setVideoAutoplay((value ? 'on' : 'off') as VideoAutoplaySetting)}
+                  label="Autoplay video in the feed"
+                />
+              }
+            />
+          </ListGroup>
+          <p className="mt-2 px-1 text-[13px] leading-snug text-ink-2">{videoAutoplayReason(videoAutoplay)}</p>
         </section>
 
         <section>
@@ -1789,15 +1762,12 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             variant="dangerSolid"
             size="md"
             onClick={() => {
-              void (async () => {
-                if (!(await guardAppLock('delete'))) return;
-                setDeleteConfirmText('');
-                setDeletePasswordInput('');
-                setDeleteError(null);
-                setDeleteManualRequired(false);
-                haptic('warning');
-                setDeleteModalOpen(true);
-              })();
+              setDeleteConfirmText('');
+              setDeletePasswordInput('');
+              setDeleteError(null);
+              setDeleteManualRequired(false);
+              haptic('warning');
+              setDeleteModalOpen(true);
             }}
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -1812,8 +1782,8 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
         <StateBlock
           kind="empty"
           icon={Shield}
-          title="Blocked accounts"
-          body="You haven’t blocked anyone."
+          title="No blocked people"
+          body="People you block can't message you or see your posts. They aren't told."
         />
       ) : (
         <ListGroup plain>
@@ -1927,6 +1897,105 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           })}
         </ListGroup>
       );
+  } else if (page === 'recovery') {
+    /* Door Book p.536, in the app's own drill-down: the screen draws the same page the frame
+       prints, and the code steps that the plate does not show. `layout='flow'` so the Settings
+       scroll container and the tab bar stay where the app puts them. */
+    body = (
+      <RecoveryLaterScreen
+        layout="flow"
+        status={recoveryStatus?.verified ? 'confirmed' : recoveryEmail ? 'pending' : 'unconfirmed'}
+        maskedEmail={recoveryStatus?.maskedEmail || (recoveryEmail ? maskEmail(recoveryEmail) : '')}
+        initialEmail={recoveryEmail || ''}
+        onBack={() => onNavigate('settings/security')}
+        onSend={async (email) => {
+          const captchaToken = await recoveryCheck.consume().catch(() => undefined);
+          const res = await sendRecoveryCode(email, captchaToken);
+          if (res.ok) setPendingRecovery(email.trim().toLowerCase());
+          return res;
+        }}
+        onVerify={async (code) => verifyRecoveryCode(pendingRecovery || recoveryEmail, code)}
+        onConfirmed={(email) => {
+          showSavedToast('Recovery email set');
+          setRecoveryEmail(email);
+          setPendingRecovery('');
+          setRecoveryRetry((n) => n + 1);
+          window.dispatchEvent(new Event('gsu-recovery-verified'));
+        }}
+      />
+    );
+  } else if (page === 'deleted') {
+    body =
+      deletedLoadError ? (
+        <StateBlock
+          kind="error"
+          icon={Trash2}
+          title="Could not load deleted posts"
+          body="Check your connection and try again. Nothing was deleted or restored."
+          actionLabel="Try again"
+          onAction={() => {
+            setDeletedLoadError(false);
+            setDeletedPosts(null);
+            setDeletedRetry((n) => n + 1);
+          }}
+        />
+      ) : deletedPosts === null ? (
+        <StateBlock kind="empty" icon={Trash2} title="Loading deleted posts" body="Please wait a moment." />
+      ) : deletedPosts.length === 0 ? (
+        <StateBlock
+          kind="empty"
+          icon={Trash2}
+          title="Nothing deleted recently"
+          body="Posts you delete wait here for 30 days before they are gone for good. Only you can see them."
+        />
+      ) : (
+        <div className="pt-1">
+          <p className="mb-3 text-[13px] leading-snug text-ink-2">
+            Posts are kept here for 30 days, then deleted for good. Only you can see this.
+          </p>
+          {actionError && (
+            <p role="alert" className="mb-3 rounded-[14px] bg-danger-bg p-3 text-[13px] text-danger">
+              {actionError}
+            </p>
+          )}
+          <ListGroup plain>
+            {deletedPosts.map((post) => {
+              const days = recentlyDeletedDaysLeft(post.deletedAt);
+              return (
+                <ListRow
+                  key={post.id}
+                  wrap
+                  title={post.text}
+                  subtitle={`${days} ${days === 1 ? 'day' : 'days'} left · ${post.category}`}
+                  trailing={
+                    <Button
+                      variant="gray"
+                      size="sm"
+                      disabled={restoreBusyId !== null}
+                      onClick={() => {
+                        if (restoreLock.current) return;
+                        restoreLock.current = true;
+                        setActionError(null);
+                        setRestoreBusyId(post.id);
+                        void restoreConfession(post.id)
+                          .then(() => {
+                            if (!live.current) return;
+                            setDeletedPosts((prev) => (prev ?? []).filter((row) => row.id !== post.id));
+                            showSavedToast('Post restored.');
+                          })
+                          .catch(() => { if (live.current) setActionError('Could not restore this post. It may have been deleted for good.'); })
+                          .finally(() => { restoreLock.current = false; if (live.current) setRestoreBusyId(null); });
+                      }}
+                    >
+                      {restoreBusyId === post.id ? 'Restoring…' : 'Restore'}
+                    </Button>
+                  }
+                />
+              );
+            })}
+          </ListGroup>
+        </div>
+      );
   } else if (page === 'saved') {
     body = (
       <SavedScreen
@@ -1969,32 +2038,6 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             <Mail className="h-[18px] w-[18px]" aria-hidden="true" />Contact support
           </a>
         </div>
-      </div>
-    );
-  } else if (page === 'about') {
-    body = (
-      <div className="space-y-4 pt-1">
-        <div className="px-4 py-2 text-center">
-          <img src="/icon.png" width="84" height="84" className="mx-auto h-[84px] w-[84px] rounded-[22px] " alt="GSU Connect app icon" />
-          <h2 className="mt-3 text-[22px] font-bold leading-tight text-ink">GSU Connect</h2>
-          <p className="mt-1 text-[13px] text-ink-2">Version {APP_VERSION} · Android &amp; iPhone</p>
-        </div>
-        <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line divide-y divide-line">
-          <a href="#sheet-terms" data-sheet="terms" className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left">
-            <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-ink-3 text-white"><FileText className="h-[18px] w-[18px]" aria-hidden="true" /></span>
-            <span className="flex-1 text-[15px] font-medium text-ink">Terms of use</span><ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
-          </a>
-          <a href="#sheet-privacy" data-sheet="privacy" className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left">
-            <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-ink-3 text-white"><Shield className="h-[18px] w-[18px]" aria-hidden="true" /></span>
-            <span className="flex-1 text-[15px] font-medium text-ink">Privacy policy</span><ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
-          </a>
-          <a href="#sheet-community-guidelines" data-sheet="community-guidelines" className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left">
-            <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-ink-3 text-white"><Info className="h-[18px] w-[18px]" aria-hidden="true" /></span>
-            <span className="flex-1 text-[15px] font-medium text-ink">Community guidelines</span><ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
-          </a>
-        </div>
-        <p className="px-3 pt-1 text-center text-[13px] leading-relaxed text-ink-2">Independent and student-built. Not affiliated with, endorsed by or operated by Gombe State University.</p>
-        <p className="px-3 text-center text-[12px] leading-relaxed text-ink-3">Typography uses Noto Sans, Noto Serif, and Noto Sans Mono (SIL Open Font License 1.1).</p>
       </div>
     );
   } else if (page === 'invite-codes') {
@@ -2064,7 +2107,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           ) : (
             <ListGroup>
               {activeCodes.map((row) => (
-                <div key={row.id} className="gx-list-row items-start gap-3 py-3" style={{ '--row-sep-left': '16px' } as React.CSSProperties}>
+                <div key={row.id} className="gx-list-row items-start gap-3 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-[17px] font-bold tracking-[0.12em] text-ink">{row.code}</p>
                     <p className="mt-0.5 text-[13px] text-ink-2">
@@ -2099,13 +2142,38 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     ) : (
       <p className="pt-1 text-[14px] text-ink-2">Only class reps and admins can create invite codes.</p>
     );
+  } else if (page === 'about') {
+    body = (
+      <div className="space-y-4 pt-1">
+        <div className="px-4 py-2 text-center">
+          <img src="/icon.png" width="84" height="84" className="mx-auto h-[84px] w-[84px] rounded-[22px] " alt="GSU Connect app icon" />
+          <h2 className="mt-3 text-[22px] font-bold leading-tight text-ink">GSU Connect</h2>
+          <p className="mt-1 text-[13px] text-ink-2">Version {APP_VERSION} · Android &amp; iPhone</p>
+        </div>
+        <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line divide-y divide-line">
+          <a href="#sheet-terms" data-sheet="terms" className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left">
+            <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-ink-3 text-white"><FileText className="h-[18px] w-[18px]" aria-hidden="true" /></span>
+            <span className="flex-1 text-[15px] font-medium text-ink">Terms of use</span><ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
+          </a>
+          <a href="#sheet-privacy" data-sheet="privacy" className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left">
+            <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-ink-3 text-white"><Shield className="h-[18px] w-[18px]" aria-hidden="true" /></span>
+            <span className="flex-1 text-[15px] font-medium text-ink">Privacy policy</span><ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
+          </a>
+          <a href="#sheet-community-guidelines" data-sheet="community-guidelines" className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left">
+            <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-ink-3 text-white"><Info className="h-[18px] w-[18px]" aria-hidden="true" /></span>
+            <span className="flex-1 text-[15px] font-medium text-ink">Community guidelines</span><ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
+          </a>
+        </div>
+        <p className="px-3 pt-1 text-center text-[13px] leading-relaxed text-ink-2">Independent and student-built. Not affiliated with, endorsed by or operated by Gombe State University.</p>
+        <p className="px-3 text-center text-[12px] leading-relaxed text-ink-3">Typography uses Noto Sans, Noto Serif, and Noto Sans Mono (SIL Open Font License 1.1).</p>
+      </div>
+    );
   }
 
   return (
     <div data-shell-screen="settings" className="mx-auto w-full max-w-[720px]">
       {actionError && <p role="alert" className="mb-3 rounded-[16px] bg-danger-bg p-3 text-[14px] text-danger">{actionError}</p>}
       {body}
-      <AddToHomeScreen open={addToHomeOpen} onClose={() => setAddToHomeOpen(false)} />
 
       <EditProfileSheet
         open={editOpen}

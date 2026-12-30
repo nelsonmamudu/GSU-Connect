@@ -7,6 +7,7 @@ import {createServer as httpServer} from 'node:http';
 import {createServer} from 'vite';
 import {chromium} from 'playwright-core';
 import {chatsDouble,seedMessages,C1,C3,C4,ago} from './chats-list-fixture.mjs';
+import { openSignInRoom } from './launch-signin-helper.mjs';
 
 if(!process.env.CHROMIUM_PATH) throw new Error('CHROMIUM_PATH is required.');
 
@@ -40,8 +41,7 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
       localStorage.setItem('gsu_theme',dark?'dark':'light');
       if(xl)localStorage.setItem('gsu_text_scale_v1','1.25');
     },{dark,xl});
-    await page.goto(base);
-    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await openSignInRoom(page, base);
     await page.locator('#idNumber').fill('UG25/QAT/9101');await page.locator('#password').fill('Campus123');
     await page.locator('form button[type=submit]').click();
     await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Chats',exact:true}).click();
@@ -57,7 +57,8 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
   for(const settings of [{width:375},{width:375,dark:true},{width:320},{width:320,dark:true},{width:320,height:640,dark:true,xl:true},{width:1280}]){
     await t.test(`thread and composer geometry ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);
-      assert.equal(await page.getByTestId('pull-to-refresh').evaluate(el=>getComputedStyle(el).position),'absolute','pull-to-refresh stays out of flow');
+      // The feed's inline pull-to-refresh row stays mounted but hidden while a chat thread is open.
+      assert.equal(await page.getByTestId('pull-to-refresh').isVisible(),false,'feed pull-to-refresh stays out of the chat thread');
       const style=await bubble(page,'m-edit').evaluate(e=>({radius:getComputedStyle(e).borderRadius,tail:getComputedStyle(e,'::before').content}));
       assert.match(style.radius,/^22px/);assert.ok(['none','normal','""'].includes(style.tail));
       assert.equal(await page.locator('.gx-chat-wallpaper').evaluate(e=>getComputedStyle(e).backgroundImage.includes('url(')),false);
@@ -135,6 +136,7 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
     await message(page).fill('Newest message after scroll');
     await page.getByRole('button',{name:'Send message',exact:true}).click();
     await waitForState(page,()=>state.messages.some(m=>m.chat_id===C3&&m.content==='Newest message after scroll'));
+    await page.getByText('Newest message after scroll',{exact:true}).waitFor();
     await page.waitForFunction(()=>{const el=document.querySelector('.gx-chat-wallpaper');return Math.abs(el.scrollTop-(el.scrollHeight-el.clientHeight))<=2;});
     const sent=await readGeometry();
     assert.ok(Math.abs(sent.top-sent.maxScroll)<=2,'sending lands on the newest message');

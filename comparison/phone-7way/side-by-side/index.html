@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light">
+<title>GSU Connect side by side</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='4' width='11' height='24' rx='3' fill='%230a7a4f'/%3E%3Crect x='18' y='4' width='11' height='24' rx='3' fill='%2314181c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the screens</a>
+<header class="bar">
+  <button type="button" id="openNav" class="btn">Topics</button>
+  <p id="barTitle">GSU Connect side by side</p>
+</header>
+<div id="size" role="group" aria-label="Screen size"></div>
+<nav id="nav" aria-label="Topics">
+  <div class="navhead">
+    <p class="brand">GSU Connect side by side</p>
+    <button type="button" id="closeNav" class="btn">Close</button>
+  </div>
+  <p class="about">4,029 phone screens from six apps in seven columns with 508 from GSU Connect.</p>
+  <label class="find"><span class="sr">Find a topic or feature</span>
+    <input id="find" type="search" placeholder="Find a feature" autocomplete="off" spellcheck="false"></label>
+  <div id="toc"></div>
+</nav>
+<main id="main" tabindex="-1">
+  <div id="controls"></div>
+  <p class="tip">Tap any screen to enlarge it. Use + for bigger columns, then slide sideways.</p>
+  <div id="page"><p class="wait">Loading the screens…</p></div>
+</main>
+<dialog id="viewer" aria-label="Full-size screens">
+  <div class="vtop"><div id="flip" role="group" aria-label="Which app to show"></div>
+    <button type="button" id="closeViewer" class="btn dark">Close</button></div>
+  <div id="panes"></div>
+</dialog>
+<noscript><p class="wait">This page needs JavaScript to show the screens.</p></noscript>
+<script src="app.js" defer></script>
+</body>
+</html>

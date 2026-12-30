@@ -13,6 +13,7 @@ import {createServer as httpServer} from 'node:http';
 import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import {createServer as viteServer} from 'vite';
+import { openSignInRoom, openWelcome } from './launch-signin-helper.mjs';
 
 if (!process.env.CHROMIUM_PATH) {
   throw new Error('CHROMIUM_PATH is not set: the chunk-failure browser tests need a Chromium binary.');
@@ -132,9 +133,8 @@ test('A blocked lazy chunk shows the retry screen instead of a stuck loading fra
     return route.continue();
   });
 
-  await page.goto(base);
-  await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByLabel('Matric number or email').fill('UG25/QAT/9101');
+  await openSignInRoom(page, base);
+  await page.getByLabel('Matric / Staff ID', {exact: true}).fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
 
@@ -182,7 +182,8 @@ test('A failed root-level lazy import shows Retry instead of a blank page; Retry
 
   blockBanner = false;
   await retry.click();
-  await page.getByRole('button', {name: 'Sign in'}).waitFor({state: 'visible', timeout: 15000});
+  // Retry mounts the redesigned launch flow again: its first intro slide appears.
+  await page.getByText('Your people, all in one place.', {exact: true}).waitFor({state: 'visible', timeout: 15000});
   assert.equal(await page.getByRole('heading', {name: 'Something went wrong'}).count(), 0, 'Retry mounts the app again once the chunk is reachable');
 });
 
@@ -191,12 +192,12 @@ test('Browser Back from sign-in and sign-up returns to a working welcome screen,
   const {page, base} = await launchApp(t, handler);
   await page.setViewportSize({width: 375, height: 812});
 
-  await page.goto(base);
+  await openWelcome(page, base);
   await page.getByRole('button', {name: 'Sign in'}).waitFor({state: 'visible', timeout: 15000});
 
   // Normal Back from sign-in and sign-up lands on Welcome.
   await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByRole('heading', {name: 'Sign in'}).waitFor({state: 'visible'});
+  await page.getByRole('heading', {name: 'Welcome back', exact: true}).waitFor({state: 'visible'});
   await page.goBack();
   await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible'});
   assert.ok(await page.getByRole('button', {name: 'Create account'}).isVisible(), 'Back from sign-in shows the welcome actions');
@@ -210,7 +211,7 @@ test('Browser Back from sign-in and sign-up returns to a working welcome screen,
   // Now open sign-in and reload on a stale page whose banner chunk is gone: the
   // error screen appears. Back must clear it and land on the working Welcome.
   await page.getByRole('button', {name: 'Sign in'}).click();
-  await page.getByRole('heading', {name: 'Sign in'}).waitFor({state: 'visible'});
+  await page.getByRole('heading', {name: 'Welcome back', exact: true}).waitFor({state: 'visible'});
   await page.addInitScript(() => {
     try { sessionStorage.setItem('gsu:chunk-reload', '1'); } catch { /* private mode */ }
   });
@@ -223,7 +224,8 @@ test('Browser Back from sign-in and sign-up returns to a working welcome screen,
 
   blockBanner = false;
   await page.goBack();
-  await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible', timeout: 15000});
+  // Back lands on the launch flow's Get started screen (the welcome was already seen).
+  await page.getByRole('button', {name: 'I already have an account', exact: true}).waitFor({state: 'visible', timeout: 15000});
   assert.equal(await page.getByRole('heading', {name: 'Something went wrong'}).count(), 0, 'Back leaves the error screen for a working screen');
-  assert.ok(await page.getByRole('button', {name: 'Sign in'}).isVisible());
+  assert.ok(await page.getByRole('button', {name: 'Create account', exact: true}).isVisible());
 });

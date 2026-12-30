@@ -91,7 +91,7 @@ test('collapsing glass bar sticks to the viewport instead of being trapped in th
   assert.doesNotMatch(header, /<header[^>]*>[\s\S]*sticky top-0 z-30/);
 });
 
-test('Final §4 chrome: ≥1000px rail, shared [contextual][bell] capsule, tint tab thumb, 66px FAB', () => {
+test('Final §4 chrome: ≥1000px rail, shared [contextual][bell] capsule, neutral fill thumb, 54x50 FAB and 66px dock', () => {
   const rail = read('src/components/shell/DesktopRail.tsx');
   assert.match(rail, /<aside className="glass-rail /);
   assert.match(rail, /w-\[216px\][^"]*min-\[1000px\]:flex/);
@@ -100,7 +100,8 @@ test('Final §4 chrome: ≥1000px rail, shared [contextual][bell] capsule, tint 
 
   const header = read('src/components/shell/ScreenHeader.tsx');
   // One material for the capsule; its geometry now comes from the design system.
-  assert.match(header, /className="glass ds-header-capsule shrink-0"/);
+  // The capsule is one row when it holds the contextual action and the bell (Door Book: one capsule).
+  assert.match(header, /className=\{`glass ds-header-capsule shrink-0\$\{contextual \? ' flex items-center' : ''\}`\}/);
   assert.doesNotMatch(header, /className="[^"]*\bglass\b[^"]*\bglass\b/);
   assert.match(header, /window\.scrollY > 30/);
 
@@ -112,10 +113,12 @@ test('Final §4 chrome: ≥1000px rail, shared [contextual][bell] capsule, tint 
   assert.doesNotMatch(bell, /GlassSheet/, 'Final §4.3: inbox pushes as a route, never a sheet');
 
   const tabs = read('src/components/shell/TabBar.tsx');
-  assert.match(tabs, /h-\[66px\] w-\[66px\]/);
+  // Door Book FAB is 54 x 50 (the green + on rows 69–73); 66px is the dock height.
+  assert.match(tabs, /h-\[50px\] w-\[54px\]/);
   assert.match(tabs, /h-\[66px\]/);
   assert.match(tabs, /min-\[1000px\]:hidden/);
-  assert.match(tabs, /bg-tint-bg/);
+  // The selected dock pill is the neutral --fill thumb (Door Book plate: Home pill is grey).
+  assert.match(tabs, /block h-full w-full rounded-full bg-fill/);
   // Rim light rides the selection lens: bright top rim, soft opposite shade.
   assert.match(tabs, /inset 0 1px 0 var\(--glass-top\)/);
   assert.match(tabs, /inset 0 -1px 1px rgba\(0, 0, 0, 0\.07\)/);
@@ -124,8 +127,10 @@ test('Final §4 chrome: ≥1000px rail, shared [contextual][bell] capsule, tint 
   assert.match(rail, /inset 0 1px 0 var\(--glass-top\)/, 'rail selection carries the same rim light');
   assert.match(tabs, /bg-\[var\(--red-badge\)\]/, 'Chats tab unread count stays a RED system badge (Rule 11)');
 
-  const app = read('src/App.tsx');
-  assert.match(app, /aria-label="Search people and campus"\s+className="gx-press grid h-11 w-11/);
+  // The search and notification controls live in MainShell now. Search is a 34px
+  // visual inside a 44px hit area (hit-44), as on the Door Book plate.
+  const app = read('src/components/shell/MainShell.tsx');
+  assert.match(app, /aria-label="Search people and campus"\s+className="gx-press hit-44 grid h-\[34px\] w-\[34px\]/);
   assert.match(app, /target\.kind === 'notifications'/);
 });
 

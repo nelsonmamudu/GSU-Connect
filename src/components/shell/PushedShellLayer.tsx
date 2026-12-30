@@ -30,6 +30,10 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   blocked: 'Blocked people',
   muted: 'Muted people',
   saved: 'Saved',
+  /* Design p.99's own title, and the back label above it reads "Settings", which is
+     where the row that opens this lives. */
+  deleted: 'Recently deleted',
+  recovery: 'Recovery email',
   help: 'Help & FAQ',
   about: 'About',
   'invite-codes': 'Invite codes',
@@ -955,6 +959,23 @@ function PushedHeader({
         onOpenLink={onOpenLink}
         onBack={onShellBack}
         backLabel={pushReturnTab === 'explore' ? 'Back to Explore' : 'Back to Campus'}
+      />
+    );
+  }
+  if (tab === 'attendance') {
+    return (
+      <ScreenHeader
+        shellBackAttr={!frozen}
+        title="My attendance"
+        /* Design 383: compact bar only — no Large Title under it, and the bare
+           green chevron rather than the shell's glass circle. */
+        variant="compact"
+        plainBack
+        user={currentUser}
+        onOpenProfile={onOpenProfile}
+        onOpenLink={onOpenLink}
+        onBack={onShellBack}
+        backLabel="Back to Campus"
       />
     );
   }

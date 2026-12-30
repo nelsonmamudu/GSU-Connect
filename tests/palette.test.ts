@@ -104,8 +104,9 @@ test('the accent fill is a fill and never carries text', () => {
   const fill = token('accent');
   // Default Appearance accent = the zip's green swatch (displayPrefs can
   // repoint `--accent` inline, but the shipped default is green in both themes).
-  assert.equal(fill, '#0a7a4f', 'the default accent fill is the green swatch');
-  assert.equal(token('accent', 'dark'), '#0a7a4f', 'the solid accent fill never turns neon in dark mode');
+  // The design's accent: #00875A in the light, #2BD68C in the dark (kit.tsx Btn).
+  assert.equal(fill, '#00875a', 'the default accent fill is the design green');
+  assert.equal(token('accent', 'dark'), '#2bd68c', 'the dark accent brightens to the design mint');
 
   const offenders = sources(join(root, 'src')).filter(({ text }) =>
     // `text-accent` / `text-gold` as a class on a light surface is a trap; use
@@ -121,21 +122,22 @@ test('the accent fill is a fill and never carries text', () => {
 });
 
 test('the on-accent text clears AA on the deep-green hero', () => {
-  const ratio = contrast(token('accent-on-brand'), token('brand-deep'));
-  assert.equal(token('brand-deep'), '#0b3d2e');
+  const ratio = contrast(token('on-brand-deep'), token('brand-deep', 'dark'));
+  assert.equal(token('on-brand-deep'), '#ffffff', 'the hero card is dark in both themes');
   assert.ok(ratio >= 4.5, `accent-on-brand on the hero is ${ratio.toFixed(2)}`);
 });
 
-test('text on the accent fill stays white in both themes', () => {
-  const fill = token('accent');
+test('the label on the accent fill follows the design: white in the light, ink in the dark', () => {
+  assert.equal(token('on-accent', 'light'), '#ffffff', 'white on #00875A');
+  assert.equal(token('on-accent', 'dark'), '#000000', 'black ink on #2BD68C, as the design draws it');
   for (const theme of ['light', 'dark'] as const) {
-    assert.equal(token('on-accent', theme), '#ffffff');
+    const fill = token('accent', theme);
     const ratio = contrast(token('on-accent', theme), fill);
     assert.ok(ratio >= 4.5, `${theme} on-accent on the fill is ${ratio.toFixed(2)}`);
   }
 
   assert.ok(
-    contrast(token('ink'), fill) < 4.5,
+    contrast(token('ink'), token('accent')) < 4.5,
     'sanity: light-theme body ink would fail on the fill, which is why on-accent exists',
   );
 });
@@ -186,20 +188,20 @@ test('muted text clears AA on every tinted surface it is used on', () => {
 });
 
 test('Final palette anchors match the Final Interface Blueprint', () => {
-  assert.equal(token('brand-fill', 'light'), '#0a7a4f');
-  assert.equal(token('brand-fill', 'dark'), '#0a7a4f', 'solid green buttons never turn neon mint in dark mode');
+  assert.equal(token('brand-fill', 'light'), '#00875a');
+  assert.equal(token('brand-fill', 'dark'), '#2bd68c', 'the dark fill is the design mint, with ink on it');
   assert.equal(token('tint-2'), '#12a56c');
-  assert.equal(token('brand-deep'), '#0b3d2e');
-  assert.equal(token('gold', 'light'), '#f6b91a');
-  assert.equal(token('gold', 'dark'), '#f6b91a');
+  assert.equal(token('brand-deep'), '#00402c');
+  assert.equal(token('gold', 'light'), '#f5a300');
+  assert.equal(token('gold', 'dark'), '#f5a300');
   assert.equal(token('red', 'light'), '#ff3b30');
-  assert.equal(token('canvas', 'light'), '#f2f4f1');
+  assert.equal(token('canvas', 'light'), '#ffffff');
   assert.equal(token('surface', 'light'), '#ffffff');
-  assert.equal(token('canvas', 'dark'), '#070a08');
-  assert.equal(token('surface', 'dark'), '#151917');
-  assert.equal(token('sunken', 'dark'), '#1d2220');
-  assert.equal(token('brand', 'light'), '#0a7a4f');
-  assert.equal(token('brand', 'dark'), '#4be0a0', 'green tint text/icons brighten to #4BE0A0 in dark mode');
+  assert.equal(token('canvas', 'dark'), '#000000');
+  assert.equal(token('surface', 'dark'), '#1c1c1e');
+  assert.equal(token('sunken', 'dark'), '#1d1d1f');
+  assert.equal(token('brand', 'light'), '#007a51', 'text/icons one step deeper than the fill, for AA on tinted grounds');
+  assert.equal(token('brand', 'dark'), '#2bd68c', 'the design brightens green text/icons in the dark');
 });
 
 test('theme-adaptive brand text/icon green clears AA on canvas, surface and soft tint', () => {
@@ -212,9 +214,10 @@ test('theme-adaptive brand text/icon green clears AA on canvas, surface and soft
   }
 });
 
-test('solid brand fill and hover carry white on-brand text at AA in BOTH themes', () => {
+test('the label on a solid brand fill clears AA in BOTH themes', () => {
+  assert.equal(token('on-brand', 'light'), '#ffffff');
+  assert.equal(token('on-brand', 'dark'), '#000000', 'black ink on the mint; white on #2BD68C would be 1.8:1');
   for (const theme of ['light', 'dark'] as const) {
-    assert.equal(token('on-brand', theme), '#ffffff');
     for (const fill of ['brand-fill', 'brand-fill-hover'] as const) {
       const ratio = contrast(token('on-brand', theme), token(fill, theme));
       assert.ok(ratio >= 4.5, `${theme} on-brand on ${fill} is ${ratio.toFixed(2)}`);
@@ -248,16 +251,20 @@ test('the focus ring is Sky, distinct from the active brand state, and clears 3:
   }
 });
 
-test('the canvas, surface and sunken steps are ordered, not identical', () => {
-  const canvas = token('canvas');
-  const surface = token('surface');
-  const sunken = token('sunken');
-
-  // Light theme: canvas < sunken < surface in luminance, each visibly apart.
-  assert.ok(luminance(canvas) < luminance(surface), 'canvas sits below surface');
-  assert.ok(luminance(sunken) < luminance(surface), 'sunken sits below surface');
-  assert.notEqual(canvas, sunken);
-  assert.notEqual(sunken, surface);
+test('surfaces follow the design: flat canvas, elevated card and the bg2 step', () => {
+  // The design's canvas is flat (white / black) and cards are separated by
+  // hairlines, not by a tinted page. `bg2` is the recessed step (grouped rows,
+  // search fields) and the dark card is the one elevated surface.
+  assert.equal(token('canvas', 'light'), '#ffffff');
+  assert.equal(token('surface', 'light'), '#ffffff');
+  assert.equal(token('sunken', 'light'), '#f2f2f7');
+  assert.equal(token('canvas', 'dark'), '#000000');
+  assert.equal(token('surface', 'dark'), '#1c1c1e');
+  assert.ok(luminance(token('sunken', 'dark')) > luminance(token('surface', 'dark')), 'the dark sunken step reads above the card');
+  // The bar is the one translucent surface (design `--bar`).
+  assert.match(tokensCss, /--bar: rgba\(250, 250, 252, 0\.94\)/);
+  assert.match(tokensCss, /--bar: rgba\(24, 24, 26, 0\.92\)/);
+  assert.match(tokensCss, /--color-bar: var\(--bar\)/);
 });
 
 test('Final RULE 2: one SF-first sans for display and body; retired display faces are gone', () => {

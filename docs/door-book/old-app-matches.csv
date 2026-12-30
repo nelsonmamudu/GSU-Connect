@@ -1,0 +1,100 @@
+slug,p,design_title,old_code,old_title,was_code,grade,checked_by_eye,file,url,note
+post-detail,113,Post detail,C-024,Post · scrolled 1,C-024,SHARED,True,old-app/C-024.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-024.webp,old Post screen = this post with its replies (scrolled); the new frame is the top of the post
+post-edit,128,Edit post,C-040,New post,C-024,CLOSE,True,old-app/C-040.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-040.webp,was C-024 (a post with replies: wrong). The old app has no edit screen; nearest is the New post composer
+gists-mine,132,Anonymous · my posts,C-054,My posts · empty,C-024,EXACT,True,old-app/C-054.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-054.webp,was C-024 (wrong). The old 'My posts' screen is the list of your anonymous posts (cards with counts)
+gist-menu-other,133,Anonymous post · menu on someone else’s,C-025,Post menu,C-025,CLOSE,True,old-app/C-025.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-025.webp,"old has a small post menu (Share, Copy link); the new anonymous menu is a bottom sheet with more rows"
+gist-menu-own,134,Anonymous post · menu on your own,C-025,Post menu,C-025,CLOSE,True,old-app/C-025.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-025.webp,old post menu; the new own-post sheet has Copy link and Delete only
+create-camera,153,Create · Camera,C-062,Moment camera,G-035,CLOSE,True,old-app/C-062.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-062.webp,was G-035 (the Create menu: wrong). The only old camera is the Moment camera
+create-share,170,Post details,C-040,New post,C-024,CLOSE,True,old-app/C-040.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-040.webp,was C-024 (wrong). Nearest is the old New post composer
+class-group-pick,174,Audience · choose a class group,C-042,Audience · My class,C-042,CLOSE,True,old-app/C-042.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-042.webp,old shows the composer with the My class tab; the new frame is the class list sheet
+create-audience,185,Audience,C-041,Audience · My dept,C-041,EXACT,True,old-app/C-041.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-041.webp,same 'Who can see this?' sheet
+create-poll,187,Create · Poll,C-047,New poll,G-035,EXACT,True,old-app/C-047.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-047.webp,was G-035 (the Create menu). Old has a New poll screen
+create-voice,188,Create · Voice,,,G-035,NONE,True,,,"was G-035 (the Create menu, which only lists Voice). The old app has no voice composer"
+create-posted,191,Posted · success,C-046,Posted,C-046,EXACT,True,old-app/C-046.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-046.webp,same 'Posted' banner on Home
+create-menu,194,Create menu (+),G-035,Create,G-035,EXACT,True,old-app/G-035.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/G-035.webp,same Create menu (new one has more tiles)
+moments-viewer,195,Moments viewer,C-056,Moment viewer,C-056,EXACT,True,old-app/C-056.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-056.webp,same story viewer
+moments-mine,198,My Moment · viewers,C-056,Moment viewer,C-056,SHARED,True,old-app/C-056.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-056.webp,same old story viewer; the 'Viewed by' sheet is new
+moment-reply-sent,201,Moment · reply sent,C-061,Moment reply sent,C-061,CLOSE,True,old-app/C-061.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-061.webp,title matches; the old frame shows the story viewer with the reply bar; the 'Sent to ... Open chat' pill is new
+sound-page,209,Sound page,,,C-057,NONE,True,,,was C-057 'Sound on' (a story with sound). The old app has no sound page
+clips-publish,218,Post a Clip,C-064,Review the clip,C-024,WEAK,True,old-app/C-064.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/C-064.webp,"was C-024 (wrong). Nearest is the old 'Your moment' review (Retake / Share to Moments); it has no caption, topics or audience"
+explore-home,220,Explore,G-001,Explore · People,G-001,CLOSE,True,old-app/G-001.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/G-001.webp,old is Explore with a People list; the new frame is a hub with tiles
+search-results,223,Search results,G-025,Search results,G-025,EXACT,True,old-app/G-025.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/G-025.webp,same grouped results
+explore-filters,225,Search · filters,G-010,Filters,G-010,EXACT,True,old-app/G-010.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/G-010.webp,same Filters sheet
+search-empty,233,Search · no results,G-026,Search · nothing found,G-025,EXACT,True,old-app/G-026.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/G-026.webp,was G-025 (results). Old has a 'nothing found' screen
+explore-people,234,People to connect with,G-002,People · scrolled 1,G-002,CLOSE,True,old-app/G-002.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/G-002.webp,old is a list; the new frame is a grid of cards
+chats-unread,273,"Chats · Unread, Groups and Courses filters",D-003,Filter · Unread,D-003,EXACT,True,old-app/D-003.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-003.webp,same title and job
+chats-archived,274,Archived chats,D-015,Archived chats,D-015,EXACT,True,old-app/D-015.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-015.webp,same title and job
+chat-swipe-actions,275,Chats · swipe right and hold,D-008,Swipe right on a chat,D-008,EXACT,True,old-app/D-008.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-008.webp,same title and job
+chat-info,278,Chat info · one person,E-008,Person info,E-008,EXACT,True,old-app/E-008.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/E-008.webp,same title and job
+chat-search-in,279,Search inside one chat,E-022,Search inside this chat,E-022,EXACT,True,old-app/E-022.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/E-022.webp,same title and job
+chat-media,280,"Chat info · media, links and files",E-003,File in a chat,E-003,WEAK,True,old-app/E-003.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/E-003.webp,the old frame is a file bubble in a thread; the old app has no media gallery
+starred,281,Starred messages,D-046,Starred,D-046,EXACT,True,old-app/D-046.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-046.webp,same title and job
+chat-requests,283,Message requests,,,D-056,NONE,True,,,was D-056 (a message bubble). The old app has no message requests
+chat-new,284,New chat,D-022,New chat,D-022,EXACT,True,old-app/D-022.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-022.webp,same title and job
+group-new,285,New group,D-026,New group,D-026,CLOSE,True,old-app/D-026.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-026.webp,old puts the name and the people on one screen; the new design splits name and rules from picking people
+chat-typing,287,Chat · typing,D-035,Typing,D-035,EXACT,True,old-app/D-035.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-035.webp,same title and job
+msg-menu-mine,289,Message menu · your message,D-039,Menu on the newest message,D-039,EXACT,True,old-app/D-039.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-039.webp,same title and job
+delete-msg,291,Delete message · for me or for everyone,D-054,Delete for me,D-054,EXACT,True,old-app/D-054.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-054.webp,same title and job
+msg-info,293,Message info · who has read it,D-050,Message info,D-050,EXACT,True,old-app/D-050.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-050.webp,same title and job
+reactions-all,295,Reactions · all emoji and who reacted,D-042,All reactions,D-042,EXACT,True,old-app/D-042.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-042.webp,same title and job
+send-photo,297,Send a photo or video · preview,D-076,Send photo,D-076,EXACT,True,old-app/D-076.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-076.webp,same title and job
+photo-viewer,298,"Open a photo, video or view-once photo",E-006,View-once open,E-005,CLOSE,True,old-app/E-006.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/E-006.webp,was E-005 (a view-once bubble in the thread). Old has an opened view-once screen
+send-file-loc,299,Files and location in the chat,E-003,File in a chat,E-003,CLOSE,True,old-app/E-003.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/E-003.webp,old shows a file bubble; the new frame adds a map card
+voice-locked,302,"Voice note · locked, listen first, playing",D-087,Voice note playing,D-087,CLOSE,True,old-app/D-087.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-087.webp,old shows playing only; the locked and listen-first states are new
+msg-not-sent,304,Message not sent,,,D-036,NONE,True,,,was D-036 'Sent' (a normal sent message). The old app has no failed-send state
+group-pick,307,New group · choose people,D-026,New group,D-026,EXACT,True,old-app/D-026.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-026.webp,"the old New group screen is a people picker, like this"
+class-group-new,309,New class group,D-026,New group,D-026,CLOSE,True,old-app/D-026.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-026.webp,"old New group; the course field, invite link and write switches are new"
+leave-group,313,Leave group · confirm,E-035,Leave group · confirm,E-035,EXACT,True,old-app/E-035.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/E-035.webp,same title and job
+chat-blocked,317,Blocked chat · cannot write,E-018,Blocked chat,E-018,EXACT,True,old-app/E-018.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/E-018.webp,same title and job
+chat-report,319,"Report a person, a message or a group",D-051,Report message,D-051,EXACT,True,old-app/D-051.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-051.webp,same title and job
+chat-reply,322,Swipe to reply,D-063,Swipe to reply · mid-swipe,D-063,EXACT,True,old-app/D-063.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-063.webp,same title and job
+chat-attach,324,Attach menu,D-068,Attach menu,D-068,EXACT,True,old-app/D-068.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/D-068.webp,same title and job
+group-info,326,Group info,E-030,Group info,E-030,EXACT,True,old-app/E-030.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/E-030.webp,same title and job
+campus-today,333,Campus · Today,F-001,Campus,F-001,EXACT,True,old-app/F-001.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/F-001.webp,same hub; the new one has a tile grid and a hero card
+timetable-day,340,Timetable · Day,F-012,Timetable,F-012,SHARED,True,old-app/F-012.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/F-012.webp,"old Timetable (empty day); day, week and exams are views of it"
+timetable-week,346,Timetable · Week,F-012,Timetable,F-012,SHARED,True,old-app/F-012.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/F-012.webp,"old Timetable (empty day); day, week and exams are views of it"
+notices-list,349,Notices,F-028,Notice Board,F-028,EXACT,True,old-app/F-028.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/F-028.webp,same title and job
+notice-detail,355,Notice detail,F-038,Notice detail,F-038,EXACT,True,old-app/F-038.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/F-038.webp,same title and job
+pq-list,356,Past questions,F-046,Library · Past questions,F-046,EXACT,True,old-app/F-046.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/F-046.webp,same title and job
+gpa-calc,360,GPA calculator,F-057,GPA calculator,F-057,EXACT,True,old-app/F-057.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/F-057.webp,same title and job
+library-home,364,Study Library,F-045,Library,F-045,EXACT,True,old-app/F-045.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/F-045.webp,same title and job
+library-upload-done,367,Upload sent,F-056,After upload,F-056,EXACT,True,old-app/F-056.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/F-056.webp,same title and job
+library-mine,368,My files,H-019,My files,F-051,EXACT,True,old-app/H-019.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-019.webp,was F-051 (a file preview sheet). Old has a My files screen
+timetable-exams,379,Timetable · Exams,F-012,Timetable,F-012,SHARED,True,old-app/F-012.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/F-012.webp,"old Timetable (empty day); day, week and exams are views of it"
+profile-me,450,My profile,H-002,Your profile,H-002,EXACT,True,old-app/H-002.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-002.webp,same title and job
+profile-other,462,Someone’s profile,G-018,Full profile · Posts,H-002,CLOSE,True,old-app/G-018.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/G-018.webp,was H-002 (your own profile). Old has a full profile of another person
+profile-private,463,Private profile,,,H-002,NONE,True,,,was H-002 (your own profile). The old app has no private-account profile
+profile-edit,464,Edit profile,H-010,Edit profile,H-010,EXACT,True,old-app/H-010.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-010.webp,same title and job
+profile-frames,468,Profile frames,,,H-002,NONE,True,,,was H-002 (profile without frames). The old app has no frame picker
+profile-qr-back,477,My Connect Card · back (QR),H-008,My card · back,H-008,EXACT,True,old-app/H-008.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-008.webp,same title and job
+card-scanned,480,After scanning a card,,,H-007,NONE,True,,,was H-007 (your own card). The old app has nothing for scanning someone's card
+card-styles,481,Card styles,H-007,My card,H-007,WEAK,True,old-app/H-007.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-007.webp,old shows the card; it has no style picker
+profile-lecturer,483,Lecturer profile,,,H-002,NONE,True,,,was H-002 (a student profile). The old app has no lecturer profile
+profile-saved,484,Saved posts,H-017,Saved,H-006,CLOSE,True,old-app/H-017.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-017.webp,was H-006 (a Posts sheet). Old has a Saved screen (starred messages); the new one has four collections
+notifs,486,Notifications,G-030,Notifications,G-030,EXACT,True,old-app/G-030.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/G-030.webp,same title and job
+notifs-empty,491,Notifications · empty,J-030,Notifications · nothing yet,G-030,EXACT,True,old-app/J-030.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/J-030.webp,was G-030 (the full list). Old has 'Notifications - nothing yet'
+settings-home,498,Settings,H-021,Settings,H-021,EXACT,True,old-app/H-021.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-021.webp,same title and job
+settings-account,499,Account,H-023,Account security,H-023,CLOSE,True,old-app/H-023.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-023.webp,"old is Account security (recovery email, password); the new Account page lists matric, email, devices"
+download-data-states,503,Download my data · being prepared and ready,H-052,Download my data,H-052,SHARED,True,old-app/H-052.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-052.webp,old Data & storage page holds the download; the new 'preparing / ready' states are new
+settings-notifs,507,Notification settings,H-034,Notification settings,H-034,EXACT,True,old-app/H-034.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-034.webp,same title and job
+settings-quiet,509,Quiet hours,H-036,Quiet hours on,H-036,CLOSE,True,old-app/H-036.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-036.webp,old shows quiet hours as a section of the notification settings
+settings-appearance,510,Appearance,H-038,Appearance,H-038,EXACT,True,old-app/H-038.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-038.webp,same title and job
+settings-download-data,515,Download my data,H-052,Download my data,H-052,SHARED,True,old-app/H-052.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-052.webp,old Data & storage page holds the download
+settings-about,527,About & independence,H-057,About,H-057,EXACT,True,old-app/H-057.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-057.webp,same title and job
+legal-privacy,530,Legal · privacy policy,A-004,Privacy Policy,A-004,EXACT,True,old-app/A-004.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/A-004.webp,old shows the policy text in a sheet
+delete-account,539,Delete account,H-053,Delete account,H-053,EXACT,True,old-app/H-053.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-053.webp,same title and job
+delete-scheduled,541,"Delete account · scheduled, change my mind",H-054,Delete account · confirmed,H-053,WEAK,True,old-app/H-054.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-054.webp,was H-053 (the confirm screen). The old frame is the typed confirmation dialog; the old app has no 'deletion scheduled' screen
+settings-sheet-lang,542,Language,H-047,Language,H-047,EXACT,True,old-app/H-047.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-047.webp,same title and job
+settings-password,543,Change password,H-026,Change password,H-026,EXACT,True,old-app/H-026.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/H-026.webp,same title and job
+state-skeleton-chat,557,Chats · loading skeleton,J-032,Chats · loading,J-032,EXACT,True,old-app/J-032.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/J-032.webp,same title and job
+admin-users,570,Admin · Users,I-011,Admin · Roles & Users,I-011,EXACT,True,old-app/I-011.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/I-011.webp,same title and job
+admin-roles,576,Admin · Roles & access,I-013,Admin · Access,I-013,EXACT,True,old-app/I-013.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/I-013.webp,same title and job
+admin-flags,588,Admin · feature flags,I-018,Admin · Features,I-018,EXACT,True,old-app/I-018.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/I-018.webp,same title and job
+admin-flag-confirm,589,"Admin · switch a feature, confirm and reason",I-018,Admin · Features,I-018,SHARED,True,old-app/I-018.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/I-018.webp,old has the Features list only; the confirm dialog is new
+admin-departments,600,Admin · Departments & courses,I-016,Admin · Departments,I-016,EXACT,True,old-app/I-016.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/I-016.webp,same title and job
+admin-groups,601,Admin · groups,I-015,Admin · Groups,I-015,EXACT,True,old-app/I-015.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/I-015.webp,same title and job
+admin-group-open,602,Admin · one group,I-015,Admin · Groups,I-015,SHARED,True,old-app/I-015.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/I-015.webp,old has the Groups list only; the group page is new
+admin-audit,611,Admin · audit log,I-019,Admin · Audit log,I-019,EXACT,True,old-app/I-019.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/I-019.webp,same title and job
+lect-home,642,Lecturer · Campus home,I-035,Campus for a lecturer,I-035,CLOSE,True,old-app/I-035.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/I-035.webp,same job (a lecturer's Campus) but the old frame is the student Campus with a lecturer greeting; the new one is a Teaching dashboard
+classrep-approvals,646,Class rep · check my classmates’ sign-ups,I-040,Class rep · sign-ups,I-040,EXACT,True,old-app/I-040.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/I-040.webp,same title and job
+notice-create,665,Post a notice (who gets it),I-031,Post a notice,I-031,EXACT,True,old-app/I-031.webp,https://gsu-connect-side-by-side.vercel.app/i/l/g/I-031.webp,same title and job

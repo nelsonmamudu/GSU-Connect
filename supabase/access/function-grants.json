@@ -1,10 +1,10 @@
 {
   "version": 1,
   "generatedBy": "scripts/emit-function-grants.mjs",
-  "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
+  "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review. Merge of arena/4b90f860-gsu-connect into main: manifest is main's reviewed rows plus the 23 branch-only function rows (incl. restore_own_confession(uuid), 20261351) appended; counts recomputed from rows; check-function-grants.mjs passes.",
   "chain": {
     "migrations": 132,
-    "functions": 228
+    "functions": 251
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -13,10 +13,10 @@
     "newFunctions": "not in this file = no reviewed client grant; actual grants fail the check"
   },
   "counts": {
-    "anon": 7,
-    "authenticated": 158,
-    "serviceRole": 138,
-    "noClientGrant": 70,
+    "anon": 8,
+    "authenticated": 176,
+    "serviceRole": 140,
+    "noClientGrant": 74,
     "internal": 48,
     "questions": 7,
     "overloads": 0
@@ -25,7 +25,7 @@
   "questions": [
     {
       "signature": "claim_push_device(uuid,text)",
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "expire_stale_notices()",
@@ -33,23 +33,23 @@
     },
     {
       "signature": "finish_push_device(uuid,text,uuid,text)",
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "mark_push_no_devices(uuid)",
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "media_deletion_preflight(bigint,uuid)",
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "nudge_pending_signup(uuid)",
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "prepare_push_device(uuid,text)",
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     }
   ],
   "functions": [
@@ -1007,7 +1007,7 @@
         "anon": false,
         "authenticated": false
       },
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "claim_review_decision_emails(integer)",
@@ -1065,28 +1065,6 @@
         "src/services/diagnostics.ts:32"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
-      "signature": "close_class_checkin_session(uuid)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts:92"
-      ],
-      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
@@ -1839,7 +1817,7 @@
         "anon": false,
         "authenticated": false
       },
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "founder_account()",
@@ -3126,7 +3104,7 @@
         "anon": false,
         "authenticated": false
       },
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "media_deletion_preflight(bigint,uuid)",
@@ -3146,7 +3124,7 @@
         "anon": false,
         "authenticated": false
       },
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "my_chat_invites()",
@@ -3606,7 +3584,7 @@
         "anon": false,
         "authenticated": true
       },
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "on_announcement_award_points()",
@@ -3645,28 +3623,6 @@
       "before": {
         "anon": false,
         "authenticated": false
-      },
-      "question": null
-    },
-    {
-      "signature": "open_class_checkin_session(text,text,text,text,integer)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts:80"
-      ],
-      "guard": "reads auth.uid() inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
       },
       "question": null
     },
@@ -3894,7 +3850,7 @@
         "anon": false,
         "authenticated": false
       },
-      "question": "no guard recognised in the body — needs a human"
+      "question": "no guard recognised in the body \u2014 needs a human"
     },
     {
       "signature": "prepare_resource_author()",
@@ -4762,28 +4718,6 @@
       "question": null
     },
     {
-      "signature": "submit_class_checkin(uuid,text)",
-      "anon": false,
-      "authenticated": true,
-      "serviceRole": false,
-      "definer": true,
-      "triggerOnly": false,
-      "takesAccountId": false,
-      "internal": false,
-      "decidedBy": "reviewed manifest",
-      "policyReferenced": [],
-      "viewReferenced": [],
-      "callSites": [
-        "src/services/classCheckinService.ts:103"
-      ],
-      "guard": "reads auth.uid() inside the function",
-      "before": {
-        "anon": false,
-        "authenticated": true
-      },
-      "question": null
-    },
-    {
       "signature": "submit_post_reply(uuid,text)",
       "anon": false,
       "authenticated": true,
@@ -5062,6 +4996,553 @@
       "before": {
         "anon": false,
         "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "accept_class_checkin_flag(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only the session's lecturer, the assigned lecturer, an HOD of that department or a faculty admin may accept a flag; logged as accepted",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "add_class_checkin_by_hand(uuid,uuid,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only a manager of the open session, and only a student in that department and level; logged as added",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "amend_class_checkin_record(uuid,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only the course lecturer or an admin may amend, and every amendment writes class_checkin_events",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "assign_course_lecturer(text,text,text,uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); an HOD only in their own department, a faculty admin or founder in any; the lecturer must be approved staff of that department; logged as assignment",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "close_class_checkin_session(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only the session's creator, the course lecturer or an admin may close it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "confessions_owner_column_guard()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body on confessions UPDATE (20261343): the firing role needs no EXECUTE (checked at CREATE TRIGGER); the body raises 42501 for any column outside an author's reach, and derives deleted_by from auth.uid() so a client cannot name a moderator",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "course_attendance_report(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only a manager of that session (its lecturer, the assigned lecturer, an HOD of the department, a faculty admin or founder); the class_checkin switch gates it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "deal_code(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:7522"
+      ],
+      "guard": "opens with phase1_private.require_feature('sponsored_posts'), reads the deal through its RLS select policy, and rotates a per-account row in phase1_private.deal_claims",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "feature_flags_public()",
+      "anon": true,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/lib/featureFlags.ts:33",
+        "src/lib/featureFlags.ts:42"
+      ],
+      "guard": "returns switch booleans only \u2014 no account data and nothing about a feature's rows",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "fetch_class_checkin_board(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); the session's lecturer, the assigned lecturer, an HOD of that department, a faculty admin or founder; returns no secret to a non-creator",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_course_lecturers(text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); an HOD for their own department, a faculty admin or founder for any; returns the department's staff as the picker",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_my_checkin_reports(integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); the lecturer's own sessions plus the courses they are assigned, an HOD for their department, a faculty admin or founder; students refused; the class_checkin switch gates it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_my_course_assignments(date)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); a lecturer's own assignments, an HOD their department's, faculty admin and founder all; students refused",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "my_attendance_overview()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/attendanceService.ts:15"
+      ],
+      "guard": "reads auth.uid() inside the function and returns only that student's rows",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "notify_class_checkin_absentees(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); only a manager of that session, message 3 to 280 characters, one notification per student with no record, logged as warned; the class_checkin switch gates it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "open_class_checkin_session(text,text,text,text,timestamp with time zone,double precision,double precision,integer,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); rejects class_rep/student/alumni, a lecturer's department must be their own, admins logged",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "post_reaction_times(uuid[],integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/postEngagementService.ts:238"
+      ],
+      "guard": "approved accounts only, and only posts the caller may read (can_read_confession); returns reaction timestamps with no user id and no emoji",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "prune_deleted_confessions(integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "no account check by design: a maintenance sweep over deleted_at older than 30 days, run as service_role by pg_cron. 20261343 schedules it as gsu-recently-deleted-prune with the job created INACTIVE, so nothing purges until an owner turns the schedule on and no client role has EXECUTE",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "refuse_class_checkin_record(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); the same managers as accept; deletes the record so it leaves the student's 383; logged as refused",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "remove_course_lecturer(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); an HOD only in their own department, a faculty admin or founder in any; logged as assignment removed",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "report_deal(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:7537"
+      ],
+      "guard": "reads auth.uid() inside the function; one report per account per deal, reason checked against the allow-list. No feature gate by design: hiding an advertisement must not withdraw the way to complain about it",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "restore_own_confession(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:5532"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "submit_class_checkin(uuid,text,text,text,double precision,double precision,double precision)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/classCheckinService.ts"
+      ],
+      "guard": "auth.uid(); one record per student per session, department and level must match the session",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "issue_recovery_email_code(uuid,text,text,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": true,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/recovery-email"
+      ],
+      "guard": "service_role only; the recovery-email edge function calls it after checking the caller; owner-only grant",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "verify_recovery_email_code(uuid,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": true,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/recovery-email"
+      ],
+      "guard": "service_role only; the recovery-email edge function calls it after checking the caller; owner-only grant",
+      "before": {
+        "anon": false,
+        "authenticated": false
       },
       "question": null
     }

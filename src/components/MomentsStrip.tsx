@@ -18,6 +18,8 @@ import { AppUser, formatShortTime, MOMENT_MAX_SECONDS, Moment } from '../types';
 import { UserAvatar } from './UserAvatar';
 import { usePrefersReducedMotion } from './ui/Glass';
 import { OverlayPortal } from './ui/OverlayPortal';
+import { shortName } from '../lib/personName';
+import { requestErrorText } from '../lib/requestError';
 
 const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
 const SEEN_KEY = 'gsu_moments_seen';
@@ -308,6 +310,25 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
     if (addNonce > 0) inputRef.current?.click();
   }, [addNonce]);
 
+  /* DEC-06: the student's own live Moment, when they have one, is what the head ring
+     opens. fetchMoments() is newest-first, so the first hit is the one they posted last. */
+  const ownIndex = moments.findIndex((m) => m.authorId === currentUserId);
+  const ownMoment = ownIndex >= 0 ? moments[ownIndex] : null;
+  /** The gallery door: what the whole ring used to be, now the + badge's job. */
+  const openMomentPicker = () => {
+    haptic('light');
+    inputRef.current?.click();
+  };
+  /** Prototype Camera → Moment: the viewfinder takes the tap wherever the browser can
+   *  record; the file input behind it stays the fallback where it cannot. */
+  const openViewfinderFirst = (event: React.MouseEvent<HTMLElement>) => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return;
+    event.preventDefault();
+    event.stopPropagation();
+    haptic('medium');
+    void openCamera();
+  };
+
   const load = useCallback(async () => {
     try {
       const rows = await fetchMoments();
@@ -315,7 +336,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
       setError(null);
       setMoments(rows);
     } catch (err) {
-      if (live.current) setError(err instanceof Error ? err.message : 'Could not load moments.');
+      if (live.current) setError(requestErrorText(err, 'Could not load moments.'));
     } finally {
       if (live.current) setLoading(false);
     }
@@ -521,13 +542,13 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
       haptic('success');
       setReply('');
       setReplyState('sent');
-      showViewerNotice(`Sent to ${active.authorName.split(' ')[0]}`);
+      showViewerNotice(`Sent to ${shortName(active.authorName)}`);
       window.setTimeout(() => setReplyState('idle'), 1600);
     } catch (err) {
       if (!live.current || activeIdRef.current !== activeId) return;
       haptic('warning');
       setReplyState('idle');
-      showViewerNotice(err instanceof Error ? err.message : 'Reply could not be sent.');
+      showViewerNotice(requestErrorText(err, 'Reply could not be sent.'));
     } finally { replyLock.current = false; }
   };
 
@@ -785,7 +806,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
       await load();
       haptic('medium');
     } catch (err) {
-      if (live.current) setError(err instanceof Error ? err.message : 'Could not add your moment.');
+      if (live.current) setError(requestErrorText(err, 'Could not add your moment.'));
     } finally {
       uploadLock.current = false;
       if (live.current) setUploading(null);
@@ -852,64 +873,129 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
         </div>
       ) : (
         <div className="gx-story-rail">
-          {/* The create ring is always first, so adding never moves as stories arrive. */}
-          <button
-            type="button"
-            disabled={Boolean(uploading)}
-            onClick={() => {
-              haptic('light');
-              inputRef.current?.click();
-            }}
-            aria-label="Add a moment"
-            className="gx-press group flex min-h-[88px] w-[72px] shrink-0 flex-col items-center text-center disabled:opacity-60"
+          {/* DEC-06 (Door Book): the first ring is your own Moment and it opens your
+              own Moment. The create door moves onto the + badge, so a student with
+              something live is not sent to the camera for their own face. With nothing
+              live of your own the ring is still the create door — the viewfinder first,
+              the gallery as the fallback. Either way this ring keeps the head of the
+              rail, so adding never moves as stories arrive. */}
+          <div
+            className="relative flex min-h-[76px] w-[64px] shrink-0 flex-col items-center text-center"
             style={{ scrollSnapAlign: 'start' }}
-            onClickCapture={(event) => {
-              // Prototype Camera → Moment: open the viewfinder. The plain click
-              // below stays as the gallery fallback when capture is unavailable.
-              if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return;
-              event.preventDefault();
-              event.stopPropagation();
-              haptic('medium');
-              void openCamera();
-            }}
           >
-            <span className="relative mx-auto block h-[64px] w-[64px]">
-              {currentUser ? (
-                <UserAvatar
-                  name={currentUser.fullName}
-                  photoURL={currentUser.photoURL}
-                  avatarId={currentUser.avatarId}
-                  size="xl"
-                  roundedClass="rounded-full"
-                  fallbackClassName="bg-brand-fill text-on-brand"
-                />
+            <button
+              type="button"
+              disabled={Boolean(uploading)}
+              onClick={() => {
+                if (!ownMoment) {
+                  openMomentPicker();
+                  return;
+                }
+                haptic('light');
+                setActiveIndex(ownIndex);
+              }}
+              onClickCapture={ownMoment ? undefined : openViewfinderFirst}
+              aria-label={ownMoment ? 'Your moment' : 'Add a moment'}
+              className="gx-press group flex min-h-[76px] w-full flex-col items-center text-center disabled:opacity-60"
+            >
+              {ownMoment ? (
+                <span className="gx-story-ring relative mx-auto block h-[58px] w-[58px] rounded-full p-[2.5px] transition-transform group-active:scale-95">
+                  <span className="relative block h-full w-full rounded-full bg-bg p-[2.5px]">
+                    <UserAvatar
+                      name={ownMoment.authorName || currentUser?.fullName || 'You'}
+                      photoURL={ownMoment.authorPhotoURL ?? currentUser?.photoURL}
+                      avatarId={ownMoment.authorAvatarId ?? currentUser?.avatarId}
+                      size="xl"
+                      roundedClass="rounded-full"
+                      className="!h-full !w-full"
+                    />
+                  </span>
+                </span>
               ) : (
-                <span className="grid h-[64px] w-[64px] place-items-center rounded-full border-2 border-dashed border-line-strong bg-brand-soft text-brand-ink">
-                  <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+                <span className="relative mx-auto block h-[50px] w-[50px]">
+                  {currentUser ? (
+                    <UserAvatar
+                      name={currentUser.fullName}
+                      photoURL={currentUser.photoURL}
+                      avatarId={currentUser.avatarId}
+                      size="chat"
+                      roundedClass="rounded-full"
+                      fallbackClassName="bg-brand-fill text-on-brand"
+                    />
+                  ) : (
+                    <span className="grid h-[50px] w-[50px] place-items-center rounded-full border-2 border-dashed border-line-strong bg-brand-soft text-brand-ink">
+                      <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+                    </span>
+                  )}
+                  <span className="absolute bottom-0 right-0 grid h-[20px] w-[20px] place-items-center rounded-full bg-brand-fill text-on-brand ring-2 ring-bg">
+                    <Plus className="h-3 w-3" strokeWidth={3.5} aria-hidden="true" />
+                  </span>
                 </span>
               )}
-              <span className="absolute -bottom-0.5 -right-0.5 grid h-6 w-6 place-items-center rounded-full bg-brand text-on-brand ring-[3px] ring-bg">
-                <Plus className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+              {/* The label is wider than the 68 px ring, so it overflows its own
+                  centre instead of reading “Your mom…”. */}
+              <span className="mt-1 block whitespace-nowrap text-center text-[12px] font-medium leading-tight text-ink">
+                Your moment
               </span>
-            </span>
-            <span className="mt-1.5 block w-full text-center text-[12px] font-medium leading-tight text-ink">
-              Your moment
-            </span>
-          </button>
+            </button>
+            {ownMoment && (
+              <button
+                type="button"
+                disabled={Boolean(uploading)}
+                onClick={openMomentPicker}
+                onClickCapture={openViewfinderFirst}
+                aria-label="Add a moment"
+                /* The hit box is the 44 px the book asks for, but it is pushed to the
+                   ring's bottom-right corner — over the gap between rings, not over the
+                   face — so tapping your own Moment still opens your own Moment. */
+                className="gx-press absolute z-10 h-11 w-11 rounded-full disabled:opacity-60"
+                style={{ right: -6, top: 34 }}
+              >
+                <span className="absolute grid h-[20px] w-[20px] place-items-center rounded-full bg-brand-fill text-on-brand ring-2 ring-bg" style={{ left: 18, top: 4 }}>
+                  <Plus className="h-3 w-3" strokeWidth={3.5} aria-hidden="true" />
+                </span>
+              </button>
+            )}
+          </div>
 
+          {/*
+             * Chapter rule (04-home.md): "unseen rings rotate their gradient at 6s linear; seen
+             * rings are static grey". The pattern library caps that loop at three rings on screen
+             * at once — "max 3 animated rings visible at once (others static) to protect scroll
+             * performance" — so the loop is granted to the first three unseen rings in reading
+             * order; every ring after them keeps the static gradient the design already draws.
+             * Under either reduced-motion setting the rule resolves to `animation: none`, which is
+             * the pack's own twin ("rings static: gradient fixed, no echo").
+             */}
           {moments.map((moment, index) => {
+            /* The own Moment is the head ring (DEC-06); it must not appear twice. */
+            if (ownMoment && moment.id === ownMoment.id) return null;
             const isSeen = seen.has(moment.id);
+            const spins = (() => {
+              let count = 0;
+              for (const m of moments) {
+                if (m.id === ownMoment?.id || seen.has(m.id)) continue;
+                if (m.id === moment.id) break;
+                count += 1;
+              }
+              return count < 3;
+            })();
+
             return (
               <button
                 key={moment.id}
                 type="button"
                 onClick={() => setActiveIndex(index)}
-                className="gx-press group flex min-h-[88px] w-[68px] shrink-0 flex-col items-center text-center"
+                className="hm-m-chip group flex min-h-[76px] w-[64px] shrink-0 flex-col items-center text-center"
                 style={{ scrollSnapAlign: 'start' }}
               >
                 <span
-                  className={`relative block h-[75px] w-[75px] shrink-0 rounded-full p-[3px] transition-transform group-active:scale-95 ${
-                    isSeen ? 'gx-story-ring-seen' : 'gx-story-ring'
+                  /* Old shell motion removed: `gx-press` + `transition-transform group-active:scale-95`
+                     — .95 is neither of the pack's two press numbers (surfaces .97, icon/chip .92) and
+                     it rode the shell's own spring. The ring is a chip, so it presses at .92 on SP.tap,
+                     and the gradient it carries is the only thing allowed to move. */
+                  className={`relative block h-[58px] w-[58px] shrink-0 rounded-full p-[2.5px] ${
+                    isSeen ? 'gx-story-ring-seen' : spins ? 'gx-story-ring hm-m-ring-spin' : 'gx-story-ring'
                   }`}
                 >
                   <span className="relative block h-full w-full rounded-full bg-bg p-[2.5px]">
@@ -921,7 +1007,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                     isSeen ? 'text-ink-2' : 'text-ink'
                   }`}
                 >
-                  {moment.authorId === currentUserId ? 'You' : moment.authorName.split(' ')[0]}
+                  {moment.authorId === currentUserId ? 'You' : shortName(moment.authorName)}
                 </span>
               </button>
             );
@@ -1153,7 +1239,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                       onChange={(event) => setReply(event.target.value)}
                       onFocus={() => setReplyFocused(true)}
                       onBlur={() => setReplyFocused(false)}
-                      placeholder={`Reply to ${active.authorName.split(' ')[0]}…`}
+                      placeholder={`Reply to ${shortName(active.authorName)}…`}
                       aria-label={`Reply to ${active.authorName}`}
                       disabled={replyState === 'sending'}
                       maxLength={500}

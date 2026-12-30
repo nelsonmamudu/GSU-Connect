@@ -29,6 +29,7 @@ const GLYPHS: Record<string, string> = {
   calendar: "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>",
   clock: "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>",
   book: "<path d=\"M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 19V5\"/>",
+  bookopen: "<path d=\"M12 6.5C10.5 5.2 8.6 4.6 6 4.6H3v13h3c2.6 0 4.5.6 6 1.9M12 6.5c1.5-1.3 3.4-1.9 6-1.9h3v13h-3c-2.6 0-4.5.6-6 1.9M12 6.5v13\"/>",
   calc: "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"3\"/><path d=\"M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2\"/>",
   users: "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20a6.5 6.5 0 0 1 13 0\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M17 14a5 5 0 0 1 4.5 5\"/>",
   user: "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>",
@@ -40,7 +41,10 @@ const GLYPHS: Record<string, string> = {
   textsize: "<path d=\"M3 19 8 6l5 13M5 14h6M15 19l3-7 3 7M16 17h4\"/>",
   eye: "<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
   eyeoff: "<path d=\"M3 3l18 18M10.6 6.1A9 9 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 7.6A17 17 0 0 0 2 12s4 6 10 6a9.5 9.5 0 0 0 3.4-.6\"/>",
-  pin: "<path d=\"M9 3h6l-1 6 3 3v2H7v-2l3-3z\"/><path d=\"M12 14v7\"/>",
+  pin: "<path d=\"M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>",
+  pinoff: "<path d=\"M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M3 3l18 18\"/>",
+  send: "<path d=\"M14.5 21.7a.5.5 0 0 0 .94-.02l6.5-19a.5.5 0 0 0-.63-.64l-19 6.5a.5.5 0 0 0-.03.94l7.93 3.18a2 2 0 0 1 1.11 1.11z\"/><path d=\"M21.85 2.15 10.9 13.1\"/>",
+  refresh: "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>",
   mute: "<path d=\"M6 8a6 6 0 0 1 9.5-4.9M18 11c0 5 3 5 3 5H5\"/><path d=\"M3 3l18 18M10 20a2 2 0 0 0 4 0\"/>",
   trash: "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6\"/>",
   copy: "<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"3\"/><path d=\"M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2\"/>",
@@ -52,9 +56,21 @@ const GLYPHS: Record<string, string> = {
   file: "<path d=\"M6 3h8l5 5v13H6z\"/><path d=\"M14 3v5h5\"/>",
   download: "<path d=\"M12 4v11M7 11l5 5 5-5M5 20h14\"/>",
   upload: "<path d=\"M12 16V5M7 9l5-5 5 5M5 20h14\"/>",
+  /* Row 087 (design p.87): the video card's expand/collapse pair. Drawn on the same 24 grid
+     and 1.9 pt weight as the rest of the family — corners that open outward, and the same
+     corners pulled inward. Nothing else in the set says "full screen", and reusing the share
+     mark for a different verb is how row 094's plate got a button that meant the wrong thing. */
+  expand: "<path d=\"M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7\"/>",
+  collapse: "<path d=\"M4 10V4h6M20 14v6h-6M10 10 4 4M14 14l6 6\"/>",
   qr: "<rect x=\"4\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"4\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"M14 14h3v3M20 14v6M14 20h3\"/>",
   wifioff: "<path d=\"M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 3.4-2M10 5.2A15 15 0 0 1 22 9M2 9a15 15 0 0 1 3-2M12 20h.01\"/>",
   hourglass: "<path d=\"M6 3h12M6 21h12M7 3c0 6 5 6 5 9s-5 3-5 9M17 3c0 6-5 6-5 9s5 3 5 9\"/>",
+  /* Row 089 (design p.89): the deal tile's price tag. This family already draws a
+     shopping bag — that is the market listing's tile, three cards away in the same
+     five-card row — and the panel gives the deal a tag, a different shape and a
+     different hue. Reusing one glyph across two tiles of one family is exactly the
+     shortcut row 087 refused for expand/collapse. */
+  tag: "<path d=\"M11.2 2H4.6A2.6 2.6 0 0 0 2 4.6v6.6c0 .7.3 1.3.8 1.8l8.2 8.2a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4l-8.2-8.2a2.6 2.6 0 0 0-1.6-.8Z\"/><circle cx=\"7.4\" cy=\"7.4\" r=\"1.5\"/>",
   ban: "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m5.6 5.6 12.8 12.8\"/>",
   mail: "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"m4 8 8 6 8-6\"/>",
   key: "<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"m11 12 9-9M16 7l3 3\"/>",
@@ -87,6 +103,11 @@ const GLYPHS: Record<string, string> = {
   home: "<path d=\"m3 11 9-8 9 8M5 10v10h14V10\"/>",
   link: "<path d=\"M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4L11.5 6M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5\"/>",
   apple: "<path d=\"M16.5 3c0 2-1.6 3.6-3.4 3.6-.2-1.9 1.5-3.6 3.4-3.6zM12 7.5c1.2 0 2.2.7 3.3.7 1 0 2-.7 3.2-.7-1.8 1-2.5 2.6-2.5 4.4 0 2.2 1.6 3.4 2.8 3.9-.9 2.7-2.6 5.2-4.2 5.2-1 0-1.5-.6-2.6-.6s-1.600.6-2.600.6c-1.800 0-4.900-3.600-4.900-8.200 0-3 1.900-4.700 3.800-4.700 1.200 0 2.200.9 3.700.9z\"/>",
+  calcheck: "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4\"/>",
+  sheet: "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z\"/><path d=\"M14 2v5h5\"/><path d=\"M8 13h2\"/><path d=\"M14 13h2\"/><path d=\"M8 17h2\"/><path d=\"M14 17h2\"/>",
+  userplus: "<circle cx=\"9\" cy=\"8\" r=\"3.6\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M18 8v6M15 11h6\"/>",
+  pie: "<path d=\"M21.2 15.9A10 10 0 1 1 8 2.8\"/><path d=\"M22 12A10 10 0 0 0 12 2v10z\"/>",
+  scanqr: "<path d=\"M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2\"/><path d=\"M8 8h3v3H8zM14 8h2M14 11h2M8 14h2M8 17h2M13 14h3v3h-3z\"/>",
   android: "<path d=\"M5 17V10a7 7 0 0 1 14 0v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 4 6.5 2M16 4l1.500-2M9.500 10v.01M14.500 10v.01\"/>",
 };
 
@@ -106,6 +127,10 @@ function icon(name: string, glyph: string, rotate?: number) {
 
 
 export const Activity = icon('Activity', 'pulse');
+export const ChartPie = icon('ChartPie', 'pie');
+export const Maximize2 = icon('Maximize2', 'expand');
+export const Minimize2 = icon('Minimize2', 'collapse');
+export const ScanQrCode = icon('ScanQrCode', 'scanqr');
 export const AlertCircle = icon('AlertCircle', 'info');
 export const AlertTriangle = icon('AlertTriangle', 'info');
 export const Archive = icon('Archive', 'arch');
@@ -122,12 +147,13 @@ export const Bell = icon('Bell', 'bell');
 export const BellOff = icon('BellOff', 'mute');
 export const BellRing = icon('BellRing', 'bell');
 export const Bike = icon('Bike', 'car');
-export const BookOpen = icon('BookOpen', 'book');
+export const BookOpen = icon('BookOpen', 'bookopen');
 export const Bookmark = icon('Bookmark', 'bookmark');
 export const Briefcase = icon('Briefcase', 'arch');
 export const Building2 = icon('Building2', 'home');
 export const Calculator = icon('Calculator', 'calc');
 export const CalendarDays = icon('CalendarDays', 'calendar');
+export const CalendarCheck = icon('CalendarCheck', 'calcheck');
 export const Camera = icon('Camera', 'camera');
 export const Car = icon('Car', 'car');
 export const Check = icon('Check', 'check');
@@ -150,6 +176,7 @@ export const ExternalLink = icon('ExternalLink', 'link');
 export const Eye = icon('Eye', 'eye');
 export const EyeOff = icon('EyeOff', 'eyeoff');
 export const FileText = icon('FileText', 'file');
+export const FileSpreadsheet = icon('FileSpreadsheet', 'sheet');
 export const Filter = icon('Filter', 'filter');
 export const Flag = icon('Flag', 'flag');
 export const Flame = icon('Flame', 'flame');
@@ -158,6 +185,7 @@ export const Forward = icon('Forward', 'fwd');
 export const Ghost = icon('Ghost', 'ghost');
 export const Globe = icon('Globe', 'globe');
 export const GraduationCap = icon('GraduationCap', 'grad');
+export const Home = icon('Home', 'home');
 export const HandHeart = icon('HandHeart', 'heart');
 export const HardDriveDownload = icon('HardDriveDownload', 'download');
 export const Heart = icon('Heart', 'heart');
@@ -192,19 +220,19 @@ export const Phone = icon('Phone', 'phone');
 export const PhoneCall = icon('PhoneCall', 'phone');
 export const PhoneMissed = icon('PhoneMissed', 'phone');
 export const Pin = icon('Pin', 'pin');
-export const PinOff = icon('PinOff', 'pin');
+export const PinOff = icon('PinOff', 'pinoff');
 export const Play = icon('Play', 'play');
 export const Plus = icon('Plus', 'plus');
 export const QrCode = icon('QrCode', 'qr');
 export const Radio = icon('Radio', 'pulse');
-export const RefreshCw = icon('RefreshCw', 'repeat');
-export const Repeat2 = icon('Repeat2', 'repeat');
+export const RefreshCw = icon('RefreshCw', 'refresh');
+export const Repeat2 = icon('Repeat2', 'refresh');
 export const Reply = icon('Reply', 'reply');
 export const Rotate3d = icon('Rotate3d', 'target');
 export const RotateCcw = icon('RotateCcw', 'repeat');
 export const Scale = icon('Scale', 'target');
 export const Search = icon('Search', 'search');
-export const Send = icon('Send', 'up');
+export const Send = icon('Send', 'send');
 export const Settings = icon('Settings', 'gear');
 export const Share = icon('Share', 'share');
 export const Share2 = icon('Share2', 'share2');
@@ -219,6 +247,7 @@ export const Square = icon('Square', 'file');
 export const SquarePen = icon('SquarePen', 'edit');
 export const Star = icon('Star', 'star');
 export const Sun = icon('Sun', 'sun');
+export const Tag = icon('Tag', 'tag');
 export const Target = icon('Target', 'target');
 export const ThumbsUp = icon('ThumbsUp', 'check');
 export const Timer = icon('Timer', 'timer');
@@ -228,6 +257,7 @@ export const TriangleAlert = icon('TriangleAlert', 'info');
 export const Trophy = icon('Trophy', 'badge');
 export const Upload = icon('Upload', 'upload');
 export const UserCheck = icon('UserCheck', 'user');
+export const UserPlus = icon('UserPlus', 'userplus');
 export const UserRound = icon('UserRound', 'user');
 export const UserX = icon('UserX', 'ban');
 export const Users = icon('Users', 'users');

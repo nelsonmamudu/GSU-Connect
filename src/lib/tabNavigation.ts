@@ -24,15 +24,22 @@ export type SettingsSubpage =
   | 'language'
   | 'data'
   | 'privacy'
-  | 'applock'
-  | 'applock-why'
   | 'security'
   | 'blocked'
   | 'muted'
   | 'saved'
+  /* Design p.99. Reached from Settings, because that is where the design puts the
+     back label, and it is the only screen that lists a soft-deleted post. */
+  | 'deleted'
   | 'help'
+  | 'applock'
+  | 'applock-why'
   | 'about'
-  | 'invite-codes';
+  | 'invite-codes'
+  /* Door Book p.536. Settings → Account → Recovery email, confirmed with a 6-digit code.
+     Reachable only when `VITE_RECOVERY_CODE` is set (staging); production keeps the link flow
+     that lives inside `settings/security` today. */
+  | 'recovery';
 
 export type AppTab =
   | PrimaryTab
@@ -52,6 +59,7 @@ export type AppTab =
   | 'library'
   | 'gpa'
   | 'partners'
+  | 'attendance'
   | 'whispers'
   | 'admin'
   // Backwards-compatible aliases from older links and saved sessions.
@@ -99,6 +107,7 @@ export function owningPrimaryTab(tab: AppTab): PrimaryTab | null {
     case 'library':
     case 'gpa':
     case 'partners':
+    case 'attendance':
       return 'campus';
     case 'explore':
       return 'explore';
@@ -163,6 +172,8 @@ export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
       return { activeTab: 'settings' };
     case 'partners':
       return { activeTab: state.pushReturnTab === 'explore' ? 'explore' : 'campus' };
+    case 'attendance':
+      return { activeTab: 'campus' };
     case 'announcements':
       return { activeTab: state.noticeReturnTab ?? 'campus' };
     case 'academics':

@@ -1,0 +1,60 @@
+name: Mirror motion pack into docs/motion
+
+on:
+  push:
+    paths:
+      - .github/workflows/mirror-motion.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Put rev 1.2 motion pack under docs/motion
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, io, json, zipfile, base64, urllib.request, time
+
+          REPO = "nelsonmamudu/GSU-Connect"
+          BRANCH = "arena/4b90f860-gsu-connect"
+          ZIP = "https://raw.githubusercontent.com/nelsonmamudu/Temp/main/gsu-connect-motion-book.zip"
+          H = {"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json",
+               "Content-Type": "application/json", "User-Agent": "mirror-motion"}
+
+          def api(method, path, body=None):
+              req = urllib.request.Request("https://api.github.com" + path, method=method, headers=H,
+                                           data=json.dumps(body).encode() if body is not None else None)
+              for i in range(4):
+                  try:
+                      return json.loads(urllib.request.urlopen(req, timeout=60).read())
+                  except Exception as e:
+                      if i == 3: raise
+                      time.sleep(3)
+
+          data = urllib.request.urlopen(ZIP, timeout=120).read()
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              entries = [(n[len("gsu-connect-motion-book/"):], z.read(n)) for n in z.namelist()
+                         if not n.endswith("/") and n.startswith("gsu-connect-motion-book/")]
+          print("files", len(entries))
+
+          ref = api("GET", f"/repos/{REPO}/git/ref/heads/{BRANCH}")
+          head = ref["object"]["sha"]
+
+          tree = []
+          for rel, content in entries:
+              blob = api("POST", f"/repos/{REPO}/git/blobs",
+                         {"content": base64.b64encode(content).decode(), "encoding": "base64"})
+              tree.append({"path": "docs/motion/" + rel, "mode": "100644", "type": "blob", "sha": blob["sha"]})
+          print("blobs", len(tree))
+
+          nt = api("POST", f"/repos/{REPO}/git/trees", {"base_tree": api("GET", f"/repos/{REPO}/git/commits/{head}")["tree"]["sha"], "tree": tree})
+          nc = api("POST", f"/repos/{REPO}/git/commits",
+                   {"message": "Add motion pack rev 1.2 under docs/motion", "tree": nt["sha"], "parents": [head]})
+          api("PATCH", f"/repos/{REPO}/git/refs/heads/{BRANCH}", {"sha": nc["sha"], "force": False})
+          print("done", head[:10], "->", nc["sha"][:10])
+          PY

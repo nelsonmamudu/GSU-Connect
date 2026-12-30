@@ -11,6 +11,7 @@ import {
 import { isNativeShell } from '../lib/platform';
 import { getNativePushState, hasEnabledDevice } from '../lib/pushState';
 import { markPushPrepClosed, markPushPrepOpening, markPushPrepSkipping } from '../lib/sheetGate';
+import { needsFeedSetup } from '../lib/feedSetup';
 import {
   browserStore,
   decidePrompt,
@@ -63,6 +64,13 @@ export const PushPrepGate: React.FC<{ signedIn: boolean }> = ({ signedIn }) => {
 
   useEffect(() => {
     if (!signedIn || shownThisLaunch) return;
+    // The fill-my-feed flow owns the screen until it finishes. This prompt is a
+    // Home sheet, and the setup screens already ask for notifications in their
+    // own words — one sheet at a time, one state per screen.
+    if (needsFeedSetup()) {
+      markPushPrepSkipping();
+      return;
+    }
 
     let alive = true;
     void (async () => {
