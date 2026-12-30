@@ -80,8 +80,8 @@ test('Phase 5 CreateSheet matches Final §7.16 12 tiles and every door routes ho
   assert.match(app, /case 'event':\s*openCampusPush\('timetable', \{ compose: true \}\)/);
   assert.match(app, /case 'sell':\s*setExploreSegment\('market'\)/);
   assert.match(app, /case 'ride':\s*setExploreSegment\('rides'\)/);
-  assert.match(sheet, /soon: !featureEnabled\('marketplace'\)/);
-  assert.match(sheet, /soon: !featureEnabled\('rides_errands'\)/);
+  assert.match(sheet, /tile\.key === 'sell' \? featureEnabled\('marketplace'\)/);
+  assert.match(sheet, /tile\.key === 'ride' \? featureEnabled\('rides_errands'\)/);
   const explore = read('src/components/shell/ExploreView.tsx');
   assert.match(explore, /featureEnabled\('marketplace'\)/);
   assert.match(explore, /segment === 'rides' && !featureEnabled\('rides_errands'\)/);

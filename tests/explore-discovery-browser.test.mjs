@@ -240,7 +240,10 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   });
 
   async function signedIn(t,settings={}){
-    const page=await pageFor(t,settings);await page.goto(base);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.locator('#idNumber').fill('UG25/QAT/9101');await page.locator('#password').fill('Campus123');await page.locator('form button[type=submit]').click();
+    const page=await pageFor(t,settings);// A first run lands on the launch intros; seed what a returning visitor has seen,
+    // then follow the redesigned path: Get started → I already have an account → Sign in.
+    await page.addInitScript(()=>{try{localStorage.setItem('gsu:launch-welcome-seen','1')}catch{}});
+    await page.goto(base);await page.getByRole('button',{name:'I already have an account',exact:true}).click();await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.locator('#idNumber').fill('UG25/QAT/9101');await page.locator('#password').fill('Campus123');await page.locator('form button[type=submit]').click();
     await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Explore',exact:true}).click();await sections(page).waitFor();return page;
   }
 

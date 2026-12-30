@@ -3,7 +3,7 @@ import { Search, Sparkles } from 'lucide-react';
 import type { AppUser, ChatThread } from '../../types';
 import { PeopleView } from '../PeopleView';
 import { haptic } from '../../lib/haptics';
-import { featureEnabled } from '../../lib/featureFlags';
+import { featureEnabled, useFeatures } from '../../lib/featureFlags';
 
 export type ExploreSegment = 'people' | 'market' | 'rides';
 
@@ -58,6 +58,12 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
     }
   }, [segment, filtersOpen, onFiltersOpenChange, onActiveFiltersChange]);
 
+  // A switched-off segment has no tab (#309): the list follows the switches, so\n  // Market and Rides are absent until their switch is on.
+  const [marketOn, ridesOn] = useFeatures(['marketplace', 'rides_errands']);
+  const segments = SEGMENTS.filter(
+    (item) => (item.key !== 'market' || marketOn) && (item.key !== 'rides' || ridesOn),
+  );
+
   const isMarket = segment === 'market';
   const comingSoon =
     (isMarket && !featureEnabled('marketplace')) ||
@@ -89,10 +95,13 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         >
           <span
             aria-hidden="true"
-            className="absolute bottom-[3px] left-[3px] top-[3px] w-[calc((100%-6px)/3)] rounded-[11px] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.05)] transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.45,.5,1)] dark:bg-[#3a413e]"
-            style={{ transform: `translateX(${SEGMENTS.findIndex((item) => item.key === segment) * 100}%)` }}
+            className="absolute bottom-[3px] left-[3px] top-[3px] rounded-[11px] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.05)] transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.45,.5,1)] dark:bg-[#3a413e]"
+            style={{
+              width: `calc((100% - 6px) / ${segments.length})`,
+              transform: `translateX(${Math.max(0, segments.findIndex((item) => item.key === segment)) * 100}%)`,
+            }}
           />
-          {SEGMENTS.map((item, index) => {
+          {segments.map((item, index) => {
             const active = segment === item.key;
             return (
               <button
@@ -102,11 +111,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 aria-selected={active}
                 tabIndex={active ? 0 : -1}
                 onKeyDown={(event) => {
-                  const next = event.key === 'Home' ? 0 : event.key === 'End' ? SEGMENTS.length - 1 : event.key === 'ArrowRight' ? (index + 1) % SEGMENTS.length : event.key === 'ArrowLeft' ? (index + SEGMENTS.length - 1) % SEGMENTS.length : -1;
+                  const next = event.key === 'Home' ? 0 : event.key === 'End' ? segments.length - 1 : event.key === 'ArrowRight' ? (index + 1) % segments.length : event.key === 'ArrowLeft' ? (index + segments.length - 1) % segments.length : -1;
                   if (next < 0) return;
                   event.preventDefault();
                   haptic('selection');
-                  setSegment(SEGMENTS[next].key);
+                  setSegment(segments[next].key);
                   event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
                 }}
                 onClick={() => {

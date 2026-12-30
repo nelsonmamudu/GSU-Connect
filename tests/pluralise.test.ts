@@ -32,7 +32,7 @@ test('formatOnlineCount replaces bare "0 online" with "No one active right now"'
 test('PostActionsBar hides bare zero counts while preserving zeroReplyLabel and accessible labels', () => {
   const src = read('src/components/feed/PostActionsBar.tsx');
   assert.match(src, /zeroReplyLabel/);
-  assert.match(src, /replyCount > 0 \? \(\s*<span>\{formatCompactCount\(replyCount\)\}<\/span>\s*\) : null/);
+  assert.match(src, /replyCount > 0 \? \(\s*formatCompactCount\(replyCount\)\s*\) : null/); // reply count is plain text in the button
   assert.doesNotMatch(src, /repostCount/); // No server tally exists; never fabricate one.
   assert.match(src, /Mark for resharing on this device/);
   assert.match(src, /likeCount > 0 \? <span>\{formatCompactCount\(likeCount\)\}<\/span> : null/);

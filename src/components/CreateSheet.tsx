@@ -61,7 +61,6 @@ interface CreateTile {
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   tone: IconTileTone;
   locked?: boolean;
-  soon?: boolean;
 }
 
 function TileGrid({
@@ -112,7 +111,7 @@ function TileGrid({
             <span className="w-full break-words text-[16px] font-semibold leading-tight text-ink">
               {item.label}
             </span>
-            <span id={`create-hint-${item.key}`} className="text-[12px] leading-[1.2] text-ink-2">{item.soon ? 'Coming soon preview. ' : ''}{item.hint}</span>
+            <span id={`create-hint-${item.key}`} className="text-[12px] leading-[1.2] text-ink-2">{item.hint}</span>
             {item.locked ? (
               <span className="text-[10px] font-medium leading-none text-ink-3">Staff only</span>
             ) : null}
@@ -126,8 +125,9 @@ function TileGrid({
 /**
  * Final §7.16 Create sheet: Social (4) · Chat (2) · Campus life (4) · Staff &
  * class reps (2). Locked staff tiles stay tappable and explain why.
- * Event is retained separately under More campus tools. Market and
- * Rides route to Explore's Coming-soon previews while launch scope keeps them off.
+ * Event is retained separately under More campus tools. Sell and Offer a ride
+ * are behind their launch flags: while a switch is off the tile is absent, not a
+ * "coming soon" preview (docs/design/redesign-decisions.md, Create sheet).
  */
 export const CreateSheet: React.FC<CreateSheetProps> = ({
   open,
@@ -235,7 +235,6 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
     {
       key: 'sell',
-      soon: !featureEnabled('marketplace'),
       label: 'Sell an item',
       hint: 'List in Market',
       icon: ShoppingBag,
@@ -243,13 +242,16 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
     {
       key: 'ride',
-      soon: !featureEnabled('rides_errands'),
       label: 'Offer a ride',
       hint: 'Share the fare',
       icon: Car,
       tone: 'teal',
     },
   ];
+
+  const lifeOnly = life.filter((tile) =>
+    tile.key === 'sell' ? featureEnabled('marketplace') : tile.key === 'ride' ? featureEnabled('rides_errands') : true,
+  );
 
   const more: CreateTile[] = [
     {
@@ -292,7 +294,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
         <div className="space-y-5 px-1 pb-8 pt-1">
           <TileGrid title="Social" items={social} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="Chat" items={chat} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
-          <TileGrid title="Campus life" items={life} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
+          <TileGrid title="Campus life" items={lifeOnly} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="Staff & class reps" items={staff} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="More campus tools" items={more} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
         </div>

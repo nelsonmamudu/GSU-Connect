@@ -47,7 +47,7 @@ after(async () => {
 test('marketplace switch off: no client route or nav entry and the server refuses writes', async () => {
   assert.match(explore, /featureEnabled\('marketplace'\)/);
   assert.match(explore, /isMarket && !featureEnabled\('marketplace'\)/);
-  assert.match(createSheet, /soon: !featureEnabled\('marketplace'\)/);
+  assert.match(createSheet, /tile\.key === 'sell' \? featureEnabled\('marketplace'\)/); // hidden while off, not a preview
   assert.doesNotMatch(app, /MarketplaceView/);
   // The Explore segment shows a 'Coming soon' empty state while off (branch design); the gate is the featureEnabled check above.
 
@@ -62,7 +62,7 @@ test('marketplace switch off: no client route or nav entry and the server refuse
 test('rides and errands switch off: no client route or nav entry and the server refuses writes', async () => {
   // One switch, 'rides_errands', controls the client and the table guard.
   assert.match(explore, /segment === 'rides' && !featureEnabled\('rides_errands'\)/);
-  assert.match(createSheet, /soon: !featureEnabled\('rides_errands'\)/);
+  assert.match(createSheet, /tile\.key === 'ride' \? featureEnabled\('rides_errands'\)/);
   assert.doesNotMatch(app, /RidesErrandsView/);
   // The Explore segment shows a 'Coming soon' empty state while off (branch design); the gate is the featureEnabled check above.
 
