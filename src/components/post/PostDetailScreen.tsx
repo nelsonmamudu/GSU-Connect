@@ -74,7 +74,7 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({
 
       <div className="flex-1 overflow-y-auto">
         {/* Author row */}
-        <div className="flex items-center gap-3 px-4 pt-2">
+        <div className="flex items-center gap-2 px-4 pt-2">
           <button type="button" onClick={onOpenProfile} aria-label="Open profile" className="shrink-0 min-h-[44px] min-w-[44px]">
             <UserAvatar
               name={post.authorName || 'GSU Student'}
@@ -84,23 +84,23 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({
             />
           </button>
           <button type="button" onClick={onOpenProfile} className="min-w-0 flex-1 text-left">
-            <div className="flex items-center gap-1 text-[16px] font-semibold text-ink">
+            <div className="flex items-center gap-1 text-[15px] font-semibold text-ink">
               <span className="min-w-0 truncate">{post.authorName || 'GSU Student'}</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0" aria-hidden="true">
                 <path d="M12 2l2.4 1.8 3 .1.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3 .1L12 22l-2.4-1.8-3-.1-.9-2.9L3.3 15.4l1-2.8-1-2.8 2.4-1.8.9-2.9 3-.1L12 2z" fill="#0a84ff" />
                 <path d="m8.5 12 2.5 2.5 4.5-5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
-            <div className="truncate text-[13px] text-ink-2">
+            <div className="truncate text-[12px] text-ink-2">
               {post.authorDepartment || 'Campus'} · 300L
             </div>
-            <div className="truncate text-[13px] text-ink-2">
+            <div className="truncate text-[12px] text-ink-2">
               {formatShortTime(post.createdAt)}
             </div>
           </button>
           <button
             type="button"
-            className="gx-press shrink-0 rounded-full bg-tint-bg px-4 py-2 text-[14px] font-semibold text-brand"
+            className="gx-press shrink-0 rounded-full bg-tint-bg px-3 py-1.5 text-[13px] font-semibold text-brand"
           >
             Connected
           </button>

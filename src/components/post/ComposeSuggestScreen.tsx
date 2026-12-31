@@ -60,12 +60,11 @@ export const ComposeSuggestScreen: React.FC<{ onClose: () => void }> = ({ onClos
 
       {/* Composer */}
       <div className="flex gap-3 px-4 pt-4">
-        <div
-          className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full text-[16px] font-bold text-white"
-          style={{ background: 'linear-gradient(135deg, #0a84ff, #5856d6)' }}
-        >
-          A
-        </div>
+        <img
+          src="/launch/people-1.jpg"
+          alt="Your avatar"
+          className="h-[42px] w-[42px] shrink-0 rounded-full object-cover"
+        />
         <div className="flex-1 text-[17px] leading-snug text-ink">
           {text.split('@ha')[0]}
           <span className="text-brand">@ha</span>

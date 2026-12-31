@@ -92,25 +92,25 @@ export const ReactionsListSheet: React.FC<{ onClose: () => void }> = ({ onClose 
         </div>
 
         {/* People list */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-6">
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4">
           {PEOPLE.map((person, i) => (
-            <div key={person.name} className="flex items-center gap-3 py-2.5">
+            <div key={person.name} className="flex items-center gap-2 py-2">
               <div className="relative shrink-0">
                 <img
                   src={person.photo}
                   alt={person.name}
-                  className="h-[46px] w-[46px] rounded-full object-cover"
+                  className="h-[40px] w-[40px] rounded-full object-cover"
                 />
-                <span className="absolute -bottom-1 -right-1 text-[15px]">{person.reaction}</span>
+                <span className="absolute -bottom-1 -right-1 text-[13px]">{person.reaction}</span>
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[16px] font-semibold text-ink">{person.name}</div>
-                <div className="text-[13px] text-ink-2">{person.dept}</div>
+                <div className="truncate text-[14px] font-semibold text-ink">{person.name}</div>
+                <div className="truncate text-[11px] text-ink-2">{person.dept}</div>
               </div>
               <button
                 type="button"
                 onClick={() => toggleConnect(i)}
-                className={`gx-press shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold ${
+                className={`gx-press shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold ${
                   connected[i]
                     ? 'bg-fill text-ink-2'
                     : 'bg-brand-fill text-on-brand'
@@ -118,7 +118,7 @@ export const ReactionsListSheet: React.FC<{ onClose: () => void }> = ({ onClose 
               >
                 {connected[i] ? (
                   <span className="flex items-center gap-1">
-                    <Check className="h-4 w-4" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     Connected
                   </span>
                 ) : (
