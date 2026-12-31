@@ -47,6 +47,14 @@ import { WEB_APP_ORIGIN } from '../lib/platform';
 import { shortName } from '../lib/personName';
 import { requestErrorText } from '../lib/requestError';
 import { CommentsSheet, isCh05CommentState, type Ch05CommentState } from './CommentsSheet';
+import { ReportDetailsScreen } from './post/ReportDetailsScreen';
+import { PostDetailScreen } from './post/PostDetailScreen';
+import { PhotoFullscreen } from './post/PhotoFullscreen';
+import { ReactionsListSheet } from './post/ReactionsListSheet';
+import { PostEditScreen } from './post/PostEditScreen';
+import { ComposeSuggestScreen } from './post/ComposeSuggestScreen';
+import { LinkPreviewScreen } from './post/LinkPreviewScreen';
+import { LeavingAppSheet } from './post/LeavingAppSheet';
 import { POST_MOTION_CSS } from '../lib/postMotion';
 
 interface PostScreenProps {
@@ -261,6 +269,25 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
     const id = new URLSearchParams(window.location.search).get('ch05');
     return id && isCh05CommentState(id) ? id : null;
   });
+  /* Chapter 05 Pass 2 door: `?ch05=<state>` also opens the new post screens
+     (rows 112, 113, 114, 124, 125, 126, 127, 128). Each state renders its
+     own overlay or replaces the post detail view. */
+  const PASS2_STATES = [
+    'report-details',
+    'post-detail',
+    'photo-fullscreen',
+    'compose-suggest',
+    'link-preview',
+    'leaving-app',
+    'reactions-list',
+    'post-edit',
+  ] as const;
+  type Pass2State = (typeof PASS2_STATES)[number];
+  const [pass2State, setPass2State] = useState<Pass2State | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const id = new URLSearchParams(window.location.search).get('ch05');
+    return id && (PASS2_STATES as readonly string[]).includes(id) ? (id as Pass2State) : null;
+  });
   const [ch05Open, setCh05Open] = useState(false);
   useEffect(() => {
     const onOpen = () => setCh05Open(true);
@@ -276,9 +303,9 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
      so only the sheet's own header shows (rows 116/117). The shell listens
      for these and hides its PushedHeader. */
   useEffect(() => {
-    const sheetOpen = Boolean(ch05Open || ch05State);
+    const sheetOpen = Boolean(ch05Open || ch05State || pass2State);
     window.dispatchEvent(new CustomEvent('gsu:sheet-open', { detail: { open: sheetOpen } }));
-  }, [ch05Open, ch05State]);
+  }, [ch05Open, ch05State, pass2State]);
   const handleShare = () => {
     haptic('light');
     setShareOpen(true);
@@ -560,6 +587,51 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
         }
         onClose={() => setZoomPhotoOpen(false)}
       />
+
+      {/* Chapter 05 Pass 2 overlays — each `?ch05=<state>` door renders its
+          own screen or sheet (rows 112, 113, 114, 124, 125, 126, 127, 128).
+          Full-screen states replace the post; sheet states overlay on top
+          with a dimmed scrim. */}
+      {pass2State && (
+        <div className="absolute inset-0 z-50 flex flex-col">
+          {pass2State === 'report-details' && (
+            <ReportDetailsScreen onClose={() => setPass2State(null)} />
+          )}
+          {pass2State === 'post-detail' && post && (
+            <PostDetailScreen
+              currentUser={currentUser}
+              post={post}
+              replies={replies}
+              onOpenReactions={() => setPass2State('reactions-list')}
+              onOpenComments={() => { setCh05Open(true); setCh05State(null); setPass2State(null); }}
+              onOpenPhoto={() => setPass2State('photo-fullscreen')}
+              onOpenProfile={() => window.dispatchEvent(new CustomEvent('gsu:open-profile'))}
+              onReplyCount={(count) => onReplyCountChange?.(post.id, count)}
+            />
+          )}
+          {pass2State === 'photo-fullscreen' && (
+            <PhotoFullscreen onClose={() => setPass2State(null)} />
+          )}
+          {pass2State === 'compose-suggest' && (
+            <ComposeSuggestScreen onClose={() => setPass2State(null)} />
+          )}
+          {pass2State === 'link-preview' && (
+            <LinkPreviewScreen
+              onOpenLeaving={() => setPass2State('leaving-app')}
+              onBack={() => setPass2State(null)}
+            />
+          )}
+          {pass2State === 'post-edit' && (
+            <PostEditScreen onClose={() => setPass2State(null)} />
+          )}
+          {pass2State === 'leaving-app' && (
+            <LeavingAppSheet onClose={() => setPass2State(null)} />
+          )}
+          {pass2State === 'reactions-list' && (
+            <ReactionsListSheet onClose={() => setPass2State(null)} />
+          )}
+        </div>
+      )}
 
       <>
         {isNamed && !ch05Open && !ch05State && <>

@@ -54,6 +54,8 @@ export const ReactionsListSheet: React.FC<{ onClose: () => void }> = ({ onClose 
 
   return (
     <div className="ch05-root ch05-reactions flex flex-1 flex-col">
+      {/* Scrim behind the sheet */}
+      <div className="ch05-scrim absolute inset-0 z-40 bg-black/35" onClick={onClose} aria-hidden="true" />
       {/* Sheet */}
       <div className="ch05-sheet absolute inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-32px)] flex-col rounded-t-[28px] bg-surface shadow-[0_-8px_40px_rgba(0,0,0,0.18)]">
         {/* Drag handle + close */}

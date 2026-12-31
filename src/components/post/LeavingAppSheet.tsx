@@ -22,6 +22,7 @@ export const LeavingAppSheet: React.FC<{ onClose: () => void }> = ({ onClose }) 
 
   return (
     <div className="ch05-root ch05-leaving-app flex flex-1 flex-col">
+      <div className="ch05-scrim absolute inset-0 z-40 bg-black/35" onClick={onClose} aria-hidden="true" />
       <div className="ch05-sheet absolute inset-x-0 bottom-0 z-50 rounded-t-[28px] bg-surface px-6 pb-6 pt-4 shadow-[0_-8px_40px_rgba(0,0,0,0.18)]">
         {/* Drag handle */}
         <div className="mx-auto h-[5px] w-10 rounded-full bg-line mb-4" />

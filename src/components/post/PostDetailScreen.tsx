@@ -50,7 +50,7 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({
   const totalReplies = replies.length;
 
   return (
-    <div className="ch05-root ch05-post-detail flex flex-1 flex-col">
+    <div className="ch05-root ch05-post-detail flex flex-1 flex-col bg-surface">
       {/* Nav bar */}
       <div className="flex items-center justify-between px-4 pb-2 pt-[max(8px,env(safe-area-inset-top,0px))]">
         <button

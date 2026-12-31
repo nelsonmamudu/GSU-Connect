@@ -139,7 +139,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
     if (state === 'typing' && !replyTo && !editing && replies.length) {
       const other = sani ?? replies.find((r) => !r.mine) ?? replies[0];
       setReplyTo(other);
-      setDraft('Mass Comm forever 🙌');
+      setDraft('Mass Comm forever 🙌'); // emoji-allow: user-content
     } else if (state === 'menu-other' && !menuFor && replies.length) {
       const other = sani ?? replies.find((r) => !r.mine) ?? replies[0];
       setMenuFor(other);
@@ -367,7 +367,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
               }
             }}
             aria-label="Cancel"
-            className="grid h-7 w-7 place-items-center rounded-full text-ink-2"
+            className="grid h-11 w-11 place-items-center rounded-full text-ink-2"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -407,10 +407,10 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
           }}
           disabled={!send || sending}
           aria-label={editing ? 'Save edit' : 'Send comment'}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span
-            className={`grid h-9 w-9 place-items-center rounded-full ${
+            className={`grid h-11 w-11 place-items-center rounded-full ${
               send && !sending ? 'bg-brand-fill text-on-brand' : 'bg-fill-2 text-ink-3'
             }`}
           >
@@ -439,7 +439,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close comments"
-            className="grid h-8 w-8 place-items-center rounded-full text-ink-2"
+            className="grid h-11 w-11 place-items-center rounded-full text-ink-2"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -784,7 +784,7 @@ const CommentRow: React.FC<{
         onClick={onLike}
         aria-pressed={reply.likedByMe}
         aria-label={reply.likedByMe ? 'Unlike comment' : 'Like comment'}
-        className={`flex flex-col items-center gap-0.5 text-ink-2 ${reply.likedByMe ? 'text-pink' : ''}`}
+        className={`flex min-h-[44px] flex-col items-center gap-0.5 text-ink-2 ${reply.likedByMe ? 'text-pink' : ''}`}
       >
         <Heart className={`h-[18px] w-[18px] ${reply.likedByMe ? 'fill-[var(--pink)]' : ''}`} aria-hidden="true" />
         <span className="text-[11px] tabular-nums">{reply.likeCount}</span>
@@ -793,7 +793,7 @@ const CommentRow: React.FC<{
         type="button"
         onClick={onMenu}
         aria-label="Comment actions"
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-2"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2"
       >
         <X className="h-4 w-4 rotate-45" aria-hidden="true" />
       </button>

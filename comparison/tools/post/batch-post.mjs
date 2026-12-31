@@ -26,16 +26,26 @@ const MOCK = process.env.MOCK_URL || 'http://127.0.0.1:54322';
 const POST_ID = '11111111-1111-4111-8111-1111111111c1';
 const EMPTY_POST_ID = '11111111-1111-4111-8111-1111111111c2';
 
-/** row, capture base name, ch05 state, post id, failReplies (121 error variant) */
+/** row, capture base name, ch05 state, post id, failReplies (121 error variant), wait selector */
 const ROWS = [
-  [115, '115-comments-sheet', 'sheet', POST_ID, false],
-  [116, '116-comment-typing', 'typing', POST_ID, false],
-  [117, '117-comment-thread', 'thread', POST_ID, false],
-  [118, '118-comment-menu-other', 'menu-other', POST_ID, false],
-  [119, '119-comment-menu-own', 'menu-own', POST_ID, false],
-  [120, '120-post-delete-comment', 'delete', POST_ID, false],
-  [121, '121-comments-empty', 'empty', EMPTY_POST_ID, false],
-  [121, '121-comments-error', 'error', EMPTY_POST_ID, true],
+  // Pass 1 (rows 115–121) — accepted, do not change
+  [115, '115-comments-sheet', 'sheet', POST_ID, false, '.ch05-sheet'],
+  [116, '116-comment-typing', 'typing', POST_ID, false, '.ch05-composer'],
+  [117, '117-comment-thread', 'thread', POST_ID, false, '.ch05-sheet'],
+  [118, '118-comment-menu-other', 'menu-other', POST_ID, false, '.ch05-menu'],
+  [119, '119-comment-menu-own', 'menu-own', POST_ID, false, '.ch05-menu'],
+  [120, '120-post-delete-comment', 'delete', POST_ID, false, '.ch05-sheet'],
+  [121, '121-comments-empty', 'empty', EMPTY_POST_ID, false, '.ch05-sheet'],
+  [121, '121-comments-error', 'error', EMPTY_POST_ID, true, '.ch05-sheet'],
+  // Pass 2 (rows 112, 113, 114, 124, 125, 126, 127, 128)
+  [112, '112-report-details', 'report-details', POST_ID, false, '.ch05-report'],
+  [113, '113-post-detail', 'post-detail', POST_ID, false, '.ch05-post-detail'],
+  [114, '114-photo-fullscreen', 'photo-fullscreen', POST_ID, false, '.ch05-photo-fs'],
+  [124, '124-compose-suggest', 'compose-suggest', POST_ID, false, '.ch05-compose-suggest'],
+  [125, '125-link-preview', 'link-preview', POST_ID, false, '.ch05-link-preview'],
+  [126, '126-leaving-app', 'leaving-app', POST_ID, false, '.ch05-leaving-app'],
+  [127, '127-reactions-list', 'reactions-list', POST_ID, false, '.ch05-reactions'],
+  [128, '128-post-edit', 'post-edit', POST_ID, false, '.ch05-post-edit'],
 ];
 
 const wanted = process.argv.slice(2);
@@ -114,7 +124,7 @@ async function session(width, theme) {
 }
 
 /** Open the post with the comments sheet in a pinned state. */
-async function openPost(page, postId, state, failReplies = false) {
+async function openPost(page, postId, state, failReplies = false, waitSelector = '.ch05-sheet') {
   if (failReplies) {
     /* Row 121's Error state: the replies read must fail so the sheet shows
        the "Couldn't load comments" block. Intercept the RPC for this page. */
@@ -124,8 +134,8 @@ async function openPost(page, postId, state, failReplies = false) {
   }
   await page.goto(`${BASE}?post=${postId}&ch05=${state}`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2600);
-  // Wait for the comments sheet to appear.
-  await page.locator('[role="dialog"], .ch05-sheet, .ch05-menu, .ch05-root .ch05-composer').first()
+  // Wait for the target overlay to appear.
+  await page.locator(waitSelector).first()
     .waitFor({ timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(600);
   /* Scroll the comment list to the top so the sheet header (drag handle +
@@ -140,12 +150,12 @@ async function openPost(page, postId, state, failReplies = false) {
 for (const width of [375, 320]) {
   for (const theme of ['light', 'dark']) {
     const { page } = await session(width, theme);
-    for (const [row, base, state, postId, failReplies] of pick) {
+    for (const [row, base, state, postId, failReplies, waitSel] of pick) {
       VARIANT.row = row;
       VARIANT.base = base;
       VARIANT.width = width;
       VARIANT.theme = theme;
-      await openPost(page, postId, state, failReplies);
+      await openPost(page, postId, state, failReplies, waitSel);
       await frame(page, base);
       console.log(`${row} ${base} ${width} ${theme} captured`);
     }

@@ -21,7 +21,7 @@ export const LinkPreviewScreen: React.FC<{
   onBack: () => void;
 }> = ({ onOpenLeaving, onBack }) => {
   return (
-    <div className="ch05-root ch05-link-preview flex flex-1 flex-col">
+    <div className="ch05-root ch05-link-preview flex flex-1 flex-col bg-surface">
       {/* Nav bar */}
       <div className="flex items-center gap-2 px-4 pb-2 pt-[max(8px,env(safe-area-inset-top,0px))]">
         <button

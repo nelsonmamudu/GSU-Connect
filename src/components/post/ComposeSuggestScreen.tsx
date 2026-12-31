@@ -35,7 +35,7 @@ export const ComposeSuggestScreen: React.FC<{ onClose: () => void }> = ({ onClos
   };
 
   return (
-    <div className="ch05-root ch05-compose-suggest flex flex-1 flex-col">
+    <div className="ch05-root ch05-compose-suggest flex flex-1 flex-col bg-surface">
       {/* Nav bar */}
       <div className="flex items-center justify-between border-b border-line px-4 pb-2 pt-[max(8px,env(safe-area-inset-top,0px))]">
         <button
