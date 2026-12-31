@@ -128,6 +128,13 @@ async function openPost(page, postId, state, failReplies = false) {
   await page.locator('[role="dialog"], .ch05-sheet, .ch05-menu, .ch05-root .ch05-composer').first()
     .waitFor({ timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(600);
+  /* Scroll the comment list to the top so the sheet header (drag handle +
+     count) is visible in the capture, not scrolled past. */
+  await page.evaluate(() => {
+    const list = document.querySelector('.ch05-sheet .flex-1.overflow-y-auto');
+    if (list) list.scrollTop = 0;
+  }).catch(() => {});
+  await page.waitForTimeout(200);
 }
 
 for (const width of [375, 320]) {

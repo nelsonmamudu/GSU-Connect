@@ -317,6 +317,18 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
   const total = replies.length;
   const isNamed = post.postAs === 'named';
 
+  /* The mock returns top-level replies oldest-first, but the design shows
+     newest first. Sort others before mine, then newest-first by createdAt
+     descending (115: Sani 12m, Zainab 20m, Chidi 31m, Blessing 40m). */
+  const displayReplies = useMemo(() => {
+    const sorted = [...replies];
+    sorted.sort((a, b) => {
+      if (a.mine !== b.mine) return a.mine ? 1 : -1;
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+    return sorted;
+  }, [replies]);
+
   /* The half-sheet surface, shared by every state that needs the post behind it. */
   const sheetClass = `ch05-sheet absolute inset-x-0 bottom-0 z-50 flex flex-col rounded-t-[28px] bg-surface shadow-[0_-8px_40px_rgba(0,0,0,0.18)] ${
     shouldReduceMotion() ? 'ch05-still' : 'ch05-enter'
@@ -447,7 +459,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
             <StateBlockEmpty onRetry={() => setVisibleState('typing')} />
           ) : (
             <div className="space-y-5">
-              {replies.map((reply) => (
+              {displayReplies.map((reply) => (
                 <CommentRow
                   key={reply.id}
                   reply={reply}
@@ -630,11 +642,11 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
       <div className={`w-full max-w-[300px] rounded-[28px] bg-surface p-5 text-center shadow-overlay ${shouldReduceMotion() ? 'ch05-still' : 'ch05-enter'}`}>
         <h2 className="text-[17px] font-semibold text-ink">Delete comment?</h2>
         <p className="mt-2 text-[14px] text-ink-2">Replies under it will be removed too.</p>
-        <div className="mt-5 flex items-stretch gap-0 overflow-hidden rounded-full border border-line">
+        <div className="mt-5 flex items-stretch overflow-hidden rounded-full border border-line">
           <button
             type="button"
             onClick={() => setVisibleState('sheet')}
-            className="flex-1 rounded-full py-2.5 text-[15px] font-semibold text-on-brand bg-brand-fill"
+            className="flex-1 py-2.5 text-[15px] font-semibold text-brand"
           >
             Cancel
           </button>
@@ -642,7 +654,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
           <button
             type="button"
             onClick={handleDeleteConfirmed}
-            className="flex-1 rounded-full py-2.5 text-[15px] font-semibold text-danger-on bg-danger"
+            className="flex-1 py-2.5 text-[15px] font-semibold text-danger"
           >
             Delete
           </button>
@@ -796,7 +808,7 @@ const Header: React.FC<{ title: string; onBack: () => void }> = ({ title, onBack
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      &lt; Post
+      Post
     </button>
     <h2 className="absolute left-1/2 -translate-x-1/2 text-[17px] font-semibold text-ink">{title}</h2>
     <div className="w-[68px]" />
@@ -885,19 +897,19 @@ const Modal: React.FC<{
 /** A skeleton comment list, the state the design draws behind the menu
  *  (118/119) and the delete alert (120). */
 const SkeletonList: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
-  <div className="absolute inset-0 z-30 flex flex-col px-5 pt-3">
+  <div className="absolute inset-0 z-30 flex flex-col bg-surface px-5 pt-3">
     <div className="flex items-center justify-between pb-2">
-      <div className="h-4 w-20 rounded bg-fill" />
-      <div className="h-8 w-8 rounded-full bg-fill" />
+      <div className="h-4 w-20 rounded bg-fill-2" />
+      <div className="h-8 w-8 rounded-full bg-fill-2" />
     </div>
     <div className="space-y-5">
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex gap-3">
-          <div className="h-9 w-9 shrink-0 rounded-full bg-fill" />
+          <div className="h-9 w-9 shrink-0 rounded-full bg-fill-2" />
           <div className="flex-1 space-y-2">
-            <div className="h-3 w-24 rounded bg-fill" />
-            <div className="h-3 w-full rounded bg-fill" />
-            <div className="h-3 w-3/4 rounded bg-fill" />
+            <div className="h-3 w-24 rounded bg-fill-2" />
+            <div className="h-3 w-full rounded bg-fill-2" />
+            <div className="h-3 w-3/4 rounded bg-fill-2" />
           </div>
         </div>
       ))}
