@@ -51,7 +51,7 @@ export const LeavingAppSheet: React.FC<{ onClose: () => void }> = ({ onClose }) 
             <button
               type="button"
               onClick={onClose}
-              className="gx-press flex h-[48px] w-full items-center justify-center rounded-full text-[16px] font-semibold text-ink-2"
+              className="gx-press flex h-[48px] w-full items-center justify-center rounded-full text-[16px] font-semibold text-brand"
             >
               Cancel
             </button>

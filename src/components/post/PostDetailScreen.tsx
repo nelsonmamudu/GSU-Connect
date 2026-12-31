@@ -92,7 +92,10 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({
               </svg>
             </div>
             <div className="truncate text-[13px] text-ink-2">
-              {post.authorDepartment || 'Campus'} · 300L · {formatShortTime(post.createdAt)}
+              {post.authorDepartment || 'Campus'} · 300L
+            </div>
+            <div className="truncate text-[13px] text-ink-2">
+              {formatShortTime(post.createdAt)}
             </div>
           </button>
           <button

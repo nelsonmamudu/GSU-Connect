@@ -17,11 +17,12 @@ interface SuggestPerson {
   name: string;
   handle: string;
   connected: boolean;
+  photo: string;
 }
 
 const PEOPLE: SuggestPerson[] = [
-  { name: 'Halima Garba', handle: 'halima_g', connected: true },
-  { name: 'Ibrahim Sani', handle: 'ibrahim_s', connected: true },
+  { name: 'Hauwa Yusuf', handle: 'hauwa.y', connected: true, photo: '/launch/people-1.jpg' },
+  { name: 'Chidi Okafor', handle: 'chidi.o', connected: true, photo: '/launch/people-2.jpg' },
 ];
 
 export const ComposeSuggestScreen: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -42,7 +43,7 @@ export const ComposeSuggestScreen: React.FC<{ onClose: () => void }> = ({ onClos
           type="button"
           onClick={onClose}
           aria-label="Cancel"
-          className="gx-press min-h-[44px] text-[17px] text-ink"
+          className="gx-press min-h-[44px] text-[17px] font-semibold text-brand"
         >
           Cancel
         </button>
@@ -84,12 +85,11 @@ export const ComposeSuggestScreen: React.FC<{ onClose: () => void }> = ({ onClos
             }}
             className="flex w-full items-center gap-3 px-4 py-2 text-left"
           >
-            <div
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[14px] font-bold text-white"
-              style={{ background: `linear-gradient(135deg, hsl(${person.handle.length * 40}, 65%, 55%), hsl(${person.handle.length * 40 + 30}, 60%, 45%))` }}
-            >
-              {person.name.charAt(0)}
-            </div>
+            <img
+              src={person.photo}
+              alt={person.name}
+              className="h-9 w-9 shrink-0 rounded-full object-cover"
+            />
             <div className="min-w-0 flex-1">
               <div className="text-[15px] font-semibold text-ink">{person.name}</div>
               <div className="text-[12px] text-ink-2">@{person.handle} · Connected</div>

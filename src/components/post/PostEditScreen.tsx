@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { DsCheck as Check } from '../system/icons';
 import { useToast } from '../system/Toast';
 import { haptic } from '../../lib/haptics';
 
@@ -48,9 +47,9 @@ export const PostEditScreen: React.FC<{ onClose: () => void; onSaved?: () => voi
           type="button"
           onClick={handleDone}
           aria-label="Done"
-          className="gx-press grid h-11 w-11 place-items-center rounded-full bg-brand-fill text-on-brand"
+          className="gx-press min-h-[44px] rounded-full bg-brand-fill px-5 text-[17px] font-semibold text-on-brand"
         >
-          <Check className="h-6 w-6" aria-hidden="true" />
+          Done
         </button>
       </div>
 
@@ -62,25 +61,17 @@ export const PostEditScreen: React.FC<{ onClose: () => void; onSaved?: () => voi
             alt="Post photo"
             className="h-[110px] w-[86px] shrink-0 rounded-[16px] object-cover"
           />
-          <textarea
-            value={caption}
-            onChange={(e) => setCaption(e.target.value)}
-            autoFocus
-            className="flex-1 resize-none text-[18px] leading-snug text-ink outline-none"
-            rows={4}
-          />
-        </div>
-
-        {/* Tag preview: the #tag in green as the design draws it */}
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {captionParts.filter((p) => p.startsWith('#')).map((tag, i) => (
-            <span
-              key={i}
-              className="rounded-full bg-brand/10 px-3 py-1 text-[14px] font-semibold text-brand"
-            >
-              {tag}
-            </span>
-          ))}
+          <div className="flex-1 pb-2 text-[18px] leading-snug text-ink">
+            {captionParts.map((part, i) =>
+              part.startsWith('#') ? (
+                <span key={i} className="font-semibold text-brand">
+                  {part}
+                </span>
+              ) : (
+                <span key={i}>{part}</span>
+              ),
+            )}
+          </div>
         </div>
 
         {/* Edit window note */}

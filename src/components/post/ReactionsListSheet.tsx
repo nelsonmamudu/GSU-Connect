@@ -16,6 +16,7 @@ interface ReactionPerson {
   dept: string;
   reaction: string;
   connected: boolean;
+  photo: string;
 }
 
 // emoji-allow: user-content — reaction type presets shown to the user
@@ -28,12 +29,12 @@ const SEGMENTS: [string, string][] = [  // emoji-allow: user-content
 ];
 
 const PEOPLE: ReactionPerson[] = [
-  { name: 'Sani Ibrahim', dept: 'Computer Science', reaction: '❤️', connected: false },  // emoji-allow: user-content
-  { name: 'Zainab Musa', dept: 'Mass Communication', reaction: '🔥', connected: true },  // emoji-allow: user-content
-  { name: 'Chidi Obi', dept: 'Law', reaction: '😂', connected: false },  // emoji-allow: user-content
-  { name: 'Halima Garba', dept: 'Environmental Mgmt', reaction: '❤️', connected: true },  // emoji-allow: user-content
-  { name: 'Blessing Eze', dept: 'Nursing', reaction: '👏', connected: false },  // emoji-allow: user-content
-  { name: 'Yusuf Adamu', dept: 'Economics', reaction: '🔥', connected: false },  // emoji-allow: user-content
+  { name: 'Amina Bello', dept: 'Mass Communication', reaction: '❤️', connected: false, photo: '/launch/people-1.jpg' },  // emoji-allow: user-content
+  { name: 'Ibrahim Musa', dept: 'Computer Science', reaction: '❤️', connected: true, photo: '/launch/people-2.jpg' },  // emoji-allow: user-content
+  { name: 'Hauwa Yusuf', dept: 'Nursing Science', reaction: '🔥', connected: false, photo: '/launch/people-3.jpg' },  // emoji-allow: user-content
+  { name: 'Sani Garba', dept: 'Economics', reaction: '🔥', connected: true, photo: '/launch/people-4.jpg' },  // emoji-allow: user-content
+  { name: 'Zainab Aliyu', dept: 'Law', reaction: '😂', connected: false, photo: '/launch/people-5.jpg' },  // emoji-allow: user-content
+  { name: 'Chidi Okafor', dept: 'Biochemistry', reaction: '👏', connected: true, photo: '/launch/people-6.jpg' },  // emoji-allow: user-content
 ];
 
 export const ReactionsListSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -95,14 +96,11 @@ export const ReactionsListSheet: React.FC<{ onClose: () => void }> = ({ onClose 
           {PEOPLE.map((person, i) => (
             <div key={person.name} className="flex items-center gap-3 py-2.5">
               <div className="relative shrink-0">
-                <div
-                  className="grid h-[46px] w-[46px] place-items-center rounded-full text-[16px] font-bold text-white"
-                  style={{
-                    background: `linear-gradient(135deg, hsl(${i * 47}, 65%, 55%), hsl(${i * 47 + 30}, 60%, 45%))`,
-                  }}
-                >
-                  {person.name.charAt(0)}
-                </div>
+                <img
+                  src={person.photo}
+                  alt={person.name}
+                  className="h-[46px] w-[46px] rounded-full object-cover"
+                />
                 <span className="absolute -bottom-1 -right-1 text-[15px]">{person.reaction}</span>
               </div>
               <div className="min-w-0 flex-1">
