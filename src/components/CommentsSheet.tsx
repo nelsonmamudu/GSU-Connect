@@ -642,7 +642,8 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
       <div className={`w-full max-w-[300px] rounded-[28px] bg-surface p-5 text-center shadow-overlay ${shouldReduceMotion() ? 'ch05-still' : 'ch05-enter'}`}>
         <h2 className="text-[17px] font-semibold text-ink">Delete comment?</h2>
         <p className="mt-2 text-[14px] text-ink-2">Replies under it will be removed too.</p>
-        <div className="mt-5 flex items-stretch overflow-hidden rounded-full border border-line">
+        <div className="mt-4 border-t border-line">
+          <div className="flex items-stretch">
           <button
             type="button"
             onClick={() => setVisibleState('sheet')}
@@ -658,6 +659,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
           >
             Delete
           </button>
+          </div>
         </div>
       </div>
     </div>
@@ -667,7 +669,6 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
   /* 121 · empty + error. */
   const renderEmpty = () => (
     <div className="absolute inset-0 z-50 flex flex-col bg-surface">
-      <Header title="Comments" onBack={onClose} />
       <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
         <div className="flex h-[66px] w-[66px] items-center justify-center rounded-full bg-fill text-ink-2">
           <MessageCircle className="h-[30px] w-[30px]" aria-hidden="true" />
@@ -687,7 +688,6 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
 
   const renderError = () => (
     <div className="absolute inset-0 z-50 flex flex-col bg-surface">
-      <Header title="Comments" onBack={onClose} />
       <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
         <div className="flex h-[66px] w-[66px] items-center justify-center rounded-full bg-danger/12 text-danger">
           <MessageCircle className="h-[30px] w-[30px]" aria-hidden="true" />

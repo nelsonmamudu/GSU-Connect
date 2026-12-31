@@ -272,6 +272,13 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
     window.addEventListener('gsu:post-more', openMenu);
     return () => window.removeEventListener('gsu:post-more', openMenu);
   }, []);
+  /* Signal the shell to hide its top bar while the comments sheet is open,
+     so only the sheet's own header shows (rows 116/117). The shell listens
+     for these and hides its PushedHeader. */
+  useEffect(() => {
+    const sheetOpen = Boolean(ch05Open || ch05State);
+    window.dispatchEvent(new CustomEvent('gsu:sheet-open', { detail: { open: sheetOpen } }));
+  }, [ch05Open, ch05State]);
   const handleShare = () => {
     haptic('light');
     setShareOpen(true);
@@ -375,7 +382,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   const deptLabel = post.authorDepartment || post.category;
 
   return (
-    <div className="ch05-root pb-32">
+    <div className="ch05-root pb-32 flex-1">
       <style dangerouslySetInnerHTML={{ __html: POST_MOTION_CSS }} />
       {moreOpen && <div className="relative z-20 mb-3 flex justify-end">
         <div role="menu" aria-label="Post actions" className="rounded-[18px] bg-surface p-1 shadow-overlay ring-[0.5px] ring-line">

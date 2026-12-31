@@ -191,6 +191,20 @@ export function PushedShellLayer({
   const [motion, setMotion] = useState<Motion>(() => ({
     kind: pushedNow ? 'idle-pushed' : 'idle-primary',
   }));
+  /* Hidden while the Chapter 05 comments sheet is open over a post: the
+     sheet draws its own header (chevron + 'Post' + title), so the shell's
+     top bar must not stack above it (rows 116/117). */
+  const [sheetOpen, setSheetOpen] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return Boolean(new URLSearchParams(window.location.search).get('ch05'));
+  });
+  useEffect(() => {
+    const onSheet = (e: Event) => {
+      setSheetOpen((e as CustomEvent).detail?.open ?? false);
+    };
+    window.addEventListener('gsu:sheet-open', onSheet as EventListener);
+    return () => window.removeEventListener('gsu:sheet-open', onSheet as EventListener);
+  }, []);
 
   const frontRef = useRef<HTMLDivElement | null>(null);
   const outgoingRef = useRef<HTMLDivElement | null>(null);
@@ -660,6 +674,7 @@ export function PushedShellLayer({
         >
           <PushedHeader
             tab={displayed.tab}
+            hidden={displayed.tab === 'post' && sheetOpen}
             personName={displayed.routes.activePerson?.fullName ?? 'Profile'}
             postTitle={displayed.routes.confessions.find(post => post.id === displayed.routes.activePostId)?.postAs === 'anonymous' ? 'Whisper' : 'Post'}
             currentUser={currentUser}
@@ -762,6 +777,7 @@ function bodyClass(tab: AppTab): string {
 
 interface PushedHeaderProps {
   tab: AppTab;
+  hidden?: boolean;
   personName: string;
   postTitle: 'Post' | 'Whisper';
   frozen?: boolean;
@@ -782,6 +798,7 @@ interface PushedHeaderProps {
 
 function PushedHeader({
   tab,
+  hidden = false,
   frozen = false,
   currentUser,
   onOpenProfile,
@@ -820,6 +837,7 @@ function PushedHeader({
   if (tab === 'person') {
     return <ScreenHeader shellBackAttr={!frozen} title={personName} variant="compact" user={currentUser} onOpenProfile={onOpenProfile} hideAvatar onOpenLink={onOpenLink} onBack={onShellBack} backLabel="Back to previous screen" actions={<button type="button" onClick={() => window.dispatchEvent(new Event('gsu:person-more'))} aria-label="More profile actions" className="grid h-11 w-11 place-items-center rounded-full text-ink-2"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button>} />;
   }
+  if (hidden) return null;
   if (tab === 'post') {
     return (
       <ScreenHeader
