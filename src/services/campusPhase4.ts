@@ -10,6 +10,20 @@ function emitWorkspaceChange(name: string): void {
   }
 }
 
+export interface PostReplyChild {
+  id: string;
+  body: string;
+  createdAt: string;
+  authorId: string;
+  authorName: string;
+  authorRole: UserRole;
+  authorDepartment: string | null;
+  likeCount: number;
+  likedByMe: boolean;
+  mine: boolean;
+  editedAt: string | null;
+}
+
 export interface PostReply {
   id: string;
   body: string;
@@ -21,6 +35,10 @@ export interface PostReply {
   likeCount: number;
   likedByMe: boolean;
   mine: boolean;
+  /** One level of threading: replies to this comment. */
+  replies?: PostReplyChild[];
+  editedAt?: string | null;
+  parentId?: string | null;
 }
 
 export async function listPostReplyCounts(postIds: string[]): Promise<Record<string, number>> {
@@ -37,29 +55,81 @@ export async function listPostReplyCounts(postIds: string[]): Promise<Record<str
 export async function listPostReplies(postId: string): Promise<PostReply[]> {
   const { data, error } = await supabase.rpc('list_post_replies', { p_post: postId });
   if (error) throw new Error('Could not load replies. Please try again.');
-  return (Array.isArray(data) ? data : []).map((row: Record<string, unknown>) => ({
-    id: String(row.id),
-    body: String(row.body ?? ''),
-    createdAt: String(row.created_at),
-    authorId: String(row.author_id ?? ''),
-    authorName: String(row.author_name ?? 'GSU Member'),
-    authorRole: (row.author_role as UserRole) || 'student',
-    authorDepartment: row.author_department ? String(row.author_department) : null,
-    likeCount: Number(row.like_count) || 0,
-    likedByMe: row.liked_by_me === true,
-    mine: row.mine === true,
-  }));
+  return (Array.isArray(data) ? data : []).map((row: Record<string, unknown>) => {
+    const childRows = Array.isArray(row.replies) ? (row.replies as Record<string, unknown>[]) : [];
+    return {
+      id: String(row.id),
+      body: String(row.body ?? ''),
+      createdAt: String(row.created_at),
+      authorId: String(row.author_id ?? ''),
+      authorName: String(row.author_name ?? 'GSU Member'),
+      authorRole: (row.author_role as UserRole) || 'student',
+      authorDepartment: row.author_department ? String(row.author_department) : null,
+      likeCount: Number(row.like_count) || 0,
+      likedByMe: row.liked_by_me === true,
+      mine: row.mine === true,
+      editedAt: row.edited_at ? String(row.edited_at) : null,
+      parentId: row.parent_id ? String(row.parent_id) : null,
+      replies: childRows.map((child) => ({
+        id: String(child.id),
+        body: String(child.body ?? ''),
+        createdAt: String(child.created_at),
+        authorId: String(child.author_id ?? ''),
+        authorName: String(child.author_name ?? 'GSU Member'),
+        authorRole: (child.author_role as UserRole) || 'student',
+        authorDepartment: child.author_department ? String(child.author_department) : null,
+        likeCount: Number(child.like_count) || 0,
+        likedByMe: child.liked_by_me === true,
+        mine: child.mine === true,
+        editedAt: child.edited_at ? String(child.edited_at) : null,
+      })),
+    } as PostReply;
+  });
 }
 
-export async function submitPostReply(postId: string, body: string): Promise<string> {
-  const { data, error } = await supabase.rpc('submit_post_reply', {
-    p_post: postId,
-    p_body: body,
-  });
+export async function submitPostReply(postId: string, body: string, parentId?: string | null): Promise<string> {
+  const payload: Record<string, unknown> = { p_post: postId, p_body: body };
+  if (parentId) payload.p_parent = parentId;
+  const { data, error } = await supabase.rpc('submit_post_reply', payload);
   if (error || !data) {
     throw new Error('Could not send your reply. Check its length or try again.');
   }
   return String(data);
+}
+
+/**
+ * Chapter 05 comment write path (rows 118–120). The edit, delete, report and
+ * block contracts are mock-only today: the live Postgres migrations and the
+ * production RPC list carry no `update_post_reply` / `delete_post_reply` /
+ * `report_post_reply` / `block_user` for post replies, so these clients talk
+ * to the local double (PGlite replay) only. See the chapter README.
+ */
+export async function updatePostReply(replyId: string, body: string): Promise<void> {
+  const { error } = await supabase.rpc('update_post_reply', { p_reply: replyId, p_body: body });
+  if (error) throw new Error('Could not edit your comment. Try again.');
+}
+
+export async function deletePostReply(replyId: string): Promise<void> {
+  const { error } = await supabase.rpc('delete_post_reply', { p_reply: replyId });
+  if (error) throw new Error('Could not delete your comment. Try again.');
+}
+
+export async function reportPostReply(
+  replyId: string,
+  reason: string,
+  details: string,
+): Promise<void> {
+  const { error } = await supabase.rpc('report_post_reply', {
+    p_reply: replyId,
+    p_reason: reason,
+    p_details: details,
+  });
+  if (error) throw new Error('Could not report this comment. Try again.');
+}
+
+export async function blockUser(userId: string): Promise<void> {
+  const { error } = await supabase.rpc('block_user', { p_user: userId });
+  if (error) throw new Error('Could not block this user. Try again.');
 }
 
 export async function togglePostReplyLike(

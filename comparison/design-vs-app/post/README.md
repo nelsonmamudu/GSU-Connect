@@ -1,0 +1,80 @@
+# Chapter 05 — Posts & Comments (design 115–121)
+
+7 design rows (The Door Book rows 115–121, flow `post`). All 7 are captured at 375 and 320 in light and dark, and every row has its six-panel sheet rebuilt. The design plates came from the atlas renderer, so no row was built without one.
+
+- Branch: `arena/8cbfe526-gsu-connect`, cut from `5d305c3`.
+- Design plates: `post/design/<row>-<id>{,-dark}.png` (rendered from the atlas).
+- App plates: `post/app/<row>-<id>-{375,320}{,-dark}.png` (32 files), captured by `comparison/tools/post/batch-post.mjs` through the chapter's own `?post=<id>&ch05=<state>` door, signed in as the local double's `UG25/QAT/9101` persona.
+- Six-panel sheets: `post/sheet/<row>-<id>-sheet.png` (8 files — row 121 has two, empty and error). Built with `comparison/tools/signup/sheet.py`.
+
+## The rows
+
+| Row | Design id | State captured | Note |
+| --- | --- | --- | --- |
+| 115 | `comments-sheet` | `sheet` | The half sheet over the post: comment list, composer, drag handle. |
+| 116 | `comment-typing` | `typing` | Replying composer with the context chip and a draft. |
+| 117 | `comment-thread` | `thread` | Threaded replies one level deep, original pinned on top. |
+| 118 | `comment-menu-other` | `menu-other` | Menu on someone else's comment: Reply, Copy, Report, Block. |
+| 119 | `comment-menu-own` | `menu-own` | Menu on your own comment: Edit, Copy, Delete. |
+| 120 | `post-delete-comment` | `delete` | Delete-comment confirm modal. |
+| 121 | `comments-empty` | `empty` + `error` | First-comment state and failed-load state (design draws both on one panel). |
+
+Every row opens on its own named state. No row is shot as another's screen: the door forces exactly one `Ch05CommentState` per capture, and the auto-select effect in `CommentsSheet` picks the reply that matches the design's context (Sani's "Congratulations Amina" for the replying and menu-other states).
+
+## What changed in the app
+
+| File | Change |
+| --- | --- |
+| `src/components/CommentsSheet.tsx` (new) | The half-sheet comments overlay: drag handle, comment list, replying composer, threaded replies, per-comment menu, delete confirm, empty and error states. Eight forced states behind `Ch05CommentState`. |
+| `src/components/PostScreen.tsx` | Wires `CommentsSheet` behind the `?ch05=` door; the inline reply list and the sticky glass composer are hidden while the sheet is open so the sheet is the only comments surface on screen. |
+| `src/services/campusPhase4.ts` | Adds the comment read/write RPC clients: `listPostReplies` (parent-aware), `submitPostReply` (with `p_parent`), `togglePostReplyLike`, `updatePostReply`, `deletePostReply`, `reportPostReply`, `blockUser`. |
+| `src/lib/postMotion.ts` (new) | Chapter motion pack (Standard tier, max 480 ms): sheet enter, press feedback, icon loop, reduced-motion twins. Injected by `PostScreen`. |
+| `qa-harness/mock-supabase.mjs` | `MOCK_CH05_FIXTURE=1` adds the post fixture at UUIDs (`…c1` = 17 replies incl. threaded children, `…c2` = empty) and the mock-only RPCs. |
+| `comparison/tools/post/batch-post.mjs` (new) | Pass 1 capture driver for rows 115–121. |
+| `comparison/design-vs-app/build.py` | 7 CURATED rows for Chapter 05. |
+
+`npx tsc --noEmit` → 0 errors after the final round of edits.
+
+## Switches at launch
+
+Comments ride on the existing **`confessions`** switch, which is **on at launch**. No new switch was added. The `?ch05=` door forces a named state for capture; it is not the normal entry point — a real user opens the sheet from the post's comments button.
+
+## Mock-only write contracts
+
+Three of the comment actions have **no live Postgres RPC** — they exist in the local mock double only (`qa-harness/mock-supabase.mjs` with `MOCK_CH05_FIXTURE=1`):
+
+- **`updatePostReply`** (edit) — row 119's Edit.
+- **`deletePostReply`** (delete) — rows 119/120.
+- **`reportPostReply`** and **`blockUser`** — row 118's Report and Block.
+
+The read path and two writes are live RPCs against any PostgREST backend that has the tables: `listPostReplies`, `submitPostReply`, `togglePostReplyLike`. Pass 1 stays mock/PGlite-only for the four contracts above; the captures run against the local double, and the chapter README and PDF notes state this.
+
+## Clock
+
+The capture driver installs `page.clock.install({ time: new Date('2026-12-28T12:10:05.704Z') })` so every comment stamp reads the design's relative times (12m, 20m, 31m, 40m) instead of the wall-clock "2d". The mock fixture's `GSU_FIXTURE_NOW` is set to the same instant. Any verification script that dumps page text must install the same clock or its stamps will read "2d".
+
+## Capture recipe
+
+```
+# 1. Mock double (port 54322)
+MOCK_PORT=54322 MOCK_CH05_FIXTURE=1 GSU_FIXTURE_NOW=2026-12-28T12:10:05.704Z \
+  node qa-harness/mock-supabase.mjs
+
+# 2. App (port 3021)
+VITE_SUPABASE_URL=http://127.0.0.1:54322 VITE_SUPABASE_ANON_KEY=fixture-only \
+  npx vite --port 3021
+
+# 3. Capture
+node comparison/tools/post/batch-post.mjs all
+```
+
+The session signs in as `UG25/QAT/9101` / `Campus123`, pre-seeds localStorage (theme, recovery-verify dismissed, push preprompt, feed-setup done), answers the policy RPCs and the Later/Not now/Dismiss prompts, then calls `__reset` + `__persona` on the mock before each row.
+
+## Departures logged
+
+1. **Design counts are illustrative; the app prints real counts.** The design's p.115 prints "84 comments" and "1.2k" reactions. The fixture post has 5 top-level comments and 5 likes, so the app prints those. A running app does not invent numbers; the difference is stated in the PDF row note.
+2. **Row 121 is two captures, not one.** The design draws Empty and Error on one panel. The one-state-per-screen rule splits them into `121-comments-empty-sheet.png` and `121-comments-error-sheet.png`; both appear on row 121's sheet.
+3. **Edit/delete/report/block are mock-only.** See above. The live RPCs exist for read, submit and like only.
+4. **The reply context is picked by body text, not position.** The forced-state auto-select chooses Sani's reply by matching `body.includes('Congratulations Amina')`. Falling back to "the first non-mine reply" picked Blessing instead and produced "Replying to Blessing" / "Block Blessing" — wrong against the design. Do not revert to position-based selection.
+5. **Avatar photos use initials.** Commenter avatars are tone circles with initials from the shared avatar component; the repo has no photo assets.
+6. **Interface emoji removed.** The draft text "Mass Comm forever 🙌" carries the design's emoji in the field, but no interface emoji is used in the sheet's own copy.

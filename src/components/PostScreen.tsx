@@ -46,6 +46,8 @@ import { useToast } from './system/Toast';
 import { WEB_APP_ORIGIN } from '../lib/platform';
 import { shortName } from '../lib/personName';
 import { requestErrorText } from '../lib/requestError';
+import { CommentsSheet, isCh05CommentState, type Ch05CommentState } from './CommentsSheet';
+import { POST_MOTION_CSS } from '../lib/postMotion';
 
 interface PostScreenProps {
   currentUser: AppUser;
@@ -251,6 +253,20 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
 
   const [shareOpen, setShareOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  /* Chapter 05 comment-sheet door: `?ch05=<state>` opens the comments half
+     sheet over this post in a pinned state (rows 115–121). Absent in normal
+     use; the comment button on the actions bar opens the sheet at 'sheet'. */
+  const [ch05State, setCh05State] = useState<Ch05CommentState | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const id = new URLSearchParams(window.location.search).get('ch05');
+    return id && isCh05CommentState(id) ? id : null;
+  });
+  const [ch05Open, setCh05Open] = useState(false);
+  useEffect(() => {
+    const onOpen = () => setCh05Open(true);
+    window.addEventListener('gsu:open-comments', onOpen);
+    return () => window.removeEventListener('gsu:open-comments', onOpen);
+  }, []);
   useEffect(() => {
     const openMenu = () => setMoreOpen(true);
     window.addEventListener('gsu:post-more', openMenu);
@@ -359,7 +375,8 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   const deptLabel = post.authorDepartment || post.category;
 
   return (
-    <div className="pb-32">
+    <div className="ch05-root pb-32">
+      <style dangerouslySetInnerHTML={{ __html: POST_MOTION_CSS }} />
       {moreOpen && <div className="relative z-20 mb-3 flex justify-end">
         <div role="menu" aria-label="Post actions" className="rounded-[18px] bg-surface p-1 shadow-overlay ring-[0.5px] ring-line">
           <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); handleShare(); }} className="flex min-h-[44px] items-center gap-2 rounded-[14px] px-4 text-[14px] font-semibold text-ink"><MessageCircle className="h-4 w-4" aria-hidden="true" />Share post</button>
@@ -492,7 +509,14 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
           liked={liked}
           likeBusy={likeBusy}
           onToggleLike={() => void handleLike()}
-          onOpenReplies={() => inputRef.current?.focus()}
+          onOpenReplies={() => {
+            if (isNamed) {
+              setCh05Open(true);
+              setCh05State(null);
+            } else {
+              inputRef.current?.focus();
+            }
+          }}
           onShare={() => void handleShare()}
           onToast={showNote}
           showReplies={isNamed}
@@ -505,6 +529,18 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
         onClose={() => setShareOpen(false)}
         onToast={showNote}
       />
+      {post && isNamed && (ch05Open || ch05State) && (
+        <CommentsSheet
+          currentUser={currentUser}
+          post={post}
+          state={ch05State ?? 'sheet'}
+          onClose={() => {
+            setCh05Open(false);
+            setCh05State(null);
+          }}
+          onReplyCountChange={onReplyCountChange}
+        />
+      )}
       <HeroZoomViewer
         target={
           zoomPhotoOpen && mediaSrc
@@ -519,7 +555,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
       />
 
       <>
-        {isNamed && <>
+        {isNamed && !ch05Open && !ch05State && <>
           <h2 className="pb-2 pt-5 text-[14px] font-semibold text-ink-2">
             {totalReplies} {totalReplies === 1 ? 'reply' : 'replies'}
           </h2>
@@ -590,7 +626,8 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
           <div ref={endRef} />
         </>}
 
-          {/* Sticky glass reply composer */}
+          {/* Sticky glass reply composer — hidden while the comments sheet is open. */}
+          {isNamed && !ch05Open && !ch05State && (
           <div className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(12px,env(safe-area-inset-bottom,0px))] pt-2 min-[1000px]:pl-[240px]">
             <form
               onSubmit={(e) => void handleSendReply(e)}
@@ -638,6 +675,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
               </div>
             </form>
           </div>
+          )}
       </>
     </div>
   );

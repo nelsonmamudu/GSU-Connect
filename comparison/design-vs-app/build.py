@@ -936,6 +936,26 @@ CURATED += [
      "Built to design p.667: Live poll with the Live badge, the question, Yes, clear 61% / Somewhat 28% / Please re-explain 11% bars that fill once with the responder count ticking to 86 of 128, plus the required-not-drawn End poll control that opens poll-new."),
 ]
 
+PO = '/comparison/design-vs-app/post/app/'
+
+CURATED += [
+    ("comments-sheet", PO + "115-comments-sheet-sheet.png", "New",
+     "The spine of the Chapter 05 comments flow: an Instagram-style half sheet drawn over the post so context is never lost, with the drag handle, the comment list and the composer at the foot. Every comment row shows the author, the design's relative stamp, the body, Reply / View N replies and a heart with its count. Built to design p.115 at 375 and 320, light and dark, behind the `confessions` switch (on at launch). The comment read/write path runs on the local mock double only: `list_post_replies`, `submit_post_reply` and `toggle_post_reply_like` are the live RPCs, and the edit/delete/report/block contracts exist in the double alone (see the chapter README). Open: the design prints '84 comments' and '1.2k' reactions as illustrative counts; the app prints the fixture's real counts (5 comments, 5 likes), because a running app does not invent numbers. Motion (Standard tier, max 480 ms): the sheet enters on SP.smooth over DUR.calm with a scrim 0 to 0.35, every row takes a press; reduced-motion twin is a 140 ms cross-fade. Door `?post=<id>&ch05=sheet`."),
+    ("comment-typing", PO + "116-comment-typing-sheet.png", "New",
+     "The replying composer: the post's own comment context sits above a context chip ('Replying to Sani') with a cancel, the draft 'Mass Comm forever' in the field, and the green send arrow that only enables once text exists. Built to design p.116. The send is optimistic (the reply inserts at once, then the server confirms and the list reloads); a failed send keeps the draft and shows a silent retry. Behind the `confessions` switch (on at launch), mock-only write path. Motion: push + press; new replies slide from the keyboard edge (height 0 to auto, 240 ms) and a tint fade (1200 ms); reduced-motion twin keeps the fades and drops the travel. Door `?post=<id>&ch05=typing`."),
+    ("comment-thread", PO + "117-comment-thread-sheet.png", "New",
+     "Threaded replies one level deep: the original comment is pinned on top (Sani's 'Congratulations Amina!! Mass Comm we move') and the three replies sit indented beneath it. Built to design p.117. The motion doc carries no interaction notes for this screen, so it is a plain push with no invented motion. Behind the `confessions` switch (on at launch). Door `?post=<id>&ch05=thread`."),
+    ("comment-menu-other", PO + "118-comment-menu-other-sheet.png", "New",
+     "The menu on someone else's comment: Reply (opens the composer with @name), Copy text (toast 'Copied'), Report (opens the report path) and Block Sani. Built to design p.118. The gesture is tracked 1:1 with the finger, released on SP.smooth, then the menu sheet. Behind the `confessions` switch (on at launch). Report and Block are mock-only contracts in the double (no live RPC); the captures run against the local mock. Door `?post=<id>&ch05=menu-other`."),
+    ("comment-menu-own", PO + "119-comment-menu-own-sheet.png", "New",
+     "The menu on your own comment: Edit ('Available for 15 minutes'), Copy text and Delete. Built to design p.119. Edit loads the comment into the composer with an 'Edited' label after; Delete opens the confirm (row 120). The edit and delete contracts are mock-only in the double (no live RPC). Behind the `confessions` switch (on at launch). Motion: gesture tracked 1:1, release on SP.smooth, then the menu sheet. Door `?post=<id>&ch05=menu-own`."),
+    ("post-delete-comment", PO + "120-post-delete-comment-sheet.png", "New",
+     "One question, one tap: 'Delete comment?' with 'Replies under it will be removed too.' and Cancel / Delete. Built to design p.120. Deleting removes the comment and its replies and toasts 'Comment deleted' back to the sheet; Cancel returns. The delete contract is mock-only in the double (no live RPC). Behind the `confessions` switch (on at launch). Motion: the confirm modal enters on the pack's modal recipe and the toast follows; reduced-motion twin is a fade. Door `?post=<id>&ch05=delete`."),
+    ("comments-empty", PO + "121-comments-empty-sheet.png", "New",
+     "The first-comment state of the sheet: 'No comments yet' with 'Be the first to say something.' and a Write a comment button that opens the composer. Built to design p.121. The design draws Empty and Error on one panel; the one-state-per-screen rule splits them into two captures, so this row's sheet shows the Empty state and a second capture, `121-comments-error-sheet.png`, shows the failed-load state (see the chapter README for the pair). Behind the `confessions` switch (on at launch). Motion: state-swap fade + press; the Empty icon loop stops after 20 s. Door `?post=<id>&ch05=empty`."),
+]
+
+
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
 EXTRA_SHEETS = {
     # A row whose panel draws more than one state gets one sheet per state, in this order.
