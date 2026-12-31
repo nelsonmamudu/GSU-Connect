@@ -329,8 +329,12 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
     return sorted;
   }, [replies]);
 
-  /* The half-sheet surface, shared by every state that needs the post behind it. */
-  const sheetClass = `ch05-sheet absolute inset-x-0 bottom-0 z-50 flex flex-col rounded-t-[28px] bg-surface shadow-[0_-8px_40px_rgba(0,0,0,0.18)] ${
+  /* The half-sheet surface, shared by every state that needs the post behind it.
+     max-h-[calc(100dvh-32px)] caps the sheet to the viewport minus the 32px tab
+     bar, so it never extends above the frame at 320 where the content is taller
+     than the 640px viewport; the scroller (flex-1 min-h-0) then scrolls instead
+     of the sheet overflowing past the header. */
+  const sheetClass = `ch05-sheet absolute inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-32px)] flex-col rounded-t-[28px] bg-surface shadow-[0_-8px_40px_rgba(0,0,0,0.18)] ${
     shouldReduceMotion() ? 'ch05-still' : 'ch05-enter'
   }`;
 
@@ -440,7 +444,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <div ref={listRef} className="flex-1 overflow-y-auto px-5 pb-28 pt-2">
+        <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-5 pb-28 pt-2">
           {loading ? (
             <div className="space-y-4 py-4">
               {Array.from({ length: 3 }).map((_, i) => (
@@ -803,7 +807,7 @@ const Header: React.FC<{ title: string; onBack: () => void }> = ({ title, onBack
       type="button"
       onClick={onBack}
       aria-label="Back to post"
-      className="flex items-center gap-1.5 rounded-full py-1 text-[15px] font-semibold text-ink"
+      className="flex items-center gap-1.5 rounded-full py-1 text-[15px] font-semibold text-brand"
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -822,10 +826,10 @@ const MenuSheet: React.FC<{ title: string; children: React.ReactNode; onClose: (
 }) => (
   <>
     <div className="ch05-scrim absolute inset-0 z-40 bg-black/35" onClick={onClose} aria-hidden="true" />
-    <div className={`ch05-menu absolute inset-x-0 bottom-0 z-50 rounded-t-[28px] bg-surface px-4 pb-6 pt-3 shadow-[0_-8px_40px_rgba(0,0,0,0.18)] ${shouldReduceMotion() ? 'ch05-still' : 'ch05-enter'}`}>
+    <div className={`ch05-menu absolute inset-x-0 bottom-0 z-50 max-h-[calc(100dvh-32px)] overflow-y-auto rounded-t-[28px] bg-surface px-4 pb-6 pt-3 shadow-[0_-8px_40px_rgba(0,0,0,0.18)] ${shouldReduceMotion() ? 'ch05-still' : 'ch05-enter'}`}>
       <div className="absolute left-1/2 top-2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-line" aria-hidden="true" />
-      <h2 className="pt-3 text-[17px] font-semibold text-ink">{title}</h2>
-      <div className="mt-1 overflow-hidden rounded-[18px] bg-fill p-1">{children}</div>
+      <h2 className="pt-3 text-center text-[17px] font-semibold text-ink">{title}</h2>
+      <div className="mt-2">{children}</div>
     </div>
   </>
 );
@@ -839,15 +843,25 @@ const MenuRow: React.FC<{
   chevron?: boolean;
   onClick: () => void;
 }> = ({ icon: Icon, title, sub, tone, bold, chevron, onClick }) => {
-  const toneClass = tone === 'green' ? 'text-brand' : tone === 'blue' ? 'text-sky' : tone === 'orange' ? 'text-[#ff9500]' : tone === 'red' ? 'text-danger' : 'text-ink';
+  /* The design draws each action as a filled rounded-square tile in its own
+     colour with a white glyph, not a bare outline icon. The fill mirrors the
+     tone: Reply/Edit green, Copy blue, Report orange, Block/Delete red. */
+  const toneFill =
+    tone === 'green' ? 'bg-brand-fill' :
+    tone === 'blue' ? 'bg-sky-fill' :
+    tone === 'orange' ? 'bg-[#ff9500]' :
+    tone === 'red' ? 'bg-coral-fill' :
+    'bg-fill';
   return (
     <button
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="flex w-full min-h-[44px] items-center gap-3 rounded-[14px] px-4 text-left"
+      className="flex w-full min-h-[44px] items-center gap-3 px-4 text-left"
     >
-      <Icon className={`h-5 w-5 ${toneClass}`} aria-hidden="true" />
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] ${toneFill}`}>
+        <Icon className="h-[18px] w-[18px] text-white" aria-hidden="true" />
+      </span>
       <span className={`flex-1 text-[15px] ${bold ? 'font-semibold' : 'font-medium'} text-ink`}>{title}</span>
       {sub && <span className="text-[12px] text-ink-2">{sub}</span>}
       {chevron && (
@@ -859,8 +873,8 @@ const MenuRow: React.FC<{
   );
 };
 
-/** A horizontal divider between menu rows, as the design draws. */
-const MenuDivider: React.FC = () => <div className="mx-3 my-1 h-px bg-line" />;
+/** A full-width hairline between menu rows, as the design draws. */
+const MenuDivider: React.FC = () => <div className="my-1 h-px bg-line" />;
 
 const Modal: React.FC<{
   title: string;
