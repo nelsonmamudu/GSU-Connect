@@ -39,6 +39,8 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           # Public Turnstile site key (production key). Not a secret.
           VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY || '0x4AAAAAAGKJ7rDCUDMmsGuZ' }}
+          # Public Agora App ID. The App Certificate is server-side only.
+          VITE_AGORA_APP_ID: ${{ vars.VITE_AGORA_APP_ID }}
         run: npm run build
 
       - name: Push Pages secrets
@@ -51,6 +53,8 @@ jobs:
           B2_WRITE_ACCESS_KEY_ID: ${{ secrets.B2_WRITE_ACCESS_KEY_ID }}
           B2_WRITE_SECRET_ACCESS_KEY: ${{ secrets.B2_WRITE_SECRET_ACCESS_KEY }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          AGORA_APP_ID: ${{ vars.VITE_AGORA_APP_ID }}
+          AGORA_APP_CERTIFICATE: ${{ secrets.AGORA_APP_CERTIFICATE }}
         run: |
           set -euo pipefail
           npx --yes wrangler@4 --version
@@ -67,6 +71,8 @@ jobs:
           put B2_WRITE_ACCESS_KEY_ID "$B2_WRITE_ACCESS_KEY_ID"
           put B2_WRITE_SECRET_ACCESS_KEY "$B2_WRITE_SECRET_ACCESS_KEY"
           put CRON_SECRET "$CRON_SECRET"
+          put AGORA_APP_ID "$AGORA_APP_ID"
+          put AGORA_APP_CERTIFICATE "$AGORA_APP_CERTIFICATE"
 
       - name: Deploy to Cloudflare Pages
         env:

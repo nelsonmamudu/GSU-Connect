@@ -51,6 +51,7 @@ import {
   Timer,
   Target,
   Trash2,
+  Video,
   Volume2,
   ZoomIn,
 } from 'lucide-react';
@@ -233,7 +234,7 @@ interface ChatsViewProps {
   onOpenAnnouncements?: (scope: 'all' | 'global' | 'department' | 'level' | 'faculty') => void;
   /** Unread notice counts per tier, for the entry-point badges. */
   noticeCounts?: { global: number; faculty: number; department: number; level: number };
-  onStartVoiceCall?: (target: AppUser) => Promise<void> | void;
+  onStartVoiceCall?: (target: AppUser, options?: { video?: boolean }) => Promise<void> | void;
   /** Create sheet entry points: New chat, New group, or Class radar. */
   composeIntent?: { kind: 'chat' | 'group' | 'radar'; nonce: number } | null;
   /** Top-right avatar opens Profile (never a bottom tab). */
@@ -3934,26 +3935,48 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   getDmPeer(activeChat) &&
                   onStartVoiceCall &&
                   featureEnabled('voice_calls') && (
-                    <button
-                      type="button"
-                      disabled={isDmBlocked}
-                      onClick={() => {
-                        haptic('light');
-                        const peer = getDmPeer(activeChat);
-                        if (peer) {
-                          Promise.resolve(onStartVoiceCall(peer)).catch((err) => {
-                            setSendError(
-                              requestErrorText(err, 'Unable to start voice call right now.')
-                            );
-                          });
-                        }
-                      }}
-                      aria-label="Start voice call"
-                      title={isDmBlocked ? 'Voice calls are disabled while blocked' : 'Voice call'}
-                      className="grid h-11 w-11 place-items-center rounded-full text-ink transition-colors hover:bg-sunken disabled:opacity-40"
-                    >
-                      <Phone className="h-5 w-5" aria-hidden="true" />
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        disabled={isDmBlocked}
+                        onClick={() => {
+                          haptic('light');
+                          const peer = getDmPeer(activeChat);
+                          if (peer) {
+                            Promise.resolve(onStartVoiceCall(peer)).catch((err) => {
+                              setSendError(
+                                requestErrorText(err, 'Unable to start voice call right now.')
+                              );
+                            });
+                          }
+                        }}
+                        aria-label="Start voice call"
+                        title={isDmBlocked ? 'Voice calls are disabled while blocked' : 'Voice call'}
+                        className="grid h-11 w-11 place-items-center rounded-full text-ink transition-colors hover:bg-sunken disabled:opacity-40"
+                      >
+                        <Phone className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isDmBlocked}
+                        onClick={() => {
+                          haptic('light');
+                          const peer = getDmPeer(activeChat);
+                          if (peer) {
+                            Promise.resolve(onStartVoiceCall(peer, { video: true })).catch((err) => {
+                              setSendError(
+                                requestErrorText(err, 'Unable to start video call right now.')
+                              );
+                            });
+                          }
+                        }}
+                        aria-label="Start video call"
+                        title={isDmBlocked ? 'Video calls are disabled while blocked' : 'Video call'}
+                        className="grid h-11 w-11 place-items-center rounded-full text-ink transition-colors hover:bg-sunken disabled:opacity-40"
+                      >
+                        <Video className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                    </>
                   )}
 
                 {activeChat.type !== 'dm' && canBroadcastRadar && (

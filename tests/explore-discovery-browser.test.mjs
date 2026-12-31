@@ -26,7 +26,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   async function pageFor(t,{width=393,height=852,dark=false,xl=false,query='',switchesOff=true}={}){
     // Switches default to off in these fixtures, so the gated-off assertions below stay meaningful;
     // the on state has its own subtest. The app's own default is on (launch rule).
-    state.featureFlags=switchesOff?{marketplace:false,rides_errands:false}:{};
+    state.featureFlags=switchesOff?{marketplace:false,rides_errands:false,live_rooms:false}:{};
     state.discoveryRequests=[];state.discoveryDmError=null;state.discoveryDmDelay=0;state.discoveryDmCount=0;
     const page=await browser.newPage({viewport:{width,height},colorScheme:dark?'dark':'light',reducedMotion:'reduce',serviceWorkers:'block'});
     page.setDefaultTimeout(10000);t.after(()=>page.close().catch(()=>{}));
