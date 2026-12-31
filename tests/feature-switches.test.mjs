@@ -14,6 +14,7 @@ let db;
 const alice = '00000000-0000-4000-8000-000000000901';
 const bob = '00000000-0000-4000-8000-000000000902';
 const session = '00000000-0000-4000-8000-000000000903';
+const bobSession = '00000000-0000-4000-8000-000000000906';
 const post = '00000000-0000-4000-8000-000000000904';
 const comment = '00000000-0000-4000-8000-000000000905';
 
@@ -25,7 +26,7 @@ before(async () => {
       ('${alice}','switch-a@example.invalid','{"full_name":"Synthetic A","recovery_email":"switch-a@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}'),
       ('${bob}','switch-b@example.invalid','{"full_name":"Synthetic B","recovery_email":"switch-b@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}');
     update public.profiles set status='approved', role='student', department='CS', level='200' where id in ('${alice}','${bob}');
-    insert into auth.sessions(id,user_id) values ('${session}','${alice}');
+    insert into auth.sessions(id,user_id) values ('${session}','${alice}'),('${bobSession}','${bob}');
     insert into public.confessions(id,content,author_id,post_as,status) values ('${post}','synthetic anonymous post','${alice}','anonymous','approved');
   `);
   // Seed one existing anonymous comment while the switch is briefly on, then
@@ -95,19 +96,59 @@ test('anonymous comments switch off: comments UI is absent, reads return nothing
   await db.exec('set role authenticated');
 });
 
-test('voice calls switch off: call UI is absent and the server refuses call writes', async () => {
+test('voice calls switch on: call UI is wired and the server accepts call writes', async () => {
   assert.match(chats, /featureEnabled\('voice_calls'\)/);
   assert.match(chats, /\{featureEnabled\('voice_calls'\) && \(\s*<CallsSheet/);
   assert.match(chats, /featureEnabled\('voice_calls'\) && \([\s\S]*?Voice call/);
-  assert.doesNotMatch(app, /onStartVoiceCall\s*=/);
-  assert.doesNotMatch(app, /<LazyVoiceCallModal/);
+  assert.match(chats, /Start video call/);
+  assert.match(app, /onStartVoiceCall\s*=/);
+  assert.match(app, /<LazyCallsManager/);
 
-  await assert.rejects(
-    db.exec(`insert into public.calls(id,caller_id,receiver_id,status) values ('00000000-0000-4000-8000-000000000913','${alice}','${bob}','ringing')`),
-    /Feature "voice_calls" is currently disabled/,
-  );
+  await db.exec(`insert into public.calls(id,caller_id,receiver_id,status) values ('00000000-0000-4000-8000-000000000913','${alice}','${bob}','ringing')`);
   const rows = (await db.query("select id from public.calls where caller_id='" + alice + "'")).rows;
-  assert.equal(rows.length, 0);
+  assert.equal(rows.length, 1, 'signalling rows are accepted while the switch is on');
+});
+
+test('live rooms: host owns the room, listeners only raise a hand, and the room ends in 3 hours', async () => {
+  const roomId = '00000000-0000-4000-8000-000000000914';
+  await db.exec(`
+    insert into public.live_rooms(id,host_id,host_name,title,topic)
+    values ('${roomId}','${alice}','Synthetic A','Study room','CSC 301');
+  `);
+  const created = (await db.query(`select host_id, status, speakers, raised_hands, extract(epoch from ends_at - started_at)::int as span from public.live_rooms where id='${roomId}'`)).rows[0];
+  assert.equal(created.host_id, alice, 'the insert trigger fixes the host to the signed-in user');
+  assert.equal(created.status, 'live');
+  assert.deepEqual(created.speakers, []);
+  assert.equal(created.span, 10800, 'rooms end after 3 hours');
+
+  // Bob is a listener: he may raise and lower his own hand, not change speakers.
+  const claim = (uid, sid) =>
+    db.exec(`select set_config('request.jwt.claims','{"sub":"${uid}","role":"authenticated","session_id":"${sid}"}',false)`);
+  await claim(bob, bobSession);
+  await db.exec(`update public.live_rooms set raised_hands = array['${bob}']::uuid[] where id='${roomId}'`);
+  await assert.rejects(
+    db.exec(`update public.live_rooms set speakers = array['${bob}']::uuid[] where id='${roomId}'`),
+    /Only the host can change speakers/,
+  );
+  await assert.rejects(
+    db.exec(`update public.live_rooms set status='ended', ended_at=now() where id='${roomId}'`),
+    /Only the host can change room details/,
+  );
+
+  // Alice is the host: she allows Bob to speak and clears his raised hand.
+  await claim(alice, session);
+  await db.exec(`update public.live_rooms set speakers = array['${bob}']::uuid[], raised_hands = '{}'::uuid[] where id='${roomId}'`);
+
+  // Bob can step back to listening by removing only himself.
+  await claim(bob, bobSession);
+  await db.exec(`update public.live_rooms set speakers = '{}'::uuid[] where id='${roomId}'`);
+
+  // The host ends the room; the ended timestamp is filled by the trigger.
+  await claim(alice, session);
+  await db.exec(`update public.live_rooms set status='ended' where id='${roomId}'`);
+  const ended = (await db.query(`select status, ended_at from public.live_rooms where id='${roomId}'`)).rows[0];
+  assert.equal(ended.status, 'ended');
+  assert.ok(ended.ended_at);
 });
 
 test('only admins can change a switch on the server', async () => {

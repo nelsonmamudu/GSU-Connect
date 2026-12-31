@@ -11,6 +11,7 @@ jobs:
       # throws on import and the installed app opens to a blank white screen.
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_AGORA_APP_ID: ${{ vars.VITE_AGORA_APP_ID }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,6 +35,7 @@ jobs:
         run: |
           test -n "$VITE_SUPABASE_URL" || { echo "::error::VITE_SUPABASE_URL repository variable is not set"; exit 1; }
           test -n "$VITE_SUPABASE_ANON_KEY" || { echo "::error::VITE_SUPABASE_ANON_KEY repository variable is not set"; exit 1; }
+          test -n "$VITE_AGORA_APP_ID" || { echo "::error::VITE_AGORA_APP_ID repository variable is not set"; exit 1; }
 
       - name: Build web assets
         run: npm run build

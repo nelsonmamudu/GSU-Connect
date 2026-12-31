@@ -17,14 +17,14 @@ turning it on is a QA pass and not a project.
 | `class_checkin` | Class check-in | on | table trigger (`class_checkin_records`) | the check-in screens |
 | `marketplace` | Market | **off** | not built yet | 19 screens |
 | `rides_errands` | Rides & Errands | **off** | not built yet | 13 screens |
-| `voice_calls` | Voice calls | **off** | not built yet | 3 screens |
+| `voice_calls` | Voice calls | on | table trigger (`calls`) | 3 screens |
 | `anonymous_comments` | Anonymous comments | **off** | RPC guard on `submit_anonymous_comment` | 2 screens |
 | `anonymous_chat` | Anonymous chat | off | not built yet | 2 screens |
 | `sponsored_posts` | Sponsored posts | **off** | RPC guard on `deal_code` | 5 screens |
 | `partner_portal` | Partner portal | **off** | not built yet | 5 screens |
 | `gsu_plus` | GSU Connect Plus | on | table trigger (`gsu_plus_subscriptions`, `gsu_plus_payments`) | 6 screens |
 | `paid_tickets` | Paid tickets | off | not built yet | 6 screens |
-| `live_rooms` | Live rooms | off | not built yet | 7 screens |
+| `live_rooms` | Live rooms | on | table trigger (`live_rooms`) | 7 screens |
 | `wrapped` | Wrapped | off | not built yet | 2 screens |
 | `campus_clash` | Campus Clash | off | not built yet | 6 screens |
 | `daily_drop` | Daily Drop | off | not built yet | 6 screens |
