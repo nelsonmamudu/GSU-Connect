@@ -1,0 +1,134 @@
+import React, { useState } from 'react';
+import { DsClose as Close, DsCheck as Check } from '../system/icons';
+import { haptic } from '../../lib/haptics';
+import { useToast } from '../system/Toast';
+
+/**
+ * Chapter 05 · Row 127 — Who reacted.
+ *
+ * Sheet segmented by reaction type. Connect button inline per person. Way in:
+ * tap from post-detail ("Sani and 1,199 others reacted").
+ *
+ * Door: `?ch05=reactions-list`
+ */
+interface ReactionPerson {
+  name: string;
+  dept: string;
+  reaction: string;
+  connected: boolean;
+}
+
+// emoji-allow: user-content — reaction type presets shown to the user
+const SEGMENTS: [string, string][] = [  // emoji-allow: user-content
+  ['All', '1.2k'],
+  ['❤️', '812'],  // emoji-allow: user-content
+  ['🔥', '264'],  // emoji-allow: user-content
+  ['😂', '98'],  // emoji-allow: user-content
+  ['👏', '32'],  // emoji-allow: user-content
+];
+
+const PEOPLE: ReactionPerson[] = [
+  { name: 'Sani Ibrahim', dept: 'Computer Science', reaction: '❤️', connected: false },  // emoji-allow: user-content
+  { name: 'Zainab Musa', dept: 'Mass Communication', reaction: '🔥', connected: true },  // emoji-allow: user-content
+  { name: 'Chidi Obi', dept: 'Law', reaction: '😂', connected: false },  // emoji-allow: user-content
+  { name: 'Halima Garba', dept: 'Environmental Mgmt', reaction: '❤️', connected: true },  // emoji-allow: user-content
+  { name: 'Blessing Eze', dept: 'Nursing', reaction: '👏', connected: false },  // emoji-allow: user-content
+  { name: 'Yusuf Adamu', dept: 'Economics', reaction: '🔥', connected: false },  // emoji-allow: user-content
+];
+
+export const ReactionsListSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const toast = useToast();
+  const [active, setActive] = useState(0);
+  const [connected, setConnected] = useState<Record<number, boolean>>(
+    Object.fromEntries(PEOPLE.map((p, i) => [i, p.connected])),
+  );
+
+  const toggleConnect = (i: number) => {
+    haptic('light');
+    setConnected((prev) => {
+      const next = { ...prev, [i]: !prev[i] };
+      toast.show(next[i] ? 'Connection request sent' : 'Removed connection');
+      return next;
+    });
+  };
+
+  return (
+    <div className="ch05-root ch05-reactions flex flex-1 flex-col">
+      {/* Sheet */}
+      <div className="ch05-sheet absolute inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-32px)] flex-col rounded-t-[28px] bg-surface shadow-[0_-8px_40px_rgba(0,0,0,0.18)]">
+        {/* Drag handle + close */}
+        <div className="flex items-center justify-between px-5 pb-2 pt-3">
+          <div className="mx-auto h-[5px] w-10 rounded-full bg-line absolute left-1/2 -translate-x-1/2 top-2.5" />
+          <h2 className="mt-2 text-[17px] font-semibold text-ink">1.2k reactions</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink-2"
+          >
+            <Close className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Segmented chips */}
+        <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3">
+          {SEGMENTS.map(([emoji, count], i) => (
+            <button
+              key={emoji}
+              type="button"
+              onClick={() => { haptic('light'); setActive(i); }}
+              className={`gx-press shrink-0 rounded-full px-4 py-1.5 text-[14px] font-semibold ${
+                active === i
+                  ? 'bg-brand-fill text-on-brand'
+                  : 'bg-fill text-ink-2'
+              }`}
+            >
+              {emoji} {count}
+            </button>
+          ))}
+        </div>
+
+        {/* People list */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-6">
+          {PEOPLE.map((person, i) => (
+            <div key={person.name} className="flex items-center gap-3 py-2.5">
+              <div className="relative shrink-0">
+                <div
+                  className="grid h-[46px] w-[46px] place-items-center rounded-full text-[16px] font-bold text-white"
+                  style={{
+                    background: `linear-gradient(135deg, hsl(${i * 47}, 65%, 55%), hsl(${i * 47 + 30}, 60%, 45%))`,
+                  }}
+                >
+                  {person.name.charAt(0)}
+                </div>
+                <span className="absolute -bottom-1 -right-1 text-[15px]">{person.reaction}</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[16px] font-semibold text-ink">{person.name}</div>
+                <div className="text-[13px] text-ink-2">{person.dept}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => toggleConnect(i)}
+                className={`gx-press shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold ${
+                  connected[i]
+                    ? 'bg-fill text-ink-2'
+                    : 'bg-brand-fill text-on-brand'
+                }`}
+              >
+                {connected[i] ? (
+                  <span className="flex items-center gap-1">
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    Connected
+                  </span>
+                ) : (
+                  'Connect'
+                )}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
