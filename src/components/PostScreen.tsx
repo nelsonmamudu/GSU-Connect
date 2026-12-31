@@ -593,7 +593,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
           Full-screen states replace the post; sheet states overlay on top
           with a dimmed scrim. */}
       {pass2State && (
-        <div className="absolute inset-0 z-50 flex flex-col">
+        <div className="fixed inset-0 z-[140] flex flex-col">
           {pass2State === 'report-details' && (
             <ReportDetailsScreen onClose={() => setPass2State(null)} />
           )}

@@ -57,9 +57,10 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('gsu:navigate-home'))}
           aria-label="Home"
-          className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink"
+          className="gx-press flex min-h-[44px] items-center gap-1 rounded-full text-brand"
         >
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+          <span className="text-[17px] font-semibold">Home</span>
         </button>
         <h1 className="text-[17px] font-semibold text-ink">Post</h1>
         <button
@@ -84,13 +85,13 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({
           </button>
           <button type="button" onClick={onOpenProfile} className="min-w-0 flex-1 text-left">
             <div className="flex items-center gap-1 text-[16px] font-semibold text-ink">
-              {post.authorName || 'GSU Student'}
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="shrink-0 min-h-[44px] min-w-[44px]" aria-hidden="true">
+              <span className="min-w-0 truncate">{post.authorName || 'GSU Student'}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0" aria-hidden="true">
                 <path d="M12 2l2.4 1.8 3 .1.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3 .1L12 22l-2.4-1.8-3-.1-.9-2.9L3.3 15.4l1-2.8-1-2.8 2.4-1.8.9-2.9 3-.1L12 2z" fill="#0a84ff" />
                 <path d="m8.5 12 2.5 2.5 4.5-5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
-            <div className="text-[13px] text-ink-2">
+            <div className="truncate text-[13px] text-ink-2">
               {post.authorDepartment || 'Campus'} · 300L · {formatShortTime(post.createdAt)}
             </div>
           </button>

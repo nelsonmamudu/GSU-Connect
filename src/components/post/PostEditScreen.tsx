@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DsChevronLeft as ChevronLeft, DsCheck as Check } from '../system/icons';
+import { DsCheck as Check } from '../system/icons';
 import { useToast } from '../system/Toast';
 import { haptic } from '../../lib/haptics';
 
@@ -18,7 +18,7 @@ export const PostEditScreen: React.FC<{ onClose: () => void; onSaved?: () => voi
 }) => {
   const toast = useToast();
   const [caption, setCaption] = useState(
-    'Faculty Week day 1 and the energy is unmatched 🔥 #FacultyWeek' // emoji-allow: user-content,
+    'Faculty Week day 1 and the energy is unmatched 🔥 #FacultyWeek', // emoji-allow: user-content
   );
 
   const handleDone = () => {
@@ -28,6 +28,9 @@ export const PostEditScreen: React.FC<{ onClose: () => void; onSaved?: () => voi
     onClose();
   };
 
+  // Split the caption so the #tag renders in green, matching the design.
+  const captionParts = caption.split(/(#\w+)/g);
+
   return (
     <div className="ch05-root ch05-post-edit flex flex-1 flex-col bg-surface">
       {/* Nav bar */}
@@ -36,7 +39,7 @@ export const PostEditScreen: React.FC<{ onClose: () => void; onSaved?: () => voi
           type="button"
           onClick={onClose}
           aria-label="Cancel"
-          className="gx-press min-h-[44px] text-[17px] text-ink"
+          className="gx-press min-h-[44px] text-[17px] font-semibold text-brand"
         >
           Cancel
         </button>
@@ -45,7 +48,7 @@ export const PostEditScreen: React.FC<{ onClose: () => void; onSaved?: () => voi
           type="button"
           onClick={handleDone}
           aria-label="Done"
-          className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink"
+          className="gx-press grid h-11 w-11 place-items-center rounded-full bg-brand-fill text-on-brand"
         >
           <Check className="h-6 w-6" aria-hidden="true" />
         </button>
@@ -66,6 +69,18 @@ export const PostEditScreen: React.FC<{ onClose: () => void; onSaved?: () => voi
             className="flex-1 resize-none text-[18px] leading-snug text-ink outline-none"
             rows={4}
           />
+        </div>
+
+        {/* Tag preview: the #tag in green as the design draws it */}
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {captionParts.filter((p) => p.startsWith('#')).map((tag, i) => (
+            <span
+              key={i}
+              className="rounded-full bg-brand/10 px-3 py-1 text-[14px] font-semibold text-brand"
+            >
+              {tag}
+            </span>
+          ))}
         </div>
 
         {/* Edit window note */}
