@@ -12,11 +12,11 @@
 | Row | Design id | State captured | Note |
 | --- | --- | --- | --- |
 | 115 | `comments-sheet` | `sheet` | The half sheet over the post: comment list, composer, drag handle. |
-| 116 | `comment-typing` | `typing` | Replying composer with the context chip and a draft. |
-| 117 | `comment-thread` | `thread` | Threaded replies one level deep, original pinned on top. |
-| 118 | `comment-menu-other` | `menu-other` | Menu on someone else's comment: Reply, Copy, Report, Block. |
-| 119 | `comment-menu-own` | `menu-own` | Menu on your own comment: Edit, Copy, Delete. |
-| 120 | `post-delete-comment` | `delete` | Delete-comment confirm modal. |
+| 116 | `comment-typing` | `typing` | Replying composer with `< Post` + `Comments` header, the Sani context chip and a draft. |
+| 117 | `comment-thread` | `thread` | Sani's comment pinned on top (12m), three replies beneath: Amina, Zainab, Sani (8m each). Header `< Post` + `Replies`. |
+| 118 | `comment-menu-other` | `menu-other` | Menu on Sani's comment: green Reply icon, Copy text, Report, Block Sani; rows divided. Skeleton comment list behind. |
+| 119 | `comment-menu-own` | `menu-own` | Menu on your own comment: green Edit, Copy text, Delete; rows divided. Skeleton comment list behind. |
+| 120 | `post-delete-comment` | `delete` | Compact alert: Cancel (green) and Delete (red) side by side, split by a vertical rule. Skeleton comment list behind. |
 | 121 | `comments-empty` | `empty` + `error` | First-comment state and failed-load state (design draws both on one panel). |
 
 Every row opens on its own named state. No row is shot as another's screen: the door forces exactly one `Ch05CommentState` per capture, and the auto-select effect in `CommentsSheet` picks the reply that matches the design's context (Sani's "Congratulations Amina" for the replying and menu-other states).
@@ -78,3 +78,5 @@ The session signs in as `UG25/QAT/9101` / `Campus123`, pre-seeds localStorage (t
 4. **The reply context is picked by body text, not position.** The forced-state auto-select chooses Sani's reply by matching `body.includes('Congratulations Amina')`. Falling back to "the first non-mine reply" picked Blessing instead and produced "Replying to Blessing" / "Block Blessing" — wrong against the design. Do not revert to position-based selection.
 5. **Avatar photos use initials.** Commenter avatars are tone circles with initials from the shared avatar component; the repo has no photo assets.
 6. **Interface emoji removed.** The draft text "Mass Comm forever 🙌" carries the design's emoji in the field, but no interface emoji is used in the sheet's own copy.
+7. **Row 116 keyboard is drawn, not the system keyboard.** The design's p.116 shows an emoji quick-bar above a system keyboard. The harness runs headless Chromium with no on-screen keyboard, so the capture shows the composer and context chip only; the keyboard area is not drawn. The composer field carries a live caret and the send arrow enables on text, matching the design's interaction notes, but the keyboard itself is a departure.
+8. **Skeleton backdrop on 118/119/120.** The design draws the comment list as a skeleton behind the menu (118/119) and the delete alert (120). The app renders a `SkeletonList` (grey placeholder rows) in that position for these three states, so the capture matches the plate rather than showing the live post behind.

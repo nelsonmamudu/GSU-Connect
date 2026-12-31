@@ -150,7 +150,11 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
       const mine = replies.find((r) => r.mine) ?? replies[0];
       setDeleteFor(mine);
     } else if (state === 'thread' && !threadFor) {
-      const withChildren = replies.find((r) => r.replies && r.replies.length > 0) ?? replies[0];
+      /* The design's p.117 opens Sani's comment ('Congratulations Amina!!')
+         with its three replies; pick that comment by body, not the first
+         reply that happens to have children (which is Blessing's). */
+      const saniThread = replies.find((r) => r.body.includes('Congratulations Amina'));
+      const withChildren = saniThread ?? replies.find((r) => r.replies && r.replies.length > 0) ?? replies[0];
       setThreadFor(withChildren ?? null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -579,33 +583,73 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
     );
   };
 
-  /* 118 · menu on someone else's comment. */
+  /* 118 · menu on someone else's comment. Reply icon is green (the
+     design's colour); the rows are divided. */
   const renderMenuOther = () => (
-    <MenuSheet title="Comment" onClose={() => setVisibleState('sheet')}>
-      <MenuRow icon={Reply} title="Reply" onClick={() => menuFor && startReply(menuFor)} />
+    <>
+      <SkeletonList rows={3} />
+      <MenuSheet title="Comment" onClose={() => setVisibleState('sheet')}>
+      <MenuRow icon={Reply} title="Reply" tone="green" onClick={() => menuFor && startReply(menuFor)} />
+      <MenuDivider />
       <MenuRow icon={Copy} title="Copy text" tone="blue" onClick={() => menuFor && handleCopy(menuFor)} />
+      <MenuDivider />
       <MenuRow icon={Flag} title="Report" tone="orange" chevron onClick={() => menuFor && handleReport(menuFor)} />
+      <MenuDivider />
       <MenuRow icon={Ban} title={menuFor ? `Block ${menuFor.authorName}` : 'Block'} tone="red" bold onClick={() => menuFor && handleBlock(menuFor)} />
-    </MenuSheet>
+      </MenuSheet>
+    </>
   );
 
-  /* 119 · menu on your own comment. */
+  /* 119 · menu on your own comment. Rows are divided, as the design draws. */
   const renderMenuOwn = () => (
-    <MenuSheet title="Your comment" onClose={() => setVisibleState('sheet')}>
+    <>
+      <SkeletonList rows={3} />
+      <MenuSheet title="Your comment" onClose={() => setVisibleState('sheet')}>
       <MenuRow
         icon={PenLine}
         title="Edit"
         sub="Available for 15 minutes"
+        tone="green"
         onClick={() => menuOwn && handleEdit(menuOwn)}
       />
+      <MenuDivider />
       <MenuRow icon={Copy} title="Copy text" tone="blue" onClick={() => menuOwn && handleCopy(menuOwn)} />
+      <MenuDivider />
       <MenuRow icon={Trash2} title="Delete" tone="red" bold onClick={() => menuOwn && setDeleteFor(menuOwn)} />
-    </MenuSheet>
+      </MenuSheet>
+    </>
   );
 
-  /* 120 · delete confirm. */
+  /* 120 · delete confirm. The design draws a compact alert with two
+     buttons side by side, Cancel (green) and Delete (red), split by a
+     vertical rule — not a stacked pair. */
   const renderDelete = () => (
-    <Modal title="Delete comment?" body="Replies under it will be removed too." onCancel={() => setVisibleState('sheet')} onConfirm={handleDeleteConfirmed} confirmLabel="Delete" danger />
+    <>
+      <SkeletonList rows={3} />
+      <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/40 px-8">
+      <div className={`w-full max-w-[300px] rounded-[28px] bg-surface p-5 text-center shadow-overlay ${shouldReduceMotion() ? 'ch05-still' : 'ch05-enter'}`}>
+        <h2 className="text-[17px] font-semibold text-ink">Delete comment?</h2>
+        <p className="mt-2 text-[14px] text-ink-2">Replies under it will be removed too.</p>
+        <div className="mt-5 flex items-stretch gap-0 overflow-hidden rounded-full border border-line">
+          <button
+            type="button"
+            onClick={() => setVisibleState('sheet')}
+            className="flex-1 rounded-full py-2.5 text-[15px] font-semibold text-on-brand bg-brand-fill"
+          >
+            Cancel
+          </button>
+          <div className="w-px bg-line" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={handleDeleteConfirmed}
+            className="flex-1 rounded-full py-2.5 text-[15px] font-semibold text-danger-on bg-danger"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+    </>
   );
 
   /* 121 · empty + error. */
@@ -742,19 +786,20 @@ const CommentRow: React.FC<{
 };
 
 const Header: React.FC<{ title: string; onBack: () => void }> = ({ title, onBack }) => (
-  <div className="flex items-center justify-between px-4 pb-1 pt-3">
+  <div className="relative flex items-center justify-between px-4 pb-1 pt-3">
     <button
       type="button"
       onClick={onBack}
-      aria-label="Back"
-      className="grid h-9 w-9 place-items-center rounded-full text-brand"
+      aria-label="Back to post"
+      className="flex items-center gap-1.5 rounded-full py-1 text-[15px] font-semibold text-ink"
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
+      &lt; Post
     </button>
     <h2 className="absolute left-1/2 -translate-x-1/2 text-[17px] font-semibold text-ink">{title}</h2>
-    <div className="w-9" />
+    <div className="w-[68px]" />
   </div>
 );
 
@@ -777,12 +822,12 @@ const MenuRow: React.FC<{
   icon: React.ComponentType<{ className?: string }>;
   title: React.ReactNode;
   sub?: string;
-  tone?: 'blue' | 'orange' | 'red';
+  tone?: 'green' | 'blue' | 'orange' | 'red';
   bold?: boolean;
   chevron?: boolean;
   onClick: () => void;
 }> = ({ icon: Icon, title, sub, tone, bold, chevron, onClick }) => {
-  const toneClass = tone === 'blue' ? 'text-sky' : tone === 'orange' ? 'text-[#ff9500]' : tone === 'red' ? 'text-danger' : 'text-ink';
+  const toneClass = tone === 'green' ? 'text-brand' : tone === 'blue' ? 'text-sky' : tone === 'orange' ? 'text-[#ff9500]' : tone === 'red' ? 'text-danger' : 'text-ink';
   return (
     <button
       type="button"
@@ -801,6 +846,9 @@ const MenuRow: React.FC<{
     </button>
   );
 };
+
+/** A horizontal divider between menu rows, as the design draws. */
+const MenuDivider: React.FC = () => <div className="mx-3 my-1 h-px bg-line" />;
 
 const Modal: React.FC<{
   title: string;
@@ -830,6 +878,29 @@ const Modal: React.FC<{
           Cancel
         </button>
       </div>
+    </div>
+  </div>
+);
+
+/** A skeleton comment list, the state the design draws behind the menu
+ *  (118/119) and the delete alert (120). */
+const SkeletonList: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
+  <div className="absolute inset-0 z-30 flex flex-col px-5 pt-3">
+    <div className="flex items-center justify-between pb-2">
+      <div className="h-4 w-20 rounded bg-fill" />
+      <div className="h-8 w-8 rounded-full bg-fill" />
+    </div>
+    <div className="space-y-5">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex gap-3">
+          <div className="h-9 w-9 shrink-0 rounded-full bg-fill" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3 w-24 rounded bg-fill" />
+            <div className="h-3 w-full rounded bg-fill" />
+            <div className="h-3 w-3/4 rounded bg-fill" />
+          </div>
+        </div>
+      ))}
     </div>
   </div>
 );
