@@ -1,16 +1,20 @@
-# Chapter 05 — Posts & Comments (design 112–128)
+# Chapter 05 — Posts & Comments (design 98–128)
 
-15 design rows (The Door Book rows 112–128, flow `post`). Pass 1 (115–121) is the comments flow; Pass 2 (112, 113, 114, 124, 125, 126, 127, 128) is the post screens. Every row is captured at 375 and 320 in light and dark, and every row has its six-panel sheet rebuilt. The design plates came from the atlas renderer, so no row was built without one.
+21 design rows (The Door Book rows 98–128, flow `post`). Pass 1 (115–121) is the comments flow; Pass 2 (112, 113, 114, 124, 125, 126, 127, 128) is the post screens; Pass 3 (98, 99, 100, 101, 122, 123) is the remaining post lifecycle screens. Every row is captured at 375 and 320 in light and dark, and every row has its six-panel sheet rebuilt. The design plates came from the atlas renderer, so no row was built without one.
 
 - Branch: `arena/8cbfe526-gsu-connect`, cut from `5d305c3`.
 - Design plates: `post/design/<row>-<id>{,-dark}.png` (rendered from the atlas).
-- App plates: `post/app/<row>-<id>-{375,320}{,-dark}.png` (64 files — 16 rows × 4 variants, row 121 has two states), captured by `comparison/tools/post/batch-post.mjs` through the chapter's own `?post=<id>&ch05=<state>` door, signed in as the local double's `UG25/QAT/9101` persona.
-- Six-panel sheets: `post/sheet/<row>-<id>.png` (16 files — row 121 has two, empty and error). Built with `comparison/tools/signup/sheet.py`.
+- App plates: `post/app/<row>-<id>-{375,320}{,-dark}.png` (100 files — 25 row-states × 4 variants), captured by `comparison/tools/post/batch-post.mjs` through the chapter's own `?post=<id>&ch05=<state>` door, signed in as the local double's `UG25/QAT/9101` persona.
+- Six-panel sheets: `post/sheet/<row>-<id>.png` (25 files — row 101 has three states, row 121 has two). Built with `comparison/tools/signup/sheet.py`.
 
 ## The rows
 
 | Row | Design id | State captured | Note |
 | --- | --- | --- | --- |
+| 98 | `post-delete-confirm` | `post-delete-confirm` | Delete alert: Archive instead, Delete (red, bold), Cancel; three stacked buttons on a centred card. |
+| 99 | `post-recently-deleted` | `post-recently-deleted` | Recently deleted list: two posts with photo, countdown and Restore button. |
+| 100 | `post-archived` | `post-archived` | Archive grid: four photos in a 3-col grid, "Put 1 selected back" button. |
+| 101 | `post-states` | `post-pinned` + `post-comments-off` + `post-edited` | Three sub-states of one design plate: pinned label, comments-off line, edited meta. |
 | 115 | `comments-sheet` | `sheet` | The half sheet over the post: comment list, composer, drag handle. |
 | 116 | `comment-typing` | `typing` | Replying composer with `< Post` + `Comments` header, the Sani context chip and a draft. |
 | 117 | `comment-thread` | `thread` | Sani's comment pinned on top (12m), three replies beneath: Amina, Zainab, Sani (8m each). Header `< Post` + `Replies`. |
@@ -18,6 +22,8 @@
 | 119 | `comment-menu-own` | `menu-own` | Menu on your own comment: green Edit, Copy text, Delete; rows divided. Skeleton comment list behind. |
 | 120 | `post-delete-comment` | `delete` | Compact alert: Cancel (green) and Delete (red) side by side, split by a vertical rule. Skeleton comment list behind. |
 | 121 | `comments-empty` | `empty` + `error` | First-comment state and failed-load state (design draws both on one panel). |
+| 122 | `post-held` | `post-held` | Held-for-review: gold alert banner, dimmed post preview, Edit / Why-was-this-held footer. |
+| 123 | `post-removed` | `post-removed` | Removed: what was removed, rule, strike row, Appeal / Read guidelines footer. |
 
 Every row opens on its own named state. No row is shot as another's screen: the door forces exactly one `Ch05CommentState` per capture, and the auto-select effect in `CommentsSheet` picks the reply that matches the design's context (Sani's "Congratulations Amina" for the replying and menu-other states).
 
@@ -30,8 +36,16 @@ Every row opens on its own named state. No row is shot as another's screen: the 
 | `src/services/campusPhase4.ts` | Adds the comment read/write RPC clients: `listPostReplies` (parent-aware), `submitPostReply` (with `p_parent`), `togglePostReplyLike`, `updatePostReply`, `deletePostReply`, `reportPostReply`, `blockUser`. |
 | `src/lib/postMotion.ts` (new) | Chapter motion pack (Standard tier, max 480 ms): sheet enter, press feedback, icon loop, reduced-motion twins. Injected by `PostScreen`. |
 | `qa-harness/mock-supabase.mjs` | `MOCK_CH05_FIXTURE=1` adds the post fixture at UUIDs (`…c1` = 17 replies incl. threaded children, `…c2` = empty) and the mock-only RPCs. |
-| `comparison/tools/post/batch-post.mjs` (new) | Pass 1 capture driver for rows 115–121. |
-| `comparison/design-vs-app/build.py` | 15 CURATED rows for Chapter 05 (rows 112–128). Review 5 also fixed the sheet image paths: all `-sheet.png` references now point to `post/sheet/` (the `PS` prefix) instead of `post/app/`, so the six-panel sheets are actually embedded in the PDF. Pass 1 (115–121) sheet paths were broken too and are now fixed. |
+| `comparison/tools/post/batch-post.mjs` (new) | Pass 1 capture driver for rows 115–121. Pass 3 added 8 more ROWS entries for rows 98, 99, 100, 101 (×3), 122, 123. |
+| `comparison/design-vs-app/build.py` | 23 CURATED rows for Chapter 05 (rows 98–128). Review 5 also fixed the sheet image paths: all `-sheet.png` references now point to `post/sheet/` (the `PS` prefix) instead of `post/app/`, so the six-panel sheets are actually embedded in the PDF. Pass 1 (115–121) sheet paths were broken too and are now fixed. Pass 3 added 8 CURATED entries under `post/sheet/` for rows 98, 99, 100, 101 (×3), 122, 123. |
+| `src/components/post/PostDeleteConfirmScreen.tsx` (new) | Row 98 — delete confirm alert: centred card with Archive / Delete / Cancel. |
+| `src/components/post/PostRecentlyDeletedScreen.tsx` (new) | Row 99 — Recently deleted list: two cards with photo, countdown, Restore. |
+| `src/components/post/PostArchivedScreen.tsx` (new) | Row 100 — Archived posts: 3-col photo grid, "Put 1 selected back" button. |
+| `src/components/post/PostStatesScreen.tsx` (new) | Row 101 — three sub-states (pinned / comments-off / edited) via a `variant` prop. |
+| `src/components/post/PostHeldScreen.tsx` (new) | Row 122 — held-for-review: gold alert, dimmed preview, Edit / Why footer. |
+| `src/components/post/PostRemovedScreen.tsx` (new) | Row 123 — removed: removed card, strike row, Appeal / Read guidelines footer. |
+| `src/components/PostScreen.tsx` | Pass 3 wiring: `PASS3_STATES` array + overlay block rendering the 6 new screens behind the `?ch05=` door. |
+| `src/components/system/icons/final.tsx` | Added `messageoff` glyph and `MessageCircleOff` icon export for row 101's comments-off line. |
 
 `npx tsc --noEmit` → 0 errors after the final round of edits.
 
@@ -97,3 +111,21 @@ The session signs in as `UG25/QAT/9101` / `Campus123`, pre-seeds localStorage (t
 23. **Row 126 — leaving-app sheet over a dimmed background (Review 6).** The sheet is drawn as a bottom sheet over a `bg-black/35` scrim that dims the post behind it, matching the design's "only interruption before an outside link" note. The icon is now the design's external-link glyph — a square with an arrow pointing out (the new `extlink` glyph in `icons/final.tsx`, replacing the chain-link `link` glyph). The Open link button toasts "Opening link…" and closes; Cancel is green text (both themes), matching the design, and closes without action. The real address is "tetfund.gov.ng/scholarship-2026" as the design specifies.
 24. **Row 127 — reactions-list bottom sheet over a dimmed background (Review 6).** The sheet is anchored to the bottom with a `bg-black/35` scrim behind it, so the "1.2k reactions" title, the close button and the segmented chips are in frame over the dimmed post. The segmented chips (All 1.2k, ❤️ 812, 🔥 264, 😂 98, 👏 32) and the person list are drawn to the design's layout. The list uses the design's six people with photo avatars from the launch people set: Amina Bello (Mass Communication), Ibrahim Musa (Computer Science), Hauwa Yusuf (Nursing Science), Sani Garba (Economics), Zainab Aliyu (Law), Chidi Okafor (Biochemistry). Review 6 tightened the list geometry so all six rows fit inside the sheet at 375 and 320 in both themes without clipping: the row padding went from `py-2.5` to `py-2`, the avatar from `h-[46px] w-[46px]` to `h-[40px] w-[40px]`, the reaction overlay from `text-[15px]` to `text-[13px]`, the row gap from `gap-3` to `gap-2`, the name type from `text-[16px]` to `text-[14px]`, the department type from `text-[13px]` to `text-[11px]`, and the Connect/Connected button from `px-4 py-2 text-[14px]` to `px-3 py-1.5 text-[13px]`. Names and departments carry `truncate` so each stays on one line. The people are fixture data in the component (not live RPC); the Connect button toggles inline. The way in is tapping the reactions summary on the post detail (row 113).
 25. **Row 128 — post-edit is a rebuild of the existing edit path (Review 5).** The screen fully replaces the post view with its own solid `bg-surface` background. The app already had an edit path; this rebuild shapes it to the design's layout: green "Cancel" text and a green "Done" text pill in the nav bar (the design draws Cancel as green text and Done as a green filled pill with the word, not a check icon), photo thumbnail with caption where `#FacultyWeek` renders in green inline, and the "You can edit this post for 22 more hours" note. There is no separate tag chip below the caption — the tag is green inside the caption itself, matching the design. The Done button toasts "Post updated" and closes. Photos cannot be swapped, matching the design's note.
+
+## Pass 3 departures
+
+26. **Row 98 — delete confirm alert card.** The screen draws a dimmed post behind a centred alert card matching the design's alert recipe: a rounded card with the title, message, and three stacked buttons (Archive instead in green text, Delete in red bold text, Cancel in green text). The design's `alertScreen` helper uses a `bg-bar` (translucent) card; the app uses a solid `bg-surface` card with a shadow, matching the app's own alert conventions. The Archive and Delete actions navigate to their own doors (rows 100 and 99); Cancel returns to the post. The 30-day restore window is stated in the message text per the design's note.
+
+27. **Row 99 — recently deleted uses fill-surface cards.** The design draws the deleted-post cards on a `bg-card` surface; the app uses `bg-fill` (the app's equivalent of the design's `--fill`), which is the standard card surface in the app's token system. The photo thumbnails are 64×64 rounded-[14px], matching the design. The Restore button is a green `bg-brand-fill` pill. The 30-day auto-delete is a design note stated in the subtitle text, not drawn as a separate UI element.
+
+28. **Row 100 — archived grid uses `bg-surface` photos.** The design draws the grid photos on a plain background; the app uses the standard `bg-surface` page background. The 3-column grid with `gap-[2px]` matches the design. The "Put 1 selected back on my profile" button is a green `bg-brand-fill` pill at the foot. The Unarchive action returns the post to its original profile position per the design's note (not drawn as a separate UI element in this capture).
+
+29. **Row 101 — three sub-states from one design plate.** The design draws pinned, comments-off and edited all on one plate. The one-state-per-screen rule splits them into three door states: `post-pinned` (shows the pinned label at the top), `post-comments-off` (shows the comments-off lock line), and `post-edited` (shows the "Edited" label in the author meta). Each capture shows only its own state. The design's pin icon is rendered at 14px; the message-off icon is a new glyph added to `icons/final.tsx` for the comments-off state. The "Edited 12 min ago" tap-to-expand time is a design note not drawn on the screen — only the "Edited" meta label is shown.
+
+30. **Row 122 — held-for-review gold alert.** The design uses `border-gold/50 bg-gold/10` for the alert card with `text-[#8a5a00]` (light) / `text-gold` (dark) for the title. The app uses the `text-gold-ink` token (which adapts to both themes) and inline `border-gold/50 bg-gold/10` styles to match the design's gold tint. The dimmed post preview uses `opacity-70` per the design. The "Cleared → push 'Your post is live'" notification is a design note not drawn on the screen.
+
+31. **Row 123 — removed quote italic removed (Rule R2).** The design draws the removed-post quote in italic (`text-[15px] italic`). The project's type-usage guardrail (`check:type-usage.mjs`, Rule R2) bans italic in UI copy, so the quote is rendered in regular weight. This is a logged departure. The strike row uses the `text-orange` token (the app's equivalent of the design's `var(--orange)`). The Appeal and Read guidelines buttons are drawn as green fill and green text respectively, matching the design.
+
+32. **Pass 3 icon additions.** Row 101's comments-off line needs a `MessageCircleOff` icon that was not in the app's icon set. A new `messageoff` glyph (a message circle with a diagonal strike) was added to `GLYPHS` in `src/components/system/icons/final.tsx`, and the `MessageCircleOff` export was added alongside `MessageCircle`. No existing icons were changed.
+
+33. **Pass 3 — no CSS changes.** All six Pass 3 screens use existing Tailwind utility classes and the app's established token system. No CSS files were touched. The JS bundle budget remains at 163.6 KB / 200 KB; the CSS budget is unchanged at 42.1 KB / 42.0 KB (the pre-existing 0.1 KB over, not introduced by Pass 3).

@@ -46,6 +46,15 @@ const ROWS = [
   [126, '126-leaving-app', 'leaving-app', POST_ID, false, '.ch05-leaving-app'],
   [127, '127-reactions-list', 'reactions-list', POST_ID, false, '.ch05-reactions'],
   [128, '128-post-edit', 'post-edit', POST_ID, false, '.ch05-post-edit'],
+  // Pass 3 (rows 98, 99, 100, 101, 122, 123)
+  [98, '98-post-delete-confirm', 'post-delete-confirm', POST_ID, false, '.ch05-post-delete-confirm'],
+  [99, '99-post-recently-deleted', 'post-recently-deleted', POST_ID, false, '.ch05-post-recently-deleted'],
+  [100, '100-post-archived', 'post-archived', POST_ID, false, '.ch05-post-archived'],
+  [101, '101-post-pinned', 'post-pinned', POST_ID, false, '.ch05-post-states'],
+  [101, '101-post-comments-off', 'post-comments-off', POST_ID, false, '.ch05-post-states'],
+  [101, '101-post-edited', 'post-edited', POST_ID, false, '.ch05-post-states'],
+  [122, '122-post-held', 'post-held', POST_ID, false, '.ch05-post-held'],
+  [123, '123-post-removed', 'post-removed', POST_ID, false, '.ch05-post-removed'],
 ];
 
 const wanted = process.argv.slice(2);

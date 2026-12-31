@@ -55,6 +55,12 @@ import { PostEditScreen } from './post/PostEditScreen';
 import { ComposeSuggestScreen } from './post/ComposeSuggestScreen';
 import { LinkPreviewScreen } from './post/LinkPreviewScreen';
 import { LeavingAppSheet } from './post/LeavingAppSheet';
+import { PostDeleteConfirmScreen } from './post/PostDeleteConfirmScreen';
+import { PostRecentlyDeletedScreen } from './post/PostRecentlyDeletedScreen';
+import { PostArchivedScreen } from './post/PostArchivedScreen';
+import { PostStatesScreen, type PostStateVariant } from './post/PostStatesScreen';
+import { PostHeldScreen } from './post/PostHeldScreen';
+import { PostRemovedScreen } from './post/PostRemovedScreen';
 import { POST_MOTION_CSS } from '../lib/postMotion';
 
 interface PostScreenProps {
@@ -288,6 +294,25 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
     const id = new URLSearchParams(window.location.search).get('ch05');
     return id && (PASS2_STATES as readonly string[]).includes(id) ? (id as Pass2State) : null;
   });
+  /* Chapter 05 Pass 3 door: `?ch05=<state>` opens the last six post screens
+     (rows 98, 99, 100, 101, 122, 123). Row 101 has three sub-states —
+     pinned, comments-off, edited — each a separate door state. */
+  const PASS3_STATES = [
+    'post-delete-confirm',
+    'post-recently-deleted',
+    'post-archived',
+    'post-pinned',
+    'post-comments-off',
+    'post-edited',
+    'post-held',
+    'post-removed',
+  ] as const;
+  type Pass3State = (typeof PASS3_STATES)[number];
+  const [pass3State, setPass3State] = useState<Pass3State | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const id = new URLSearchParams(window.location.search).get('ch05');
+    return id && (PASS3_STATES as readonly string[]).includes(id) ? (id as Pass3State) : null;
+  });
   const [ch05Open, setCh05Open] = useState(false);
   useEffect(() => {
     const onOpen = () => setCh05Open(true);
@@ -303,9 +328,9 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
      so only the sheet's own header shows (rows 116/117). The shell listens
      for these and hides its PushedHeader. */
   useEffect(() => {
-    const sheetOpen = Boolean(ch05Open || ch05State || pass2State);
+    const sheetOpen = Boolean(ch05Open || ch05State || pass2State || pass3State);
     window.dispatchEvent(new CustomEvent('gsu:sheet-open', { detail: { open: sheetOpen } }));
-  }, [ch05Open, ch05State, pass2State]);
+  }, [ch05Open, ch05State, pass2State, pass3State]);
   const handleShare = () => {
     haptic('light');
     setShareOpen(true);
@@ -629,6 +654,42 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
           )}
           {pass2State === 'reactions-list' && (
             <ReactionsListSheet onClose={() => setPass2State(null)} />
+          )}
+        </div>
+      )}
+
+      {/* Chapter 05 Pass 3 overlays — each `?ch05=<state>` door renders its
+          own screen (rows 98, 99, 100, 101, 122, 123). Row 101 has three
+          sub-states (pinned / comments-off / edited), each a separate door. */}
+      {pass3State && (
+        <div className="fixed inset-0 z-[140] flex flex-col">
+          {pass3State === 'post-delete-confirm' && (
+            <PostDeleteConfirmScreen
+              onClose={() => setPass3State(null)}
+              onArchive={() => setPass3State('post-archived')}
+              onDelete={() => setPass3State('post-recently-deleted')}
+            />
+          )}
+          {pass3State === 'post-recently-deleted' && (
+            <PostRecentlyDeletedScreen onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-archived' && (
+            <PostArchivedScreen onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-pinned' && (
+            <PostStatesScreen variant="pinned" onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-comments-off' && (
+            <PostStatesScreen variant="comments-off" onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-edited' && (
+            <PostStatesScreen variant="edited" onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-held' && (
+            <PostHeldScreen onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-removed' && (
+            <PostRemovedScreen onClose={() => setPass3State(null)} />
           )}
         </div>
       )}

@@ -5,6 +5,7 @@ import React from 'react';
 const GLYPHS: Record<string, string> = {
   pulse: "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>",
   message: "<path d=\"M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z\"/>",
+  messageoff: "<path d=\"M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z\"/><path d=\"M3 3l18 18\"/>",
   grad: "<path d=\"M22 10 12 5 2 10l10 5 10-5z\"/><path d=\"M6 12v5c3 2.5 9 2.5 12 0v-5\"/>",
   compass: "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15.5 8.5-2 5-5 2 2-5z\"/>",
   plus: "<path d=\"M12 5v14M5 12h14\"/>",
@@ -209,6 +210,7 @@ export const MailCheck = icon('MailCheck', 'checkc');
 export const MapPin = icon('MapPin', 'pinmap');
 export const Megaphone = icon('Megaphone', 'megaphone');
 export const MessageCircle = icon('MessageCircle', 'message');
+export const MessageCircleOff = icon('MessageCircleOff', 'messageoff');
 export const MessageSquare = icon('MessageSquare', 'message');
 export const Mic = icon('Mic', 'mic');
 export const Moon = icon('Moon', 'moon');
