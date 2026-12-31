@@ -4575,7 +4575,7 @@ export async function fetchRecentCallHistory(uid: string, limit = 40): Promise<C
 export async function createCallSession(
   caller: AppUser,
   receiver: AppUser,
-  offerJson?: string
+  options: { video?: boolean } = {}
 ): Promise<VoiceCallSession> {
   if (caller.uid === receiver.uid) {
     throw new Error('You cannot call your own account.');
@@ -4591,7 +4591,14 @@ export async function createCallSession(
 
   const callId = crypto.randomUUID();
   const nowIso = new Date().toISOString();
-  const parsedOffer = offerJson ? safeJsonParse<Record<string, unknown>>(offerJson) : null;
+  // `offer` carries the Agora channel and media kind only. There is no SDP or
+  // ICE here: the old peer-to-peer path is gone and Agora carries the media.
+  const offerJson = JSON.stringify({
+    v: 1,
+    channel: `call_${callId.replace(/-/g, '')}`,
+    video: options.video === true,
+  });
+  const parsedOffer = safeJsonParse<Record<string, unknown>>(offerJson);
 
   const { error } = await supabase.from('calls').insert({
     id: callId,
@@ -4671,43 +4678,6 @@ export async function updateCallSession(
     // Ignore broadcast failure
   }
   emitTableSync('calls', callId);
-}
-
-export async function addCallCandidate(
-  callId: string,
-  role: 'caller' | 'receiver',
-  senderId: string,
-  candidateJson: string
-): Promise<void> {
-  if (!callId || !senderId || !candidateJson) return;
-  const candidateItem = {
-    id: crypto.randomUUID(),
-    senderId,
-    candidate: candidateJson.slice(0, 4000),
-  };
-
-  try {
-    const ch = getOrCreateCallBroadcastChannel(callId);
-    await ch.send({
-      type: 'broadcast',
-      event: 'ice_candidate',
-      payload: { role, ...candidateItem },
-    });
-  } catch {
-    // Ignore broadcast failure
-  }
-
-  const col = role === 'caller' ? 'caller_candidates' : 'receiver_candidates';
-  const { data } = await supabase.from('calls').select(col).eq('id', callId).maybeSingle();
-  const currentList = Array.isArray((data as Record<string, unknown> | null)?.[col])
-    ? ((data as Record<string, unknown>)[col] as unknown[])
-    : [];
-  const nextList = [...currentList.slice(-24), candidateItem];
-  await supabase
-    .from('calls')
-    .update({ [col]: nextList })
-    .eq('id', callId)
-    .then(() => undefined);
 }
 
 export async function logVoiceCallMessage(params: {
@@ -7357,15 +7327,11 @@ export function subscribeToGroupMembers(
 
 export function subscribeToVoiceCall(
   callId: string,
-  currentUserUid: string,
-  isCaller: boolean,
   handlers: {
     onCallUpdate: (session: VoiceCallSession) => void;
-    onRemoteCandidate: (candidateId: string, candidateJson: string) => void;
   }
 ): () => void {
   let active = true;
-  const remoteCandidateCol = isCaller ? 'receiver_candidates' : 'caller_candidates';
 
   const processCallRow = (row: CallRow) => {
     if (!active) return;
@@ -7396,15 +7362,6 @@ export function subscribeToVoiceCall(
       createdAt: toAppTimestamp(row.created_at),
       updatedAt: toAppTimestamp(row.ended_at || row.started_at || row.created_at),
     });
-
-    const remoteCandidates = Array.isArray(row[remoteCandidateCol])
-      ? (row[remoteCandidateCol] as { id?: string; senderId?: string; candidate?: string }[])
-      : [];
-    for (const item of remoteCandidates) {
-      if (item?.id && item?.candidate && item.senderId !== currentUserUid) {
-        handlers.onRemoteCandidate(item.id, item.candidate);
-      }
-    }
   };
 
   const loadCall = async () => {
@@ -7429,21 +7386,11 @@ export function subscribeToVoiceCall(
     )
     .subscribe();
 
+  // Broadcast remains only as a nudge to re-read the call row; Agora carries
+  // all audio and video, so no ICE candidates are exchanged here.
   const rtcBroadcast = supabase
     .channel(`call-rtc:${callId}`, {
       config: { broadcast: { self: false } },
-    })
-    .on('broadcast', { event: 'ice_candidate' }, (msg) => {
-      if (!active) return;
-      const p = (msg.payload || {}) as {
-        id?: string;
-        role?: 'caller' | 'receiver';
-        senderId?: string;
-        candidate?: string;
-      };
-      if (p.id && p.candidate && p.senderId !== currentUserUid) {
-        handlers.onRemoteCandidate(p.id, p.candidate);
-      }
     })
     .on('broadcast', { event: 'call_update' }, () => {
       loadCall();

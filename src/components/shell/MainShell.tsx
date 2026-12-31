@@ -18,6 +18,8 @@ const LazyLoginLookup = lazyChunk(() =>
   import('../../components/auth/LoginLookup').then((m) => ({ default: m.LoginLookup })),
 );
 import type { CreateAction } from '../../components/CreateSheet';
+import type { CallStartRequest } from '../../components/calls/CallsManager';
+import { featureEnabled, useFeature } from '../../lib/featureFlags';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from '../../lib/engagement';
 import { lazyChunk } from '../../lib/lazyChunk';
 import { pullToRefreshEnabled, usePullToRefresh } from '../../lib/usePullToRefresh';
@@ -137,6 +139,7 @@ import {
   RideErrandPost,
   slugify,
   StarredMessage,
+  VoiceCallSession,
 } from '../../types';
 import { OfflinePill, SkeletonRows } from '../../components/ui/DataState';
 import { bindFunnelFlush } from '../../services/funnel';
@@ -184,6 +187,11 @@ const LazyStatusGateScreen = lazyChunk(() =>
 const LazyChatsView = lazyChunk(() =>
   import('../../components/ChatsView').then((m) => ({ default: m.ChatsView })),
   'inline'
+);
+// Calls and their Agora SDK stay out of the first-load bundle; the SDK itself is
+// a further dynamic import inside the call service.
+const LazyCallsManager = lazyChunk(() =>
+  import('../../components/calls/CallsManager').then((m) => ({ default: m.CallsManager }))
 );
 const LazyPushedShellLayer = lazyChunk(() =>
   import('../../components/shell/PushedShellLayer').then((m) => ({ default: m.PushedShellLayer }))
@@ -408,8 +416,19 @@ export function MainShell() {
     nonceRef.current += 1;
     return nonceRef.current;
   }, []);
+  const startVoiceCall = useCallback(
+    (target: AppUser, options?: { video?: boolean }) => {
+      if (!featureEnabled('voice_calls')) return;
+      haptic('light');
+      setCallRequest({ nonce: nextNonce(), target, video: options?.video === true });
+    },
+    [nextNonce]
+  );
   const [exploreFiltersOpen, setExploreFiltersOpen] = useState(false);
-  const [exploreSegment, setExploreSegment] = useState<'people' | 'market' | 'rides'>('people');
+  const [exploreSegment, setExploreSegment] = useState<'people' | 'market' | 'rides' | 'live'>('people');
+  const [incomingCalls, setIncomingCalls] = useState<VoiceCallSession[]>([]);
+  const [callRequest, setCallRequest] = useState<CallStartRequest | null>(null);
+  const voiceCallsOn = useFeature('voice_calls');
   const [exploreFiltersActive, setExploreFiltersActive] = useState(false);
   const handleExploreActiveFilters = useCallback((active: boolean) => setExploreFiltersActive(active), []);
   // Chapter 11: Chat info is a pushed page on phones (Door Book row 326), so ChatsView must own the page state.
@@ -1384,8 +1403,7 @@ export function MainShell() {
           setWorkspaceError(message);
           setWorkspaceErrorScope(message ? scope ?? null : null);
         },
-        // Calls are not exposed in this build until the pilot is approved and secured.
-        onIncomingCalls: () => {},
+        onIncomingCalls: (calls) => setIncomingCalls(calls),
       }
       );
       workspaceHandleRef.current = handle;
@@ -3330,6 +3348,7 @@ export function MainShell() {
                   departments={effectiveDepartments}
                   calendarEvents={mergedCalendarEvents}
                   onOpenSearch={openSearch}
+                  onStartVoiceCall={voiceCallsOn ? startVoiceCall : undefined}
                   onOpenChatSettings={(page) => {
                     if (!activeChatId) return;
                     setChatSettingsEntry({uid: currentUser.uid, chatId: activeChatId, page});
@@ -3433,6 +3452,7 @@ export function MainShell() {
                   onFiltersOpenChange={setExploreFiltersOpen}
                   onActiveFiltersChange={handleExploreActiveFilters}
                   onOpenSearch={openSearch}
+                  onStartVoiceCall={voiceCallsOn ? startVoiceCall : undefined}
                   segment={exploreSegment}
                   onSegmentChange={setExploreSegment}
                   onOpenStudyPartners={() => openCampusPush('partners', { from: 'explore' })}
@@ -3730,6 +3750,17 @@ export function MainShell() {
       <React.Suspense fallback={null}>
         <LazyPwaInstallGate signedIn={Boolean(currentUser)} />
       </React.Suspense>
+
+      {currentUser && voiceCallsOn ? (
+        <React.Suspense fallback={null}>
+          <LazyCallsManager
+            currentUser={currentUser}
+            incomingCalls={incomingCalls}
+            startRequest={callRequest}
+            onStartHandled={() => setCallRequest(null)}
+          />
+        </React.Suspense>
+      ) : null}
     </div>
   );
 }

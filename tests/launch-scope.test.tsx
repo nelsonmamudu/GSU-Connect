@@ -10,13 +10,13 @@ test('app shell has no marketplace or rides tabs or screen entry points', () => 
   assert.doesNotMatch(source, /<Lazy(?:Marketplace|RidesErrands)View/);
 });
 
-test('unready anonymous feed and voice calls are not exposed through the current app shell', () => {
+test('the anonymous feed stays hidden while Agora calls are wired into the shell', () => {
   const source = readFileSync(new URL('../src/components/shell/MainShell.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /id:\s*['"]confessions['"]/);
   assert.doesNotMatch(source, /activeTab\s*===\s*['"]confessions['"]/);
-  assert.doesNotMatch(source, /onStartVoiceCall\s*=/);
-  assert.doesNotMatch(source, /<LazyVoiceCallModal/);
-  assert.match(source, /onIncomingCalls:\s*\(\)\s*=>\s*\{\}/);
+  assert.match(source, /onStartVoiceCall\s*=/);
+  assert.match(source, /<LazyCallsManager/);
+  assert.match(source, /onIncomingCalls:\s*\(calls\)\s*=>\s*setIncomingCalls\(calls\)/);
 });
 
 test('entry copy reflects the approved product promise', () => {
@@ -57,11 +57,15 @@ test('feature registry defaults keep deferred tables out of normal loading', () 
   for (const feature of ['marketplace', 'rides_errands']) {
     assert.equal(defaultOf(feature), 'true', `${feature} ships on by default`);
   }
-  for (const feature of ['anonymous_comments', 'voice_calls']) {
+  for (const feature of ['anonymous_comments']) {
     assert.equal(defaultOf(feature), 'false', `${feature} must stay off by default`);
   }
   // Shipped in the first release: confessions, moments and class check-in are on.
   for (const feature of ['moments', 'confessions', 'class_checkin']) {
+    assert.equal(defaultOf(feature), 'true', `${feature} ships on`);
+  }
+  // Agora calls and Live rooms ship on, with server-side triggers.
+  for (const feature of ['voice_calls', 'live_rooms']) {
     assert.equal(defaultOf(feature), 'true', `${feature} ships on`);
   }
   const flags = readFileSync(new URL('../src/lib/featureFlags.ts', import.meta.url), 'utf8');
@@ -153,6 +157,8 @@ test('Explore uses its zip layout, preserves directory actions, and gates deferr
   assert.match(explore, /key: 'people', label: 'People'/);
   assert.match(explore, /key: 'market', label: 'Market'/);
   assert.match(explore, /key: 'rides', label: 'Rides'/);
+  assert.match(explore, /key: 'live', label: 'Live'/);
+  assert.match(explore, /useFeatures\(\['marketplace', 'rides_errands', 'live_rooms'\]\)/);
   assert.match(explore, /Search people, notices, files/);
   assert.match(explore, /variant="zipExplore"/);
   assert.match(explore, /featureEnabled\('marketplace'\)/);

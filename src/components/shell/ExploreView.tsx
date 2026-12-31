@@ -2,10 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Search, Sparkles } from 'lucide-react';
 import type { AppUser, ChatThread } from '../../types';
 import { PeopleView } from '../PeopleView';
+import { LiveRoomsView } from '../live/LiveRoomsView';
 import { haptic } from '../../lib/haptics';
 import { featureEnabled, useFeatures } from '../../lib/featureFlags';
 
-export type ExploreSegment = 'people' | 'market' | 'rides';
+export type ExploreSegment = 'people' | 'market' | 'rides' | 'live';
 
 interface ExploreViewProps {
   currentUser: AppUser;
@@ -20,6 +21,7 @@ interface ExploreViewProps {
   loadingMore: boolean;
   onLoadMore: () => void;
   onStartDm: (chatId: string) => void;
+  onStartVoiceCall?: (target: AppUser, options?: { video?: boolean }) => Promise<void> | void;
   filtersOpen?: boolean;
   onFiltersOpenChange?: (open: boolean) => void;
   onActiveFiltersChange?: (active: boolean) => void;
@@ -33,6 +35,7 @@ const SEGMENTS: Array<{ key: ExploreSegment; label: string }> = [
   { key: 'people', label: 'People' },
   { key: 'market', label: 'Market' },
   { key: 'rides', label: 'Rides' },
+  { key: 'live', label: 'Live' },
 ];
 
 export const ExploreView: React.FC<ExploreViewProps> = ({
@@ -59,9 +62,12 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   }, [segment, filtersOpen, onFiltersOpenChange, onActiveFiltersChange]);
 
   // A switched-off segment has no tab (#309): the list follows the switches, so\n  // Market and Rides are absent until their switch is on.
-  const [marketOn, ridesOn] = useFeatures(['marketplace', 'rides_errands']);
+  const [marketOn, ridesOn, liveRoomsOn] = useFeatures(['marketplace', 'rides_errands', 'live_rooms']);
   const segments = SEGMENTS.filter(
-    (item) => (item.key !== 'market' || marketOn) && (item.key !== 'rides' || ridesOn),
+    (item) =>
+      (item.key !== 'market' || marketOn) &&
+      (item.key !== 'rides' || ridesOn) &&
+      (item.key !== 'live' || liveRoomsOn),
   );
 
   const isMarket = segment === 'market';
@@ -141,6 +147,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           onActiveFiltersChange={onActiveFiltersChange}
           variant="zipExplore"
         />
+      ) : segment === 'live' ? (
+        <LiveRoomsView currentUser={peopleProps.currentUser} />
       ) : (
         <section
           aria-label={isMarket ? 'Campus market' : 'Rides and errands'}
