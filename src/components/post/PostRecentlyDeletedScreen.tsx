@@ -26,12 +26,12 @@ export const PostRecentlyDeletedScreen: React.FC<{
           type="button"
           onClick={onClose}
           aria-label="Back"
-          className="gx-press flex min-h-[44px] items-center gap-1 rounded-full text-brand"
+          className="gx-press flex min-h-[44px] items-center gap-1.5 rounded-full text-brand"
         >
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
           <span className="text-[17px] font-semibold">Settings</span>
         </button>
-        <h1 className="absolute left-1/2 w-full -translate-x-1/2 text-center text-[17px] font-semibold text-ink">
+        <h1 className="ml-2 text-[17px] font-semibold text-ink">
           Recently deleted
         </h1>
       </div>
@@ -41,16 +41,13 @@ export const PostRecentlyDeletedScreen: React.FC<{
           Posts are kept here for 30 days, then deleted for good. Only you can see this.
         </p>
 
-        <div className="mt-3">
+        <div className="mt-3 space-y-4">
           {items.map((item) => (
-            <div
-              key={item.title}
-              className="mb-3 flex items-center gap-3 rounded-[20px] bg-fill p-3"
-            >
+            <div key={item.title} className="flex items-center gap-3">
               <img
                 src={item.photo}
                 alt=""
-                className="h-[64px] w-[64px] shrink-0 rounded-[14px] object-cover"
+                className="h-[56px] w-[56px] shrink-0 rounded-[14px] object-cover"
               />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-semibold text-ink">{item.title}</div>
@@ -58,7 +55,7 @@ export const PostRecentlyDeletedScreen: React.FC<{
               </div>
               <button
                 type="button"
-                className="gx-press shrink-0 rounded-full bg-brand-fill px-4 py-2 text-[14px] font-semibold text-on-brand"
+                className="gx-press shrink-0 rounded-full bg-ds-mint px-4 py-2 text-[14px] font-semibold text-brand"
               >
                 Restore
               </button>

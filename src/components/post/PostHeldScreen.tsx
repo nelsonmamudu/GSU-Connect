@@ -1,6 +1,6 @@
 import React from 'react';
 import { DsChevronLeft as ChevronLeft } from '../system/icons';
-import { Hourglass, PenLine, Shield } from '../system/icons/final';
+import { Hourglass } from '../system/icons/final';
 
 /**
  * Chapter 05 · Row 122 — Post held for review.
@@ -20,7 +20,7 @@ export const PostHeldScreen: React.FC<{
           type="button"
           onClick={onClose}
           aria-label="Back"
-          className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink"
+          className="gx-press grid h-11 w-11 place-items-center rounded-full text-brand"
         >
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
         </button>
@@ -40,32 +40,28 @@ export const PostHeldScreen: React.FC<{
           </p>
         </div>
 
-        {/* Held post preview */}
-        <div className="mx-auto mt-3 max-w-md rounded-[22px] bg-fill p-4 opacity-70">
-          <p className="text-[16px] leading-snug text-ink-2">
+        {/* Held post preview: a white box with a thin border and normal dark text */}
+        <div className="mx-auto mt-3 max-w-md rounded-[22px] border border-line bg-surface p-4">
+          <p className="text-[16px] leading-snug text-ink">
             Dr. A. keeps cancelling classes and nobody says anything…
           </p>
         </div>
       </div>
 
       {/* Footer actions */}
-      <div className="border-t border-line bg-surface px-5 pb-[max(16px,env(safe-area-inset-bottom,0px))] pt-3">
-        <div className="flex gap-3">
-          <button
-            type="button"
-            className="gx-press flex h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-fill text-[16px] font-semibold text-ink"
-          >
-            <PenLine className="h-[18px] w-[18px]" aria-hidden="true" />
-            Edit post
-          </button>
-          <button
-            type="button"
-            className="gx-press flex h-[48px] flex-1 items-center justify-center gap-2 rounded-full px-4 text-[16px] font-semibold text-brand"
-          >
-            <Shield className="h-[18px] w-[18px]" aria-hidden="true" />
-            Why was this held?
-          </button>
-        </div>
+      <div className="bg-surface px-5 pb-[max(16px,env(safe-area-inset-bottom,0px))] pt-3">
+        <button
+          type="button"
+          className="gx-press flex h-[48px] w-full items-center justify-center rounded-full bg-fill text-[16px] font-semibold text-ink"
+        >
+          Edit post
+        </button>
+        <button
+          type="button"
+          className="gx-press flex h-[44px] w-full items-center justify-center text-[16px] font-semibold text-brand"
+        >
+          Why was this held?
+        </button>
       </div>
     </div>
   );

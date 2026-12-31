@@ -1,5 +1,4 @@
 import React from 'react';
-import { DsChevronLeft as ChevronLeft } from '../system/icons';
 import { Archive, Trash2 } from '../system/icons/final';
 
 /**
@@ -18,22 +17,25 @@ export const PostDeleteConfirmScreen: React.FC<{
 }> = ({ onClose, onArchive, onDelete }) => {
   return (
     <div className="ch05-root ch05-post-delete-confirm flex flex-1 flex-col bg-surface">
-      <div className="relative flex items-center px-4 pb-2 pt-[max(8px,env(safe-area-inset-top,0px))]">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Back"
-          className="gx-press absolute left-4 grid h-11 w-11 place-items-center rounded-full text-ink"
-        >
-          <ChevronLeft className="h-6 w-6" aria-hidden="true" />
-        </button>
-        <h1 className="w-full text-center text-[17px] font-semibold text-ink">Post</h1>
+      {/* Background plate: the loading skeleton rows and the bottom tab bar,
+          both behind the alert scrim. No Post header is drawn. */}
+      <div className="flex-1 overflow-hidden px-4 pt-4">
+        {/* Skeleton rows */}
+        <div className="space-y-3">
+          <div className="h-[64px] w-full rounded-[20px] bg-fill" />
+          <div className="h-[64px] w-full rounded-[20px] bg-fill" />
+          <div className="h-[64px] w-full rounded-[20px] bg-fill" />
+        </div>
       </div>
 
-      {/* Dim the post behind the alert */}
-      <div className="flex-1 overflow-hidden">
-        <div className="mx-4 mt-4 rounded-[22px] bg-fill p-4 opacity-50">
-          <div className="text-[15px] font-semibold text-ink-2">Shipping my first mobile app this weekend 💻{/* emoji-allow: user-content */}</div>
+      {/* Bottom tab bar */}
+      <div className="border-t border-line bg-surface px-4 pb-[max(8px,env(safe-area-inset-bottom,0px))] pt-2">
+        <div className="flex items-center justify-around">
+          <div className="h-2 w-2 rounded-full bg-ink-3" />
+          <div className="h-2 w-2 rounded-full bg-ink-3" />
+          <div className="h-2 w-2 rounded-full bg-ink-3" />
+          <div className="h-2 w-2 rounded-full bg-ink-3" />
+          <div className="h-2 w-2 rounded-full bg-ink-3" />
         </div>
       </div>
 
@@ -41,8 +43,8 @@ export const PostDeleteConfirmScreen: React.FC<{
       <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/40 px-8">
         <div className="w-full max-w-[290px] overflow-hidden rounded-[30px] bg-surface shadow-[0_12px_40px_rgba(0,0,0,0.18)]">
           <div className="px-5 pb-5 pt-6">
-            <div className="text-[17px] font-semibold text-ink">Delete this post?</div>
-            <div className="mt-1 text-[14px] leading-snug text-ink-2">
+            <div className="text-center text-[17px] font-semibold text-ink">Delete this post?</div>
+            <div className="mt-1 text-center text-[14px] leading-snug text-ink-2">
               It will be removed for everyone. You can restore it from Recently deleted for 30 days.
             </div>
           </div>

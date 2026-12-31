@@ -49,7 +49,7 @@ export const PostArchivedScreen: React.FC<{
         <div className="pt-4">
           <button
             type="button"
-            className="gx-press flex h-[48px] w-full items-center justify-center rounded-full bg-brand-fill text-[16px] font-semibold text-on-brand"
+            className="gx-press flex h-[48px] w-full items-center justify-center rounded-full bg-ds-mint text-[16px] font-semibold text-brand"
           >
             Put 1 selected back on my profile
           </button>

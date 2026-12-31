@@ -1,6 +1,6 @@
 import React from 'react';
 import { DsChevronLeft as ChevronLeft } from '../system/icons';
-import { Pin, MessageCircleOff } from '../system/icons/final';
+import { ThumbTack, MessageCircleOff, Heart, MessageCircle, Repeat2, Bookmark, BadgeCheck, MoreHorizontal } from '../system/icons/final';
 import { UserAvatar } from '../UserAvatar';
 
 /**
@@ -22,7 +22,7 @@ export const PostStatesScreen: React.FC<{
   const showPin = variant === 'pinned';
   const showCommentsOff = variant === 'comments-off';
   const showEdited = variant === 'edited';
-  const editedLabel = showEdited ? '· Edited' : '';
+  const editedLabel = showEdited ? ' · Edited' : '';
 
   return (
     <div className="ch05-root ch05-post-states flex flex-1 flex-col bg-surface">
@@ -43,7 +43,7 @@ export const PostStatesScreen: React.FC<{
         {/* Pinned label */}
         {showPin && (
           <div className="flex items-center gap-1.5 px-4 pt-1 text-[13px] font-semibold text-ink-2">
-            <Pin className="h-[14px] w-[14px]" aria-hidden="true" />
+            <ThumbTack className="h-[14px] w-[14px]" aria-hidden="true" />
             Pinned to your profile
           </div>
         )}
@@ -51,12 +51,22 @@ export const PostStatesScreen: React.FC<{
         {/* Author row */}
         <div className="flex items-center gap-2 px-4 pt-2">
           <button type="button" className="shrink-0 min-h-[44px] min-w-[44px]">
-            <UserAvatar name="Amina Bello" size="md" />
+            <UserAvatar name="Amina Bello" photoURL="/launch/people-1.jpg" size="md" />
           </button>
           <div className="flex-1">
-            <div className="text-[15px] font-semibold text-ink">Amina Bello</div>
+            <div className="flex items-center gap-1">
+              <span className="text-[15px] font-semibold text-ink">Amina Bello</span>
+              <BadgeCheck className="h-[14px] w-[14px] text-brand" aria-hidden="true" />
+            </div>
             <div className="text-[12px] text-ink-2">Computer Science · 5h{editedLabel}</div>
           </div>
+          <button
+            type="button"
+            aria-label="More"
+            className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2"
+          >
+            <MoreHorizontal className="h-6 w-6" aria-hidden="true" />
+          </button>
         </div>
 
         {/* Post text */}
@@ -73,9 +83,18 @@ export const PostStatesScreen: React.FC<{
 
         {/* Engagement bar */}
         <div className="flex items-center gap-5 px-5 pt-3 text-[13px] text-ink-2">
-          <span>212</span>
-          <span>34</span>
-          <span>6</span>
+          <span className="flex items-center gap-1">
+            <Heart className="h-[16px] w-[16px]" aria-hidden="true" />212
+          </span>
+          <span className="flex items-center gap-1">
+            <MessageCircle className="h-[16px] w-[16px]" aria-hidden="true" />34
+          </span>
+          <span className="flex items-center gap-1">
+            <Repeat2 className="h-[16px] w-[16px]" aria-hidden="true" />6
+          </span>
+          <span className="ml-auto">
+            <Bookmark className="h-[16px] w-[16px]" aria-hidden="true" />
+          </span>
         </div>
 
         {/* Comments off line */}
