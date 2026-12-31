@@ -55,6 +55,8 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           AGORA_APP_ID: ${{ vars.VITE_AGORA_APP_ID }}
           AGORA_APP_CERTIFICATE: ${{ secrets.AGORA_APP_CERTIFICATE }}
+          PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
+          PAYSTACK_PUBLIC_KEY: ${{ secrets.PAYSTACK_PUBLIC_KEY }}
         run: |
           set -euo pipefail
           npx --yes wrangler@4 --version
@@ -73,6 +75,8 @@ jobs:
           put CRON_SECRET "$CRON_SECRET"
           put AGORA_APP_ID "$AGORA_APP_ID"
           put AGORA_APP_CERTIFICATE "$AGORA_APP_CERTIFICATE"
+          put PAYSTACK_SECRET_KEY "$PAYSTACK_SECRET_KEY"
+          put PAYSTACK_PUBLIC_KEY "$PAYSTACK_PUBLIC_KEY"
 
       - name: Deploy to Cloudflare Pages
         env:
