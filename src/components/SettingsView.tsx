@@ -131,6 +131,7 @@ import { EditProfileSheet } from './EditProfileSheet';
 import { AvatarPickerDialog } from './AvatarPickerDialog';
 import { SavedScreen } from './SavedScreen';
 import { requestErrorText } from '../lib/requestError';
+import { useFeature } from '../lib/featureFlags';
 
 export type ThemePreference = 'light' | 'dark' | 'auto';
 type InviteCodeRow = {
@@ -169,6 +170,7 @@ export interface SettingsViewProps {
   onOpenReview?: () => void;
   onOpenAdminPanel?: () => void;
   onOpenRoleTools?: () => void;
+  onOpenPlus?: () => void;
   onComposeNotice?: () => void;
   reviewCount?: number;
   canReview?: boolean;
@@ -210,6 +212,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   onOpenReview,
   onOpenAdminPanel,
   onOpenRoleTools,
+  onOpenPlus,
   onComposeNotice,
   reviewCount = 0,
   canReview = false,
@@ -224,6 +227,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   onMutesChanged,
   onOpenStudyPartners,
 }) => {
+  const plusEnabled = useFeature('gsu_plus');
   const live = useRef(true);
   const notifLock = useRef(false);
   const mutationLocks = useRef(new Set<string>());
@@ -999,6 +1003,15 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           <div className="sect mb-2 mt-1 px-1"><h2>Account</h2></div>
           <ListGroup className="grp">{accountRows.map(renderSettingsRow)}</ListGroup>
         </section>
+
+        {plusEnabled && onOpenPlus && (
+          <section>
+            <div className="sect mb-2 mt-1 px-1"><h2>GSU Connect Plus</h2></div>
+            <ListGroup className="grp">
+              <ListRow icon={Sparkles} tone="gold" title="GSU Connect Plus" subtitle="Themes, frames, receipts and 2 streak shields a month" wrap chevron onClick={onOpenPlus} />
+            </ListGroup>
+          </section>
+        )}
 
         <section>
           <div className="sect mb-2 mt-1 px-1"><h2>App</h2></div>

@@ -135,6 +135,7 @@
     "test:grants": "node supabase/tests/function-grants.mjs",
     "test:under18": "node --test tests/under18-defaults.test.mjs",
     "test:invite-codes": "node --test tests/invite-codes.test.mjs",
+    "test:plus": "tsx --test tests/plus-entitlement.test.ts tests/plus-cosmetics.test.ts && node --test tests/paystack-webhook.test.mjs",
     "test:feature-registry": "tsx --test tests/feature-registry.test.mjs",
     "test:feature-switches": "tsx --test tests/feature-switches.test.mjs"
   },

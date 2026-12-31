@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle, Atom, Award, BadgeCheck, Ban, BellOff, BookOpen, Bookmark, Briefcase as Wallet, Building2 as Landmark,
   Camera, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Contact, Crown, Edit3, FileText as Receipt, Flag,
@@ -7,6 +7,36 @@ import {
   SlidersHorizontal, Sparkles, Trophy, UserPlus, Users, X,
 } from './system/icons/final';
 import { Avatar, Btn, Nav, type Api } from './Profile15Base';
+import { useFeature } from '../lib/featureFlags';
+import { usePlus } from '../hooks/usePlus';
+import {
+  PLUS_PLANS,
+  formatNaira,
+  formatPlusDate,
+  formatPlusLongDate,
+  periodEndFor,
+  type PlusPlan,
+} from '../lib/plusEntitlement';
+import {
+  CARD_STYLES,
+  PLUS_BADGES,
+  PROFILE_THEMES,
+  catalogueFor,
+  readCosmeticChoice,
+  resolveActiveCosmetic,
+  writeCosmeticChoice,
+  type CosmeticKind,
+  type CosmeticOption,
+} from '../lib/plusCosmetics';
+import {
+  fetchMyPlusPayments,
+  getChosenPlan,
+  initializePlusCheckout,
+  setChosenPlan,
+  updatePlusPlan,
+  verifyPlusPayment,
+} from '../services/plusService';
+import type { PlusPayment } from '../lib/plusEntitlement';
 
 const T = (api: Api, m: string) => api.act(m);
 
@@ -159,9 +189,11 @@ function MemberCard({ style = '', onClick }: { style?: string; onClick?: () => v
 
 /* ------------------------------------------------------------------ 450 */
 export function ProfileMe({ api }: { api: Api }) {
+  const plus = usePlus(api.user?.uid);
+  const theme = resolveActiveCosmetic('theme', readCosmeticChoice('theme'), plus.entitlement.isPlus);
   return (
     <div className="pf-page p15-tab">
-      <div className="pf-cover">
+      <div className={`pf-cover${theme?.className ? ` ${theme.className}` : ''}`}>
         <button type="button" className="pf-gear hit-44" aria-label="Settings" onClick={() => T(api, 'Settings opens')}><SlidersHorizontal size={19} aria-hidden="true" /></button>
       </div>
       <div className="p15-avwrap"><Pava name="Ibrahim Musa" ring="green" /></div>
@@ -579,6 +611,8 @@ export function ProfilePrivate({ api }: { api: Api }) {
 /* ------------------------------------------------------------------ 464 */
 export function ProfileEdit({ api }: { api: Api }) {
   const [showDept, setShowDept] = useState(true);
+  const plus = usePlus(api.user?.uid);
+  const theme = resolveActiveCosmetic('theme', readCosmeticChoice('theme'), plus.entitlement.isPlus);
   return (
     <div className="pf-page">
       <SimpleNav title="Edit profile" onBack={api.back} leftText="Cancel" right={<button type="button" className="pf-text-btn hit-44" onClick={() => T(api, 'Profile saved')}>Done</button>} />
@@ -602,31 +636,109 @@ export function ProfileEdit({ api }: { api: Api }) {
       <button type="button" className="p15-row hit-44" style={{ marginTop: 10, borderTop: '1px solid var(--pf-sep)', paddingLeft: 20, paddingRight: 20 }} onClick={() => api.go('profile-themes')}>
         <span className="p15-ico" style={{ background: '#6d5ce7' }} aria-hidden="true"><PenLine size={17} /></span>
         <span className="p15-row-b"><span className="p15-row-t">Profile theme</span></span>
-        <span className="p15-row-r">Emerald</span>
+        <span className="p15-row-r">{theme?.name ?? 'Emerald'}</span>
         <ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--pf-l3)' }} />
       </button>
     </div>
   );
 }
 
+function PlusStateNote({
+  loading,
+  offline,
+  error,
+  onRetry,
+}: {
+  loading?: boolean;
+  offline?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+}) {
+  if (loading) return <div className="pf-note fill" role="status">Checking your plan…</div>;
+  if (offline) {
+    return (
+      <div className="pf-note fill" role="status">
+        You&apos;re offline. Showing your last saved plan.{' '}
+        {onRetry ? <button type="button" className="pf-text-btn hit-44" onClick={onRetry}>Try again</button> : null}
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="pf-note fill" role="alert">
+        Could not load your plan.{' '}
+        {onRetry ? <button type="button" className="pf-text-btn hit-44" onClick={onRetry}>Try again</button> : null}
+      </div>
+    );
+  }
+  return null;
+}
+
+function LockMark() {
+  return (
+    <span className="pf-lockmark" aria-label="Plus only">
+      <Lock size={12} aria-hidden="true" />Plus
+    </span>
+  );
+}
+
+function cosmeticList(kind: CosmeticKind, plusOn: boolean, isPlus: boolean): CosmeticOption[] {
+  const items = catalogueFor(kind, isPlus);
+  return plusOn ? items : items.filter((item) => !item.plusOnly);
+}
+
+function useCosmeticSelection(kind: CosmeticKind, isPlus: boolean): [string, (id: string) => void] {
+  const [selected, setSelected] = useState(() => resolveActiveCosmetic(kind, readCosmeticChoice(kind), isPlus)?.id ?? '');
+  useEffect(() => {
+    setSelected(resolveActiveCosmetic(kind, readCosmeticChoice(kind), isPlus)?.id ?? '');
+  }, [kind, isPlus]);
+  return [selected, (id: string) => {
+    writeCosmeticChoice(kind, id);
+    setSelected(id);
+  }];
+}
+
 /* ------------------------------------------------------------------ 465 */
 export function ProfileBadges({ api }: { api: Api }) {
+  const plusOn = useFeature('gsu_plus');
+  const plus = usePlus(api.user?.uid);
+  const isPlus = plus.entitlement.isPlus;
   const badges = [
-    { k: '14-day streak', s: 'Earned', ico: <Flame size={22} aria-hidden="true" />, bg: '#f59e0b', locked: false },
-    { k: 'First Year', s: 'Earned', ico: <GraduationCap size={22} aria-hidden="true" />, bg: '#1b74e4', locked: false },
-    { k: 'Social Butterfly', s: 'Earned', ico: <Users size={22} aria-hidden="true" />, bg: '#18a75a', locked: false },
-    { k: 'Clash MVP', s: 'Earned', ico: <Trophy size={22} aria-hidden="true" />, bg: '#f59e0b', locked: false },
-    { k: 'Anonymous Regular', s: 'Locked', ico: <Lock size={20} aria-hidden="true" />, bg: '', locked: true },
-    { k: 'Moment Maker', s: 'Locked', ico: <Lock size={20} aria-hidden="true" />, bg: '', locked: true },
+    { k: '14-day streak', s: 'Earned', ico: <Flame size={22} aria-hidden="true" />, bg: '#f59e0b', locked: false, plusOnly: false },
+    { k: 'First Year', s: 'Earned', ico: <GraduationCap size={22} aria-hidden="true" />, bg: '#1b74e4', locked: false, plusOnly: false },
+    { k: 'Social Butterfly', s: 'Earned', ico: <Users size={22} aria-hidden="true" />, bg: '#18a75a', locked: false, plusOnly: false },
+    { k: 'Clash MVP', s: 'Earned', ico: <Trophy size={22} aria-hidden="true" />, bg: '#f59e0b', locked: false, plusOnly: false },
+    { k: 'Anonymous Regular', s: 'Locked', ico: <Lock size={20} aria-hidden="true" />, bg: '', locked: true, plusOnly: false },
+    { k: 'Moment Maker', s: 'Locked', ico: <Lock size={20} aria-hidden="true" />, bg: '', locked: true, plusOnly: false },
+    ...(plusOn
+      ? PLUS_BADGES.map((badge) => ({
+          k: badge.name,
+          s: isPlus ? 'Plus' : 'Plus only',
+          ico: isPlus ? <Crown size={22} aria-hidden="true" /> : <Lock size={20} aria-hidden="true" />,
+          bg: isPlus ? '#f59e0b' : '',
+          locked: !isPlus,
+          plusOnly: true,
+        }))
+      : []),
   ];
   return (
     <div className="pf-page p15-tab">
       <SimpleNav title="Badges" onBack={api.back} />
+      <PlusStateNote loading={plus.loading} offline={plus.offline} error={plus.error} onRetry={plus.refresh} />
       <div className="p15-badges">
         {badges.map((b) => (
-          <button key={b.k} type="button" className="p15-badge hit-44" onClick={() => T(api, b.locked ? `${b.k}: locked until you earn it` : `${b.k} equipped`)}>
+          <button
+            key={b.k}
+            type="button"
+            className="p15-badge hit-44"
+            onClick={() => {
+              if (b.plusOnly && !isPlus) { api.go('plus-sheet'); return; }
+              T(api, b.locked ? `${b.k}: locked until you earn it` : `${b.k} equipped`);
+            }}
+          >
             <span className={`p15-badge-ico${b.locked ? ' locked' : ''}`} style={b.bg ? { background: b.bg } : undefined} aria-hidden="true">{b.ico}</span>
             <span className="p15-badge-k">{b.k}</span>
+            {b.plusOnly && !isPlus ? <LockMark /> : null}
           </button>
         ))}
       </div>
@@ -637,43 +749,98 @@ export function ProfileBadges({ api }: { api: Api }) {
 
 /* ------------------------------------------------------------------ 466 */
 export function ProfileThemes({ api }: { api: Api }) {
-  const themes = [
-    { k: 'Emerald', cls: 'pf-theme-green', lock: false, on: true },
-    { k: 'Sunset', cls: 'pf-theme-sunset', lock: true, on: false },
-    { k: 'Ocean', cls: 'pf-theme-ocean', lock: true, on: false },
-    { k: 'Midnight', cls: 'pf-theme-midnight', lock: true, on: false },
-  ];
-  const [cur, setCur] = useState('Emerald');
+  const plusOn = useFeature('gsu_plus');
+  const plus = usePlus(api.user?.uid);
+  const isPlus = plus.entitlement.isPlus;
+  const themes = cosmeticList('theme', plusOn, isPlus);
+  const [cur, setCur] = useCosmeticSelection('theme', isPlus);
+  const [packsOpen, setPacksOpen] = useState(false);
+  const packs = cosmeticList('sticker_pack', plusOn, isPlus);
+  const [packIds, setPackIds] = useState<string[]>(['campus-slang', 'exam-season']);
   return (
     <div className="pf-page">
-      <SimpleNav title="Themes" onBack={api.back} right={<span className="pf-seal">Plus</span>} />
+      <SimpleNav title="Themes" onBack={api.back} right={plusOn ? <span className="pf-seal">Plus</span> : undefined} />
+      <PlusStateNote loading={plus.loading} offline={plus.offline} error={plus.error} onRetry={plus.refresh} />
       <div className="pf-theme-grid">
-        {themes.map((th) => (
-          <button
-            key={th.k}
-            type="button"
-            className={`pf-theme hit-44${cur === th.k ? ' on' : ''}`}
-            onClick={() => { if (th.lock) api.go('theme-preview'); else { setCur(th.k); T(api, `${th.k} applied`); } }}
-          >
-            <span className={`pf-theme-sw ${th.cls}`}>{th.lock ? <em aria-hidden="true"><Lock size={12} /></em> : null}</span>
-            <span className="pf-theme-l">{th.k}{th.lock ? <Lock size={13} aria-hidden="true" /> : null}</span>
-          </button>
-        ))}
+        {themes.map((th) => {
+          const locked = Boolean(th.locked);
+          return (
+            <button
+              key={th.id}
+              type="button"
+              className={`pf-theme hit-44${cur === th.id ? ' on' : ''}`}
+              aria-label={locked ? `${th.name}, Plus only` : th.name}
+              onClick={() => {
+                if (locked) { api.go('plus-sheet'); return; }
+                setCur(th.id);
+                T(api, `${th.name} applied`);
+              }}
+            >
+              <span className={`pf-theme-sw ${th.className ?? ''}`}>{locked ? <em aria-hidden="true"><Lock size={12} /></em> : null}</span>
+              <span className="pf-theme-l">{th.name}{locked ? <LockMark /> : null}</span>
+            </button>
+          );
+        })}
       </div>
       <button type="button" className="pf-theme-card hit-44" onClick={() => api.go('profile-frames')}>
         <Atom size={20} aria-hidden="true" style={{ color: 'var(--pf-l2)' }} />
         <b>Profile frames</b>
         <ChevronRight size={18} aria-hidden="true" />
       </button>
-      <div style={{ marginTop: 'auto', padding: '24px 20px 30px' }}>
-        <Btn v="fill" onClick={() => api.go('plus-sheet')}>Try GSU Connect Plus</Btn>
-      </div>
+      <button type="button" className="pf-theme-card hit-44" aria-expanded={packsOpen} onClick={() => setPacksOpen((open) => !open)}>
+        <Sparkles size={20} aria-hidden="true" style={{ color: 'var(--pf-l2)' }} />
+        <b>Sticker packs</b>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+      {packsOpen ? (
+        <div className="pf-frames-grid">
+          {packs.map((pack) => {
+            const locked = Boolean(pack.locked);
+            const added = packIds.includes(pack.id);
+            return (
+              <button
+                key={pack.id}
+                type="button"
+                className={`pf-frame hit-44${added ? ' on' : ''}`}
+                aria-label={locked ? `${pack.name}, Plus only` : `${added ? 'Remove' : 'Add'} ${pack.name}`}
+                onClick={() => {
+                  if (locked) { api.go('plus-sheet'); return; }
+                  setPackIds((ids) => (ids.includes(pack.id) ? ids.filter((id) => id !== pack.id) : [...ids, pack.id]));
+                  T(api, added ? 'Pack removed' : 'Pack added');
+                }}
+              >
+                <span className="p15-badge-ico" style={{ background: locked ? '' : '#18a75a' }} aria-hidden="true">
+                  {locked ? <Lock size={18} /> : <Sparkles size={18} />}
+                </span>
+                <span className="pf-frame-k">{pack.name}</span>
+                <span className="pf-frame-s">{locked ? 'Plus' : added ? 'Added' : pack.subtitle}</span>
+                {locked ? <LockMark /> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      {plusOn ? (
+        <div style={{ marginTop: 'auto', padding: '24px 20px 30px' }}>
+          <Btn v="fill" onClick={() => api.go('plus-sheet')}>Try GSU Connect Plus</Btn>
+        </div>
+      ) : null}
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ 467 */
 export function ThemePreview({ api }: { api: Api }) {
+  const plusOn = useFeature('gsu_plus');
+  const plus = usePlus(api.user?.uid);
+  const isPlus = plus.entitlement.isPlus;
+  const theme = PROFILE_THEMES.find((item) => item.id === 'sunset') ?? PROFILE_THEMES[1];
+  const apply = () => {
+    if (plusOn && !isPlus) { api.go('plus-sheet'); return; }
+    writeCosmeticChoice('theme', theme.id);
+    T(api, 'Sunset applied');
+    api.go('profile-me');
+  };
   return (
     <div className="pf-preview">
       <div className="pf-pv-nav">
@@ -690,8 +857,8 @@ export function ThemePreview({ api }: { api: Api }) {
         <div><div className="pf-pv-v">14</div><div className="pf-pv-l">Streak</div></div>
       </div>
       <div style={{ marginTop: 'auto', padding: '24px 20px 30px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <button type="button" className="pf-fullbtn hit-44" onClick={() => { T(api, 'Sunset applied'); api.go('profile-me'); }}>Apply Sunset</button>
-        <button type="button" className="pf-fullbtn soft hit-44" onClick={() => T(api, 'Sunset tried for 24 hours')}>Try for 24 hours</button>
+        <button type="button" className="pf-fullbtn hit-44" onClick={apply}>{plusOn && !isPlus ? 'Unlock with GSU Connect Plus' : 'Apply Sunset'}</button>
+        <button type="button" className="pf-fullbtn soft hit-44" onClick={() => { if (plusOn && !isPlus) { api.go('plus-sheet'); return; } writeCosmeticChoice('theme', theme.id); T(api, 'Sunset tried for 24 hours'); }}>Try for 24 hours</button>
       </div>
     </div>
   );
@@ -699,95 +866,208 @@ export function ThemePreview({ api }: { api: Api }) {
 
 /* ------------------------------------------------------------------ 468 */
 export function ProfileFrames({ api }: { api: Api }) {
-  const frames = [
-    { k: 'Plain', s: 'free', ring: 'pf-ring-plain' },
-    { k: 'Department', s: 'free', ring: 'pf-ring-dept' },
-    { k: 'Gold', s: 'Plus', ring: 'pf-ring-gold' },
-    { k: 'Aurora', s: 'Plus', ring: 'pf-ring-aurora' },
-    { k: 'Flame', s: '14-day streak', ring: 'pf-ring-flame' },
-    { k: 'Connector', s: 'Earned', ring: 'pf-ring-conn' },
-  ];
-  const [cur, setCur] = useState('Gold');
+  const plusOn = useFeature('gsu_plus');
+  const plus = usePlus(api.user?.uid);
+  const isPlus = plus.entitlement.isPlus;
+  const frames = cosmeticList('frame', plusOn, isPlus);
+  const [cur, setCur] = useCosmeticSelection('frame', isPlus);
+  const previewRing = cur === 'gold' ? 'gold' : cur === 'aurora' ? 'aurora' : cur === 'flame' ? 'flame' : 'green';
   return (
     <div className="pf-page">
       <SimpleNav title="Profile frame" onBack={api.back} right={<button type="button" className="pf-text-btn hit-44" onClick={() => api.go('profile-edit')}>Done</button>} />
+      <PlusStateNote loading={plus.loading} offline={plus.offline} error={plus.error} onRetry={plus.refresh} />
       <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 20 }}>
-        <Pava name="Ibrahim Musa" size="lg" ring="gold" />
+        <Pava name="Ibrahim Musa" size="lg" ring={previewRing} />
       </div>
       <div className="pf-frames-grid">
-        {frames.map((f) => (
-          <button key={f.k} type="button" className={`pf-frame hit-44${cur === f.k ? ' on' : ''}`} onClick={() => { setCur(f.k); T(api, `${f.k} frame previewed`); }}>
-            <span className={`pf-frame-ring ${f.ring}`}><i /></span>
-            <span className="pf-frame-k">{f.k}</span>
-            <span className="pf-frame-s">{f.s}</span>
-          </button>
-        ))}
+        {frames.map((f) => {
+          const locked = Boolean(f.locked);
+          return (
+            <button
+              key={f.id}
+              type="button"
+              className={`pf-frame hit-44${cur === f.id ? ' on' : ''}`}
+              aria-label={locked ? `${f.name}, Plus only` : `${f.name} frame`}
+              onClick={() => {
+                if (locked) { api.go('plus-sheet'); return; }
+                setCur(f.id);
+                T(api, `${f.name} frame previewed`);
+              }}
+            >
+              <span className={`pf-frame-ring ${f.className ?? ''}`}><i /></span>
+              <span className="pf-frame-k">{f.name}</span>
+              <span className="pf-frame-s">{f.subtitle}</span>
+              {locked ? <LockMark /> : null}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ 469 (gsu_plus off at launch) */
+/* ------------------------------------------------------------------ 469 */
 export function PlusSheet({ api }: { api: Api }) {
+  const plus = usePlus(api.user?.uid);
+  const active = plus.entitlement.isPlus;
+  const end = plus.entitlement.endsAt;
+  const status = plus.entitlement.status;
+  const summary = status === 'grace'
+    ? `Plus is active. Payment failed. Grace ends ${formatPlusDate(plus.subscription?.grace_until)}.`
+    : status === 'cancelled'
+      ? `Plus stays until ${formatPlusDate(end)}. It will not renew.`
+      : status === 'paused'
+        ? `Paused for a month. Plus stays until ${formatPlusDate(end)}.`
+        : `Plus is active. Renews on ${formatPlusDate(end)}.`;
   return (
-    <BSheet title="Themes" onClose={api.back} rows={5}>
+    <BSheet title="GSU Connect Plus" onClose={api.back} rows={5}>
       <div className="pf-plus-hero">
-        <span className="pf-plus-ico green" aria-hidden="true"><Sparkles size={36} /></span>
+        <span className={`pf-plus-ico ${active ? 'gold' : 'green'}`} aria-hidden="true">{active ? <Crown size={36} /> : <Sparkles size={36} />}</span>
         <div className="pf-plus-t">GSU Connect Plus</div>
-        <div className="pf-plus-s">Make your profile yours. Core features stay free forever.</div>
+        <div className="pf-plus-s">
+          {active ? summary : 'Make your profile yours. Core features stay free forever.'}
+        </div>
       </div>
+      <PlusStateNote loading={plus.loading} offline={plus.offline} error={plus.error} onRetry={plus.refresh} />
       <div style={{ marginTop: 18 }}>
         <div className="pf-plus-feature"><CheckCircle2 size={18} aria-hidden="true" />Profile themes &amp; frames</div>
         <div className="pf-plus-feature"><CheckCircle2 size={18} aria-hidden="true" />Custom sticker packs</div>
         <div className="pf-plus-feature"><CheckCircle2 size={18} aria-hidden="true" />2 streak shields a month</div>
         <div className="pf-plus-feature"><CheckCircle2 size={18} aria-hidden="true" />Exclusive badges</div>
       </div>
-      <div className="pf-sheet-cta">
-        <Btn v="fill" onClick={() => api.go('plus-pay')}>₦500 / month</Btn>
-      </div>
-      <div className="pf-fine">Cancel anytime in Settings</div>
+      {active ? (
+        <>
+          <div className="pf-planbox">
+            <div className="pf-planline"><span>Plan</span><b>{PLUS_PLANS[plus.subscription?.plan ?? 'monthly'].label}</b></div>
+            <div className="pf-planline"><span>{status === 'cancelled' ? 'Ends' : status === 'paused' ? 'Paused until' : 'Renews'}</span><span>{formatPlusDate(end)}</span></div>
+            <div className="pf-planline"><span>Streak shields</span><span>{plus.entitlement.shieldsAvailable} this month</span></div>
+          </div>
+          <div className="pf-sheet-cta">
+            <Btn v="fill" onClick={() => api.go('plus-manage')}>Manage plan</Btn>
+          </div>
+          <div className="pf-fine">Cancel any time in Settings</div>
+        </>
+      ) : (
+        <>
+          <div className="pf-sheet-cta" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <Btn v="fill" onClick={() => { setChosenPlan('monthly'); api.go('plus-pay'); }}>₦500 / month</Btn>
+            <Btn v="gray" onClick={() => { setChosenPlan('yearly'); api.go('plus-pay'); }}>₦4,500 / year</Btn>
+          </div>
+          <div className="pf-fine">Renews on the same date each month. We email you 3 days before renewal. Cancel anytime in Settings</div>
+        </>
+      )}
     </BSheet>
   );
 }
 
 /* ------------------------------------------------------------------ 470 */
 export function PlusPay({ api }: { api: Api }) {
-  const [plan, setPlan] = useState<'month' | 'year'>('month');
+  const plus = usePlus(api.user?.uid);
+  const [plan, setPlan] = useState<PlusPlan>(() => getChosenPlan());
   const [method, setMethod] = useState<'card' | 'bank'>('card');
+  const [busy, setBusy] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+  const chosen = PLUS_PLANS[plan];
+  const last4 = plus.subscription?.card_last4 ?? null;
+
+  useEffect(() => {
+    let alive = true;
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get('reference') || params.get('trxref');
+    if (!reference) return;
+    setVerifying(true);
+    setError(null);
+    verifyPlusPayment(reference)
+      .then((result) => {
+        if (!alive) return;
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('reference');
+          url.searchParams.delete('trxref');
+          window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        } catch { /* keep the URL if history is unavailable */ }
+        plus.refresh();
+        if (result.status === 'success') api.go('plus-paid');
+        else api.go('plus-failed');
+      })
+      .catch((err: unknown) => {
+        if (!alive) return;
+        const known = err as { message?: string; offline?: boolean };
+        setOffline(Boolean(known?.offline));
+        setError(known?.message || 'Could not check your payment. Try again.');
+      })
+      .finally(() => {
+        if (alive) setVerifying(false);
+      });
+    return () => { alive = false; };
+  }, []);
+
+  const pay = () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setOffline(false);
+    setChosenPlan(plan);
+    initializePlusCheckout(plan)
+      .then((result) => {
+        if (!result.authorization_url) throw new Error('Paystack did not return a payment link. Try again.');
+        window.location.href = result.authorization_url;
+      })
+      .catch((err: unknown) => {
+        const known = err as { message?: string; offline?: boolean };
+        setBusy(false);
+        setOffline(Boolean(known?.offline));
+        setError(known?.message || 'Could not start the payment. Try again.');
+      });
+  };
+
   return (
     <BSheet title="GSU Connect Plus" onClose={api.back} rows={4}>
+      <PlusStateNote loading={plus.loading} offline={plus.offline} error={plus.error} onRetry={plus.refresh} />
       <div style={{ padding: '0 20px' }}>
         <div className="p15-seg">
-          <button type="button" className={`p15-seg-i hit-44${plan === 'month' ? ' on' : ''}`} onClick={() => setPlan('month')}>₦500 / month</button>
-          <button type="button" className={`p15-seg-i hit-44${plan === 'year' ? ' on' : ''}`} onClick={() => setPlan('year')}>₦4,500 / year</button>
+          <button type="button" className={`p15-seg-i hit-44${plan === 'monthly' ? ' on' : ''}`} onClick={() => setPlan('monthly')}>₦500 / month</button>
+          <button type="button" className={`p15-seg-i hit-44${plan === 'yearly' ? ' on' : ''}`} onClick={() => setPlan('yearly')}>₦4,500 / year</button>
         </div>
       </div>
       <div className="pf-planbox">
-        <div className="pf-planline"><span>Plus, {plan === 'month' ? '1 month' : '1 year'}</span><b>{plan === 'month' ? '₦500' : '₦4,500'}</b></div>
-        <div className="pf-planline"><span>Renews</span><span>21 Jan</span></div>
+        <div className="pf-planline"><span>Plus, {plan === 'monthly' ? '1 month' : '1 year'}</span><b>{chosen.shortLabel}</b></div>
+        <div className="pf-planline"><span>Renews</span><span>{formatPlusDate(periodEndFor(plan))}</span></div>
+        <div className="pf-planline"><span>Total</span><b>{chosen.shortLabel}</b></div>
       </div>
       <button type="button" className={`pf-payopt hit-44${method === 'card' ? ' on' : ''}`} onClick={() => setMethod('card')}>
-        <CreditCard size={18} aria-hidden="true" /><b>Card ····4242</b>{method === 'card' ? <Check size={18} strokeWidth={2.6} aria-hidden="true" style={{ color: '#18a75a' }} /> : null}
+        <CreditCard size={18} aria-hidden="true" /><b>{last4 ? `Card ····${last4}` : 'Card'}</b>{method === 'card' ? <Check size={18} strokeWidth={2.6} aria-hidden="true" style={{ color: '#18a75a' }} /> : null}
       </button>
       <button type="button" className={`pf-payopt hit-44${method === 'bank' ? ' on' : ''}`} onClick={() => setMethod('bank')}>
         <Landmark size={18} aria-hidden="true" /><b>Bank transfer</b>{method === 'bank' ? <Check size={18} strokeWidth={2.6} aria-hidden="true" style={{ color: '#18a75a' }} /> : null}
       </button>
+      {verifying ? <div className="pf-note fill" role="status">Checking your payment…</div> : null}
+      {offline && error ? <div className="pf-note fill" role="status">You&apos;re offline. Check your connection and try again.</div> : null}
+      {error && !offline ? <div className="pf-note fill" role="alert">{error}</div> : null}
       <div className="pf-sheet-cta">
-        <Btn v="fill" onClick={() => { if (method === 'card') api.go('plus-paid'); else T(api, 'Bank transfer details open'); }}>Pay {plan === 'month' ? '₦500' : '₦4,500'}</Btn>
+        <Btn v="fill" onClick={pay} disabled={busy || verifying}>{busy ? 'Opening Paystack…' : `Pay ${chosen.shortLabel}`}</Btn>
       </div>
-      <div className="pf-fine">Cancel any time in Settings. No refunds for the current month.</div>
+      <div className="pf-fine">Choose card or bank transfer in Paystack. Renews on the same date each month. We email you 3 days before renewal. Cancel any time in Settings. No refunds for the current month.</div>
     </BSheet>
   );
 }
 
 /* ------------------------------------------------------------------ 471 */
 export function PlusPaid({ api }: { api: Api }) {
+  const plus = usePlus(api.user?.uid);
+  const end = plus.entitlement.endsAt;
   return (
     <div className="pf-page">
       <div className="pf-plus-hero" style={{ paddingTop: 54 }}>
         <span className="pf-plus-ico gold" aria-hidden="true"><Crown size={36} /></span>
         <div className="pf-plus-t">Welcome to Plus</div>
         <div className="pf-plus-s">Thank you for supporting GSU Connect.</div>
+      </div>
+      <PlusStateNote loading={plus.loading} offline={plus.offline} error={plus.error} onRetry={plus.refresh} />
+      <div className="pf-note gold" style={{ marginTop: 16 }}>
+        Receipt sent to your email and saved in Settings.{end ? ` Plus renews on ${formatPlusLongDate(end)}.` : ' Plus renews on the same date next month.'}
       </div>
       <div className="pf-plus-list">
         <div className="pf-plus-li"><CheckCircle2 size={18} aria-hidden="true" />Profile themes and frames</div>
@@ -805,14 +1085,24 @@ export function PlusPaid({ api }: { api: Api }) {
 
 /* ------------------------------------------------------------------ 472 */
 export function PlusFailed({ api }: { api: Api }) {
+  const plus = usePlus(api.user?.uid);
+  const plan = plus.subscription?.plan ?? getChosenPlan();
+  const amount = PLUS_PLANS[plan].shortLabel;
+  const graceDate = plus.subscription?.grace_until
+    ? formatPlusDate(plus.subscription.grace_until)
+    : formatPlusDate(new Date(Date.now() + 5 * 86_400_000));
+  const hadPlan = Boolean(plus.subscription);
   return (
     <div className="pf-page">
       <div className="pf-plus-hero" style={{ paddingTop: 54 }}>
         <span className="pf-plus-ico red" aria-hidden="true"><CreditCard size={34} /></span>
-        <div className="pf-plus-t">We couldn&apos;t take ₦500</div>
-        <div className="pf-plus-s">Your card ····4242 was declined. You still have Plus for 5 more days.</div>
+        <div className="pf-plus-t">We couldn&apos;t take {amount}</div>
+        <div className="pf-plus-s">
+          {hadPlan ? 'Your payment did not go through. You still have Plus for 5 more days.' : 'Your payment did not go through. You have not been charged.'}
+        </div>
       </div>
-      <div className="pf-note gold" style={{ marginTop: 24 }}>Grace period: Plus stays on until 26 Jan while you update your card.</div>
+      <PlusStateNote loading={plus.loading} offline={plus.offline} error={plus.error} onRetry={plus.refresh} />
+      {hadPlan ? <div className="pf-note gold" style={{ marginTop: 24 }}>Grace period: Plus stays on until {graceDate} while you update your card.</div> : <div className="pf-note fill" style={{ marginTop: 24 }}>If a payment fails, Plus stays on for 5 days before it stops.</div>}
       <div style={{ marginTop: 'auto', padding: '24px 20px 30px', display: 'flex', flexDirection: 'column', gap: 4 }}>
         <Btn v="fill" onClick={() => api.go('plus-pay')}>Update card</Btn>
         <button type="button" className="pf-plainbtn hit-44" onClick={() => api.go('profile-me')}>Maybe later</button>
@@ -823,50 +1113,178 @@ export function PlusFailed({ api }: { api: Api }) {
 
 /* ------------------------------------------------------------------ 473 */
 export function PlusManage({ api }: { api: Api }) {
+  const plus = usePlus(api.user?.uid);
+  const [showReceipts, setShowReceipts] = useState(false);
+  const [payments, setPayments] = useState<PlusPayment[]>([]);
+  const [payLoading, setPayLoading] = useState(false);
+  const [payError, setPayError] = useState<{ offline: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    const uid = api.user?.uid;
+    if (!uid) { setPayments([]); return; }
+    let alive = true;
+    setPayLoading(true);
+    setPayError(null);
+    fetchMyPlusPayments(uid)
+      .then((result) => {
+        if (!alive) return;
+        setPayments(result.payments);
+        setPayError(result.error ? { offline: result.offline, message: result.error } : null);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setPayError({ offline: typeof navigator !== 'undefined' && navigator.onLine === false, message: 'Could not load receipts.' });
+      })
+      .finally(() => { if (alive) setPayLoading(false); });
+    return () => { alive = false; };
+  }, [api.user?.uid]);
+
+  const sub = plus.subscription;
+  const status = plus.entitlement.status;
+  const statusLabel = status === 'grace' ? 'Grace' : status === 'paused' ? 'Paused' : status === 'cancelled' ? 'Cancels' : 'Active';
+  const paidWith = sub?.card_last4
+    ? `Card ····${sub.card_last4}`
+    : sub?.payment_method === 'bank_transfer' || sub?.payment_method === 'bank'
+      ? 'Bank transfer'
+      : 'Paystack';
+  const endLabel = formatPlusDate(plus.entitlement.endsAt);
+  const renewLabel = status === 'cancelled' ? 'Plus ends' : 'Next payment';
+
   return (
     <div className="pf-page">
-      <SimpleNav title="GSU Connect Plus" onBack={api.back} right={<span className="pf-seal">Active</span>} />
-      <div className="pf-planbox" style={{ marginTop: 6 }}>
-        <div className="pf-planline"><span>Plan</span><b>₦500 / month</b></div>
-        <div className="pf-planline"><span>Next payment</span><span>21 Jan</span></div>
-        <div className="pf-planline"><span>Paid with</span><span>Card ····4242</span></div>
-      </div>
-      <div style={{ marginTop: 14 }}>
-        <button type="button" className="pf-manage-row hit-44" onClick={() => api.go('plus-pay')}>
-          <span className="p15-ico" style={{ background: '#1b74e4' }} aria-hidden="true"><CreditCard size={17} /></span><b>Change card</b><ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--pf-l3)' }} />
-        </button>
-        <button type="button" className="pf-manage-row hit-44" onClick={() => T(api, 'Receipts saved list opens')}>
-          <span className="p15-ico" style={{ background: '#f59e0b' }} aria-hidden="true"><Receipt size={17} /></span><b>Receipts</b><ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--pf-l3)' }} />
-        </button>
-        <button type="button" className="pf-manage-row hit-44" onClick={() => T(api, 'Purchase restored')}>
-          <span className="p15-ico" style={{ background: '#18a75a' }} aria-hidden="true"><RefreshCw size={17} /></span><b>Restore purchase</b><ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--pf-l3)' }} />
-        </button>
-        <button type="button" className="pf-manage-row danger hit-44" onClick={() => api.go('plus-cancel')}>
-          <span className="p15-ico" style={{ background: '#e0382e' }} aria-hidden="true"><AlertCircle size={17} /></span><b>Cancel Plus</b><ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--pf-l3)' }} />
-        </button>
-      </div>
+      <SimpleNav title="GSU Connect Plus" onBack={api.back} right={sub ? <span className="pf-seal">{statusLabel}</span> : undefined} />
+      <PlusStateNote loading={plus.loading} offline={plus.offline} error={plus.error} onRetry={plus.refresh} />
+      {!plus.loading && !sub ? (
+        <>
+          <div className="pf-plus-hero" style={{ paddingTop: 24 }}>
+            <span className="pf-plus-ico green" aria-hidden="true"><Sparkles size={34} /></span>
+            <div className="pf-plus-t">You&apos;re not on Plus</div>
+            <div className="pf-plus-s">Themes, frames, card styles, stickers and 2 streak shields a month.</div>
+          </div>
+          <div className="pf-note fill">No subscription or receipts yet.</div>
+          <div style={{ marginTop: 'auto', padding: '24px 20px 30px' }}>
+            <Btn v="fill" onClick={() => api.go('plus-sheet')}>See GSU Connect Plus</Btn>
+          </div>
+        </>
+      ) : null}
+      {sub ? (
+        <>
+          <div className="pf-planbox" style={{ marginTop: 6 }}>
+            <div className="pf-planline"><span>Plan</span><b>{PLUS_PLANS[sub.plan].label}</b></div>
+            <div className="pf-planline"><span>{renewLabel}</span><span>{endLabel}</span></div>
+            <div className="pf-planline"><span>Paid with</span><span>{paidWith}</span></div>
+            <div className="pf-planline"><span>Streak shields</span><span>{plus.entitlement.shieldsAvailable} this month</span></div>
+          </div>
+          {status === 'cancelled' ? <div className="pf-note gold">Plus stays on until {endLabel}. It will not renew.</div> : null}
+          {status === 'paused' ? <div className="pf-note gold">Paused for a month. No payment next month. Plus stays on until {endLabel}.</div> : null}
+          {status === 'grace' ? <div className="pf-note gold">Payment failed. Plus stays on until {formatPlusDate(sub.grace_until)} while you update your card.</div> : null}
+          <div style={{ marginTop: 14 }}>
+            <button type="button" className="pf-manage-row hit-44" onClick={() => api.go('plus-pay')}>
+              <span className="p15-ico" style={{ background: '#1b74e4' }} aria-hidden="true"><CreditCard size={17} /></span><b>Change card</b><ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--pf-l3)' }} />
+            </button>
+            <button type="button" className="pf-manage-row hit-44" aria-expanded={showReceipts} onClick={() => setShowReceipts((open) => !open)}>
+              <span className="p15-ico" style={{ background: '#f59e0b' }} aria-hidden="true"><Receipt size={17} /></span><b>Receipts</b><ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--pf-l3)' }} />
+            </button>
+            {showReceipts ? (
+              <div className="pf-receipts">
+                {payLoading ? <div className="pf-note fill" role="status">Loading receipts…</div> : null}
+                {payError ? (
+                  <div className="pf-note fill" role={payError.offline ? 'status' : 'alert'}>
+                    {payError.offline ? 'You are offline. Receipts will show when you reconnect.' : payError.message}
+                  </div>
+                ) : null}
+                {!payLoading && !payError && payments.length === 0 ? <div className="pf-note fill">No receipts yet.</div> : null}
+                {payments.map((payment) => (
+                  <div key={payment.id} className="pf-receipt-row">
+                    <span className="pf-receipt-t">{formatPlusLongDate(payment.paid_at || payment.created_at)}</span>
+                    <span className="pf-receipt-s">{payment.status === 'success' ? 'Paid' : payment.status === 'failed' ? 'Failed' : 'Pending'} · {formatNaira(payment.amount_kobo)}</span>
+                    <span className="pf-receipt-ref">{payment.paystack_reference}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            <button type="button" className="pf-manage-row hit-44" onClick={() => { plus.refresh(); T(api, plus.subscription ? 'Purchase restored' : 'Nothing to restore'); }}>
+              <span className="p15-ico" style={{ background: '#18a75a' }} aria-hidden="true"><RefreshCw size={17} /></span><b>Restore purchase</b><ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--pf-l3)' }} />
+            </button>
+            {status === 'paused' ? (
+              <button type="button" className="pf-manage-row hit-44" onClick={() => { updatePlusPlan('resume').then(() => { plus.refresh(); T(api, 'Plus resumed'); }).catch(() => T(api, 'Could not resume Plus')); }}>
+                <span className="p15-ico" style={{ background: '#18a75a' }} aria-hidden="true"><RefreshCw size={17} /></span><b>Resume Plus</b><ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--pf-l3)' }} />
+              </button>
+            ) : null}
+            {status === 'cancelled' ? (
+              <button type="button" className="pf-manage-row hit-44" onClick={() => { setChosenPlan(sub.plan); api.go('plus-pay'); }}>
+                <span className="p15-ico" style={{ background: '#18a75a' }} aria-hidden="true"><RefreshCw size={17} /></span><b>Restart Plus</b><ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--pf-l3)' }} />
+              </button>
+            ) : (
+              <button type="button" className="pf-manage-row danger hit-44" onClick={() => api.go('plus-cancel')}>
+                <span className="p15-ico" style={{ background: '#e0382e' }} aria-hidden="true"><AlertCircle size={17} /></span><b>Cancel Plus</b><ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--pf-l3)' }} />
+              </button>
+            )}
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ 474 */
 export function PlusCancel({ api }: { api: Api }) {
+  const plus = usePlus(api.user?.uid);
+  const [busy, setBusy] = useState<'cancel' | 'pause' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+  const sub = plus.subscription;
+  const endLabel = formatPlusDate(plus.entitlement.endsAt || sub?.current_period_end);
+  const run = (action: 'cancel' | 'pause') => {
+    if (busy) return;
+    setBusy(action);
+    setError(null);
+    setOffline(false);
+    updatePlusPlan(action)
+      .then((result) => {
+        plus.refresh();
+        T(api, action === 'cancel' ? `Plus will end on ${formatPlusDate(result.subscription.current_period_end)}` : 'Paused for one month');
+        api.go('plus-manage');
+      })
+      .catch((err: unknown) => {
+        const known = err as { message?: string; offline?: boolean };
+        setOffline(Boolean(known?.offline));
+        setError(known?.message || 'Could not update your plan. Try again.');
+      })
+      .finally(() => setBusy(null));
+  };
   return (
     <div className="pf-page">
       <SimpleNav title="Cancel Plus" onBack={api.back} />
-      <div className="pf-cancel-h">Plus stays until 21 Jan</div>
-      <div className="pf-cancel-s">After that, themes and Plus frames go back to the free ones. Your badges and streak stay.</div>
-      <div className="pf-cancel-card">
-        <div className="pf-cancel-cap">ON 21 JAN YOU&apos;LL LOSE</div>
-        <div className="pf-cancel-li">Plus themes and frames</div>
-        <div className="pf-cancel-li">Custom sticker packs</div>
-        <div className="pf-cancel-li">Streak shields</div>
-      </div>
-      <div style={{ marginTop: 'auto', padding: '24px 20px 30px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <Btn v="fill" onClick={() => api.go('plus-manage')}>Keep Plus</Btn>
-        <Btn v="gray" onClick={() => T(api, 'Plus ends on 21 Jan')}>Cancel at end of month</Btn>
-        <button type="button" className="pf-plainbtn hit-44" onClick={() => T(api, 'Paused for one month')}>Pause for a month instead</button>
-      </div>
+      <PlusStateNote loading={plus.loading} offline={plus.offline} error={plus.error} onRetry={plus.refresh} />
+      {!plus.loading && !sub ? (
+        <>
+          <div className="pf-cancel-h">You&apos;re not on Plus</div>
+          <div className="pf-cancel-s">There is nothing to cancel. You can join Plus any time from Settings.</div>
+          <div style={{ marginTop: 'auto', padding: '24px 20px 30px' }}>
+            <Btn v="fill" onClick={() => api.go('plus-sheet')}>See GSU Connect Plus</Btn>
+          </div>
+        </>
+      ) : null}
+      {sub ? (
+        <>
+          <div className="pf-cancel-h">Plus stays until {endLabel}</div>
+          <div className="pf-cancel-s">After that, themes and Plus frames go back to the free ones. Your badges and streak stay.</div>
+          <div className="pf-cancel-card">
+            <div className="pf-cancel-cap">ON {endLabel.toUpperCase()} YOU&apos;LL LOSE</div>
+            <div className="pf-cancel-li">Plus themes and frames</div>
+            <div className="pf-cancel-li">Custom sticker packs</div>
+            <div className="pf-cancel-li">Streak shields</div>
+          </div>
+          {offline && error ? <div className="pf-note fill" role="status">You&apos;re offline. Check your connection and try again.</div> : null}
+          {error && !offline ? <div className="pf-note fill" role="alert">{error}</div> : null}
+          <div style={{ marginTop: 'auto', padding: '24px 20px 30px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <Btn v="fill" onClick={() => api.go('plus-manage')}>Keep Plus</Btn>
+            <Btn v="gray" onClick={() => run('cancel')} disabled={busy !== null}>{busy === 'cancel' ? 'Cancelling…' : 'Cancel at end of month'}</Btn>
+            <button type="button" className="pf-plainbtn hit-44" disabled={busy !== null} onClick={() => run('pause')}>{busy === 'pause' ? 'Pausing…' : 'Pause for a month instead'}</button>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -1021,32 +1439,49 @@ export function CardScanned({ api }: { api: Api }) {
 
 /* ------------------------------------------------------------------ 481 */
 export function CardStyles({ api }: { api: Api }) {
-  const styles = [
-    { k: 'Emerald', cls: '', lock: false },
-    { k: 'Midnight', cls: 'midnight', lock: true },
-    { k: 'Sunrise', cls: 'sunrise', lock: true },
-    { k: 'Gold', cls: 'gold', lock: true },
-  ];
-  const [cur, setCur] = useState('Emerald');
+  const plusOn = useFeature('gsu_plus');
+  const plus = usePlus(api.user?.uid);
+  const isPlus = plus.entitlement.isPlus;
+  const styles = cosmeticList('card_style', plusOn, isPlus);
+  const [cur, setCur] = useCosmeticSelection('card_style', isPlus);
+  const selected = styles.find((s) => s.id === cur) ?? CARD_STYLES[0];
+  const active = styles.find((s) => s.id === cur);
   return (
     <div className="pf-page">
-      <SimpleNav title="Card style" onBack={api.back} right={<button type="button" className="pf-text-btn hit-44" onClick={() => { T(api, `${cur} card style saved`); api.go('profile-qr'); }}>Save</button>} />
+      <SimpleNav title="Card style" onBack={api.back} right={<button type="button" className="pf-text-btn hit-44" onClick={() => { T(api, `${(active ?? selected).name} card style saved`); api.go('profile-qr'); }}>Save</button>} />
+      <PlusStateNote loading={plus.loading} offline={plus.offline} error={plus.error} onRetry={plus.refresh} />
       <div className="pf-cardprev">
-        <MemberCard style={styles.find((s) => s.k === cur)?.cls ?? ''} onClick={() => api.go('profile-qr-back')} />
+        <MemberCard style={selected.className ?? ''} onClick={() => api.go('profile-qr-back')} />
       </div>
       <div className="pf-styles-row">
-        {styles.map((s) => (
-          <button key={s.k} type="button" className="pf-style hit-44" onClick={() => { if (s.lock) api.go('plus-sheet'); else { setCur(s.k); T(api, `${s.k} previewed`); } }}>
-            <span className={`pf-style-sw ${s.cls ? `pf-member ${s.cls}` : 'pf-member'}${cur === s.k ? ' on' : ''}`} style={{ boxShadow: cur === s.k ? '0 0 0 2px var(--pf-acc)' : undefined }}>
-              {s.lock ? <em aria-hidden="true"><Lock size={9} /></em> : null}
-            </span>
-            <span>{s.k}</span>
-          </button>
-        ))}
+        {styles.map((s) => {
+          const locked = Boolean(s.locked);
+          return (
+            <button
+              key={s.id}
+              type="button"
+              className="pf-style hit-44"
+              aria-label={locked ? `${s.name}, Plus only` : `${s.name} card style`}
+              onClick={() => {
+                if (locked) { api.go('plus-sheet'); return; }
+                setCur(s.id);
+                T(api, `${s.name} previewed`);
+              }}
+            >
+              <span className={`pf-style-sw pf-member${s.className ? ` ${s.className}` : ''}${cur === s.id ? ' on' : ''}`} style={{ boxShadow: cur === s.id ? '0 0 0 2px var(--pf-acc)' : undefined }}>
+                {locked ? <em aria-hidden="true"><Lock size={9} /></em> : null}
+              </span>
+              <span>{s.name}</span>
+              {locked ? <LockMark /> : null}
+            </button>
+          );
+        })}
       </div>
-      <div style={{ marginTop: 'auto', padding: '24px 20px 30px' }}>
-        <Btn v="fill" onClick={() => api.go('plus-sheet')}>Unlock with Plus</Btn>
-      </div>
+      {plusOn && !isPlus ? (
+        <div style={{ marginTop: 'auto', padding: '24px 20px 30px' }}>
+          <Btn v="fill" onClick={() => api.go('plus-sheet')}>Unlock with Plus</Btn>
+        </div>
+      ) : null}
     </div>
   );
 }

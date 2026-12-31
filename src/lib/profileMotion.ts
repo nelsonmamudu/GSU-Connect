@@ -672,6 +672,13 @@ html.dark .pf-preview{background:linear-gradient(180deg,#3a1d0c 0%,#5a2a12 45%,#
 .pf-plus-li svg{width:18px;height:18px;color:#25c26e;flex:0 0 18px}
 .pf-plus-feature{display:flex;align-items:center;gap:10px;margin:0 24px 10px;font-size:14px}
 .pf-plus-feature svg{width:18px;height:18px;color:#25c26e;flex:0 0 18px}
+.pf-lockmark{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--pf-l2);line-height:1.1}
+.pf-lockmark svg{width:12px;height:12px}
+.pf-receipts{display:flex;flex-direction:column;gap:6px;padding:4px 0 2px}
+.pf-receipt-row{display:flex;flex-direction:column;gap:2px;border-radius:14px;background:var(--pf-fill);padding:10px 12px}
+.pf-receipt-t{font-size:13px;font-weight:700;color:var(--pf-ink)}
+.pf-receipt-s{font-size:12px;color:var(--pf-l2)}
+.pf-receipt-ref{font-size:10.5px;color:var(--pf-l3);word-break:break-all}
 .pf-terms{font-size:10.5px;line-height:1.35;color:var(--pf-l2);text-align:center;padding:10px 28px 0}
 .pf-planbox{margin:12px 20px 0;border-radius:16px;background:var(--pf-fill);padding:12px 14px}
 .pf-planline{display:flex;justify-content:space-between;font-size:13px;padding:2px 0}

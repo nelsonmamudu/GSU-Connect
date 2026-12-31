@@ -25,7 +25,7 @@ insert into public.feature_flags (key, label, description, enabled) values
   ('anonymous_chat', 'Anonymous chat', 'Starting a one-to-one chat without names. Later.', false),
   ('sponsored_posts', 'Sponsored posts', 'Deals from local partners inside the feed. Hidden at launch.', false),
   ('partner_portal', 'Partner portal', 'The portal a business uses to build, pay for and read a deal. Hidden at launch.', false),
-  ('gsu_plus', 'GSU Connect Plus', 'A paid tier. Later.', false),
+  ('gsu_plus', 'GSU Connect Plus', 'The paid tier: profile themes, frames, card styles, stickers, badges and 2 streak shields a month.', true),
   ('paid_tickets', 'Paid event tickets', 'Selling tickets to events. Later.', false),
   ('live_rooms', 'Live rooms', 'Audio rooms students can join. Later.', false),
   ('wrapped', 'GSU Wrapped', 'The end-of-year summary. Later.', false),

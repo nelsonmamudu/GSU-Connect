@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useToast } from './system/Toast';
 import { useAndroidBack } from '../lib/backButton';
+import { useFeature } from '../lib/featureFlags';
 import {
   PR15_MOTION_CSS, PROFILE15_PARENT, PROFILE15_STATIC_SCREENS, pr15Route, type Profile15ScreenId,
 } from '../lib/profileMotion';
@@ -97,6 +98,7 @@ export const Profile15ChapterView: React.FC<ProfileChapterViewProps> = ({
   onOpenExternal,
 }) => {
   const toast = useToast();
+  const plusOn = useFeature('gsu_plus');
   const paneRef = useRef<HTMLDivElement | null>(null);
   const historyRef = useRef<Profile15ScreenId[]>([]);
   const dirRef = useRef<'push' | 'pop' | 'still'>('still');
@@ -151,15 +153,16 @@ export const Profile15ChapterView: React.FC<ProfileChapterViewProps> = ({
     roles,
   };
 
-  const C = SCREENS[localScreen];
-  const isStatic = PROFILE15_STATIC_SCREENS.has(localScreen);
+  const shownScreen: Profile15ScreenId = !plusOn && localScreen.startsWith('plus-') ? 'profile-themes' : localScreen;
+  const C = SCREENS[shownScreen];
+  const isStatic = PROFILE15_STATIC_SCREENS.has(shownScreen);
   return (
-    <div className="pf-root" data-profile15-screen={localScreen}>
+    <div className="pf-root" data-profile15-screen={shownScreen}>
       <style dangerouslySetInnerHTML={{ __html: PR15_MOTION_CSS }} />
       <div
         ref={paneRef}
         className={`pf-pane${isStatic ? ' pf-static-enter' : ''}`}
-        data-profile15-pane={localScreen}
+        data-profile15-pane={shownScreen}
       >
         {C ? <C api={api} /> : null}
       </div>

@@ -148,6 +148,8 @@ export interface PushedRoutesProps {
   onOpenAdminPanel?: () => void;
   /** Opens Chapter 20 role tools for accounts that hold a staff role. */
   onOpenRoleTools?: () => void;
+  /** Opens one Chapter 15 Plus screen from Settings or Profile. */
+  onOpenProfile15?: (screen: 'plus-sheet' | 'plus-manage') => void;
   onStartDm: (chatId: string) => void;
   onOpenPerson: (uid: string) => void;
   onGroupCreated: (chatId: string) => void;
@@ -400,6 +402,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
         }
         onOpenLibrary={p.onOpenLibrary}
         onOpenSettings={() => p.onNavigate('settings')}
+        onOpenPlus={p.onOpenProfile15 ? () => { p.onOpenProfile15?.('plus-sheet'); } : undefined}
         onOpenSaved={() => p.onNavigate('settings/saved')}
         onOpenReview={p.canReview ? () => p.onNavigate('review') : undefined}
         onOpenAdminPanel={p.onOpenAdminPanel}
@@ -445,6 +448,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
         onOpenReview={p.canReview ? () => p.onNavigate('review') : undefined}
         onOpenAdminPanel={p.onOpenAdminPanel}
         onOpenRoleTools={p.onOpenRoleTools}
+        onOpenPlus={p.onOpenProfile15 ? () => { p.onOpenProfile15?.('plus-sheet'); } : undefined}
         reviewCount={pendingUsers.length}
         canReview={p.canReview}
         canAccessAdmin={p.canAccessAdmin}
