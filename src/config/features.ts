@@ -178,12 +178,12 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
   },
   gsu_plus: {
     label: 'GSU Connect Plus',
-    description: 'A paid tier. Later.',
-    defaultEnabled: false,
-    atLaunch: false,
-    enforcement: 'not-built',
+    description: 'The paid tier: profile themes, frames, card styles, stickers, badges and 2 streak shields a month.',
+    defaultEnabled: true,
+    atLaunch: true,
+    enforcement: 'trigger',
+    tables: ['gsu_plus_subscriptions', 'gsu_plus_payments'],
     screens: ['plus-pay', 'plus-paid', 'plus-failed', 'plus-manage', 'plus-cancel', 'plus-sheet'],
-    beforeTurningOn: 'A paying product, store rules for digital goods, and a refund path.',
   },
   paid_tickets: {
     label: 'Paid event tickets',

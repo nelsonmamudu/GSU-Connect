@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Share2,
   Settings,
+  Sparkles,
   Users,
 } from 'lucide-react';
 import { fetchMoments, fetchMyConfessions } from '../services/supabaseService';
@@ -67,6 +68,7 @@ interface ProfileViewProps {
   onOpenReview?: () => void;
   onAddMoment?: () => void;
   onOpenSettings?: () => void;
+  onOpenPlus?: () => void;
   onOpenSaved?: () => void;
   onOpenLibrary?: () => void;
   canReview?: boolean;
@@ -99,6 +101,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   stats,
   filesDownloadedCount = 0,
   onOpenSettings,
+  onOpenPlus,
   onOpenSaved,
   onOpenLibrary,
   onOpenReview,
@@ -110,6 +113,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
 }) => {
   const momentsEnabled = useFeature('moments');
   const confessionsEnabled = useFeature('confessions');
+  const plusEnabled = useFeature('gsu_plus');
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
   const [profileSheet, setProfileSheet] = useState<'card' | 'posts' | 'moments' | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -498,6 +502,22 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
             )}
           </ListGroup>
         </section>
+      )}
+
+      {plusEnabled && onOpenPlus && (
+        <div className="pt-1">
+          <ListGroup>
+            <ListRow
+              icon={Sparkles}
+              tone="gold"
+              title="GSU Connect Plus"
+              subtitle="Themes, frames and 2 streak shields a month"
+              wrap
+              chevron
+              onClick={onOpenPlus}
+            />
+          </ListGroup>
+        </div>
       )}
 
       {onOpenSettings && (

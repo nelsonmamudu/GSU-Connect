@@ -22,7 +22,7 @@ turning it on is a QA pass and not a project.
 | `anonymous_chat` | Anonymous chat | off | not built yet | 2 screens |
 | `sponsored_posts` | Sponsored posts | **off** | RPC guard on `deal_code` | 5 screens |
 | `partner_portal` | Partner portal | **off** | not built yet | 5 screens |
-| `gsu_plus` | GSU Connect Plus | off | not built yet | 6 screens |
+| `gsu_plus` | GSU Connect Plus | on | table trigger (`gsu_plus_subscriptions`, `gsu_plus_payments`) | 6 screens |
 | `paid_tickets` | Paid tickets | off | not built yet | 6 screens |
 | `live_rooms` | Live rooms | on | table trigger (`live_rooms`) | 7 screens |
 | `wrapped` | Wrapped | off | not built yet | 2 screens |

@@ -2602,6 +2602,11 @@ export function MainShell() {
     }
   };
 
+  const openProfile15 = (screen: Profile15ScreenId) => {
+    if (tabBeforeProfile15Ref.current === null) tabBeforeProfile15Ref.current = activeTab;
+    setProfile15Screen(screen);
+  };
+
   const closeProfile15 = (restoreTab = true) => {
     setProfile15Screen(null);
     if (tabBeforeProfile15Ref.current) {
@@ -2915,6 +2920,7 @@ export function MainShell() {
           setStaffScreen('role-tools');
         }
       : undefined,
+    onOpenProfile15: openProfile15,
     canAccessAdmin: permissions.canAccessAdminPanel || isFounder,
     activePostId: activePostId,
     activePerson,
