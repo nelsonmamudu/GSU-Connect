@@ -1,9 +1,5 @@
 import React from 'react';
-import {
-  X, Settings, Timer, Sparkles, SwitchCamera, ChevronLeft, ChevronRight, ChevronDown,
-  Download, Pencil, Ghost, MapPin, BarChart3, Clock, Search, RefreshCw, Zap,
-  RotateCcw, Volume2, Image as ImageIcon, Check, Play, Plus,
-} from 'lucide-react';
+import { X, Search } from 'lucide-react';
 import type { AppUser } from '../types';
 import { useAndroidBack } from '../lib/backButton';
 import { CREATE07_PARENT, type Create07ScreenId } from '../lib/create07Door';
@@ -169,6 +165,165 @@ export const ImagesGlyph: Icon = (p) => (
   </svg>
 );
 
+/* ------------------------------------------------------------------ */
+/* Glyphs the app's icon set maps to the wrong shape. The design uses   */
+/* real lucide-react; the app's `final.tsx` alias carries sparkle for  */
+/* Zap, repeat for SwitchCamera / RotateCcw, gear for Settings, so    */
+/* the chapter draws the design's own paths inline.                    */
+/* ------------------------------------------------------------------ */
+
+/** Lightning bolt — the design's `Zap` (the app's Zap is a sparkle). */
+export const BoltGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="currentColor" stroke="none"
+    aria-hidden="true" {...p}>
+    <path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" />
+  </svg>
+);
+
+/** Sliders — the design's `Settings2` (the app's Settings is a gear). */
+export const SlidersGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M14 17H5" />
+    <path d="M19 7h-9" />
+    <circle cx="17" cy="17" r="3" />
+    <circle cx="7" cy="7" r="3" />
+  </svg>
+);
+
+/** Camera with rotate arrows — the design's `SwitchCamera` (the app's is repeat). */
+export const FlipCameraGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+    <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="m18 22-3-3 3-3" />
+    <path d="m6 2 3 3-3 3" />
+  </svg>
+);
+
+/** A single counter-clockwise rotate arrow — the design's `RotateCcw`. */
+export const RotateArrowGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+  </svg>
+);
+
+/** A camera with an X over it — the Clips recorder's delete control. */
+export const CameraXGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+    <circle cx="12" cy="13" r="3.5" />
+    <path d="M16 4l4 4M20 4l-4 4" />
+  </svg>
+);
+
+/** A list with a check — the sticker tray's Poll chip. */
+export const ListCheckGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M16 5H3" />
+    <path d="M16 12H3" />
+    <path d="M11 19H3" />
+    <path d="m15 18 2 2 4-4" />
+  </svg>
+);
+
+/* ------------------------------------------------------------------ */
+/* The text cursor: the design draws a small vertical "NOTES" tag      */
+/* right after the typed line. The capture has no emoji font, so the   */
+/* emoji glyph that stood there rendered as a tofu box; the tag is     */
+/* drawn as markup instead.                                            */
+/* ------------------------------------------------------------------ */
+
+export function NotesTag({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
+  return (
+    <span
+      className={`c07-notes-tag ${className}`}
+      style={style}
+      aria-hidden="true"
+    >NOTES</span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Sticker drawings. The design's sticker tiles are emoji glyphs; the  */
+/* capture has no emoji font, so they rendered as tofu. Each tile is   */
+/* drawn as its own markup, matching the design's sticker content.    */
+/* ------------------------------------------------------------------ */
+
+export const StickerFire: Icon = (p) => (
+  <svg viewBox="0 0 48 48" width={p.size ?? 34} height={p.size ?? 34} aria-hidden="true" {...p}>
+    <path d="M24 4c4 6 12 9 12 18 0 4-2 7-4 9 1-3 0-6-2-8-1 4-4 6-6 8 1-5-2-10-5-15-2 5-6 8-5 14 0 7 5 12 5 12s4-3 6-9c2-4 1-8-1-12-2 3-5 5-8 5 0-5 3-10 5-15z" fill="#ff6b35" />
+    <path d="M24 14c2 3 6 5 6 10 0 2-1 3-2 4 0-2 0-3-1-4-1 2-3 3-4 4 0-3-2-6-3-9 0 0 2 1 3 2z" fill="#ffb347" />
+  </svg>
+);
+
+export const StickerLaugh: Icon = (p) => (
+  <svg viewBox="0 0 48 48" width={p.size ?? 34} height={p.size ?? 34} aria-hidden="true" {...p}>
+    <circle cx="24" cy="24" r="20" fill="#ffd60a" />
+    <path d="M15 19c1-2 3-3 5-3" stroke="#000" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+    <path d="M28 19c1-2 3-3 5-3" stroke="#000" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+    <path d="M14 26c3 6 7 9 10 9s7-3 10-9" stroke="#000" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+    <circle cx="17" cy="22" r="2" fill="#000" />
+    <circle cx="31" cy="22" r="2" fill="#000" />
+  </svg>
+);
+
+export const StickerGrad: Icon = (p) => (
+  <svg viewBox="0 0 48 48" width={p.size ?? 34} height={p.size ?? 34} aria-hidden="true" {...p}>
+    <path d="M4 18 24 10l20 8-20 8z" fill="#0a84ff" />
+    <path d="M12 22v9c0 2 5 4 12 4s12-2 12-4v-9" fill="#5856d6" />
+    <path d="M40 18v9" stroke="#0a84ff" strokeWidth="2.4" strokeLinecap="round" />
+    <circle cx="40" cy="29" r="2.4" fill="#ffd60a" />
+  </svg>
+);
+
+export const StickerBooks: Icon = (p) => (
+  <svg viewBox="0 0 48 48" width={p.size ?? 34} height={p.size ?? 34} aria-hidden="true" {...p}>
+    <path d="M6 12c4-1 8-1 12 1v22c-4-2-8-2-12-1z" fill="#30d158" />
+    <path d="M42 12c-4-1-8-1-12 1v22c4-2 8-2 12-1z" fill="#ff9500" />
+    <path d="M18 13c4-1 8-1 12 1v22c-4-2-8-2-12-1z" fill="#bf5af2" />
+    <path d="M10 16h6M10 20h6M32 16h6M32 20h6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+);
+
+export const StickerHeart: Icon = (p) => (
+  <svg viewBox="0 0 48 48" width={p.size ?? 34} height={p.size ?? 34} aria-hidden="true" {...p}>
+    <path d="M24 42s-14-8-14-19a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 11-14 19-14 19z" fill="#ff375f" />
+  </svg>
+);
+
+export const StickerHands: Icon = (p) => (
+  <svg viewBox="0 0 48 48" width={p.size ?? 34} height={p.size ?? 34} aria-hidden="true" {...p}>
+    <circle cx="24" cy="24" r="20" fill="#2bd68c" />
+    <path d="M14 22c2-4 5-5 8-4M34 22c-2-4-5-5-8-4" stroke="#000" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+    <path d="M16 30c4 3 12 3 16 0" stroke="#000" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+    <circle cx="19" cy="20" r="2" fill="#000" />
+    <circle cx="29" cy="20" r="2" fill="#000" />
+  </svg>
+);
+
+export const StickerCry: Icon = (p) => (
+  <svg viewBox="0 0 48 48" width={p.size ?? 34} height={p.size ?? 34} aria-hidden="true" {...p}>
+    <circle cx="24" cy="24" r="20" fill="#5ac8fa" />
+    <path d="M16 19c2-2 4-2 6 0M26 19c2-2 4-2 6 0" stroke="#000" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+    <path d="M17 30c2-3 4-3 7 0M24 30c3 3 5 3 7 0" stroke="#000" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+    <path d="M17 34v4M31 34v4" stroke="#0a84ff" strokeWidth="2.4" strokeLinecap="round" />
+  </svg>
+);
+
+export const StickerSparkle: Icon = (p) => (
+  <svg viewBox="0 0 48 48" width={p.size ?? 34} height={p.size ?? 34} aria-hidden="true" {...p}>
+    <path d="M24 6c2 7 5 10 12 12-7 2-10 5-12 12-2-7-5-10-12-12 7-2 10-5 12-12z" fill="#ffd60a" />
+    <path d="M36 28c1 2 2 3 4 4-2 1-3 2-4 4-1-2-2-3-4-4 2-1 3-2 4-4z" fill="#fff" />
+  </svg>
+);
+
 
 const PHOTOS = [5, 7, 8, 6, 11, 12, 3, 1, 6, 4, 9, 2];
 
@@ -204,40 +359,43 @@ export function CircleBtn({
   );
 }
 
-/** A small avatar chip for the destination pills. */
+/** A small photo avatar with a green ring — the design's `ring="moment"` avatar. */
 export function Avatar({ n = 1, size = 26 }: { n?: number; size?: number }) {
-  const grads = [
-    'linear-gradient(135deg,#5b8def,#2f5bd3)',
-    'linear-gradient(135deg,#f2994a,#eb5757)',
-    'linear-gradient(135deg,#27ae60,#0e7a45)',
-    'linear-gradient(135deg,#9b51e0,#5b2ea6)',
-  ];
+  const pad = Math.max(1.5, Math.round(size * 0.14));
+  const total = size + pad * 2;
   return (
     <span
       className="c07-avatar"
       aria-hidden="true"
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.42), background: grads[n % grads.length] }}
+      style={{ width: total, height: total, display: 'inline-flex' }}
     >
-      {String.fromCharCode(65 + (n % 26))}
+      <span style={{ width: total, height: total, borderRadius: 9999, padding: pad, background: '#2bd68c', display: 'inline-flex' }}>
+        <span
+          style={{
+            width: size, height: size, borderRadius: 9999, overflow: 'hidden', flexShrink: 0,
+            backgroundImage: `url(${photoUrl(n)})`, backgroundSize: 'cover', backgroundPosition: 'center',
+          }}
+        />
+      </span>
     </span>
   );
 }
 
 /** A bottom sheet over the camera (stickers, music, crop toolbar). */
 export function Sheet({
-  title, children, onClose, h = 620,
+  title, children, onClose, h = 620, close = true,
 }: {
-  title?: string; children: React.ReactNode; onClose?: () => void; h?: number;
+  title?: string; children: React.ReactNode; onClose?: () => void; h?: number; close?: boolean;
 }) {
   return (
     <div className="c07-sheet">
       <div className="c07-sheet-scrim" onClick={onClose} />
-      <div className="c07-sheet-card" style={{ height: h }} role="dialog" aria-label={title}>
+      <div className="c07-sheet-card" style={{ height: `min(${h}px, 72vh)` }} role="dialog" aria-label={title}>
         <div className="c07-sheet-grab" />
         {title && (
           <div className="c07-sheet-head">
             {title}
-            {onClose && (
+            {onClose && close && (
               <button type="button" className="c07-glass c07-sheet-close hit-44" style={{ width: 32, height: 32 }} aria-label="Close" onClick={onClose}>
                 <X size={18} />
               </button>
@@ -264,7 +422,7 @@ export function SearchField({ placeholder, icon: Ic = Search }: { placeholder: s
 export function Btn({
   children, variant = 'white', size = 'sm', onClick, className = '',
 }: {
-  children: React.ReactNode; variant?: 'white' | 'glass'; size?: 'sm' | 'md'; onClick?: () => void; className?: string;
+  children: React.ReactNode; variant?: 'white' | 'glass' | 'green'; size?: 'sm' | 'md'; onClick?: () => void; className?: string;
 }) {
   return (
     <button

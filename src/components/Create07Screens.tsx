@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import {
-  X, Settings, Timer, Sparkles, SwitchCamera, ChevronLeft, ChevronRight, ChevronDown,
-  Download, Pencil, Ghost, MapPin, BarChart3, Clock, Search, RefreshCw, Zap,
-  RotateCcw, Volume2, Image as ImageIcon, Check, Play, Plus, Trash2,
+  X, Timer, Sparkles, ChevronLeft, ChevronRight, ChevronDown,
+  Download, Pencil, Ghost, MapPin, Clock, Search,
+  Volume2, Image as ImageIcon, Check, Play, Plus,
 } from 'lucide-react';
 import type { Api } from './Create07Base';
 import {
@@ -10,9 +10,10 @@ import {
   Grid3x3, TypeGlyph, MusicGlyph, CropGlyph, AtGlyph, StickerGlyph, GaugeGlyph,
   UndoGlyph, HighlighterGlyph, BrushGlyph, EraserGlyph, ScissorsGlyph,
   FaceGlyph, QuestionGlyph, ImagesGlyph,
+  BoltGlyph, SlidersGlyph, FlipCameraGlyph, RotateArrowGlyph, CameraXGlyph, ListCheckGlyph,
+  NotesTag, StickerFire, StickerLaugh, StickerGrad, StickerBooks, StickerHeart,
+  StickerHands, StickerCry, StickerSparkle,
 } from './Create07Base';
-
-void ImageIcon; void AtGlyph; void StickerGlyph;
 
 /* ================================================================== */
 /* 153 · create-camera — the camera, one swipe from Home               */
@@ -29,8 +30,8 @@ export function CreateCamera({ api }: { api: Api }) {
       <div className="c07-grad-bot" />
       <div className="c07-topbar">
         <CircleBtn icon={X} size={42} label="Close" onClick={api.back} />
-        <div className="c07-pill auto"><Zap size={14} /> Auto</div>
-        <CircleBtn icon={Settings} size={42} label="Camera tools" onClick={() => api.go('cam-tools')} />
+        <div className="c07-pill auto"><BoltGlyph size={14} /> Auto</div>
+        <CircleBtn icon={SlidersGlyph} size={42} label="Camera tools" onClick={() => api.go('cam-tools')} />
       </div>
       {mode !== 1 && (
         <div className="c07-rail">
@@ -57,7 +58,7 @@ export function CreateCamera({ api }: { api: Api }) {
         <div className="c07-bottom">
           <div className="c07-thumb" style={{ backgroundImage: `url(${photoUrl(2)})` }} />
           <CircleBtn
-            icon={SwitchCamera}
+            icon={FlipCameraGlyph}
             size={48}
             label="Flip camera"
             onClick={() => api.go('cam-tools')}
@@ -84,14 +85,14 @@ export function CreateVideo({ api }: { api: Api }) {
       <div className="c07-topbar">
         <CircleBtn icon={X} size={42} label="Close" onClick={api.back} />
         <div className="c07-pill rec"><span className="dot" /> 0:12</div>
-        <CircleBtn icon={Settings} size={42} label="Camera tools" onClick={() => api.go('cam-tools')} />
+        <CircleBtn icon={SlidersGlyph} size={42} label="Camera tools" onClick={() => api.go('cam-tools')} />
       </div>
       <div className="c07-bottom">
         <div className="c07-thumb" style={{ backgroundImage: `url(${photoUrl(2)})` }} />
-        <CircleBtn icon={SwitchCamera} size={48} label="Flip camera" onClick={() => api.go('cam-tools')} />
         <button type="button" className="c07-shutter hit-44" aria-label="Stop" onClick={() => api.go('create-captured')}>
           <div className="c07-shutter-rec" />
         </button>
+        <CircleBtn icon={FlipCameraGlyph} size={48} label="Flip camera" onClick={() => api.go('cam-tools')} />
       </div>
     </div>
   );
@@ -122,8 +123,8 @@ export function CreateCaptured({ api }: { api: Api }) {
           <CircleBtn key={t.label} icon={t.Ic} size={44} label={t.label} onClick={() => api.go(t.to)} />
         ))}
       </div>
-      {/* emoji-allow: user-content — the design's own text overlay on the captured photo */}
-      <div className="c07-text-badge">Faculty Week 🔥</div>
+      {/* the design's own text overlay on the captured photo; the cursor is the NOTES tag */}
+      <div className="c07-text-badge">Faculty Week<NotesTag style={{ transform: 'none', marginLeft: 4 }} /></div>
       <div className="c07-dest">
         <button type="button" className="c07-dest-pill moment hit-44" onClick={() => api.external('create-posted', 'Your Moment')}>
           <Avatar n={1} /> Your Moment
@@ -150,17 +151,17 @@ export function CamTools({ api }: { api: Api }) {
       <div className="c07-scrim" />
       <div className="c07-topbar">
         <CircleBtn icon={X} size={38} label="Close" onClick={api.back} />
-        <div className="c07-pill auto" style={{ visibility: 'hidden' }} />
+        <BoltGlyph size={22} />
         <div style={{ width: 38 }} />
       </div>
       <div className="c07-rail">
         {[
-          { Ic: RefreshCw, label: 'Flip' },
-          { Ic: Zap, label: 'Flash' },
+          { Ic: FlipCameraGlyph, label: 'Flip' },
+          { Ic: BoltGlyph, label: 'Flash' },
           { Ic: Timer, label: '3s' },
           { Ic: Sparkles, label: 'Effects' },
           { Ic: Grid3x3, label: 'Grid' },
-          { Ic: Settings, label: 'Settings' },
+          { Ic: SlidersGlyph, label: 'Settings' },
         ].map((t) => (
           <div key={t.label} className="c07-rail-item">
             <div className="c07-glass hit-44" style={{ width: 42, height: 42 }}>
@@ -185,7 +186,7 @@ export function CamTools({ api }: { api: Api }) {
       </div>
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 62, display: 'flex', justifyContent: 'center' }}>
         <button type="button" className="c07-shutter hit-44" style={{ width: 76, height: 76, borderWidth: 5 }} aria-label="Shutter" onClick={() => api.go('create-captured')}>
-          <div className="c07-shutter-inner" style={{ width: '100%', height: '100%' }} />
+          <div className="c07-shutter-inner" />
         </button>
       </div>
     </div>
@@ -211,9 +212,8 @@ export function EditText({ api }: { api: Api }) {
           <button key={f} type="button" className={`c07-font hit-44 ${i === font ? 'on' : ''}`} onClick={() => setFont(i)}>{f}</button>
         ))}
       </div>
-      <div style={{ position: 'absolute', left: 24, right: 24, top: 300, textAlign: 'center', fontSize: 40, fontWeight: 900, lineHeight: 1.1, letterSpacing: '-0.03em', color: '#fff', textShadow: '0 2px 12px rgba(0,0,0,.6)' }}>
-        {/* emoji-allow: user-content — the design's text overlay */}
-        Faculty Week<br />Day 1 🔥
+      <div className="c07-text-overlay" style={{ position: 'absolute', left: 24, right: 24, textAlign: 'center', fontWeight: 900, lineHeight: 1.1, letterSpacing: '-0.03em', color: '#fff', textShadow: '0 2px 12px rgba(0,0,0,.6)' }}>
+        Faculty Week<br />Day 1<NotesTag />
       </div>
       <div className="c07-colors">
         {['#fff', '#ffd60a', '#ff375f', '#30d158', '#0a84ff', '#bf5af2'].map((c, i) => (
@@ -237,22 +237,21 @@ export function EditStickers({ api }: { api: Api }) {
       <Sheet title="Stickers" onClose={api.back} h={620}>
         <SearchField placeholder="Search stickers" />
         <div className="c07-pack-row" onClick={() => api.external('sticker-packs', 'Sticker packs')}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <FaceGlyph size={18} /> Sticker packs
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#2bd68c' }}>
+            <StickerGlyph size={18} /> Sticker packs
           </span>
           <ChevronRight size={17} strokeWidth={2.6} />
         </div>
         <div className="c07-emoji-grid">
-          {/* emoji-allow: user-content — the design's sticker presets */}
-          {['🔥', '😂', '🎓', '📚', '💚', '🙌', '😭', '✨'].map((e) => (
-            <div key={e} className="c07-emoji">{e}</div>
+          {[StickerFire, StickerLaugh, StickerGrad, StickerBooks, StickerHeart, StickerHands, StickerCry, StickerSparkle].map((Ic, i) => (
+            <div key={i} className="c07-emoji"><Ic size={34} /></div>
           ))}
         </div>
         <div className="c07-tool-grid">
           {[
             { Ic: MapPin, t: 'Location' },
             { Ic: AtGlyph, t: 'Mention' },
-            { Ic: BarChart3, t: 'Poll' },
+            { Ic: ListCheckGlyph, t: 'Poll' },
             { Ic: Clock, t: 'Time' },
             { Ic: QuestionGlyph, t: 'Question' },
             { Ic: MusicGlyph, t: 'Music' },
@@ -325,7 +324,12 @@ export function EditMusic({ api }: { api: Api }) {
     <div style={{ position: 'absolute', inset: 0 }}>
       <CamBg n={4} />
       <div className="c07-scrim" />
-      <Sheet title="Music" onClose={api.back} h={600}>
+      <div className="c07-topbar">
+        <CircleBtn icon={X} size={38} label="Close" onClick={api.back} />
+        <div style={{ width: 38 }} />
+        <div style={{ width: 38 }} />
+      </div>
+      <Sheet title="Music" onClose={api.back} h={600} close={false}>
         <SearchField placeholder="Search songs" />
         <div className="c07-seg">
           {['For you', 'Trending', 'Saved'].map((s, i) => (
@@ -385,7 +389,7 @@ export function EditCrop({ api }: { api: Api }) {
         ))}
       </div>
       <div className="c07-crop-bottom">
-        <RotateCcw size={26} />
+        <RotateArrowGlyph size={26} />
         <div className="c07-crop-dial">
           <div className="c07-crop-needle" />
         </div>
@@ -407,7 +411,7 @@ export function CreateMulti({ api }: { api: Api }) {
       <div className="c07-multi-top">
         <CircleBtn icon={ChevronLeft} size={38} label="Back" onClick={api.back} />
         <span className="c07-multi-count">2 of 3</span>
-        <Btn variant="white" onClick={() => api.external('create-share', 'Post details')}>Next</Btn>
+        <Btn variant="green" onClick={() => api.external('create-share', 'Post details')}>Next</Btn>
       </div>
       <div className="c07-rail">
         {[
@@ -517,6 +521,11 @@ export function ClipTools({ api }: { api: Api }) {
     <div style={{ position: 'absolute', inset: 0 }}>
       <CamBg n={4} />
       <div className="c07-scrim" />
+      <div className="c07-topbar">
+        <CircleBtn icon={X} size={38} label="Close" onClick={api.back} />
+        <BoltGlyph size={22} />
+        <div style={{ width: 38 }} />
+      </div>
       <div className="c07-clip-sound">
         <div className="c07-pill">
           <MusicGlyph size={16} /> Add sound
@@ -524,11 +533,11 @@ export function ClipTools({ api }: { api: Api }) {
       </div>
       <div className="c07-rail">
         {[
-          { Ic: RefreshCw, label: 'Flip' },
+          { Ic: FlipCameraGlyph, label: 'Flip' },
           { Ic: GaugeGlyph, label: 'Speed' },
           { Ic: Timer, label: 'Timer' },
           { Ic: Sparkles, label: 'Effects' },
-          { Ic: Zap, label: 'Flash' },
+          { Ic: BoltGlyph, label: 'Flash' },
         ].map((t) => (
           <div key={t.label} className="c07-rail-item">
             <div className="c07-glass hit-44" style={{ width: 42, height: 42 }}>
@@ -547,7 +556,9 @@ export function ClipTools({ api }: { api: Api }) {
       </div>
       <div className="c07-length-row">
         <button type="button" className="c07-length-i hit-44">15s</button>
-        <div className="c07-length-i shutter-wrap" />
+        <button type="button" className="c07-length-i shutter-wrap hit-44" aria-label="Record" onClick={() => api.go('clip-recording')}>
+          <div className="c07-shutter-inner" />
+        </button>
         <button type="button" className="c07-length-i hit-44">30s</button>
         <button type="button" className="c07-length-i hit-44">60s</button>
       </div>
@@ -564,6 +575,11 @@ export function ClipRecording({ api }: { api: Api }) {
     <div style={{ position: 'absolute', inset: 0 }}>
       <CamBg n={4} />
       <div className="c07-scrim" />
+      <div className="c07-topbar">
+        <CircleBtn icon={X} size={38} label="Close" onClick={api.back} />
+        <div style={{ width: 38 }} />
+        <div style={{ width: 38 }} />
+      </div>
       <div className="c07-rec-progress">
         {[100, 100, 44].map((w, i) => (
           <div key={i} className="c07-rec-seg">
@@ -576,7 +592,7 @@ export function ClipRecording({ api }: { api: Api }) {
       </div>
       <div className="c07-rec-bottom">
         <button type="button" className="c07-rec-btn hit-44" aria-label="Delete last segment">
-          <Trash2 size={22} />
+          <CameraXGlyph size={22} />
         </button>
         <div className="c07-rec-shutter">
           <div className="c07-rec-shutter-inner" />
@@ -600,7 +616,7 @@ export function ClipReview({ api }: { api: Api }) {
       <div className="c07-scrim" style={{ background: 'rgba(0,0,0,.25)' }} />
       <div className="c07-review-top">
         <CircleBtn icon={ChevronLeft} size={38} label="Back" onClick={api.back} />
-        <Btn variant="white" onClick={() => api.external('clips-publish', 'Post a Clip')}>Next</Btn>
+        <Btn variant="green" onClick={() => api.external('clips-publish', 'Post a Clip')}>Next</Btn>
       </div>
       <div className="c07-rail">
         {[

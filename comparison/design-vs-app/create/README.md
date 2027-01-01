@@ -43,6 +43,36 @@ as a background-cover div, mirroring the renderer's `Photo` primitive. This is a
 stated departure: the chapter is the door and the edit studio, not the camera
 driver, so the frame is the design's plate as a cover rather than a live feed.
 
+## Departures (Pass 1 review)
+
+**Icon glyphs drawn inline.** The app aliases `lucide-react` to
+`src/components/system/icons/final.tsx`, whose glyph map carries the wrong shape
+for several icons the design uses: `Zap` is a sparkle (the design's is a lightning
+bolt), `SwitchCamera` and `RotateCcw`/`RefreshCw` are swap arrows (the design's are
+a camera-with-rotate-arrows and a single rotate arrow), and `Settings` is a gear
+(the design's `Settings2` is sliders). Rather than touch the shared icon set, the
+chapter draws the design's own lucide paths inline in `Create07Base.tsx`
+(`BoltGlyph`, `SlidersGlyph`, `FlipCameraGlyph`, `RotateArrowGlyph`,
+`CameraXGlyph`, `ListCheckGlyph`). They are markup, not CSS, so the stylesheet
+budget does not move.
+
+**Stickers and the text cursor drawn as markup.** The capture environment has no
+emoji font, so the design's emoji sticker glyphs (and the 🔥 in the text overlays)
+rendered as tofu boxes. The eight sticker tiles are drawn as their own SVG
+(`StickerFire` … `StickerSparkle`), and the text cursor the design draws as a
+small vertical tag is drawn as a `NOTES` tag (`NotesTag`) — in `edit-text` after
+"Day 1" and in `create-captured` after "Faculty Week". The 🔥 glyph itself is
+dropped from those two overlays; the tag is the design's cursor.
+
+**Mint-green action buttons.** The design's `Btn` default variant is the accent
+(mint green, `#2bd68c`, black label). The `Next` pills on `create-multi` and
+`clip-review` use a new `green` variant of the chapter's `Btn` rather than the
+white variant.
+
+**"2 of 3" spacing.** The multi-photo count reads `2 of 3` with a small
+letter-spacing so the spaces stay visible at 320.
+
+
 ## Rebuilding
 
 ```bash

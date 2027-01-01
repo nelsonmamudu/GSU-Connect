@@ -126,9 +126,9 @@ export const CREATE07_MOTION_CSS = `
 .c07-rail-item{display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff}
 .c07-rail-item .c07-glass{width:42px;height:42px}
 .c07-rail-item span{font-size:10px;font-weight:600;line-height:1}
-/* mode carousel */
-.c07-modes{display:flex;align-items:center;justify-content:center;gap:24px;margin-bottom:20px;color:#fff}
-.c07-mode{font-size:15px;font-weight:600;padding:4px 14px;border-radius:9999px;color:rgba(255,255,255,.65);border:0;background:transparent;cursor:pointer}
+/* mode carousel — five chips fit at 375 and 320 with a margin on both sides */
+.c07-modes{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:20px;padding:0 12px;color:#fff;flex-wrap:nowrap}
+.c07-mode{font-size:14px;font-weight:600;padding:4px 10px;border-radius:9999px;color:rgba(255,255,255,.65);border:0;background:transparent;cursor:pointer;white-space:nowrap;flex-shrink:0}
 .c07-mode.on{background:rgba(255,255,255,.25);color:#fff}
 /* bottom chrome row */
 .c07-bottom{position:absolute;left:0;right:0;bottom:34px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;color:#fff}
@@ -144,14 +144,19 @@ export const CREATE07_MOTION_CSS = `
 /* edit studio: right rail + bottom destination pills */
 .c07-edit-rail{position:absolute;right:16px;top:130px;display:flex;flex-direction:column;gap:12px}
 .c07-edit-rail .c07-glass{width:44px;height:44px}
-.c07-dest{position:absolute;left:16px;right:16px;bottom:36px;display:flex;align-items:center;gap:10px}
-.c07-dest-pill{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:9999px;font-size:15px;font-weight:600;border:0;cursor:pointer;flex:1}
+.c07-dest{position:absolute;left:16px;right:16px;bottom:36px;display:flex;align-items:center;gap:8px}
+.c07-dest-pill{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:9999px;font-size:15px;font-weight:600;border:0;cursor:pointer;flex:1;white-space:nowrap;overflow:hidden;padding:0 4px}
 .c07-dest-pill.ghost{flex:0 0 52px;background:#5856d6;color:#fff}
 .c07-dest-pill.moment{background:rgba(255,255,255,.25);color:#fff}
 .c07-dest-pill.post{background:#fff;color:#000}
-.c07-avatar{width:26px;height:26px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.c07-avatar{display:inline-flex;flex-shrink:0}
+/* the design's text cursor: a small vertical NOTES tag after the typed line */
+.c07-notes-tag{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#000;
+  padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.04em;
+  white-space:nowrap;transform:rotate(-3deg);box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .c07-text-badge{position:absolute;left:32px;top:300px;transform:rotate(-3deg);background:#fff;color:#000;
   padding:6px 12px;border-radius:10px;font-size:22px;font-weight:800;line-height:1.2;white-space:nowrap}
+.c07-text-overlay{position:absolute;top:300px;font-size:40px}
 /* edit screens: a top bar with Cancel / Done */
 .c07-editbar{position:absolute;left:0;right:0;top:58px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;color:#fff}
 .c07-editbar button{background:none;border:0;color:#fff;font-size:17px;font-weight:600;cursor:pointer;padding:0}
@@ -178,12 +183,12 @@ export const CREATE07_MOTION_CSS = `
 .c07-pack-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 16px;border-radius:14px;background:#2c2c2e;font-size:15px;font-weight:600;cursor:pointer}
 .c07-emoji-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
 .c07-emoji{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:16px;background:#2c2c2e;font-size:34px}
-.c07-tool-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
-.c07-tool{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:9999px;background:#3a3a3c;font-size:14px;font-weight:700}
+.c07-tool-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.c07-tool{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border-radius:9999px;background:#3a3a3c;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden}
 /* music tracks */
-.c07-seg{display:flex;gap:8px;margin-top:12px}
-.c07-seg-i{flex:1;padding:10px 0;border-radius:9999px;font-size:14px;font-weight:700;text-align:center;background:#2c2c2e;color:#a1a1a6;border:0;cursor:pointer}
-.c07-seg-i.on{background:#fff;color:#000}
+.c07-seg{display:flex;height:34px;border-radius:9999px;background:#2c2c2e;padding:3px;margin-top:12px}
+.c07-seg-i{flex:1;display:flex;align-items:center;justify-content:center;border-radius:9999px;font-size:13px;font-weight:700;text-align:center;background:transparent;color:#a1a1a6;border:0;cursor:pointer;transition:background .15s}
+.c07-seg-i.on{background:#1c1c1e;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .c07-track{display:flex;align-items:center;gap:12px;padding:10px 0}
 .c07-track-cover{display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:12px;color:#fff;flex-shrink:0}
 .c07-track-info{flex:1;min-width:0}
@@ -213,7 +218,7 @@ export const CREATE07_MOTION_CSS = `
 .c07-crop-needle{position:absolute;left:90px;top:-6px;width:2px;height:14px;background:#fff}
 /* multi-photo strip */
 .c07-multi-top{position:absolute;left:0;right:0;top:58px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;color:#fff}
-.c07-multi-count{border-radius:9999px;background:rgba(0,0,0,.45);padding:4px 12px;font-size:13px;font-weight:700}
+.c07-multi-count{border-radius:9999px;background:rgba(0,0,0,.45);padding:4px 12px;font-size:13px;font-weight:700;letter-spacing:.04em}
 .c07-multi-strip{position:absolute;left:0;right:0;bottom:44px;display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.55);padding:12px 16px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .c07-multi-thumb{position:relative;width:52px;height:64px;border-radius:10px;background-size:cover;background-position:center;background-repeat:no-repeat}
 .c07-multi-thumb.on{box-shadow:0 0 0 2px #fff}
@@ -250,7 +255,7 @@ export const CREATE07_MOTION_CSS = `
 .c07-speed-i.on{background:#fff;color:#000}
 .c07-length-row{position:absolute;left:0;right:0;bottom:60px;display:flex;align-items:center;justify-content:center;gap:24px;color:#fff}
 .c07-length-i{font-size:14px;font-weight:700;color:rgba(255,255,255,.6);background:none;border:0;cursor:pointer}
-.c07-length-i.shutter-wrap{display:flex;align-items:center;justify-content:center;width:78px;height:78px;border-radius:9999px;border:5px solid #fff}
+.c07-length-i.shutter-wrap{display:flex;align-items:center;justify-content:center;width:78px;height:78px;border-radius:9999px;border:5px solid #fff;padding:4px;background:none;cursor:pointer;flex-shrink:0}
 .c07-length-i.shutter-wrap .c07-shutter-inner{width:100%;height:100%;border-radius:18px;background:#ff375f}
 /* clip recording */
 .c07-rec-progress{position:absolute;left:16px;right:16px;top:52px;display:flex;gap:4px}
@@ -281,9 +286,28 @@ export const CREATE07_MOTION_CSS = `
 .c07-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:9999px;font-weight:600;border:0;cursor:pointer}
 .c07-btn.sm{padding:6px 16px;font-size:14px}
 .c07-btn.white{background:#fff;color:#000}
+.c07-btn.green{background:#2bd68c;color:#000}
 .c07-btn.glass{background:rgba(255,255,255,.2);color:#fff}
 /* hit target helper */
 .c07-hit{min-width:44px;min-height:44px}
 /* the recording red dot pulse uses a keyframe above; keep it contained */
+/* 320 keeps the 375 layout: reposition the edit-text overlay, tighten chips */
+@media (max-width:360px){
+  .c07-modes{gap:6px;padding:0 8px}
+  .c07-mode{font-size:12px;padding:4px 7px}
+  .c07-fonts{top:108px;gap:6px}
+  .c07-font{font-size:12px;padding:5px 10px}
+  .c07-text-overlay{top:196px;font-size:32px}
+  .c07-colors{bottom:250px;gap:8px}
+  .c07-color{width:24px;height:24px}
+  .c07-edit-bottom{height:210px}
+  .c07-editbar{padding:0 12px}
+  .c07-editbar button{padding:0 4px;white-space:nowrap}
+  .c07-tool{font-size:11px;padding:7px 2px}
+  .c07-tool-grid{gap:6px}
+  .c07-dest{gap:6px}
+  .c07-dest-pill{font-size:13px;gap:6px}
+  .c07-dest-pill.ghost{flex:0 0 44px}
+}
 @media (prefers-reduced-motion:reduce){.c07-rec-pill .dot{animation:none}}
 `;
