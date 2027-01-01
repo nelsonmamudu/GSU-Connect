@@ -330,6 +330,68 @@ both render in full.
 **Poll tile icon (row 194).** The Poll tile uses a custom `BarChartGlyph`
 (three bars on a baseline) instead of lucide's `BarChart3` (zigzag trend arrow).
 
+## Departures (Pass 3 fix turn 3, rows 186–194)
+
+**186 keyboard panel and keys.** The keyboard panel gradient changed to
+`rgba(32,62,66,.82)→rgba(24,24,26,.96)` so the teal background shows through
+at the top and the panel darkens toward the bottom (design: `rgb(32,62,66)` top,
+`rgb(32,57,67)` bottom). The key fill changed from a translucent white overlay
+to dark charcoal `#1c1c1e` with white letters (design: `rgb(28,28,30)`). A
+duplicate `.c07-tx-kb-key` base rule (translucent fill) was removed so the
+dark fill wins.
+
+**186 dots and suggestions.** The background-colour dots are now 33px and
+positioned absolutely at the keyboard top edge so they straddle the
+gradient/keyboard boundary (design: ~33 CSS px, half on gradient, half on
+keyboard). The suggestion strip is now a flex row with three equal children
+("I", "The", "Today") spread across the width, each with a tick underline
+(`::after`, 18×2px, 40% white).
+
+**186 bottom row.** The emoji and mic icons moved out of the key grid into a
+dedicated `.c07-tx-kb-safe` row: emoji button bottom-left, mic button
+bottom-right, no button background (design: plain icon buttons at the edges).
+
+**188 voice title and waveform positions.** The title, timer, recording pill,
+and waveform are now positioned with `position:absolute` at the design's
+y-coordinates: title ~80 CSS, timer ~230 CSS, "Recording…" ~305 CSS,
+waveform ~380–515 CSS (design frame 780×1688 = 2× CSS). Previously they were
+stacked too high, colliding with the title.
+
+**190/191 header avatar.** The header `min-height` increased from 44px to
+64px so the 44px avatar fits below the top edge without overflowing. The
+avatar is now a plain round photo (`.c07-up-avatar-plain` with an `<img>`)
+with no green ring (design: plain 44px round photo, no ring).
+
+**190 tab spacing and underline.** The tab row changed from `gap:8px` packed
+left to `justify-content:space-between` with `flex:1` on each tab so the three
+labels spread evenly across the width. The underline is now a
+`background-image:linear-gradient` on the `.on` tab — 70px wide, 4px tall,
+centred at the bottom (design: ~70 CSS px wide, centred on the label). The
+`::before` pseudo-element approach was abandoned because the CSS template
+literal's `\\n` escapes break pseudo-element parsing.
+
+**191 header removed.** The `UpHeader` component is no longer rendered on row
+191 — the toast ("Posted to your connections") occupies the top slot
+(design: 191 has no header row).
+
+**192 discard action alignment.** `.c07-disc-action` changed from
+`justify-content:center` to `justify-content:flex-start` with `padding:0 16px`
+and `text-align:left` so the "Discard post" / "Keep editing" labels are
+left-aligned (design: left-aligned with 16px padding).
+
+**193 content-types sheet geometry.** The sheet top moved from a `max-height`
+bottom sheet to an absolute `top:235px` position, matching the design's sheet
+top at ~206 CSS (~24% down). Row `min-height` increased from 75px to 90px
+(design: row separators 90 CSS apart). Bottom padding increased to 130px for
+the design's ~126 CSS white space below the last row.
+
+**194 create-menu sheet geometry and tile/row sizes.** The sheet top moved to
+absolute `top:166px`, matching the design's ~146 CSS. Tile icons, labels,
+row icons, and row text sizes all increased to match the design's larger
+touch targets. The sheet remains scrollable so Drafts and "Not sure which to
+use?" are reachable below the fold (design: frame cuts off at "Post a
+notice").
+
 ## Rebuilding
 
 ```bash

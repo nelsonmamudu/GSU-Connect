@@ -1406,19 +1406,25 @@ export function CreateText({ api }: { api: Api }) {
       </div>
       <div className="c07-tx-text">If you can read this, you're still not done with your assignment.</div>
       <div className="c07-tx-kb">
-        <div className="c07-tx-kb-dots">
-          {TEXT_BG.map((c, i) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={`Background ${i + 1}`}
-              className={`c07-tx-dot hit-44 ${i === bg ? 'on' : ''}`}
-              style={{ background: c }}
-              onClick={() => setBg(i)}
-            />
-          ))}
+        <div className="c07-tx-kb-sugg-strip">
+          <div className="c07-tx-kb-dots">
+            {TEXT_BG.map((c, i) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={`Background ${i + 1}`}
+                className={`c07-tx-dot hit-44 ${i === bg ? 'on' : ''}`}
+                style={{ background: c }}
+                onClick={() => setBg(i)}
+              />
+            ))}
+          </div>
+          <div className="c07-tx-kb-sugg">
+            <span className="c07-tx-kb-sugg-i">I</span>
+            <span className="c07-tx-kb-sugg-i">The</span>
+            <span className="c07-tx-kb-sugg-i">Today</span>
+          </div>
         </div>
-        <div className="c07-tx-kb-sugg">I  The  Today</div>
         <div className="c07-tx-kb-keys">
           <div className="c07-tx-kb-keyrow">{['q','w','e','r','t','y','u','i','o','p'].map((k) => <span key={k} className="c07-tx-kb-key">{k}</span>)}</div>
           <div className="c07-tx-kb-keyrow">{['a','s','d','f','g','h','j','k','l'].map((k) => <span key={k} className="c07-tx-kb-key">{k}</span>)}</div>
@@ -1432,10 +1438,10 @@ export function CreateText({ api }: { api: Api }) {
             <span className="c07-tx-kb-key space">space</span>
             <span className="c07-tx-kb-key ret">return</span>
           </div>
-          <div className="c07-tx-kb-keyrow c07-tx-kb-bottom">
-            <span className="c07-tx-kb-key icon"><SmilePlus size={18} /></span>
-            <span className="c07-tx-kb-key icon"><Mic size={18} /></span>
-          </div>
+        </div>
+        <div className="c07-tx-kb-safe">
+          <button type="button" className="c07-tx-kb-icon-btn hit-44" aria-label="Emoji"><SmilePlus size={24} /></button>
+          <button type="button" className="c07-tx-kb-icon-btn right hit-44" aria-label="Voice"><Mic size={24} /></button>
         </div>
       </div>
     </div>
@@ -1662,7 +1668,7 @@ function UpHeader() {
   return (
     <>
       <div className="c07-up-header">
-        <Avatar n={1} size={36} />
+        <span className="c07-up-avatar-plain"><img src={photoUrl(1)} alt="" style={{ width: '100%', height: '100%', borderRadius: 9999, objectFit: 'cover' }} /></span>
         <div className="c07-up-logo">
           <span className="c07-up-logo-mark"><LogoGlyph size={20} /></span>
           <span className="c07-up-logo-text">GSU Connect</span>
@@ -1715,7 +1721,6 @@ export function CreatePosted({ api }: { api: Api }) {
         <span className="c07-up-toast-text">Posted to your connections</span>
         <button type="button" className="c07-up-toast-view hit-44" onClick={() => api.external('post-detail', 'Post')}>View</button>
       </div>
-      <UpHeader />
       <UpRings />
       <div className="c07-up-card c07-up-card-191">
         <div className="c07-up-card-head">
