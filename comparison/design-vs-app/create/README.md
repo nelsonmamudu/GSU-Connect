@@ -230,6 +230,42 @@ remain.
 to chapter ids via `api.go(dest)`; Clip→`clips-create`, Anonymous→`pulse-compose`
 via `api.external`. No type casts remain.
 
+## Departures (Pass 3 fix turn, rows 186–194)
+
+**Voice background gradient (row 188).** The `.c07-vc-bg` gradient
+(`linear-gradient(to-b,#152538,#132745)`) was initially hidden behind the page
+by `z-index:-1`. The gradient is now at `z-index:0` with the voice content
+(`timer`, `wave`, `mask`, `cancel`) raised to `z-index:2` so the design's dark
+blue gradient renders above the page base.
+
+**Custom full-width bottom sheets (rows 193, 194).** The design's
+`content-types` and `create-menu` sheets are full-bleed bottom sheets flush to
+the screen edges (rounded top corners only, no grabber, no inset margins). The
+shared `Sheet` primitive has inset margins and a grabber, so these two screens
+use custom sheet containers (`.c07-ct-sheet`, `.c07-cm-sheet`) that stretch
+full-width with `border-radius:28px 28px 0 0` and no side padding. The
+`create-menu` sheet adds a centred "Create" title with a close X top-right.
+
+**190 uploading card layout.** The design's "Posting…" card is a light-grey
+rounded card with a square photo on the left and the bold "Posting…" text with
+a green progress bar on the right — no avatar/name/dept header. The card is
+rebuilt as `.c07-up-card-190` with a 72px square photo, bold text, and the
+progress bar inline.
+
+**191 posted toast position and card.** The success toast is a black pill at
+the very top of the screen (not below the header). The post card's photo is
+full-bleed (no border radius), the meta reads "Computer Science · 200L · now",
+and the avatar ring is light-grey (not green). `#FacultyWeek` is plain text
+(no brand-colored span).
+
+**Discard action sheet (row 192).** The sheet sits over a dimmed "New post"
+backdrop (grey `rgba(153,153,153,.5)`). The two action rows are joined cards:
+"Discard post" in a red tint, "Save as draft" in a green tint, with a hairline
+between them and no icons. "Keep editing" is centred below.
+
+**Create menu colors (row 194).** Clip tile uses `#ff2d55` (rose pink, not
+`#ff3b30`). Poll tile uses `#34c759`. "Create an event" row uses `#ff2d55`.
+
 ## Rebuilding
 
 ```bash
