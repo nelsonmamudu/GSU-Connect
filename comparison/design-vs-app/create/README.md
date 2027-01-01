@@ -392,6 +392,63 @@ touch targets. The sheet remains scrollable so Drafts and "Not sure which to
 use?" are reachable below the fold (design: frame cuts off at "Post a
 notice").
 
+## Departures (Pass 3 fix turn 4, rows 186–194)
+
+**186 keyboard panel height and key geometry.** `.c07-tx-kb` height set to
+313px (design: 313 CSS). Key rows set to 44px height with 12px gap (design:
+44px keys, 56px row pitch). All three duplicate `.c07-tx-kb-key` base rules
+updated so the dark fill renders correctly (design: `rgb(28,28,30)` for letter
+keys, `rgb(63,84,87)` for shift/backspace/123, `rgb(41,209,137)` for return).
+
+**186 dots positioning.** Dots moved up to straddle the panel top edge —
+top at −8px relative to the keyboard (design: dots centred on the
+gradient/keyboard boundary, ~8px above the panel top). Dot spacing tightened
+to ~41px centre-to-centre (design: 40.8px). The z-index that placed dots above
+suggestion labels was removed.
+
+**186 suggestion strip.** The suggestion labels ("I", "The", "Today") are now
+absolutely positioned at design x-coordinates (70, 175, 303 CSS). The
+`::after` underlines were removed and replaced with two 1.5px vertical tick
+marks (`.c07-tx-kb-tick`) at x 134.7 and 262, positioned below dots 2 and 5
+(design: ticks at x 134.7 and 262, y 553..574).
+
+**188 X button.** The close (X) button moved from y 24 to the title line —
+inline `top` changed from 12 to 67px so the 25px circle sits on the "Voice"
+title row (design: X circle at y 67..92 on the title line).
+
+**188 voice element positions.** Title `top` → 72px, timer `top` → 223px,
+"Recording…" subtitle `margin-top` → 23px, waveform `top` → 361px with
+height 77px, mask pill `top` → 484px (design: title 72..84, timer 223..265,
+recording 298..310, waveform 361..438, mask pill 484..537).
+
+**188 mask pill width.** Pill width set to 240px with `box-sizing:border-box`
+and increased horizontal padding so it stays on one line (design: 222 CSS
+wide, single line).
+
+**190 posting card order.** The posting card (`.c07-up-card-190`) moved above
+`<UpRings />` in the JSX so the visual order is: brand header, tabs, card,
+rings (design: card at 157..230, rings start at 257). Card height set to
+73px. A seg tab row (For You / Connections / Campus) was added between the
+header and card, matching the design's tab spacing.
+
+**191 tab row and avatar.** The seg tab row (`.c07-up-seg` + `.c07-up-seg-line`)
+was added between the toast and `<UpRings />` (design: tab labels at
+112..137, green underline at 137..143). The post avatar replaced with a plain
+photo circle (`.c07-up-avatar-plain` at 46 CSS) — no green story ring
+(design: plain 46px photo circle).
+
+**192 discard action alignment.** `.c07-disc-action` padding set to `0 24px`
+and `.c07-disc-card` left/right set to 8px so labels start at ~31.6 CSS
+(design: 24px padding inside the card).
+
+**193 subtitle line-height.** `.c07-ct-sub` line-height set to 1.15 (design:
+17.3px line pitch, not 1.4). Clip subtitle constrained to 2 lines.
+
+**194 tile and grid geometry.** `.c07-cm-tile` height set to 110px with
+`box-sizing:border-box` (design: 110px tiles). Grid padding and gap adjusted
+so tiles start at ~203 CSS. Row titles (`.c07-cm-row-title`) font-weight set
+to 400 (design: regular weight, not 600).
+
 ## Rebuilding
 
 ```bash

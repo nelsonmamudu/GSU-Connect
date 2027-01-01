@@ -1420,9 +1420,11 @@ export function CreateText({ api }: { api: Api }) {
             ))}
           </div>
           <div className="c07-tx-kb-sugg">
-            <span className="c07-tx-kb-sugg-i">I</span>
-            <span className="c07-tx-kb-sugg-i">The</span>
-            <span className="c07-tx-kb-sugg-i">Today</span>
+            <span className="c07-tx-kb-sugg-i i">I</span>
+            <span className="c07-tx-kb-tick t1" />
+            <span className="c07-tx-kb-sugg-i the">The</span>
+            <span className="c07-tx-kb-tick t2" />
+            <span className="c07-tx-kb-sugg-i today">Today</span>
           </div>
         </div>
         <div className="c07-tx-kb-keys">
@@ -1526,7 +1528,7 @@ export function CreateVoice({ api }: { api: Api }) {
   return (
     <div className="c07-vc" style={{ position: 'absolute', inset: 0 }}>
       <div className="c07-vc-bg" />
-      <div className="c07-vc-x" style={{ position: 'absolute', top: 12, left: 12, zIndex: 5 }}>
+      <div className="c07-vc-x" style={{ position: 'absolute', top: 67, left: 12, zIndex: 5 }}>
         <button type="button" className="c07-vc-x-btn hit-44" onClick={() => api.go('create-camera')}>
           <X size={22} />
         </button>
@@ -1695,7 +1697,13 @@ export function CreateUploading({ api }: { api: Api }) {
   return (
     <div className="c07-up" style={{ position: 'absolute', inset: 0, background: 'var(--bg)', color: 'var(--ink)' }}>
       <UpHeader />
-      <UpRings />
+      <div className="c07-up-seg">
+        <button type="button" className="c07-up-seg-i on hit-44">For You</button>
+        <button type="button" className="c07-up-seg-i hit-44">Connections</button>
+        <button type="button" className="c07-up-seg-i hit-44">Campus</button>
+      </div>
+      <div className="c07-up-seg-line" />
+      <UpTabBar api={api} />
       <div className="c07-up-card c07-up-card-190">
         <div className="c07-up-card-190-photo" style={{ backgroundImage: `url(${photoUrl(6)})` }} />
         <div className="c07-up-card-190-body">
@@ -1704,7 +1712,7 @@ export function CreateUploading({ api }: { api: Api }) {
         </div>
         <button type="button" className="c07-up-card-x hit-44" aria-label="Discard"><X size={18} /></button>
       </div>
-      <UpTabBar api={api} />
+      <UpRings />
     </div>
   );
 }
@@ -1721,10 +1729,16 @@ export function CreatePosted({ api }: { api: Api }) {
         <span className="c07-up-toast-text">Posted to your connections</span>
         <button type="button" className="c07-up-toast-view hit-44" onClick={() => api.external('post-detail', 'Post')}>View</button>
       </div>
+      <div className="c07-up-seg">
+        <button type="button" className="c07-up-seg-i on hit-44">For You</button>
+        <button type="button" className="c07-up-seg-i hit-44">Connections</button>
+        <button type="button" className="c07-up-seg-i hit-44">Campus</button>
+      </div>
+      <div className="c07-up-seg-line" />
       <UpRings />
       <div className="c07-up-card c07-up-card-191">
         <div className="c07-up-card-head">
-          <Avatar n={1} size={40} />
+          <span className="c07-up-avatar-plain" style={{ width: 46, height: 46 }}><img src={photoUrl(1)} alt="" style={{ width: '100%', height: '100%', borderRadius: 9999, objectFit: 'cover' }} /></span>
           <div className="c07-up-card-who">
             <div className="c07-up-card-name">Ibrahim Musa</div>
             <div className="c07-up-card-meta">Computer Science · 200L · now</div>
