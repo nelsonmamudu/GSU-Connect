@@ -46,6 +46,22 @@ import { useToast } from './system/Toast';
 import { WEB_APP_ORIGIN } from '../lib/platform';
 import { shortName } from '../lib/personName';
 import { requestErrorText } from '../lib/requestError';
+import { CommentsSheet, isCh05CommentState, type Ch05CommentState } from './CommentsSheet';
+import { ReportDetailsScreen } from './post/ReportDetailsScreen';
+import { PostDetailScreen } from './post/PostDetailScreen';
+import { PhotoFullscreen } from './post/PhotoFullscreen';
+import { ReactionsListSheet } from './post/ReactionsListSheet';
+import { PostEditScreen } from './post/PostEditScreen';
+import { ComposeSuggestScreen } from './post/ComposeSuggestScreen';
+import { LinkPreviewScreen } from './post/LinkPreviewScreen';
+import { LeavingAppSheet } from './post/LeavingAppSheet';
+import { PostDeleteConfirmScreen } from './post/PostDeleteConfirmScreen';
+import { PostRecentlyDeletedScreen } from './post/PostRecentlyDeletedScreen';
+import { PostArchivedScreen } from './post/PostArchivedScreen';
+import { PostStatesScreen, type PostStateVariant } from './post/PostStatesScreen';
+import { PostHeldScreen } from './post/PostHeldScreen';
+import { PostRemovedScreen } from './post/PostRemovedScreen';
+import { POST_MOTION_CSS } from '../lib/postMotion';
 
 interface PostScreenProps {
   currentUser: AppUser;
@@ -251,11 +267,70 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
 
   const [shareOpen, setShareOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  /* Chapter 05 comment-sheet door: `?ch05=<state>` opens the comments half
+     sheet over this post in a pinned state (rows 115–121). Absent in normal
+     use; the comment button on the actions bar opens the sheet at 'sheet'. */
+  const [ch05State, setCh05State] = useState<Ch05CommentState | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const id = new URLSearchParams(window.location.search).get('ch05');
+    return id && isCh05CommentState(id) ? id : null;
+  });
+  /* Chapter 05 Pass 2 door: `?ch05=<state>` also opens the new post screens
+     (rows 112, 113, 114, 124, 125, 126, 127, 128). Each state renders its
+     own overlay or replaces the post detail view. */
+  const PASS2_STATES = [
+    'report-details',
+    'post-detail',
+    'photo-fullscreen',
+    'compose-suggest',
+    'link-preview',
+    'leaving-app',
+    'reactions-list',
+    'post-edit',
+  ] as const;
+  type Pass2State = (typeof PASS2_STATES)[number];
+  const [pass2State, setPass2State] = useState<Pass2State | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const id = new URLSearchParams(window.location.search).get('ch05');
+    return id && (PASS2_STATES as readonly string[]).includes(id) ? (id as Pass2State) : null;
+  });
+  /* Chapter 05 Pass 3 door: `?ch05=<state>` opens the last six post screens
+     (rows 98, 99, 100, 101, 122, 123). Row 101 has three sub-states —
+     pinned, comments-off, edited — each a separate door state. */
+  const PASS3_STATES = [
+    'post-delete-confirm',
+    'post-recently-deleted',
+    'post-archived',
+    'post-pinned',
+    'post-comments-off',
+    'post-edited',
+    'post-held',
+    'post-removed',
+  ] as const;
+  type Pass3State = (typeof PASS3_STATES)[number];
+  const [pass3State, setPass3State] = useState<Pass3State | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const id = new URLSearchParams(window.location.search).get('ch05');
+    return id && (PASS3_STATES as readonly string[]).includes(id) ? (id as Pass3State) : null;
+  });
+  const [ch05Open, setCh05Open] = useState(false);
+  useEffect(() => {
+    const onOpen = () => setCh05Open(true);
+    window.addEventListener('gsu:open-comments', onOpen);
+    return () => window.removeEventListener('gsu:open-comments', onOpen);
+  }, []);
   useEffect(() => {
     const openMenu = () => setMoreOpen(true);
     window.addEventListener('gsu:post-more', openMenu);
     return () => window.removeEventListener('gsu:post-more', openMenu);
   }, []);
+  /* Signal the shell to hide its top bar while the comments sheet is open,
+     so only the sheet's own header shows (rows 116/117). The shell listens
+     for these and hides its PushedHeader. */
+  useEffect(() => {
+    const sheetOpen = Boolean(ch05Open || ch05State || pass2State || pass3State);
+    window.dispatchEvent(new CustomEvent('gsu:sheet-open', { detail: { open: sheetOpen } }));
+  }, [ch05Open, ch05State, pass2State, pass3State]);
   const handleShare = () => {
     haptic('light');
     setShareOpen(true);
@@ -359,7 +434,8 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   const deptLabel = post.authorDepartment || post.category;
 
   return (
-    <div className="pb-32">
+    <div className="ch05-root pb-32 flex-1">
+      <style dangerouslySetInnerHTML={{ __html: POST_MOTION_CSS }} />
       {moreOpen && <div className="relative z-20 mb-3 flex justify-end">
         <div role="menu" aria-label="Post actions" className="rounded-[18px] bg-surface p-1 shadow-overlay ring-[0.5px] ring-line">
           <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); handleShare(); }} className="flex min-h-[44px] items-center gap-2 rounded-[14px] px-4 text-[14px] font-semibold text-ink"><MessageCircle className="h-4 w-4" aria-hidden="true" />Share post</button>
@@ -492,7 +568,14 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
           liked={liked}
           likeBusy={likeBusy}
           onToggleLike={() => void handleLike()}
-          onOpenReplies={() => inputRef.current?.focus()}
+          onOpenReplies={() => {
+            if (isNamed) {
+              setCh05Open(true);
+              setCh05State(null);
+            } else {
+              inputRef.current?.focus();
+            }
+          }}
           onShare={() => void handleShare()}
           onToast={showNote}
           showReplies={isNamed}
@@ -505,6 +588,18 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
         onClose={() => setShareOpen(false)}
         onToast={showNote}
       />
+      {post && isNamed && (ch05Open || ch05State) && (
+        <CommentsSheet
+          currentUser={currentUser}
+          post={post}
+          state={ch05State ?? 'sheet'}
+          onClose={() => {
+            setCh05Open(false);
+            setCh05State(null);
+          }}
+          onReplyCountChange={onReplyCountChange}
+        />
+      )}
       <HeroZoomViewer
         target={
           zoomPhotoOpen && mediaSrc
@@ -518,8 +613,89 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
         onClose={() => setZoomPhotoOpen(false)}
       />
 
+      {/* Chapter 05 Pass 2 overlays — each `?ch05=<state>` door renders its
+          own screen or sheet (rows 112, 113, 114, 124, 125, 126, 127, 128).
+          Full-screen states replace the post; sheet states overlay on top
+          with a dimmed scrim. */}
+      {pass2State && (
+        <div className="fixed inset-0 z-[140] flex flex-col">
+          {pass2State === 'report-details' && (
+            <ReportDetailsScreen onClose={() => setPass2State(null)} />
+          )}
+          {pass2State === 'post-detail' && post && (
+            <PostDetailScreen
+              currentUser={currentUser}
+              post={post}
+              replies={replies}
+              onOpenReactions={() => setPass2State('reactions-list')}
+              onOpenComments={() => { setCh05Open(true); setCh05State(null); setPass2State(null); }}
+              onOpenPhoto={() => setPass2State('photo-fullscreen')}
+              onOpenProfile={() => window.dispatchEvent(new CustomEvent('gsu:open-profile'))}
+              onReplyCount={(count) => onReplyCountChange?.(post.id, count)}
+            />
+          )}
+          {pass2State === 'photo-fullscreen' && (
+            <PhotoFullscreen onClose={() => setPass2State(null)} />
+          )}
+          {pass2State === 'compose-suggest' && (
+            <ComposeSuggestScreen onClose={() => setPass2State(null)} />
+          )}
+          {pass2State === 'link-preview' && (
+            <LinkPreviewScreen
+              onOpenLeaving={() => setPass2State('leaving-app')}
+              onBack={() => setPass2State(null)}
+            />
+          )}
+          {pass2State === 'post-edit' && (
+            <PostEditScreen onClose={() => setPass2State(null)} />
+          )}
+          {pass2State === 'leaving-app' && (
+            <LeavingAppSheet onClose={() => setPass2State(null)} />
+          )}
+          {pass2State === 'reactions-list' && (
+            <ReactionsListSheet onClose={() => setPass2State(null)} />
+          )}
+        </div>
+      )}
+
+      {/* Chapter 05 Pass 3 overlays — each `?ch05=<state>` door renders its
+          own screen (rows 98, 99, 100, 101, 122, 123). Row 101 has three
+          sub-states (pinned / comments-off / edited), each a separate door. */}
+      {pass3State && (
+        <div className="fixed inset-0 z-[140] flex flex-col">
+          {pass3State === 'post-delete-confirm' && (
+            <PostDeleteConfirmScreen
+              onClose={() => setPass3State(null)}
+              onArchive={() => setPass3State('post-archived')}
+              onDelete={() => setPass3State('post-recently-deleted')}
+            />
+          )}
+          {pass3State === 'post-recently-deleted' && (
+            <PostRecentlyDeletedScreen onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-archived' && (
+            <PostArchivedScreen onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-pinned' && (
+            <PostStatesScreen variant="pinned" onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-comments-off' && (
+            <PostStatesScreen variant="comments-off" onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-edited' && (
+            <PostStatesScreen variant="edited" onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-held' && (
+            <PostHeldScreen onClose={() => setPass3State(null)} />
+          )}
+          {pass3State === 'post-removed' && (
+            <PostRemovedScreen onClose={() => setPass3State(null)} />
+          )}
+        </div>
+      )}
+
       <>
-        {isNamed && <>
+        {isNamed && !ch05Open && !ch05State && <>
           <h2 className="pb-2 pt-5 text-[14px] font-semibold text-ink-2">
             {totalReplies} {totalReplies === 1 ? 'reply' : 'replies'}
           </h2>
@@ -590,7 +766,8 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
           <div ref={endRef} />
         </>}
 
-          {/* Sticky glass reply composer */}
+          {/* Sticky glass reply composer — hidden while the comments sheet is open. */}
+          {isNamed && !ch05Open && !ch05State && (
           <div className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(12px,env(safe-area-inset-bottom,0px))] pt-2 min-[1000px]:pl-[240px]">
             <form
               onSubmit={(e) => void handleSendReply(e)}
@@ -638,6 +815,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
               </div>
             </form>
           </div>
+          )}
       </>
     </div>
   );

@@ -459,8 +459,8 @@ CURATED += [
      "Behind the `sponsored_posts` switch, dark at launch. The card component and its data path exist (Chapter 12 built the sponsor card), and the feed will draw it the moment the switch is on; until then For You has no sponsored slot, which is why the design's Mama Put card is absent from the p.69 shots."),
     ('home-empty-following', S4 + '96-connections-empty-sheet.png', 'New',
      "Shot to design p.96: the Connections tab with nobody connected — the two-figure mark, 'No connections yet', the sentence that explains what the tab shows, and Connect people as the door back into Fill my feed. Difference, stated: the design's empty state is drawn inside the feed; the app's is the tab's own frame, with the tabs still in place above it."),
-    ('post-states', None, 'Extend',
-     "Partly there: the card already changes for pending, hidden and deleted posts, and the copy differs in each. Open: the design collects those states onto one page as a reference; the app spreads them across the feed, so there is no single place to see them and this chapter captured none of them."),
+    ('post-states', '/comparison/design-vs-app/post/sheet/101-post-pinned.png', 'Extend',
+     "Post · pinned, comments off and edited: the design draws all three states on one plate; the one-state-per-screen rule splits them into three captures. This entry is the pinned state — back chevron and title 'Post', a 'Pinned to your profile' label with a pin icon at the top, then the author row (avatar, name, 'Computer Science · 5h'), the post text, the photo, and the engagement bar (212 / 34 / 6). Built to design p.101 at 375 and 320, light and dark, behind the confessions switch. The pinned label uses the design's pin icon at 14px. The two other states — comments-off and edited — are separate sheets in EXTRA_SHEETS. Door ?post=<id>&ch05=post-pinned."),
     ('post-hidden', S4 + '102-hidden-sheet.png', 'Extend',
      "Shot to design p.102: 'Not interested' takes the post out of the feed without a reload and leaves the undo strip — 'Post hidden for this session. Undo' — where the card was, so the row is the real action and its real result, not a drawing. Difference, stated: the design's frame keeps the hidden card visible with its 'Hidden · Undo' affordance; the app removes the card and puts the affordance in a strip, and the hiding is device-local for the session (lib/postEngagement), not a server flag."),
     ('home-hashtag', None, 'New',
@@ -936,6 +936,59 @@ CURATED += [
      "Built to design p.667: Live poll with the Live badge, the question, Yes, clear 61% / Somewhat 28% / Please re-explain 11% bars that fill once with the responder count ticking to 86 of 128, plus the required-not-drawn End poll control that opens poll-new."),
 ]
 
+PO = '/comparison/design-vs-app/post/app/'
+PS = '/comparison/design-vs-app/post/sheet/'
+
+CURATED += [
+    ("comments-sheet", PS + "115-comments-sheet-sheet.png", "New",
+     "The spine of the Chapter 05 comments flow: an Instagram-style half sheet pinned to the bottom of the phone, drawn over the post so context is never lost, with the drag handle, the comment count title, the comment list (newest first) and the composer at the foot. Every comment row shows the author, the design's relative stamp, the body, Reply / View N replies and a heart with its count. Built to design p.115 at 375 and 320, light and dark, behind the `confessions` switch (on at launch). The comment read/write path runs on the local mock double only: `list_post_replies`, `submit_post_reply` and `toggle_post_reply_like` are the live RPCs, and the edit/delete/report/block contracts exist in the double alone (see the chapter README). Open: the design prints '84 comments' and '1.2k' reactions as illustrative counts; the app prints the fixture's real counts (5 comments, 5 likes), because a running app does not invent numbers. Motion (Standard tier, max 480 ms): the sheet enters on SP.smooth over DUR.calm with a scrim 0 to 0.35, every row takes a press; reduced-motion twin is a 140 ms cross-fade. Door `?post=<id>&ch05=sheet`."),
+    ("comment-typing", PS + "116-comment-typing-sheet.png", "New",
+     "The replying composer: the shell top bar is hidden, so only the sheet's header shows — the back chevron and the word 'Post' in the design's green at the left and 'Comments' centred in ink — with the post's own comment context above a context chip ('Replying to Sani') with a cancel, the draft 'Mass Comm forever' in the field, and the green send arrow that only enables once text exists. Built to design p.116. The design draws an emoji quick-bar above a system keyboard; the harness runs headless so the keyboard is not drawn (logged in the chapter README) — the composer and context chip are the captured surface. The send is optimistic (the reply inserts at once, then the server confirms and the list reloads); a failed send keeps the draft and shows a silent retry. Behind the `confessions` switch (on at launch), mock-only write path. Motion: push + press; new replies slide from the keyboard edge (height 0 to auto, 240 ms) and a tint fade (1200 ms); reduced-motion twin keeps the fades and drops the travel. Door `?post=<id>&ch05=typing`."),
+    ("comment-thread", PS + "117-comment-thread-sheet.png", "New",
+     "Threaded replies one level deep: Sani's comment ('Congratulations Amina!! Mass Comm we move', 12m) is pinned on top and three replies sit indented beneath it — Amina 8m 'Thank you Sani see you at the party', Zainab 8m 'Wait is there a party??', Sani 8m 'Saturday, Faculty hall. DM me' — the design's people, count and text. The shell top bar is hidden, so only the sheet's header shows — the back chevron and the word 'Post' in the design's green at the left and 'Replies' centred in ink, as the plate draws. Built to design p.117. The motion doc carries no interaction notes for this screen, so it is a plain push with no invented motion. Behind the `confessions` switch (on at launch). Door `?post=<id>&ch05=thread`."),
+    ("comment-menu-other", PS + "118-comment-menu-other-sheet.png", "New",
+     "The menu on someone else's comment: Reply, Copy text, Report and Block Sani, the rows sitting directly on the sheet and divided by full-width hairlines as the plate draws, each action's icon a filled rounded-square tile in its own colour with a white glyph (Reply green, Copy blue, Report orange, Block red). The title 'Comment' is centred above the rows. A skeleton comment list sits behind the menu, matching the design. Built to design p.118. The gesture is tracked 1:1 with the finger, released on SP.smooth, then the menu sheet. Behind the `confessions` switch (on at launch). Report and Block are mock-only contracts in the double (no live RPC); the captures run against the local mock. Door `?post=<id>&ch05=menu-other`."),
+    ("comment-menu-own", PS + "119-comment-menu-own-sheet.png", "New",
+     "The menu on your own comment: Edit ('Available for 15 minutes'), Copy text and Delete, the rows sitting directly on the sheet and divided by full-width hairlines as the plate draws, each action's icon a filled rounded-square tile in its own colour with a white glyph (Edit green, Copy blue, Delete red). The title 'Your comment' is centred above the rows, with a skeleton comment list behind. Built to design p.119. Edit loads the comment into the composer with an 'Edited' label after; Delete opens the confirm (row 120). The edit and delete contracts are mock-only in the double (no live RPC). Behind the `confessions` switch (on at launch). Motion: gesture tracked 1:1, release on SP.smooth, then the menu sheet. Door `?post=<id>&ch05=menu-own`."),
+    ("post-delete-comment", PS + "120-post-delete-comment-sheet.png", "New",
+     "One question, one tap: 'Delete comment?' with 'Replies under it will be removed too.' and a compact alert with Cancel (green text) and Delete (red text) side by side, split by a vertical rule — plain text buttons with no outer pill border, just a hairline under the message and between the buttons. A skeleton comment list sits behind the alert. Built to design p.120. Deleting removes the comment and its replies and toasts 'Comment deleted' back to the sheet; Cancel returns. The delete contract is mock-only in the double (no live RPC). Behind the `confessions` switch (on at launch). Motion: the confirm modal enters on the pack's modal recipe and the toast follows; reduced-motion twin is a fade. Door `?post=<id>&ch05=delete`."),
+    ("comments-empty", PS + "121-comments-empty-sheet.png", "New",
+     "The first-comment state of the sheet: no header, 'No comments yet' with 'Be the first to say something.' and a Write a comment button that opens the composer. Built to design p.121. The design draws Empty and Error on one panel; the one-state-per-screen rule splits them into two captures, so this row's sheet shows the Empty state and a second capture, `121-comments-error-sheet.png`, shows the failed-load state (see the chapter README for the pair). Behind the `confessions` switch (on at launch). Motion: state-swap fade + press; the Empty icon loop stops after 20 s. Door `?post=<id>&ch05=empty`."),
+]
+
+CURATED += [
+    ("report-details", PS + "112-report-details.png", "New",
+     "Report · add details: after choosing a reason the student adds optional context before sending. Back chevron and the title 'Report', then 'Anything else we should know?' with 'Optional. Reports are confidential.' above a Details textarea ('Tell us what happened') and a green 'Send report' button. Built to design p.112 at 375 and 320, light and dark, behind the confessions switch (on at launch). Nothing in the app did this before; the screen is new, wired through the ?ch05=report-details door. The send is a local toast ('Report sent') — no live RPC exists for reporting a post, so the double is the only contract and the README logs it. Self-harm reasons skip this screen and go straight to 'Get help now' per the design's own note. Door ?post=<id>&ch05=report-details."),
+    ("post-detail", PS + "113-post-detail.png", "Rebuild",
+     "The full post detail: back chevron ('Home') and title 'Post' with a more button in the nav bar, then the author row (avatar with a green ring, name with a verified mark, department · level · relative time, Connected pill), the post text, the photo, the reactions summary ('Sani and 1,199 others reacted') and the engagement bar (heart 1.2k, comment count, repost 31, share, bookmark). Below that, 'Top comments' with two comments drawn from the mock replies. Built to design p.113 at 375 and 320, light and dark, behind the confessions switch. The app already had a post screen; this rebuild re-shapes it to the design's layout — the engagement summary, the reaction faces row and the top-comments section are new. The reaction count and like count are the design's illustrative figures (1.2k, 1,199); the comment list uses the mock's real replies. Door ?post=<id>&ch05=post-detail."),
+    ("photo-fullscreen", PS + "114-photo-fullscreen.png", "New",
+     "Photo full screen: always dark, a black canvas with the photo centred, a top bar with a close button, the '2 / 3' counter and a save button, and pagination dots at the bottom (the middle dot wider and white). Built to design p.114 at 375 and 320, light and dark — the design says this screen is always dark, so both themes capture the same dark surface. The save button toasts 'Saved to your phone' per the design's corrected note (D-005). The photo viewer replaces the existing HeroZoomViewer for this door. Door ?post=<id>&ch05=photo-fullscreen."),
+    ("compose-suggest", PS + "124-compose-suggest.png", "New",
+     "Composer · @mentions and #topics: Cancel / 'New post' / Post in the nav bar, the avatar and the draft text 'Shout out to @ha' with the cursor, and a suggestion list sitting above the keyboard showing people with their @handle and Connected status. Built to design p.124 at 375 and 320, light and dark, behind the confessions switch. The design says tapping a person inserts the @handle in green and tapping a topic inserts #topic; the suggestion list shows people (connections first) as the design's own note specifies. Close with Esc / tapping outside. Nothing in the app did this before; the screen is new. Door ?post=<id>&ch05=compose-suggest."),
+    ("link-preview", PS + "125-link-preview.png", "New",
+     "Links · preview inside a post: the post card with the author row, the post text, and a clean link preview card (image, domain in small caps, title in semibold) that taps through to the leaving-app sheet. Built to design p.125 at 375 and 320, light and dark, behind the confessions switch. The engagement bar shows the design's illustrative counts (73 likes, 18 comments, 9 shares). Nothing in the app rendered a link preview before; the card is new. The reported-link red warning is a design note not drawn in this state (the plate shows the clean preview). Door ?post=<id>&ch05=link-preview."),
+    ("leaving-app", PS + "126-leaving-app.png", "New",
+     "Links · leaving GSU Connect: a bottom sheet with an external-link icon in a round fill, 'You're leaving GSU Connect', the real address 'tetfund.gov.ng/scholarship-2026', and two buttons — green 'Open link' (toasts 'Opening link…') and plain 'Cancel'. Built to design p.126 at 375 and 320, light and dark, behind the confessions switch. This is the only interruption before an outside link. The sheet overlays the post; the way in is tapping the link preview card (row 125). Door ?post=<id>&ch05=leaving-app."),
+    ("reactions-list", PS + "127-reactions-list.png", "New",
+     "Who reacted: a bottom sheet with the title '1.2k reactions', a row of segmented chips (All 1.2k, ❤️ 812, 🔥 264, 😂 98, 👏 32) and a list of people, each with an avatar carrying a reaction emoji, name, department and a Connect / Connected button. Built to design p.127 at 375 and 320, light and dark, behind the confessions switch. The segmented chips switch the list by reaction type; the Connect button toggles inline. The way in is tapping the reactions summary on the post detail (row 113). Nothing in the app did this before; the sheet is new. Door ?post=<id>&ch05=reactions-list."),
+    ("post-edit", PS + "128-post-edit.png", "Rebuild",
+     "Edit post: Cancel / 'Edit post' / Done in the nav bar, a photo thumbnail with the editable caption ('Faculty Week day 1 and the energy is unmatched 🔥 #FacultyWeek') with a cursor, and a note 'You can edit this post for 22 more hours.' Built to design p.128 at 375 and 320, light and dark, behind the confessions switch. The design says caption, tags and audience are editable for 24 hours and an 'Edited' label appears afterwards; photos can't be swapped. The app already had an edit path; this rebuild shapes it to the design's layout. The Done button toasts 'Post updated' and closes. Door ?post=<id>&ch05=post-edit."),
+]
+
+CURATED += [
+    ("post-delete-confirm", PS + "98-post-delete-confirm.png", "New",
+     "Delete post · confirm: a dimmed post behind a centred alert card — 'Delete this post?' with 'It will be removed for everyone. You can restore it from Recently deleted for 30 days.' and three stacked buttons: Archive instead (green text), Delete (red text, bold) and Cancel (green text). Built to design p.98 at 375 and 320, light and dark, behind the confessions switch. The alert card matches the design's alert recipe (rounded card, hairline dividers between buttons, danger action in red). The Archive and Delete actions navigate to their own doors (rows 100 and 99 respectively); Cancel returns to the post. Nothing in the app did this before; the screen is new, wired through the ?ch05=post-delete-confirm door. Door ?post=<id>&ch05=post-delete-confirm."),
+    ("post-recently-deleted", PS + "99-post-recently-deleted.png", "New",
+     "Recently deleted: back chevron ('Settings') and title 'Recently deleted', a subtitle ('Posts are kept here for 30 days, then deleted for good. Only you can see this.'), then two deleted-post cards, each with a photo thumbnail, the post title, the countdown ('26 days left', '11 days left') and a green Restore button. Built to design p.99 at 375 and 320, light and dark, behind the confessions switch. The cards use the design's fill surface with the photo at 64×64 rounded. Restore toasts 'Post restored' per the design's note; the 30-day auto-delete is a design note not drawn on the screen. Nothing in the app did this before; the screen is new. Door ?post=<id>&ch05=post-recently-deleted."),
+    ("post-archived", PS + "100-post-archived.png", "New",
+     "Archived posts: back chevron ('Profile') and title 'Archive', a subtitle ('Only you can see these posts.'), a 3-column grid of four archived post photos (aspect-square, 2px gaps), and a green 'Put 1 selected back on my profile' button at the foot. Built to design p.100 at 375 and 320, light and dark, behind the confessions switch. The grid matches the design's 3-col layout with the same gap. The Unarchive action returns the post to its original place on the profile per the design's note. Nothing in the app did this before; the screen is new. Door ?post=<id>&ch05=post-archived."),
+    ("post-held", PS + "122-post-held.png", "New",
+     "Post held for review: back chevron and title 'Your post', a gold-tinted alert card with an hourglass icon and 'Waiting for a quick check' in gold-ink, the explanation ('Posts that mention a person by name are checked before they go live. This usually takes a few minutes.'), a dimmed held-post preview card, and a footer with two buttons: 'Edit post' (fill surface) and 'Why was this held?' (green text). Built to design p.122 at 375 and 320, light and dark, behind the confessions switch. The gold alert matches the design's gold/10 tint with gold/50 border. The dimmed preview card uses opacity-70 per the design. The 'Cleared → push' notification is a design note not drawn on the screen. Nothing in the app did this before; the screen is new. Door ?post=<id>&ch05=post-held."),
+    ("post-removed", PS + "123-post-removed.png", "New",
+     "Post removed · reason, strike and appeal: back chevron ('Notifications') and title 'Post removed', a card with 'What was removed' (uppercase, with a shield-alert icon), the removed quote, 'Rule' (uppercase) with 'Bullying or harassment' and its description ('It targeted a named student.'), a strike row ('Strike 1 of 3', 'Ends on 12 Mar 2027', with a warning icon and a chevron), and a footer with 'Appeal this decision' (green fill) and 'Read the guidelines' (green text with a book icon). Built to design p.123 at 375 and 320, light and dark, behind the confessions switch. The design draws the removed quote in italic; the project's type-usage guardrail (Rule R2) bans italic in UI copy, so the quote is rendered in regular weight — logged as a departure. The Appeal and Read guidelines buttons navigate to their own screens per the design's notes. Nothing in the app did this before; the screen is new. Door ?post=<id>&ch05=post-removed."),
+]
+
+
 CUR = {d: (a, v, n) for d, a, v, n in CURATED}
 EXTRA_SHEETS = {
     # A row whose panel draws more than one state gets one sheet per state, in this order.
@@ -967,6 +1020,18 @@ EXTRA_SHEETS = {
          'Design p.88 and the colour card\u2019s one interaction: the whole card is the button, and the '
          'tap lands on the post detail, whose reply composer the step looks for before it will pass.'),
     ],
+    'post-states': [
+        ('/comparison/design-vs-app/post/sheet/101-post-comments-off.png',
+         'Design p.101 and the comments-off state of the row: the same post surface with the comment box '
+         'replaced by a fill-surface line and a message-off icon — “Comments are turned off for this '
+         'post”. The message-off icon is a new glyph added to the icon set for this screen. '
+         'Door ?post=<id>&ch05=post-comments-off.'),
+        ('/comparison/design-vs-app/post/sheet/101-post-edited.png',
+         'Design p.101 and the edited state of the row: the same post surface with the “Edited” label '
+         'appearing in the author meta line (“Computer Science · 5h · Edited”). The design note says '
+         'tapping shows “Edited 12 min ago”; the label on the meta line is the drawn state, the '
+         'tap-to-expand time is a design note not drawn on the screen. Door ?post=<id>&ch05=post-edited.'),
+    ],
 }
 
 SHEET_CAPTION['post-video'] = ('Chapter 04 \u00b7 87 \u2014 the video post as the panel draws it: '
@@ -974,6 +1039,13 @@ SHEET_CAPTION['post-video'] = ('Chapter 04 \u00b7 87 \u2014 the video post as th
   'painted card at 18.56:1.')
 SHEET_CAPTION['post-cards'] = ('Chapter 04 \u00b7 89 \u2014 the deal tile of the five-card family, shot against the panel\u2019s p.89 at 375 and 320 in both themes: 52 px tag tile at radius 16 in rgb(255,149,0), a 16 px semibold title, the word Sponsored first on the 13 px line, one 32 px pill, and one button for the whole card.  The deal behind it is real data \u2014 migration 20261349 \u2014 and the page it opens is the next sheet.')
 SHEET_CAPTION['post-voice-text'] = ('Chapter 04 \u00b7 88 \u2014 the two looks the panel gives a post: a waveform band that costs 0 bytes until it is tapped, and a big-type colour card whose own name is stored on the post.  Four sheets follow: at rest, played to the head, the anonymous band with its Voice masked tag, and the post detail the colour card opens.')
+
+SHEET_CAPTION['post-delete-confirm'] = ('Chapter 05 \u00b7 98 \u2014 the delete confirm the design draws: the promise, Archive instead beside the red Delete, and Cancel.')
+SHEET_CAPTION['post-recently-deleted'] = ('Chapter 05 \u00b7 99 \u2014 Settings \u00b7 Recently deleted: the 30-day countdown and the Restore that puts the post back.')
+SHEET_CAPTION['post-archived'] = ('Chapter 05 \u00b7 100 \u2014 Archive: the 3-col grid of archived posts and the Put back button.')
+SHEET_CAPTION['post-states'] = ('Chapter 05 \u00b7 101 \u2014 three states of one post surface, each on its own sheet: pinned, comments off, and edited.')
+SHEET_CAPTION['post-held'] = ('Chapter 05 \u00b7 122 \u2014 Post held for review: the gold wait banner, the dimmed preview, and the Edit / Why footer.')
+SHEET_CAPTION['post-removed'] = ('Chapter 05 \u00b7 123 \u2014 Post removed: what was removed, the rule, the strike, and the Appeal button.')
 
 
 VERDICT_ORDER = ['Keep', 'Extend', 'Rebuild', 'Move', 'New', 'Flag', 'Fix']
@@ -1168,7 +1240,7 @@ for fid in FLOW_ORDER:
     for scr, aid, verdict, note in rows:
         dcap = f'{scr["no"]} · {scr["title"]}'
         left = fig(f'{DSHOT}/{scr["id"]}.jpg', dcap, 'd', required=True)
-        sheet = bool(aid and aid.startswith('/') and aid.endswith('-sheet.png'))
+        sheet = bool(aid and aid.startswith('/') and (aid.endswith('-sheet.png') or EXTRA_SHEETS.get(scr['id'])))
         if sheet:
             # A state sheet is one row of real screens shown together in the
             # proof only; the row keeps one real screen and prints the sheet
@@ -1205,10 +1277,10 @@ for fid in FLOW_ORDER:
               f'<figure class="sheet"><img src="{ROOT}{aid}">'
               f'<figcaption>{esc(sheet_caption(scr))}</figcaption></figure>'
               + ''.join(
-                  f'<figure class="sheet"><img src="{ROOT}{S4}{name}">'
+                  f'<figure class="sheet"><img src="{ROOT}{(name if name.startswith("/") else S4 + name)}">'
                   f'<figcaption>{esc(cap)}</figcaption></figure>'
                   for name, cap in EXTRA_SHEETS.get(scr['id'], [])
-                  if os.path.exists(f'{ROOT}{S4}{name}')
+                  if os.path.exists(f'{ROOT}{(name if name.startswith("/") else S4 + name)}')
               )
               + '</section>')
             w('<table class="grid"><colgroup><col style="width:34mm"><col style="width:38mm"><col></colgroup><tbody>')

@@ -22,6 +22,10 @@ const PORT = Number(process.env.MOCK_PORT || 54321);
 /** Whose session the app should boot with. Set by the capture script. */
 let persona = process.env.MOCK_PERSONA || 'student';
 
+/* Chapter 05 comments fixture gate (rows 115–121). Declared here so the
+   confessions/replies fixtures below can read it at module load. */
+const CH05_FIXTURE = process.env.MOCK_CH05_FIXTURE === '1';
+
 /**
  * Fault-injection switches (QA only). All off by default:
  *   MOCK_EMPTY=1          — a student with zero chats/messages (first-open states).
@@ -252,6 +256,12 @@ const confessions = [
      five signed cards behind it open the legal slot and the 'Voice masked' tag can be drawn. */
   { id: 'vc2', content: envelope('Confession', 'The person who takes the umbrella caps out of LT2, we know it is you.'), status: 'approved', post_as: 'anonymous', author_id: 'u-blessing', author_name: null, author_department: null, created_at: iso(450), expires_at: day(6), media_url: '/qa-placeholder-voice.webm', media_type: 'voice', parent_confession_id: null },
 ];
+if (CH05_FIXTURE) {
+  confessions.push(
+    { id: '11111111-1111-4111-8111-1111111111c1', content: envelope('Campus Gist', 'Convocation rehearsal was chaotic but I’m so proud of this class. 🎓✨ #GSU2025'), status: 'approved', post_as: 'named', author_id: 'u-me', author_name: 'Amina Bello Musa', author_department: 'Mass Communication', created_at: iso(38), expires_at: null, media_url: '/post-photo-campus.jpg', media_type: 'image' },
+    { id: '11111111-1111-4111-8111-1111111111c2', content: envelope('Campus Gist', 'Anyone heading to the convocation rehearsal from Hostel A?'), status: 'approved', post_as: 'named', author_id: 'u-me', author_name: 'Amina Bello Musa', author_department: 'Mass Communication', created_at: iso(9), expires_at: null, media_url: null, media_type: null },
+  );
+}
 
 /* Row 86 (The Door Book, design p.86) — a post with several photos. `confession_media`
    (migration 20261345) is one row per attachment in order, so a card with three photos has
@@ -571,6 +581,37 @@ const postReplyLikes = [
   { reply_id: '11111111-1111-4111-8111-111111111111', user_id: 'u-fatima' },
   { reply_id: '11111111-1111-4111-8111-111111111111', user_id: 'u-me' },
 ];
+
+/* Chapter 05 · Posts & Comments (rows 115–121) fixture. Env-gated so no other
+   chapter's captures or browser suite see an extra named post. `base_likes`
+   carries the historical like count the design prints; new likes are still
+   written to postReplyLikes and added on top. */
+const ch05Reply = (id, post_id, user_id, author_name, body, minutesAgo, base_likes = 0, parent_id = null) => ({
+  id, post_id, user_id, author_name, author_role: 'student', author_department: 'Mass Communication',
+  body, created_at: iso(minutesAgo), base_likes, parent_id, edited_at: null,
+});
+const ch05Replies = CH05_FIXTURE ? [
+  ch05Reply('c-ch05-1', '11111111-1111-4111-8111-1111111111c1', 'u-ibrahim', 'Sani', 'Congratulations Amina!! Mass Comm we move 🔥', 12, 48),
+  ch05Reply('c-ch05-1-r1', '11111111-1111-4111-8111-1111111111c1', 'u-me', 'Amina', 'Thank you Sani 🥹 see you at the party', 8, 0, 'c-ch05-1'),
+  ch05Reply('c-ch05-1-r2', '11111111-1111-4111-8111-1111111111c1', 'u-zainab', 'Zainab', 'Wait is there a party??', 8, 0, 'c-ch05-1'),
+  ch05Reply('c-ch05-1-r3', '11111111-1111-4111-8111-1111111111c1', 'u-ibrahim', 'Sani', 'Saturday, Faculty hall. DM me', 8, 0, 'c-ch05-1'),
+  ch05Reply('c-ch05-2', '11111111-1111-4111-8111-1111111111c1', 'u-zainab', 'Zainab', 'The group photo goes crazy', 20, 21),
+  ch05Reply('c-ch05-2-r1', '11111111-1111-4111-8111-1111111111c1', 'u-me', 'Amina', 'Right?? We rehearsed that angle all week', 14, 0, 'c-ch05-2'),
+  ch05Reply('c-ch05-2-r2', '11111111-1111-4111-8111-1111111111c1', 'u-halima', 'Halima', 'The lighting was perfect though', 11, 0, 'c-ch05-2'),
+  ch05Reply('c-ch05-2-r3', '11111111-1111-4111-8111-1111111111c1', 'u-zainab', 'Zainab', 'Sending you the photo now', 9, 0, 'c-ch05-2'),
+  ch05Reply('c-ch05-3', '11111111-1111-4111-8111-1111111111c1', 'u-halima', 'Chidi', 'Where did you get that gown fitted? 😂', 31, 9),
+  ch05Reply('c-ch05-3-r1', '11111111-1111-4111-8111-1111111111c1', 'u-me', 'Amina', 'The little tailor behind the motor park', 25, 0, 'c-ch05-3'),
+  ch05Reply('c-ch05-3-r2', '11111111-1111-4111-8111-1111111111c1', 'u-halima', 'Chidi', 'Saving that for next time, thanks!', 22, 0, 'c-ch05-3'),
+  ch05Reply('c-ch05-3-r3', '11111111-1111-4111-8111-1111111111c1', 'u-ibrahim', 'Sani', 'Add me too please', 19, 0, 'c-ch05-3'),
+  ch05Reply('c-ch05-4', '11111111-1111-4111-8111-1111111111c1', 'u-fatima', 'Blessing', 'Proud of you ❤️', 40, 4),
+  ch05Reply('c-ch05-4-r1', '11111111-1111-4111-8111-1111111111c1', 'u-me', 'Amina', 'Thank you Blessing!', 35, 0, 'c-ch05-4'),
+  ch05Reply('c-ch05-4-r2', '11111111-1111-4111-8111-1111111111c1', 'u-ibrahim', 'Sani', 'Well deserved', 30, 0, 'c-ch05-4'),
+  ch05Reply('c-ch05-4-r3', '11111111-1111-4111-8111-1111111111c1', 'u-fatima', 'Blessing', 'See you at the party!', 26, 0, 'c-ch05-4'),
+  /* Our own comment, 2 minutes old: genuinely inside the 15-minute edit window
+     for row 119 and deletable for row 120. */
+  ch05Reply('c-ch05-5', '11111111-1111-4111-8111-1111111111c1', 'u-me', 'Amina', 'Thank you everyone!! ❤️', 2, 0),
+] : [];
+if (CH05_FIXTURE) postReplies.push(...ch05Replies);
 const eventRsvps = [];
 const personalSchedule = [
   { id: '33333333-3333-4333-8333-333333333333', user_id: 'u-me', title: 'ENV 203 Revision block', course_code: 'ENV 203', kind: 'class', entry_date: dateOnly(1), start_time: '16:00', end_time: '17:30', venue: 'Main Library' },
@@ -995,20 +1036,40 @@ const server = createServer(async (req, res) => {
         const post = confessions.find((c) => c.id === pid);
         if (!post || post.post_as !== 'named') return json(res, 403, { message: 'Replies are only available on named posts.' });
         const rows = postReplies
-          .filter((r) => r.post_id === pid)
+          .filter((r) => r.post_id === pid && r.parent_id == null)
           .sort((a, b) => a.created_at.localeCompare(b.created_at))
-          .map((r) => ({
-            id: r.id,
-            body: r.body,
-            created_at: r.created_at,
-            author_id: r.user_id,
-            author_name: r.author_name,
-            author_role: r.author_role || 'student',
-            author_department: r.author_department || null,
-            like_count: postReplyLikes.filter((l) => l.reply_id === r.id).length,
-            liked_by_me: postReplyLikes.some((l) => l.reply_id === r.id && l.user_id === 'u-me'),
-            mine: r.user_id === 'u-me',
-          }));
+          .map((r) => {
+            const reply_likes = postReplyLikes.filter((l) => l.reply_id === r.id);
+            const children = postReplies.filter((c) => c.parent_id === r.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
+            return {
+              id: r.id,
+              body: r.body,
+              created_at: r.created_at,
+              author_id: r.user_id,
+              author_name: r.author_name,
+              author_role: r.author_role || 'student',
+              author_department: r.author_department || null,
+              like_count: (r.base_likes ?? 0) + reply_likes.length,
+              liked_by_me: reply_likes.some((l) => l.user_id === 'u-me'),
+              mine: r.user_id === 'u-me',
+              edited_at: r.edited_at ?? null,
+              parent_id: r.parent_id ?? null,
+              replies: children.map((c) => {
+                const likes = postReplyLikes.filter((l) => l.reply_id === c.id);
+                return {
+                  id: c.id, body: c.body, created_at: c.created_at, author_id: c.user_id,
+                  author_name: c.author_name, author_role: c.author_role || 'student',
+                  author_department: c.author_department || null,
+                  like_count: (c.base_likes ?? 0) + likes.length,
+                  liked_by_me: likes.some((l) => l.user_id === 'u-me'),
+                  mine: c.user_id === 'u-me',
+                  edited_at: c.edited_at ?? null,
+                  parent_id: c.parent_id ?? null,
+                  replies: [],
+                };
+              }),
+            };
+          });
         return json(res, 200, rows);
       }
       if (name === 'submit_post_reply') {
@@ -1033,6 +1094,9 @@ const server = createServer(async (req, res) => {
           author_department: me.department || null,
           body: text,
           created_at: new Date().toISOString(),
+          parent_id: body?.p_parent ?? null,
+          base_likes: 0,
+          edited_at: null,
         });
         return json(res, 200, id);
       }
@@ -1045,6 +1109,55 @@ const server = createServer(async (req, res) => {
           liked: idx < 0,
           like_count: postReplyLikes.filter((l) => l.reply_id === rid).length,
         }]);
+      }
+      /* Chapter 05 mock-only contracts for the comment write path (rows 118–120).
+         The live Postgres migrations (20261245, 20261318) and `src/services/campusPhase4.ts`
+         carry no edit/delete/report/block RPC for post replies, so these exist in this
+         double alone and the chapter keeps them on PGlite replay. A capture that needs
+         one of them only ever runs against this file. */
+      if (name === 'update_post_reply') {
+        const rid = body?.p_reply;
+        const text = String(body?.p_body ?? '').trim();
+        const row = postReplies.find((r) => r.id === rid && r.user_id === 'u-me');
+        if (!row) return json(res, 404, { message: 'Reply not found.' });
+        if (text.length < 1 || text.length > 500) {
+          return json(res, 400, { message: 'Reply must be 1–500 characters.' });
+        }
+        row.body = text;
+        row.edited_at = new Date().toISOString();
+        return json(res, 200, { id: row.id, body: row.body, edited_at: row.edited_at });
+      }
+      if (name === 'delete_post_reply') {
+        const rid = body?.p_reply;
+        const before = postReplies.length;
+        const row = postReplies.find((r) => r.id === rid && r.user_id === 'u-me');
+        if (!row) return json(res, 404, { message: 'Reply not found.' });
+        const keep = postReplies.filter((r) => r.parent_id !== rid && r.id !== rid);
+        const removed = postReplies.length - keep.length;
+        postReplies.length = 0;
+        postReplies.push(...keep);
+        return json(res, 200, { id: rid, removed });
+      }
+      if (name === 'report_post_reply') {
+        const rid = body?.p_reply;
+        const row = postReplies.find((r) => r.id === rid);
+        if (!row) return json(res, 404, { message: 'Reply not found.' });
+        if (!reports.some((x) => x.kind === 'post_reply' && x.reply_id === rid)) {
+          reports.push({
+            id: 'rp' + (reports.length + 1), kind: 'post_reply', reply_id: rid, reporter_id: 'u-me',
+            reported_user_id: row.user_id, reason: String(body?.p_reason ?? 'spam'),
+            details: String(body?.p_details ?? ''), status: 'open', created_at: new Date().toISOString(),
+          });
+        }
+        return json(res, 200, { id: reports[reports.length - 1].id });
+      }
+      if (name === 'block_user') {
+        const uid = body?.p_user;
+        if (uid) {
+          const prof = people.find((p) => p.id === uid);
+          if (prof && !prof.blocked_users.includes('u-me')) prof.blocked_users.push('u-me');
+        }
+        return json(res, 200, { user_id: uid, blocked: true });
       }
       /* Mirrors public.my_confessions() as migration 20261244 defines it: the
          caller's own rows, columns in the same order, plus the three owner flags
