@@ -96,6 +96,7 @@ import { readSettings17Door, type Settings17ScreenId } from '../../lib/settingsD
 import { readNotifs16Door, NOTIFS16_TAB_SCREENS, type Notifs16ScreenId } from '../../lib/notifsDoor';
 import { readProfile15Door, PROFILE15_TAB_SCREENS, type Profile15ScreenId } from '../../lib/profileDoor';
 import { readMarket14Door, MARKET14_TAB_SCREENS, type Market14ScreenId } from '../../lib/marketDoor';
+import { readCampus12Door, CAMPUS12_TAB_SCREENS, type Campus12ScreenId } from '../../lib/campusDoor';
 import { TabBar } from '../../components/shell/TabBar';
 import { ScreenHeader } from '../../components/shell/ScreenHeader';
 import { ToastProvider } from '../../components/system/Toast';
@@ -233,6 +234,11 @@ const LazyMarket14ChapterView = lazyChunk(() =>
   'cover'
 );
 
+const LazyCampus12ChapterView = lazyChunk(() =>
+  import('../../components/Campus12ChapterView').then((m) => ({ default: m.Campus12ChapterView })),
+  'cover'
+);
+
 const LazyAdminView = lazyChunk(() =>
   import('../../components/AdminView').then((m) => ({ default: m.AdminView })),
   'inline'
@@ -341,6 +347,9 @@ export function MainShell() {
   // Chapter 14 stack: null when closed; `?market14=<id>` opens one Marketplace, Ride Share & Events screen directly.
   const [market14Screen, setMarket14Screen] = useState<Market14ScreenId | null>(() => readMarket14Door());
   const tabBeforeMarket14Ref = useRef<AppTab | null>(null);
+  // Chapter 12 stack: null when closed; `?campus12=<id>` opens one Campus Hub screen directly.
+  const [campus12Screen, setCampus12Screen] = useState<Campus12ScreenId | null>(() => readCampus12Door());
+  const tabBeforeCampus12Ref = useRef<AppTab | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
@@ -1816,6 +1825,14 @@ export function MainShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [market14Screen]);
 
+  // Chapter 12 tab states sit over the Campus tab bar, as the Book draws them.
+  useEffect(() => {
+    if (!campus12Screen || !CAMPUS12_TAB_SCREENS.has(campus12Screen)) return;
+    if (tabBeforeCampus12Ref.current === null) tabBeforeCampus12Ref.current = activeTab;
+    if (activeTab !== 'campus') setActiveTab('campus');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campus12Screen]);
+
   // Android hardware back (Blueprint §12). Sheets and dialogs claim priority 100
   // first; this one handler then walks Create → Admin → open chat → pushed
   // sub-view → Pulse, and only steps aside on Pulse with nothing open.
@@ -2478,6 +2495,7 @@ export function MainShell() {
   const notifs16TabShown = Boolean(notifs16Screen && NOTIFS16_TAB_SCREENS.has(notifs16Screen));
   const profile15TabShown = Boolean(profile15Screen && PROFILE15_TAB_SCREENS.has(profile15Screen));
   const market14TabShown = Boolean(market14Screen && MARKET14_TAB_SCREENS.has(market14Screen));
+  const campus12TabShown = Boolean(campus12Screen && CAMPUS12_TAB_SCREENS.has(campus12Screen));
   const hideMobileTabBar = staffScreen
     ? !staffTabShown
     : admin19Screen
@@ -2492,7 +2510,9 @@ export function MainShell() {
               ? !profile15TabShown
               : market14Screen
                 ? !market14TabShown
-                : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
+                : campus12Screen
+                  ? !campus12TabShown
+                  : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -2641,6 +2661,23 @@ export function MainShell() {
     }
   };
 
+  const closeCampus12 = (restoreTab = true) => {
+    setCampus12Screen(null);
+    if (tabBeforeCampus12Ref.current) {
+      if (restoreTab) setActiveTab(tabBeforeCampus12Ref.current);
+      tabBeforeCampus12Ref.current = null;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('campus12')) {
+        url.searchParams.delete('campus12');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleSelectPrimaryTab = (tab: PrimaryTab) => {
     setChatSettingsEntry(null);
     setNotificationChatEntry(null);
@@ -2670,6 +2707,10 @@ export function MainShell() {
       tabBeforeMarket14Ref.current = null;
       closeMarket14(false);
     }
+    if (campus12Screen) {
+      tabBeforeCampus12Ref.current = null;
+      closeCampus12(false);
+    }
     clearDeepLinkQuery();
     if (activeTab === tab) {
       window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
@@ -2686,6 +2727,7 @@ export function MainShell() {
     if (notifs16Screen) closeNotifs16();
     if (profile15Screen) closeProfile15();
     if (market14Screen) closeMarket14();
+    if (campus12Screen) closeCampus12();
     const owner = owningPrimaryTab(activeTab);
     if (owner) setProfileReturnTab(owner);
     setAdminPanelOpen(false);
@@ -3017,7 +3059,7 @@ export function MainShell() {
         ref={primaryStageRef}
         className="gx-primary-stage"
         data-resting="false"
-        style={adminOpen || staffScreen || admin19Screen || state18Screen || settings17Screen || notifs16Screen || profile15Screen || market14Screen ? { display: 'none' } : undefined}
+        style={adminOpen || staffScreen || admin19Screen || state18Screen || settings17Screen || notifs16Screen || profile15Screen || market14Screen || campus12Screen ? { display: 'none' } : undefined}
       >
         <div
           ref={stageScrollRef}
@@ -3515,7 +3557,7 @@ export function MainShell() {
       <React.Suspense fallback={<ShellSkeleton label="Loading…" rows={6} />}>
         <LazyPushedShellLayer
           activeTab={activeTab}
-          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen) || Boolean(settings17Screen) || Boolean(notifs16Screen) || Boolean(profile15Screen) || Boolean(market14Screen)}
+          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen) || Boolean(settings17Screen) || Boolean(notifs16Screen) || Boolean(profile15Screen) || Boolean(market14Screen) || Boolean(campus12Screen)}
           routes={pushedRoutes}
           currentUser={currentUser}
           onOpenProfile={openProfile}
@@ -3648,6 +3690,18 @@ export function MainShell() {
         </React.Suspense>
       )}
 
+      {campus12Screen && (
+        <React.Suspense fallback={<ShellSkeleton label="Loading campus…" rows={5} />}>
+          <LazyCampus12ChapterView
+            screen={campus12Screen}
+            currentUser={{ ...currentUser, grants: grantRoles }}
+            onNavigate={setCampus12Screen}
+            onClose={closeCampus12}
+            roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
+          />
+        </React.Suspense>
+      )}
+
       {adminOpen && (
         <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 pb-10 pt-2 sm:px-6 lg:px-8">
               <React.Suspense fallback={<ShellSkeleton label="Loading admin workspace…" />}>
@@ -3721,7 +3775,7 @@ export function MainShell() {
         unreadChats={totalUnreadCount}
         campusAttention={hasUnreadAnnouncements}
         hidden={hideMobileTabBar}
-        minimisable={rootTabPane}
+        minimisable={rootTabPane && !campus12Screen}
       />
 
       {createMounted && (
