@@ -11,6 +11,8 @@ import {
   CreateShare, PlaceSearch, TagPeople, CloseFriends, ClassGroupPick, MomentAudience,
   VoiceReview, Drafts, UploadFailed, DetailsAnonOn, EventCreate2, TopicPick,
   QuickPoll, MemeTemplates, MemeEdit, CreateAudience,
+  CreateText, CreatePoll, CreateVoice, CreateGallery, CreateUploading, CreatePosted,
+  CreateDiscard, ContentTypes, CreateMenu,
 } from './Create07Screens';
 import { CREATE07_PARENT } from '../lib/create07Door';
 
@@ -51,6 +53,16 @@ const SCREENS: Record<Create07ScreenId, React.FC<{ api: Api }>> = {
   'meme-templates': MemeTemplates,
   'meme-edit': MemeEdit,
   'create-audience': CreateAudience,
+  // Pass 3 · the composers, the posting lifecycle and the create menu (rows 186–194)
+  'create-text': CreateText,
+  'create-poll': CreatePoll,
+  'create-voice': CreateVoice,
+  'create-gallery': CreateGallery,
+  'create-uploading': CreateUploading,
+  'create-posted': CreatePosted,
+  'create-discard': CreateDiscard,
+  'content-types': ContentTypes,
+  'create-menu': CreateMenu,
 };
 
 /**

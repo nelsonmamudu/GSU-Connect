@@ -337,6 +337,96 @@ export const ArrowLeftRightGlyph: Icon = (p) => (
 );
 
 /* ------------------------------------------------------------------ */
+/* Pass 3 · inline glyphs the design names but the app's icon set      */
+/* does not carry. Drawn as markup (like the Pass 1/2 glyphs), so they */
+/* cost the shared stylesheet nothing.                                 */
+/* ------------------------------------------------------------------ */
+
+/** Clapperboard — the Clip composer (P#194, P#193). */
+export const ClapperboardGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M3 9.5h18a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7a1 1 0 0 1 1-1Z" />
+    <path d="m3.5 7 2.5-3.5M9.5 7l2.5-3.5M15.5 7l2.5-3.5M3 9.5 5.5 6M9 9.5 11.5 6M15 9.5 17.5 6" />
+  </svg>
+);
+
+/** A laughing face — the Meme composer (P#194). */
+export const LaughGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 14c1.5 2.5 4.5 3.5 6.5 1.5" />
+    <path d="M8.5 9.5h.01M15.5 9.5h.01" />
+  </svg>
+);
+
+/** A calendar with a plus — "Create an event" (P#194). */
+export const CalendarPlusGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <rect x="3" y="4.5" width="18" height="16" rx="2.5" />
+    <path d="M3 9h18M8 2.5v4M16 2.5v4" />
+    <path d="M12 13v4M10 15h4" />
+  </svg>
+);
+
+/** A file with an up arrow — "Share a file" (P#194). */
+export const FileUpGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3.5V8h4.5" />
+    <path d="m12 12.5-2-2.5h4" />
+    <path d="M12 12.5v4" />
+  </svg>
+);
+
+/** A dashed circle — the Moment composer (P#193). */
+export const CircleDashedGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" aria-hidden="true" {...p}>
+    <circle cx="12" cy="12" r="8.5" strokeDasharray="2 3.2" />
+  </svg>
+);
+
+/** A circle with a plus — "Add option" (P#187). */
+export const CirclePlusGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" aria-hidden="true" {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 8.5v7M8.5 12h7" />
+  </svg>
+);
+
+/** A circle with a minus — "Remove option" (P#187). */
+export const CircleMinusGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" aria-hidden="true" {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M8.5 12h7" />
+  </svg>
+);
+
+/** A vertical grip — the poll option drag handle (P#187). */
+export const GripVerticalGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" aria-hidden="true" {...p}>
+    <path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01" />
+  </svg>
+);
+
+/** A wand — the voice-mask toggle (P#188). */
+export const WandGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="m4 20 12-12" />
+    <path d="M16 4l4 4-3 1-4-4z" />
+    <path d="m14 6 1.5-1.5M11 9.5 9.5 11M6 14l-1.5 1.5M18 14l1.5 1.5" />
+  </svg>
+);
+
+/* ------------------------------------------------------------------ */
 /* The text cursor: the design draws a small vertical "NOTES" tag      */
 /* right after the typed line. The capture has no emoji font, so the   */
 /* emoji glyph that stood there rendered as a tofu box; the tag is     */

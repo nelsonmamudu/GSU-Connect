@@ -62,6 +62,16 @@ const ROWS = [
   [183, '183-meme-templates', 'meme-templates'],
   [184, '184-meme-edit', 'meme-edit'],
   [185, '185-create-audience', 'create-audience'],
+  // Pass 3 · the composers, the posting lifecycle and the create menu (rows 186–194)
+  [186, '186-create-text', 'create-text'],
+  [187, '187-create-poll', 'create-poll'],
+  [188, '188-create-voice', 'create-voice'],
+  [189, '189-create-gallery', 'create-gallery'],
+  [190, '190-create-uploading', 'create-uploading'],
+  [191, '191-create-posted', 'create-posted'],
+  [192, '192-create-discard', 'create-discard'],
+  [193, '193-content-types', 'content-types'],
+  [194, '194-create-menu', 'create-menu'],
 ];
 
 const wanted = process.argv.slice(2);

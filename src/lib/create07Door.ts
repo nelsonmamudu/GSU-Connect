@@ -1,6 +1,6 @@
 /**
  * Chapter 07 · «Create» — the camera, the edit studio and the post details
- * (rows 153–185). Screen ids and the `?create07=<id>` door. CSS-free so the
+ * (rows 153–194). Screen ids and the `?create07=<id>` door. CSS-free so the
  * eager shell reads the door only; every screen's own CSS rides in the
  * chapter's lazy chunk.
  *
@@ -11,6 +11,12 @@
  * Pass 2 (rows 170–185) is the post details, the audience and the fun tools:
  * these rows are theme-aware (light + dark) unless the design says always-dark
  * (176 voice-review, 179 details-anon-on, 184 meme-edit).
+ *
+ * Pass 3 (rows 186–194) is the composers, the posting lifecycle and the create
+ * menu: text, poll, voice and gallery composers, the uploading/posted feed
+ * states, the discard action sheet, the content-types help sheet and the
+ * create menu. 186 create-text and 188 create-voice are always-dark (like row
+ * 114); the rest are theme-aware.
  */
 
 export const CREATE07_SCREEN_IDS = [
@@ -47,6 +53,16 @@ export const CREATE07_SCREEN_IDS = [
   'meme-templates',
   'meme-edit',
   'create-audience',
+  // Pass 3 · the composers, the posting lifecycle and the create menu (rows 186–194)
+  'create-text',
+  'create-poll',
+  'create-voice',
+  'create-gallery',
+  'create-uploading',
+  'create-posted',
+  'create-discard',
+  'content-types',
+  'create-menu',
 ] as const;
 
 export type Create07ScreenId = (typeof CREATE07_SCREEN_IDS)[number];
@@ -92,6 +108,16 @@ export const CREATE07_PARENT: Record<Create07ScreenId, Create07ScreenId | null> 
   'meme-templates': null,
   'meme-edit': 'meme-templates',
   'create-audience': 'create-share',
+  // Pass 3
+  'create-text': 'create-camera',
+  'create-poll': 'create-camera',
+  'create-voice': 'create-camera',
+  'create-gallery': 'create-camera',
+  'create-uploading': 'create-share',
+  'create-posted': 'create-share',
+  'create-discard': null,
+  'content-types': 'create-menu',
+  'create-menu': null,
 };
 
 /** Every screen in this pass is Always-dark, so none is a tab-bar row. */
@@ -110,6 +136,11 @@ export const CREATE07_SHEET_SCREENS: ReadonlySet<Create07ScreenId> = new Set<Cre
   'moment-audience',
   'topic-pick',
   'create-audience',
+  // Pass 3: the content-types help sheet and the create menu rise over the
+  // camera; the discard action sheet rises over the composer.
+  'content-types',
+  'create-menu',
+  'create-discard',
 ]);
 
 /** No static screens: every row runs the Standard-tier page motion. */

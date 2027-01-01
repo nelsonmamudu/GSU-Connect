@@ -5,9 +5,12 @@ import {
   Volume2, Image as ImageIcon, Check, Play, Plus, Pause,
   Globe, Users, GraduationCap, Star, BookOpen, Eye, EyeOff,
   Share, Trash2, RotateCcw, CalendarDays, CalendarCheck, UserPlus, ShieldCheck,
-  Lock as LockIcon, Camera, Upload,
+  Lock as LockIcon, Camera, Upload, Heart, MessageCircle, Send, Bookmark,
+  MoreHorizontal as Ellipsis, Bell, Home, BarChart3, Compass, Repeat2,
+  Mic, Megaphone,
 } from 'lucide-react';
 import type { Api } from './Create07Base';
+import type { Create07ScreenId } from '../lib/create07Door';
 import {
   CamBg, CircleBtn, Avatar, Sheet, SearchField, Btn, photoUrl, FeedBg,
   Grid3x3, TypeGlyph, MusicGlyph, CropGlyph, AtGlyph, StickerGlyph, GaugeGlyph,
@@ -18,6 +21,8 @@ import {
   StickerHands, StickerCry, StickerSparkle,
   MessageCircleOffGlyph, PaletteGlyph, AArrowUpGlyph, CloudOffGlyph, FileWarningGlyph,
   UserRoundCheckGlyph, VenetianMaskGlyph, AudioLinesGlyph, ArrowLeftRightGlyph,
+  ClapperboardGlyph, LaughGlyph, CalendarPlusGlyph, FileUpGlyph, CircleDashedGlyph,
+  CirclePlusGlyph, CircleMinusGlyph, GripVerticalGlyph, WandGlyph,
 } from './Create07Base';
 
 /* ================================================================== */
@@ -1375,6 +1380,498 @@ export function CreateAudience({ api }: { api: Api }) {
             </button>
           ))}
         </div>
+      </Sheet>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 186 · create-text — Create · Text post (always dark)              */
+/* ================================================================== */
+
+const TEXT_BG = ['#00875a', '#5856d6', '#ff3b30', '#ff9500', '#0a84ff', '#111111'];
+
+export function CreateText({ api }: { api: Api }) {
+  const [bg, setBg] = useState(0);
+  return (
+    <div className="c07-tx" style={{ position: 'absolute', inset: 0 }}>
+      <div className="c07-tx-bg" style={{ background: `linear-gradient(135deg, ${TEXT_BG[bg]}, ${TEXT_BG[(bg + 1) % TEXT_BG.length]})` }} />
+      <div className="c07-tx-top">
+        <CircleBtn icon={X} size={42} label="Close" onClick={() => api.go('create-camera')} />
+        <div className="c07-tx-top-right">
+          <CircleBtn icon={TypeGlyph} size={42} label="Type style" onClick={() => api.act('Type style cycled')} />
+          <button type="button" className="c07-tx-next hit-44" onClick={() => api.external('create-share', 'Post details')}>Next</button>
+        </div>
+      </div>
+      <div className="c07-tx-text">If you can read this, you're still not done with your assignment.</div>
+      <div className="c07-tx-dots">
+        {TEXT_BG.map((c, i) => (
+          <button
+            key={c}
+            type="button"
+            aria-label={`Background ${i + 1}`}
+            className={`c07-tx-dot hit-44 ${i === bg ? 'on' : ''}`}
+            style={{ background: c }}
+            onClick={() => setBg(i)}
+          />
+        ))}
+      </div>
+      <div className="c07-tx-kb">
+        <div className="c07-tx-kb-row"><span className="c07-tx-kb-field" /></div>
+        <div className="c07-tx-kb-keys">
+          <div className="c07-tx-kb-keyrow">{['Q','W','E','R','T','Y','U','I','O','P'].map((k) => <span key={k} className="c07-tx-kb-key">{k}</span>)}</div>
+          <div className="c07-tx-kb-keyrow">{['A','S','D','F','G','H','J','K','L'].map((k) => <span key={k} className="c07-tx-kb-key">{k}</span>)}</div>
+          <div className="c07-tx-kb-keyrow">
+            <span className="c07-tx-kb-key wide">←</span>
+            {['Z','X','C','V','B','N','M'].map((k) => <span key={k} className="c07-tx-kb-key">{k}</span>)}
+            <span className="c07-tx-kb-key wide">↳</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 187 · create-poll — Create · Poll                                  */
+/* ================================================================== */
+
+const POLL_DURATIONS = ['1h', '6h', '24h', '3d'];
+
+export function CreatePoll({ api }: { api: Api }) {
+  const [opts, setOpts] = useState<string[]>(['Hostel A', 'Hostel B', 'None. Wifi is a myth']);
+  const [dur, setDur] = useState(2);
+  return (
+    <div className="c07-page">
+      <div className="c07-nav">
+        <button type="button" className="c07-nav-btn accent hit-44" onClick={api.back}>Cancel</button>
+        <span className="c07-nav-title">New poll</span>
+        <button type="button" className="c07-nav-pill hit-44" onClick={() => api.external('create-uploading', 'Posting')}>Post</button>
+      </div>
+      <div className="c07-poll-body">
+        <div className="c07-field-label">Question</div>
+        <div className="c07-poll-question">
+          <span>Which hostel has the best wifi?</span>
+          <span className="c07-poll-caret" />
+        </div>
+        <div className="c07-poll-options">
+          {opts.map((t, i) => (
+            <div key={t} className="c07-poll-opt">
+              <GripVerticalGlyph size={18} className="c07-poll-grip" />
+              <span className="c07-poll-opt-text">{t}</span>
+              <button
+                type="button"
+                className="c07-poll-remove hit-44"
+                aria-label={`Remove ${t}`}
+                onClick={() => setOpts((o) => o.filter((_, k) => k !== i))}
+              >
+                <CircleMinusGlyph size={20} />
+              </button>
+            </div>
+          ))}
+          {opts.length < 4 && (
+            <button
+              type="button"
+              className="c07-poll-add hit-44"
+              onClick={() => setOpts((o) => [...o, `Option ${o.length + 1}`])}
+            >
+              <CirclePlusGlyph size={22} /> Add option
+            </button>
+          )}
+        </div>
+        <div className="c07-poll-dur-label">Poll length</div>
+        <div className="c07-poll-seg">
+          {POLL_DURATIONS.map((d, i) => (
+            <button
+              key={d}
+              type="button"
+              className={`c07-poll-seg-i hit-44 ${i === dur ? 'on' : ''}`}
+              onClick={() => setDur(i)}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+        <div className="c07-poll-anon">
+          <Ghost size={20} className="c07-poll-anon-ic" />
+          <span>Post anonymously</span>
+          <button type="button" className="c07-toggle on hit-44" aria-label="Post anonymously" onClick={() => api.act('Post anonymously toggled')} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 188 · create-voice — Create · Voice (always dark, recording)      */
+/* ================================================================== */
+
+export function CreateVoice({ api }: { api: Api }) {
+  return (
+    <div className="c07-vc" style={{ position: 'absolute', inset: 0 }}>
+      <div className="c07-vc-bg" />
+      <div className="c07-nav" style={{ color: '#fff' }}>
+        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={() => api.go('create-camera')} style={{ color: '#2bd68c' }}>
+          <ChevronLeft size={22} />
+        </button>
+        <span className="c07-nav-title" style={{ color: '#fff' }}>Voice</span>
+        <div style={{ width: 44 }} />
+      </div>
+      <div className="c07-vc-timer">
+        <div className="c07-vc-time">0:27</div>
+        <div className="c07-vc-sub">Recording…</div>
+      </div>
+      <div className="c07-vc-wave">
+        {Array.from({ length: 40 }).map((_, i) => (
+          <span
+            key={i}
+            style={{ height: 8 + Math.abs(Math.sin(i * 0.8) * Math.cos(i * 0.3)) * 70 }}
+            className={i < 16 ? 'on' : ''}
+          />
+        ))}
+      </div>
+      <div className="c07-vc-mask">
+        <WandGlyph size={16} className="c07-vc-mask-ic" />
+        <span>Mask my voice</span>
+        <button type="button" className="c07-toggle on hit-44" aria-label="Mask my voice" onClick={() => api.act('Voice mask toggled')} />
+      </div>
+      <div className="c07-vc-cancel">
+        <div className="c07-vc-cancel-hint">← Slide to cancel</div>
+        <div className="c07-vc-mic">
+          <Mic size={32} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 189 · create-gallery — Gallery picker                              */
+/* ================================================================== */
+
+const GALLERY_PHOTOS = Array.from({ length: 18 }, (_, i) => i + 3);
+
+export function CreateGallery({ api }: { api: Api }) {
+  const [picked, setPicked] = useState<number[]>([1, 4, 6]);
+  const toggle = (i: number) => {
+    setPicked((p) => {
+      if (p.includes(i)) return p.filter((x) => x !== i);
+      if (p.length >= 10) return p;
+      return [...p, i].sort((a, b) => a - b);
+    });
+  };
+  return (
+    <div className="c07-page">
+      <div className="c07-nav">
+        <button type="button" className="c07-nav-btn accent hit-44" onClick={api.back}>Cancel</button>
+        <button type="button" className="c07-nav-title c07-gal-recents hit-44" onClick={() => api.go('gallery-albums')}>
+          Recents <ChevronDown size={16} />
+        </button>
+        <button type="button" className="c07-nav-btn accent hit-44" onClick={() => api.go('create-captured')}>Next</button>
+      </div>
+      <div className="c07-gal-banner">
+        <EyeOff size={16} />
+        <span>Only people you've shared with can see these photos.</span>
+      </div>
+      <div className="c07-gal-grid-3">
+        {GALLERY_PHOTOS.map((n, i) => {
+          const on = picked.includes(i);
+          const idx = picked.indexOf(i);
+          return (
+            <button
+              key={i}
+              type="button"
+              className={`c07-gal-cell-3 hit-44 ${on ? 'on' : ''}`}
+              style={{ backgroundImage: `url(${photoUrl(n)})` }}
+              onClick={() => toggle(i)}
+            >
+              {on && <span className="c07-gal-num-3">{idx + 1}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 190 · create-uploading — Posting… (progress, tab bar)             */
+/* ================================================================== */
+
+const UP_RINGS = [
+  { n: 1, l: 'Your moment', me: true },
+  { n: 3, l: 'Registry', gold: true },
+  { n: 0, l: 'Amina' },
+  { n: 2, l: 'Hauwa' },
+  { n: 3, l: 'Sani' },
+  { n: 4, l: 'Zainab' },
+];
+
+function UpRings() {
+  return (
+    <div className="c07-up-rings">
+      {UP_RINGS.map((it) => (
+        <div key={it.l} className="c07-up-ring">
+          <span
+            className={`c07-up-ring-av ${it.gold ? 'gold' : ''} ${it.me ? 'me' : ''}`}
+            style={{ backgroundImage: `url(${photoUrl(it.n)})` }}
+          />
+          <span className="c07-up-ring-l">{it.l}</span>
+          {it.me && <span className="c07-up-ring-add"><Plus size={13} strokeWidth={3.5} /></span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function UpTabBar({ api }: { api: Api }) {
+  return (
+    <div className="c07-up-tabbar">
+      <div className="c07-up-tab">
+        <Home size={23} fill="currentColor" strokeWidth={2.4} />
+        <span>Home</span>
+      </div>
+      <div className="c07-up-tab">
+        <Compass size={23} />
+        <span>Explore</span>
+      </div>
+      <button type="button" className="c07-up-tab-create hit-44" aria-label="Create" onClick={() => api.external('create-menu', 'Create menu')}>
+        <Plus size={26} strokeWidth={2.6} />
+      </button>
+      <div className="c07-up-tab">
+        <MessageCircle size={23} fill="currentColor" strokeWidth={2.4} />
+        <span>Chats</span>
+      </div>
+      <div className="c07-up-tab">
+        <GraduationCap size={23} />
+        <span>Campus</span>
+      </div>
+    </div>
+  );
+}
+
+function UpHeader() {
+  return (
+    <>
+      <div className="c07-up-header">
+        <span className="c07-up-name">Ibrahim Musa</span>
+        <div className="c07-up-hbtns">
+          <button type="button" className="c07-up-icon hit-44" aria-label="Search"><Search size={22} /></button>
+          <button type="button" className="c07-up-icon hit-44" aria-label="Notifications"><Bell size={22} /></button>
+        </div>
+      </div>
+      <div className="c07-up-seg">
+        <button type="button" className="c07-up-seg-i on hit-44">For You</button>
+        <button type="button" className="c07-up-seg-i hit-44">Connections</button>
+        <button type="button" className="c07-up-seg-i hit-44">Campus</button>
+      </div>
+    </>
+  );
+}
+
+export function CreateUploading({ api }: { api: Api }) {
+  return (
+    <div className="c07-up" style={{ position: 'absolute', inset: 0, background: 'var(--bg)', color: 'var(--ink)' }}>
+      <UpHeader />
+      <UpRings />
+      <div className="c07-up-card">
+        <div className="c07-up-card-head">
+          <Avatar n={1} size={40} />
+          <div className="c07-up-card-who">
+            <div className="c07-up-card-name">Ibrahim Musa</div>
+            <div className="c07-up-card-meta">Computer Science · now</div>
+          </div>
+          <button type="button" className="c07-up-card-x hit-44" aria-label="Discard"><X size={18} /></button>
+        </div>
+        <div className="c07-up-card-text">Posting…</div>
+        <div className="c07-up-bar"><div className="c07-up-bar-fill" /></div>
+      </div>
+      <UpTabBar api={api} />
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 191 · create-posted — Posted · success (tab bar)                  */
+/* ================================================================== */
+
+export function CreatePosted({ api }: { api: Api }) {
+  return (
+    <div className="c07-up" style={{ position: 'absolute', inset: 0, background: 'var(--bg)', color: 'var(--ink)' }}>
+      <UpHeader />
+      <UpRings />
+      <div className="c07-up-card">
+        <div className="c07-up-card-head">
+          <Avatar n={1} size={40} />
+          <div className="c07-up-card-who">
+            <div className="c07-up-card-name">Ibrahim Musa</div>
+            <div className="c07-up-card-meta">Computer Science · now</div>
+          </div>
+          <button type="button" className="c07-up-card-menu hit-44" aria-label="More"><Ellipsis size={22} /></button>
+        </div>
+        <button type="button" className="c07-up-card-text hit-44" onClick={() => api.external('post-detail', 'Post')}>
+          Faculty Week day 1 and the energy is unmatched <span style={{ color: 'var(--brand)' }}>#FacultyWeek</span>
+        </button>
+        <div className="c07-up-card-photo" style={{ backgroundImage: `url(${photoUrl(6)})` }} />
+        <div className="c07-up-card-stats">
+          <span className="c07-up-stat"><Heart size={22} /> 0</span>
+          <span className="c07-up-stat"><MessageCircle size={22} /> 0</span>
+          <span className="c07-up-stat"><Repeat2 size={22} /> 31</span>
+          <span className="c07-up-stat-right"><Send size={21} /><Bookmark size={21} /></span>
+        </div>
+      </div>
+      <div className="c07-up-toast">
+        <Check size={22} className="c07-up-toast-ic" />
+        <span className="c07-up-toast-text">Posted to your connections</span>
+        <button type="button" className="c07-up-toast-view hit-44" onClick={() => api.external('post-detail', 'Post')}>View</button>
+      </div>
+      <UpTabBar api={api} />
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 192 · create-discard — Discard draft? (action sheet)              */
+/* ================================================================== */
+
+export function CreateDiscard({ api }: { api: Api }) {
+  return (
+    <div style={{ position: 'absolute', inset: 0 }}>
+      <div className="c07-page" style={{ background: 'var(--bg)' }} />
+      <div className="c07-disc-sheet">
+        <div className="c07-disc-scrim" onClick={api.back} />
+        <div className="c07-disc-card">
+          <button type="button" className="c07-disc-action danger hit-44" onClick={() => api.external('home-foryou', 'Home')}>
+            <Trash2 size={22} /> Discard post
+          </button>
+          <button type="button" className="c07-disc-action hit-44" onClick={() => api.external('home-foryou', 'Home')}>
+            <Pencil size={22} /> Save as draft
+          </button>
+          <button type="button" className="c07-disc-cancel hit-44" onClick={api.back}>Keep editing</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 193 · content-types — Which one should I use? (sheet)             */
+/* ================================================================== */
+
+const CONTENT_TYPES: [React.ComponentType<{ size?: number }>, string, string, string][] = [
+  [ImageIcon, '#0a84ff', 'Post', 'Photo or text that stays on your profile and feed.'],
+  [CircleDashedGlyph, '#00875a', 'Moment', 'A photo or video that disappears after 24 hours.'],
+  [ClapperboardGlyph, '#ff3b30', 'Clip', 'Short vertical video (up to 60 s) that can reach everyone on campus.'],
+  [VenetianMaskGlyph, '#5856d6', 'Anonymous post', 'Text, voice or poll with no name. Disappears in 7 days.'],
+];
+
+export function ContentTypes({ api }: { api: Api }) {
+  return (
+    <div style={{ position: 'absolute', inset: 0 }}>
+      <div className="c07-ct-bg" />
+      <Sheet title="What's the difference?" tone="light" onClose={api.back} h={640}>
+        <div className="c07-ct-body">
+          {CONTENT_TYPES.map(([Ic, c, t, s]) => (
+            <button
+              key={t}
+              type="button"
+              className="c07-ct-row hit-44"
+              onClick={() => {
+                if (t === 'Post' || t === 'Moment') api.go('create-camera');
+                else api.external(t === 'Clip' ? 'clips-create' : 'pulse-compose', t);
+              }}
+            >
+              <span className="c07-ct-ic" style={{ background: c }}><Ic size={22} /></span>
+              <span className="c07-ct-main">
+                <span className="c07-ct-title">{t}</span>
+                <span className="c07-ct-sub">{s}</span>
+              </span>
+              <ChevronRight size={18} className="c07-ct-chev" />
+            </button>
+          ))}
+        </div>
+      </Sheet>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 194 · create-menu — Create menu (+) (sheet over camera)           */
+/* ================================================================== */
+
+const CREATE_MENU_ICONS: [React.ComponentType<{ size?: number }>, string, string, string | null][] = [
+  [Camera, '#0a84ff', 'Camera', 'create-camera'],
+  [ClapperboardGlyph, '#ff3b30', 'Clip', 'clips-create'],
+  [TypeGlyph, '#ff9500', 'Text', 'create-text'],
+  [BarChart3, '#30d158', 'Poll', 'create-poll'],
+  [Mic, '#bf5af2', 'Voice', 'create-voice'],
+  [VenetianMaskGlyph, '#5856d6', 'Anonymous', 'pulse-compose'],
+  [LaughGlyph, '#ff9f0a', 'Meme', 'meme-templates'],
+];
+
+/** Which create-menu icons land on a screen inside this chapter; the rest
+ *  are composers that live outside Chapter 07 and open via `api.external`. */
+const CREATE_MENU_GO: Partial<Record<string, Create07ScreenId>> = {
+  Camera: 'create-camera',
+  Text: 'create-text',
+  Poll: 'create-poll',
+  Voice: 'create-voice',
+  Meme: 'meme-templates',
+};
+
+const CREATE_MENU_ROWS: [React.ComponentType<{ size?: number }>, string, string, string][] = [
+  [Users, '#00875a', 'New group', 'group-new'],
+  [CalendarPlusGlyph, '#ff3b30', 'Create an event', 'event-create'],
+  [FileUpGlyph, '#ff9500', 'Share a file', 'Study Library'],
+  [Megaphone, '#f5a300', 'Post a notice', 'Class reps & staff'],
+];
+
+export function CreateMenu({ api }: { api: Api }) {
+  return (
+    <div style={{ position: 'absolute', inset: 0 }}>
+      <div className="c07-cm-bg" />
+      <Sheet title="Create" onClose={api.back} h={700}>
+        <div className="c07-cm-grid">
+          {CREATE_MENU_ICONS.map(([Ic, c, t, to]) => (
+            <button
+              key={t}
+              type="button"
+              className="c07-cm-tile hit-44"
+              onClick={() => {
+                const dest = CREATE_MENU_GO[t];
+                if (dest) api.go(dest);
+                else api.external(to ?? 'pulse-compose', t);
+              }}
+            >
+              <span className="c07-cm-ic" style={{ background: c }}><Ic size={24} /></span>
+              <span className="c07-cm-label">{t}</span>
+            </button>
+          ))}
+        </div>
+        <div className="c07-cm-group-head">Start something</div>
+        <div className="c07-cm-group">
+          {CREATE_MENU_ROWS.map(([Ic, c, t, sub]) => (
+            <button
+              key={t}
+              type="button"
+              className="c07-cm-row hit-44"
+              onClick={() => api.external(sub === 'group-new' ? 'group-new' : sub === 'event-create' ? 'event-create' : sub === 'Study Library' ? 'library-upload' : 'notice-create', t)}
+            >
+              <span className="c07-cm-row-ic" style={{ background: c }}><Ic size={18} /></span>
+              <span className="c07-cm-row-main">
+                <span className="c07-cm-row-title">{t}</span>
+                <span className="c07-cm-row-sub">{sub === 'Study Library' || sub === 'Class reps & staff' ? sub : ''}</span>
+              </span>
+              <ChevronRight size={18} className="c07-cm-row-chev" />
+            </button>
+          ))}
+        </div>
+        <button type="button" className="c07-cm-draft hit-44" onClick={() => api.go('drafts')}>
+          Drafts
+        </button>
+        <button type="button" className="c07-cm-notsure hit-44" onClick={() => api.go('content-types')}>
+          Not sure which to use?
+        </button>
       </Sheet>
     </div>
   );
