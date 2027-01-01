@@ -198,6 +198,38 @@ hairline rows were replaced with the design's rounded card rows
 (`border-radius:20px`, `var(--card)` background, `1px` `var(--line)` ring,
 `12px` padding, `0 16px 10px` margins) in light and dark.
 
+## Pass 3 · Composers, posting lifecycle and the create menu (rows 186–194)
+
+**Nine new screens.** `create-text` (186), `create-poll` (187), `create-voice`
+(188), `create-gallery` (189), `create-uploading` (190), `create-posted` (191),
+`create-discard` (192), `content-types` (193) and `create-menu` (194) — all
+implemented in `Create07Screens.tsx`, wired through `Create07Door.ts` and
+`Create07ChapterView.tsx`, with full `.c07-*` CSS in `create07Motion.ts`.
+
+**Gallery grid overflow (row 189).** The 3-column photo grid overflowed the
+right padding by ~4.5 CSS px at 320 px — the flexbox `min-width:auto` bug on
+grid items. Fixed with `min-width:0;overflow:hidden` on `.c07-gal-grid-3` and
+`.c07-gal-cell-3`, and by removing the grid's horizontal padding to match the
+design (full-width, zero side padding).
+
+**Rings container overflow (rows 190/191).** The six story-ring avatars
+overflowed into the right padding area. The rings container gained
+`min-width:0;width:100%;max-width:100%;box-sizing:border-box` and each ring
+item gained `overflow:hidden`. The ring avatar `<span>` gained `display:block`
+so its `width`/`height` and `background-image` render correctly. The
+overflowing ring content is clipped at the container boundary, matching the
+design's `overflow-hidden` behaviour.
+
+**CreateMenu type safety.** Replaced the `api.go(to as never)` cast with a clean
+`CREATE_MENU_GO: Partial<Record<string, Create07ScreenId>>` map. Camera / Text /
+Poll / Voice / Meme route to chapter screen ids via `api.go(dest)`; Clip and
+Anonymous route via `api.external(to ?? 'pulse-compose', t)`. No type casts
+remain.
+
+**CreateMenu destinations.** `CREATE_MENU_GO` map routes Camera/Text/Poll/Voice/Meme
+to chapter ids via `api.go(dest)`; Clip→`clips-create`, Anonymous→`pulse-compose`
+via `api.external`. No type casts remain.
+
 ## Rebuilding
 
 ```bash
