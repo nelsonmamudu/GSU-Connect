@@ -426,6 +426,38 @@ export const WandGlyph: Icon = (p) => (
   </svg>
 );
 
+/** The GSU Connect app mark: a graduation-cap-style glyph for the header logo. */
+export const LogoGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M22 10L12 5 2 10l10 5 10-5z" />
+    <path d="M6 12v5c0 1.1 2.7 3 6 3s6-1.9 6-3v-5" />
+    <path d="M22 10v6" />
+  </svg>
+);
+
+/** The Registry crest: a white columned-building glyph on the green ring. */
+export const CrestGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M3 21h18" />
+    <path d="M4 21V10l8-6 8 6v11" />
+    <path d="M9 21v-5h6v5" />
+    <path d="M9 13h.01M15 13h.01" />
+  </svg>
+);
+
+/** Bar chart: three bars on a baseline, for the Poll tile. */
+export const BarChartGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M3 21h18" />
+    <rect x="5" y="11" width="3.5" height="7" rx="1" fill="currentColor" stroke="none" />
+    <rect x="10.25" y="7" width="3.5" height="11" rx="1" fill="currentColor" stroke="none" />
+    <rect x="15.5" y="4" width="3.5" height="14" rx="1" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 /* ------------------------------------------------------------------ */
 /* The text cursor: the design draws a small vertical "NOTES" tag      */
 /* right after the typed line. The capture has no emoji font, so the   */

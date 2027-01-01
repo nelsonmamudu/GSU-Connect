@@ -7,7 +7,7 @@ import {
   Share, Trash2, RotateCcw, CalendarDays, CalendarCheck, UserPlus, ShieldCheck,
   Lock as LockIcon, Camera, Upload, Heart, MessageCircle, Send, Bookmark,
   MoreHorizontal as Ellipsis, Bell, Home, BarChart3, Compass, Repeat2,
-  Mic, Megaphone,
+  Mic, Megaphone, SmilePlus,
 } from 'lucide-react';
 import type { Api } from './Create07Base';
 import type { Create07ScreenId } from '../lib/create07Door';
@@ -17,6 +17,7 @@ import {
   UndoGlyph, HighlighterGlyph, BrushGlyph, EraserGlyph, ScissorsGlyph,
   FaceGlyph, QuestionGlyph, ImagesGlyph,
   BoltGlyph, SlidersGlyph, FlipCameraGlyph, RotateArrowGlyph, CameraXGlyph, ListCheckGlyph,
+  LogoGlyph, CrestGlyph, BarChartGlyph,
   NotesTag, StickerFire, StickerLaugh, StickerGrad, StickerBooks, StickerHeart,
   StickerHands, StickerCry, StickerSparkle,
   MessageCircleOffGlyph, PaletteGlyph, AArrowUpGlyph, CloudOffGlyph, FileWarningGlyph,
@@ -1404,27 +1405,36 @@ export function CreateText({ api }: { api: Api }) {
         </div>
       </div>
       <div className="c07-tx-text">If you can read this, you're still not done with your assignment.</div>
-      <div className="c07-tx-dots">
-        {TEXT_BG.map((c, i) => (
-          <button
-            key={c}
-            type="button"
-            aria-label={`Background ${i + 1}`}
-            className={`c07-tx-dot hit-44 ${i === bg ? 'on' : ''}`}
-            style={{ background: c }}
-            onClick={() => setBg(i)}
-          />
-        ))}
-      </div>
       <div className="c07-tx-kb">
-        <div className="c07-tx-kb-row"><span className="c07-tx-kb-field" /></div>
+        <div className="c07-tx-kb-dots">
+          {TEXT_BG.map((c, i) => (
+            <button
+              key={c}
+              type="button"
+              aria-label={`Background ${i + 1}`}
+              className={`c07-tx-dot hit-44 ${i === bg ? 'on' : ''}`}
+              style={{ background: c }}
+              onClick={() => setBg(i)}
+            />
+          ))}
+        </div>
+        <div className="c07-tx-kb-sugg">I  The  Today</div>
         <div className="c07-tx-kb-keys">
-          <div className="c07-tx-kb-keyrow">{['Q','W','E','R','T','Y','U','I','O','P'].map((k) => <span key={k} className="c07-tx-kb-key">{k}</span>)}</div>
-          <div className="c07-tx-kb-keyrow">{['A','S','D','F','G','H','J','K','L'].map((k) => <span key={k} className="c07-tx-kb-key">{k}</span>)}</div>
+          <div className="c07-tx-kb-keyrow">{['q','w','e','r','t','y','u','i','o','p'].map((k) => <span key={k} className="c07-tx-kb-key">{k}</span>)}</div>
+          <div className="c07-tx-kb-keyrow">{['a','s','d','f','g','h','j','k','l'].map((k) => <span key={k} className="c07-tx-kb-key">{k}</span>)}</div>
           <div className="c07-tx-kb-keyrow">
-            <span className="c07-tx-kb-key wide">←</span>
-            {['Z','X','C','V','B','N','M'].map((k) => <span key={k} className="c07-tx-kb-key">{k}</span>)}
-            <span className="c07-tx-kb-key wide">↳</span>
+            <span className="c07-tx-kb-key shift">⇧</span>
+            {['z','x','c','v','b','n','m'].map((k) => <span key={k} className="c07-tx-kb-key">{k}</span>)}
+            <span className="c07-tx-kb-key del">⌫</span>
+          </div>
+          <div className="c07-tx-kb-keyrow">
+            <span className="c07-tx-kb-key wide">123</span>
+            <span className="c07-tx-kb-key space">space</span>
+            <span className="c07-tx-kb-key ret">return</span>
+          </div>
+          <div className="c07-tx-kb-keyrow c07-tx-kb-bottom">
+            <span className="c07-tx-kb-key icon"><SmilePlus size={18} /></span>
+            <span className="c07-tx-kb-key icon"><Mic size={18} /></span>
           </div>
         </div>
       </div>
@@ -1515,6 +1525,7 @@ export function CreateVoice({ api }: { api: Api }) {
           <X size={22} />
         </button>
       </div>
+      <div className="c07-vc-title">Voice</div>
       <div className="c07-vc-timer">
         <div className="c07-vc-time">0:27</div>
         <div className="c07-vc-sub">Recording…</div>
@@ -1536,7 +1547,7 @@ export function CreateVoice({ api }: { api: Api }) {
       <div className="c07-vc-cancel">
         <div className="c07-vc-cancel-hint">← Slide to cancel</div>
         <div className="c07-vc-mic">
-          <Mic size={30} />
+          <div className="c07-vc-mic-circle"><Mic size={34} /></div>
         </div>
       </div>
     </div>
@@ -1560,9 +1571,9 @@ export function CreateGallery({ api }: { api: Api }) {
   };
   return (
     <div className="c07-page">
-      <div className="c07-nav">
-        <button type="button" className="c07-nav-btn hit-44" onClick={api.back}>Cancel</button>
-        <button type="button" className="c07-nav-title c07-gal-recents hit-44" onClick={() => api.go('gallery-albums')}>
+      <div className="c07-gal-nav">
+        <button type="button" className="c07-nav-btn accent hit-44" onClick={api.back}>Cancel</button>
+        <button type="button" className="c07-gal-title hit-44" onClick={() => api.go('gallery-albums')}>
           Recents <ChevronDown size={16} />
         </button>
         <button type="button" className="c07-nav-btn accent hit-44" onClick={() => api.go('create-captured')}>Next</button>
@@ -1610,7 +1621,7 @@ function UpRings() {
             className={`c07-up-ring-av ${it.crest ? 'crest' : ''} ${it.me ? 'me' : ''}`}
             style={it.crest ? undefined : { backgroundImage: `url(${photoUrl(it.n)})` }}
           >
-            {it.crest && <span className="c07-up-crest">GSU</span>}
+            {it.crest && <CrestGlyph size={26} />}
           </span>
           <span className="c07-up-ring-l">{it.l}</span>
           {it.me && <span className="c07-up-ring-add"><Plus size={13} strokeWidth={3.5} /></span>}
@@ -1623,7 +1634,7 @@ function UpRings() {
 function UpTabBar({ api }: { api: Api }) {
   return (
     <div className="c07-up-tabbar">
-      <div className="c07-up-tab">
+      <div className="c07-up-tab on">
         <Home size={23} fill="currentColor" strokeWidth={2.4} />
         <span>Home</span>
       </div>
@@ -1652,7 +1663,10 @@ function UpHeader() {
     <>
       <div className="c07-up-header">
         <Avatar n={1} size={36} />
-        <div className="c07-up-logo-pill">GSU Connect</div>
+        <div className="c07-up-logo">
+          <span className="c07-up-logo-mark"><LogoGlyph size={20} /></span>
+          <span className="c07-up-logo-text">GSU Connect</span>
+        </div>
         <div className="c07-up-hbtns">
           <button type="button" className="c07-up-icon hit-44" aria-label="Search"><Search size={22} /></button>
           <button type="button" className="c07-up-icon hit-44" aria-label="Notifications">
@@ -1666,6 +1680,7 @@ function UpHeader() {
         <button type="button" className="c07-up-seg-i hit-44">Connections</button>
         <button type="button" className="c07-up-seg-i hit-44">Campus</button>
       </div>
+      <div className="c07-up-seg-line" />
     </>
   );
 }
@@ -1736,20 +1751,20 @@ export function CreateDiscard({ api }: { api: Api }) {
     <div style={{ position: 'absolute', inset: 0 }}>
       <div className="c07-disc-backdrop">
         <div className="c07-disc-backdrop-nav">
-          <button type="button" className="c07-nav-btn hit-44" onClick={api.back}>Cancel</button>
-          <span className="c07-nav-title">New post</span>
-          <div style={{ width: 44 }} />
+          <span className="c07-disc-backdrop-title">New post</span>
         </div>
       </div>
       <div className="c07-disc-sheet">
         <div className="c07-disc-scrim" onClick={api.back} />
         <div className="c07-disc-card">
-          <button type="button" className="c07-disc-action danger hit-44" onClick={() => api.external('home-foryou', 'Home')}>
-            Discard post
-          </button>
-          <button type="button" className="c07-disc-action save hit-44" onClick={() => api.external('home-foryou', 'Home')}>
-            Save as draft
-          </button>
+          <div className="c07-disc-action-group">
+            <button type="button" className="c07-disc-action danger hit-44" onClick={() => api.external('home-foryou', 'Home')}>
+              Discard post
+            </button>
+            <button type="button" className="c07-disc-action save hit-44" onClick={() => api.external('home-foryou', 'Home')}>
+              Save as draft
+            </button>
+          </div>
           <button type="button" className="c07-disc-cancel hit-44" onClick={api.back}>Keep editing</button>
         </div>
       </div>
@@ -1774,6 +1789,8 @@ export function ContentTypes({ api }: { api: Api }) {
       <div className="c07-ct-bg" />
       <div className="c07-ct-scrim" onClick={api.back} />
       <div className="c07-ct-sheet">
+        <div className="c07-ct-grabber" />
+        <div className="c07-ct-title">What's the difference?</div>
         <div className="c07-ct-body">
           {CONTENT_TYPES.map(([Ic, c, t, s]) => (
             <button
@@ -1787,7 +1804,7 @@ export function ContentTypes({ api }: { api: Api }) {
             >
               <span className="c07-ct-ic" style={{ background: c }}><Ic size={22} /></span>
               <span className="c07-ct-main">
-                <span className="c07-ct-title">{t}</span>
+                <span className="c07-ct-title-t">{t}</span>
                 <span className="c07-ct-sub">{s}</span>
               </span>
               <ChevronRight size={18} className="c07-ct-chev" />
@@ -1807,7 +1824,7 @@ const CREATE_MENU_ICONS: [React.ComponentType<{ size?: number }>, string, string
   [Camera, '#0a84ff', 'Camera', 'create-camera'],
   [ClapperboardGlyph, '#ff2d55', 'Clip', 'clips-create'],
   [TypeGlyph, '#ff9500', 'Text', 'create-text'],
-  [BarChart3, '#34c759', 'Poll', 'create-poll'],
+  [BarChartGlyph, '#34c759', 'Poll', 'create-poll'],
   [Mic, '#bf5af2', 'Voice', 'create-voice'],
   [VenetianMaskGlyph, '#5856d6', 'Anonymous', 'pulse-compose'],
   [LaughGlyph, '#ff9f0a', 'Meme', 'meme-templates'],
@@ -1836,6 +1853,7 @@ export function CreateMenu({ api }: { api: Api }) {
       <div className="c07-cm-bg" />
       <div className="c07-cm-scrim" onClick={api.back} />
       <div className="c07-cm-sheet">
+        <div className="c07-cm-grabber" />
         <div className="c07-cm-head">
           <span className="c07-cm-head-title">Create</span>
           <button type="button" className="c07-cm-x hit-44" onClick={api.back}><X size={20} /></button>

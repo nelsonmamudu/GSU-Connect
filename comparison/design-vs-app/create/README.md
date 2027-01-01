@@ -266,6 +266,70 @@ between them and no icons. "Keep editing" is centred below.
 **Create menu colors (row 194).** Clip tile uses `#ff2d55` (rose pink, not
 `#ff3b30`). Poll tile uses `#34c759`. "Create an event" row uses `#ff2d55`.
 
+## Departures (Pass 3 fix turn 2, rows 186–194)
+
+**Shared toggle knob fix (rows 170, 176, 178, 188).** The `.hit-44::after`
+pseudo-element (44×44 touch-target expander) was sharing the `::after` slot
+with `.c07-toggle::after` (the white knob), so the knob inherited `min-width:44px`
+and `min-height:44px` and poked out of its 31px track. `.c07-toggle::after` now
+sets `min-width:0;min-height:0` so the knob stays 27px inside the track at all
+themes and sizes. This fixes the knob on every screen that uses the toggle:
+`create-share` (170), `voice-review` (176), `details-anon-on` (179),
+`create-poll` (187) and `create-voice` (188).
+
+**Keyboard as translucent glass (row 186).** The keyboard is no longer a flat
+`#1c1c1e` block with an empty field and three key rows. It now fills the full
+300px to the bottom as translucent dark glass (`linear-gradient(to-b,
+rgba(0,95,103,.85),rgba(32,57,67,.92))` with `backdrop-filter:blur(8px)`), so
+the gradient shows through. It has a suggestion strip ("I  The  Today"),
+lowercase keys, shift and delete keys, a 123/space/green-return bottom row, and
+an emoji+mic row. The background dots row moved onto the keyboard top edge
+(above the suggestion strip).
+
+**Voice title and darker gradient (row 188).** Added the centred bold-white
+"Voice" title at the top (same style as "New poll"). The background gradient
+darkened from `#152538→#132745` to `#101317→#0f1826` (near-black navy) to match
+the design. The mic is now a bright red `#ff453a` filled 68px circle with a
+white glyph, on a 96px dark-red halo.
+
+**Gallery header fix (row 189).** The header uses `.c07-gal-nav` (not the
+generic `.c07-nav`) so Cancel sits green-left, "Recents" + chevron centred in
+bold ink, and Next green-right, all below the top edge. The grid gaps and
+edge-to-edge layout from the previous fix turn are unchanged.
+
+**Uploading/posted header rebuild (rows 190, 191).** The header padding changed
+from `0 16px` to `10px 16px` so the avatar sits below the top edge (y~56–104
+CSS). The green "GSU Connect" pill is replaced by a green rounded-square app
+mark (`LogoGlyph`) plus bold-ink "GSU Connect" text. The seg tabs use a
+`::before` underline (avoiding the `.hit-44::after` pseudo-element conflict)
+with a 4px green bar under "For You", grey bold Connections/Campus, and a
+hairline below the tabs. The Registry ring now shows a white columned-building
+crest glyph (`CrestGlyph`) instead of "GSU" text. The dock Home tab gets a
+light-grey pill with a green house icon and green "Home" label.
+
+**191 post card rebuild.** The post is no longer in a bordered rounded card.
+The card loses its 1px outline, 16px margin, and 12px padding — content and
+photo sit 16px from the screen edges. The photo keeps rounded corners (not
+full-bleed). The post avatar is a plain round photo with no ring and no grey
+square behind it.
+
+**Discard sheet rebuild (row 192).** The backdrop is solid `rgb(153,153,153)`
+in light and `#000` in dark (no Cancel button). The two action rows sit on one
+grey card (`#f4f4f6` light / `#161618` dark) with red and green text and a
+hairline between. "Keep editing" sits on its own white card (`#fff` light /
+`#1c1c1e` dark) with green bold text.
+
+**Content-types and create-menu sheet shape (rows 193, 194).** Both sheets are
+inset 8px from the left and right edges with 40px top corner radius and flush
+to the bottom (not full-width). Both have a grey grabber (36×5). The
+content-types sheet has a centred "What's the difference?" title above the
+rows. Sheet backgrounds are white in light and black in dark. The create-menu
+sheet gained bottom padding and scroll so Drafts and "Not sure which to use?"
+both render in full.
+
+**Poll tile icon (row 194).** The Poll tile uses a custom `BarChartGlyph`
+(three bars on a baseline) instead of lucide's `BarChart3` (zigzag trend arrow).
+
 ## Rebuilding
 
 ```bash
