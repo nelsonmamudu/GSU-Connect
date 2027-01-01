@@ -875,13 +875,15 @@ CURATED += [
 ]
 
 
-# Chapter 07 · The camera and the edit studio (The Door Book rows 153–169, design pp.153–169).
-# First pass for this chapter. All fifteen screens are Always-dark in the design, so each
-# sheet is the design light and dark, then the real build at 375 and 320, light and dark —
-# every row paints the same dark surface in both themes. The viewfinder is drawn with the
-# design's own photo asset (public/photos/p1..p12.jpg) as a background, never getUserMedia:
-# the chapter is the door and the edit studio, not the camera driver, and no capture in
-# this chapter depends on a live feed. Opened through the app's own `?create07=<id>` door.
+# Chapter 07 · The camera, the edit studio and the post details (The Door Book rows 153–185, design pp.153–185).
+# Pass 1 (rows 153–169) is the camera and the edit studio: all fifteen screens are Always-dark
+# in the design, so each sheet is the design light and dark, then the real build at 375 and 320,
+# light and dark — every row paints the same dark surface in both themes. Pass 2 (rows 170–185)
+# is the post details, the audience and the fun tools: these rows are theme-aware (light + dark)
+# except the always-dark voice-review, details-anon-on and meme-edit rows. The viewfinder is
+# drawn with the design's own photo asset (public/photos/p1..p12.jpg) as a background, never
+# getUserMedia: the chapter is the door and the edit studio, not the camera driver, and no capture
+# in this chapter depends on a live feed. Opened through the app's own `?create07=<id>` door.
 C7 = '/comparison/design-vs-app/create/app/'
 CURATED += [
     ('create-camera', C7 + '153-create-camera-sheet.png', 'New',
@@ -914,6 +916,38 @@ CURATED += [
      "Built to design p.168: the video capture door — the viewfinder with the design's video-mode chrome (record button, timer, the mode chip row) and the switch to trim/review on capture. A child of the camera door. Always dark."),
     ('create-captured', C7 + '169-create-captured-sheet.png', 'New',
      "Built to design p.169: the surface every edit starts from — the captured frame with the design's edit rail (text, stickers, draw, music, crop) above it. This is the chapter's hub: the camera and clip doors land here, and each edit control is the door to its own row. Always dark."),
+    ('create-share', C7 + '170-create-share-sheet.png', 'New',
+     "Built to design p.170 (REBUILD, twin 'Post · scrolled 1'): the post-details page — a caption well with the design's own text and a photo thumb, then a card of rows: Audience (Globe, Everyone, opens the audience sheet), Post anonymously (Ghost, a toggle that opens details-anon-on), Add location (MapPin, GSU Main Campus, opens place-search), Tag people (AtSign, opens tag-people), Turn off comments (a toggle), and the REQUIRED Topic row (opens topic-pick). Share posts to the uploading state. Theme-aware: the page reads the app's light/dark tokens."),
+    ('place-search', C7 + '171-place-search-sheet.png', 'New',
+     "Built to design p.171 as a bottom sheet (dir='sheet'): 'Add location' opens a place search with the design's campus list first (GSU Main Campus 0 m, University Library 120 m, Lecture Theatre 2 180 m, Hostel B 400 m, Main Auditorium 260 m), each a MapPin row that fills the location on tap and returns to create-share. Theme-aware sheet over a light page."),
+    ('tag-people', C7 + '172-tag-people-sheet.png', 'New',
+     "Built to design p.172: the tag-people page — the photo with a placed tag chip (Hauwa Yusuf), a search well, and the design's connection rows (avatar, name, a plus to add). Done returns to create-share. Theme-aware."),
+    ('close-friends', C7 + '173-close-friends-sheet.png', 'New',
+     "Built to design p.173: the close-friends list — a private-list note (EyeOff, 'Nobody is told they're on this list'), an '8 close friends' header, and the design's people rows with an instant add/remove check. Done returns to the audience. Theme-aware."),
+    ('class-group-pick', C7 + '174-class-group-pick-sheet.png', 'New',
+     "Built to design p.174 (REBUILD, twin 'Audience · My class') as a bottom sheet (dir='sheet'): 'A class group' shows only the groups you're in — CSC 301, CSC 205, 200L Computer Science, Hostel B — each a Users row with a tick that toggles instantly. Done returns to the audience. Theme-aware sheet."),
+    ('moment-audience', C7 + '175-moment-audience-sheet.png', 'New',
+     "Built to design p.175 as a bottom sheet (dir='sheet'): 'Your Moment' asks who can see it first — My connections (default, checked), Close friends (Star, green, 8 people, opens close-friends), Choose people (UserRoundCheck, indigo, opens close-friends). Share Moment posts to the posted state. Theme-aware sheet."),
+    ('voice-review', C7 + '176-voice-review-sheet.png', 'New',
+     "Built to design p.176: the voice post after recording — a waveform card with the design's 40 bars (the first 16 green), the 0:11 / 0:27 time readout, a play/try-again/discard control row, a 'Mask my voice' row (AudioLines, a toggle), an 'Add a few words' well, and Post / Try again. Always dark, as the design draws it."),
+    ('drafts', C7 + '177-drafts-sheet.png', 'New',
+     "Built to design p.177: the drafts list — an Edit action, then the design's three draft rows (Photo · 3 photos Faculty Week day 1, Text post, Voice post · 0:27), each with a thumb, the draft kind, the preview line and the age, opening back into create-share. Theme-aware."),
+    ('upload-failed', C7 + '178-upload-failed-sheet.png', 'New',
+     "Built to design p.178 (Error state): the three failure notes on the progress card — Upload failed (CloudOff, red, 64% bar, Try again), Video is too long (Clock, gold, Trim video), File is too big (FileWarning, gold, Choose another) — each with a Save as draft that opens drafts. Theme-aware."),
+    ('details-anon-on', C7 + '179-details-anon-on-sheet.png', 'New',
+     "Built to design p.179: the post-details page with 'Post anonymously' on — a Venetian-mask banner (indigo gradient) with the toggle, then the audience / location / tag rows greyed out and locked, and a ShieldCheck note on what happens to the post. Post sends to the anonymous-sent state. Always dark, as the design draws it."),
+    ('event-create-2', C7 + '180-event-create-2-sheet.png', 'New',
+     "Built to design p.180 (DOOR, STATE-MATRIX): the event form's second step — a cover photo with 'Change cover', Starts / Ends / Place / Who can see it rows (Place opens place-search, Who can see it opens moment-audience), an inline date strip (13 Fri, 14 Sat selected, 15 Sun), and Publish top-right. The STATE-MATRIX route (cover · date · place · who can see · published) is the one route this row builds. Theme-aware."),
+    ('topic-pick', C7 + '181-topic-pick-sheet.png', 'New',
+     "Built to design p.181 as a bottom sheet (dir='sheet'): the topic picker — the design's fifteen campus chips (Academics, Exams, Hostels, Food, Sports, Faith, Relationships, Career, Tech, Events, Fashion, Music, Memes, Safety, Mental health), one selectable, filling the Topic row on create-share. Theme-aware sheet."),
+    ('quick-poll', C7 + '182-quick-poll-sheet.png', 'New',
+     "Built to design p.182 (DOOR, ADD): the 'This or That' quick poll — a two-option poll in two taps: the question, two image cards (Library, Hostel balcony) with their labels, a Swap button (ArrowLeftRight) that swaps the two sides in place, and a keyboard area. Post posts to the home poll. Theme-aware."),
+    ('meme-templates', C7 + '183-meme-templates-sheet.png', 'New',
+     "Built to design p.183: the meme maker's template grid — a search well, Trending / Campus / Classic / Mine chips, and the design's six templates (Lecturer: 'It's easy' Me at 2 AM, Me before/after CA, Hostel light NEPA, Group project Me alone, No class today, Exam week), each a photo card with its top and bottom text. Upload your own opens the gallery. Theme-aware."),
+    ('meme-edit', C7 + '184-meme-edit-sheet.png', 'New',
+     "Built to design p.184 (Keyboard state): the meme editor — the template photo filling the screen with two text boxes (the design's big Impact type), a tool row (Font, Colour, Size, Sticker, Draw, Crop — each a toast), and a font row (Impact · White · Outline). Next opens create-share. Always dark, as the design draws it."),
+    ('create-audience', C7 + '185-create-audience-sheet.png', 'New',
+     "Built to design p.185 (REBUILD, twin 'Audience · My dept') as a bottom sheet (dir='sheet'): who can see this — Everyone on GSU Connect (Globe, Default, checked), Connections (Users), My department (GraduationCap, Computer Science), Close friends (Star, 12 people, REQUIRED, opens close-friends), A class group (BookOpen, CSC 301, MTH 201, REQUIRED, opens class-group-pick). Theme-aware sheet over a light page."),
 ]
 
 

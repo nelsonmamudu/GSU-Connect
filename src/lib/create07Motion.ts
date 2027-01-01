@@ -1,8 +1,9 @@
 /**
- * Chapter 07 · «Create» Pass 1 — the camera and the edit studio (rows 153–169).
+ * Chapter 07 · «Create» — the camera, the edit studio and the post details
+ * (rows 153–185).
  *
- * The motion pack and the chapter's own layout CSS, wired for the 15 always-dark
- * screens of this pass. Same two-half shape as `profileMotion`:
+ * The motion pack and the chapter's own layout CSS, wired for the chapter's
+ * screens. Same two-half shape as `profileMotion`:
  *
  *   * `CREATE07_MOTION_CSS` is injected by `Create07ChapterView` in its own lazy
  *     chunk, never the shared stylesheet (which sits at its 42 KB cap). It carries
@@ -15,11 +16,11 @@
  *     'reduce'`, so the plates show the reduced-motion twin: a cross-fade with no
  *     travel.
  *
- * The chapter's patterns, from the 15 screen rows: the camera is a full-bleed
+ * The chapter's patterns, from the screen rows: the camera is a full-bleed
  * takeover (the photo is the hero, chrome fades); the edit studio sheets push over
  * it; the Clips recorder is a recording state with a segmented progress bar that
- * fills once. Every surface is Always-dark, so the rules read the app's dark tokens
- * directly and never depend on the global theme.
+ * fills once. Pass 1 (153–169) is always-dark; Pass 2 (170–185) is theme-aware
+ * except the always-dark voice-review, details-anon-on and meme-edit rows.
  */
 
 import { shouldReduceMotion } from './motionPref';
@@ -32,6 +33,7 @@ import {
   CREATE07_SCREEN_IDS,
   CREATE07_TAB_SCREENS,
   CREATE07_STATIC_SCREENS,
+  CREATE07_SHEET_SCREENS,
   CREATE07_PARENT,
   isCreate07ScreenId,
   readCreate07Door,
@@ -42,6 +44,7 @@ export {
   CREATE07_SCREEN_IDS,
   CREATE07_TAB_SCREENS,
   CREATE07_STATIC_SCREENS,
+  CREATE07_SHEET_SCREENS,
   CREATE07_PARENT,
   isCreate07ScreenId,
   readCreate07Door,
@@ -295,6 +298,242 @@ export const CREATE07_MOTION_CSS = `
 /* hit target helper */
 .c07-hit{min-width:44px;min-height:44px}
 /* the recording red dot pulse uses a keyframe above; keep it contained */
+
+/* ================================================================== */
+/* Pass 2 (rows 170–185) · the post details, audience and fun tools.   */
+/* Theme-aware surfaces: these rows read the app's tokens so they      */
+/* match the global light/dark theme. The always-dark rows (176, 179, */
+/* 184) paint their own dark surface like Pass 1.                      */
+/* ================================================================== */
+/* the theme-aware page surface */
+.c07-page{position:absolute;inset:0;background:var(--bg);color:var(--ink);\
+  display:flex;flex-direction:column;font-size:16px}
+/* nav bar: back left, title centre, action right */
+.c07-nav{display:flex;align-items:center;justify-content:space-between;height:58px;\
+  padding:0 16px;flex-shrink:0;position:relative}
+.c07-nav-title{position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:600;color:var(--ink);pointer-events:none}
+.c07-nav-btn{background:none;border:0;color:var(--ink);font-size:17px;font-weight:600;cursor:pointer;padding:0;display:flex;align-items:center;gap:2px}
+.c07-nav-btn.accent{color:var(--brand)}
+.c07-nav-back{display:flex;align-items:center}
+/* a rounded content card */
+.c07-card{background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line);overflow:hidden;margin:0 16px}
+/* a row inside a card */
+.c07-row{display:flex;align-items:center;gap:12px;padding:13px 16px;min-height:54px;cursor:pointer;border:0;background:none;width:100%;text-align:left;color:var(--ink)}
+.c07-row + .c07-row{border-top:1px solid var(--line)}
+.c07-row-ic{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;flex-shrink:0;color:#fff}
+.c07-row-main{flex:1;min-width:0}
+.c07-row-title{font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c07-row-sub{font-size:13px;color:var(--ink-2);margin-top:1px}
+.c07-row-right{display:flex;align-items:center;gap:4px;color:var(--ink-3);font-size:15px;flex-shrink:0}
+.c07-row-chev{color:var(--ink-3)}
+/* a chip */
+.c07-chip{display:inline-flex;align-items:center;padding:7px 14px;border-radius:9999px;\
+  font-size:15px;font-weight:600;border:0;cursor:pointer;background:var(--fill);color:var(--ink)}
+.c07-chip.on{background:var(--brand-fill);color:var(--on-brand)}
+/* a toggle switch: the button carries a 44px hit area (hit-44) while the
+   track and knob stay the design's 31px / 27px, drawn as pseudo-elements */
+.c07-toggle{width:51px;height:44px;border-radius:9999px;background:transparent;\
+  position:relative;border:0;cursor:pointer;flex-shrink:0;padding:0}
+.c07-toggle::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);\
+  width:51px;height:31px;border-radius:9999px;background:var(--fill-2);transition:background .2s}
+.c07-toggle.on::before{background:var(--brand-fill)}
+.c07-toggle::after{content:'';position:absolute;top:50%;left:2px;width:27px;height:27px;\
+  border-radius:9999px;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);\
+  transform:translateY(-50%);transition:transform .2s}
+.c07-toggle.on::after{transform:translateY(-50%) translateX(20px)}
+/* a note banner */
+.c07-note{display:flex;align-items:flex-start;gap:10px;margin:12px 16px;padding:13px 15px;\
+  border-radius:20px;font-size:13.5px;line-height:1.4}
+.c07-note-ic{flex-shrink:0;margin-top:1px}
+.c07-note.acc{background:var(--brand-soft);color:var(--brand-ink)}
+.c07-note.indigo{background:color-mix(in srgb,var(--indigo) 14%,transparent);color:var(--indigo)}
+.c07-note.warn{background:var(--gold-soft);color:var(--gold-ink)}
+/* bottom button row */
+.c07-foot{padding:16px;display:flex;gap:10px;flex-shrink:0}
+.c07-foot .c07-btn{flex:1}
+/* a text field */
+.c07-field{margin:12px 16px;padding:14px 16px;border-radius:16px;background:var(--fill);\
+  font-size:16px;color:var(--ink)}
+.c07-field-label{font-size:13px;font-weight:600;color:var(--ink-2);padding:12px 16px 0}
+/* keyboard area */
+.c07-kb{position:absolute;left:0;right:0;bottom:0;height:300px;background:var(--fill);\
+  border-top:1px solid var(--line)}
+.c07-kb-row{display:flex;align-items:center;gap:8px;padding:10px 16px;color:var(--ink-3)}
+.c07-kb-send{display:flex;align-items:center;justify-content:center;width:40px;height:40px;\
+  border-radius:9999px;background:var(--brand-fill);color:var(--on-brand);border:0;cursor:pointer;flex-shrink:0}
+/* the light sheet variant (Pass 2 sheets over a theme page) */
+.c07-sheet-light .c07-sheet-card{background:var(--card);color:var(--ink)}
+.c07-sheet-light .c07-sheet-grab{background:var(--line-strong)}
+.c07-sheet-light .c07-sheet-head{color:var(--ink)}
+.c07-sheet-light .c07-search{background:var(--fill);color:var(--ink-3)}
+/* ================================================================== */
+/* 170 · create-share — Post details                                    */
+/* ================================================================== */
+.c07-share-cap{display:flex;gap:12px;padding:12px 16px 0;align-items:flex-start}
+.c07-share-text{flex:1;font-size:18px;line-height:1.4;color:var(--ink)}
+.c07-share-photo{width:76px;height:96px;border-radius:16px;background-size:cover;background-position:center;flex-shrink:0}
+.c07-share-tip{margin:12px 20px 0;font-size:13px;color:var(--ink-2);line-height:1.4}
+/* ================================================================== */
+/* 171 · place-search (sheet)                                          */
+/* ================================================================== */
+.c07-place-label{padding:12px 4px 4px;font-size:13px;font-weight:600;\
+  text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+.c07-place-row .c07-row-right{color:var(--ink-2);font-size:13px}
+/* ================================================================== */
+/* 172 · tag-people                                                    */
+/* ================================================================== */
+.c07-tag-photo{margin:16px;aspect-ratio:4/5;border-radius:22px;background-size:cover;background-position:center;position:relative;overflow:hidden}
+.c07-tag-chip{position:absolute;left:30%;top:40%;background:rgba(0,0,0,.7);color:#fff;\
+  padding:4px 12px;border-radius:9999px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:4px}
+.c07-tag-chip::before{content:'';position:absolute;left:50%;top:-4px;width:8px;height:8px;\
+  background:rgba(0,0,0,.7);transform:translateX(-50%) rotate(45deg)}
+.c07-people-row{display:flex;align-items:center;gap:12px;padding:10px 20px;min-height:52px}
+.c07-people-av{width:40px;height:40px;border-radius:9999px;background-size:cover;background-position:center;flex-shrink:0}
+.c07-people-name{flex:1;font-size:16px;font-weight:600;color:var(--ink)}
+.c07-people-plus{color:var(--brand);flex-shrink:0}
+/* ================================================================== */
+/* 173 · close-friends                                                */
+/* ================================================================== */
+.c07-cf-label{padding:16px 20px 4px;font-size:13px;font-weight:600;\
+  text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+.c07-cf-check{width:26px;height:26px;border-radius:9999px;border:2px solid var(--line-strong);\
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--on-brand)}
+.c07-cf-check.on{background:var(--brand-fill);border-color:var(--brand-fill)}
+.c07-cf-handle{font-size:13px;color:var(--ink-2)}
+/* ================================================================== */
+/* 175 · moment-audience (sheet)                                      */
+/* ================================================================== */
+.c07-sheet-cta{padding:12px 16px 4px}
+.c07-sheet-cta .c07-btn{width:100%}
+/* ================================================================== */
+/* 176 · voice-review — always dark                                   */
+/* ================================================================== */
+.c07-vr{position:absolute;inset:0;background:#000;color:#fff;display:flex;flex-direction:column}
+.c07-vr-card{margin:16px;padding:20px;border-radius:26px;background:rgba(255,255,255,.08)}
+.c07-vr-wave{display:flex;align-items:center;gap:3px;height:40px}
+.c07-vr-wave span{width:4px;border-radius:9999px;flex-shrink:0}
+.c07-vr-time{display:flex;justify-content:space-between;font-size:13px;\
+  font-variant-numeric:tabular-nums;margin-top:12px;color:rgba(255,255,255,.6)}
+.c07-vr-ctrls{display:flex;justify-content:center;gap:20px;margin-top:12px}
+.c07-vr-btn{display:flex;align-items:center;justify-content:center;border-radius:9999px;border:0;cursor:pointer;color:#fff}
+.c07-vr-btn.sm{width:48px;height:48px;background:rgba(255,255,255,.12)}
+.c07-vr-btn.play{width:56px;height:56px;background:#fff;color:#000}
+.c07-vr-mask{display:flex;align-items:center;gap:12px;margin:12px 16px 0;padding:14px;\
+  border-radius:20px;background:rgba(255,255,255,.08);color:#fff}
+.c07-vr-mask-ic{color:#a9a2ff;flex-shrink:0}
+.c07-vr-mask-title{font-size:15px;font-weight:600}
+.c07-vr-mask-sub{font-size:12px;color:rgba(255,255,255,.6);margin-top:1px}
+.c07-vr-words{margin:12px 16px 0;padding:14px;border-radius:16px;\
+  background:rgba(255,255,255,.08);color:rgba(255,255,255,.5);font-size:15px}
+/* ================================================================== */
+/* 177 · drafts                                                       */
+/* ================================================================== */
+.c07-draft-row{display:flex;align-items:center;gap:12px;margin:8px 16px;padding:12px;\
+  border-radius:20px;background:var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;\
+  border:0;width:calc(100% - 32px);text-align:left}
+.c07-draft-thumb{width:62px;height:62px;border-radius:14px;background-size:cover;background-position:center;flex-shrink:0}
+.c07-draft-kind{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+.c07-draft-title{font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c07-draft-sub{font-size:13px;color:var(--ink-2);margin-top:1px}
+.c07-draft-chev{color:var(--ink-3);flex-shrink:0}
+/* ================================================================== */
+/* 178 · upload-failed                                               */
+/* ================================================================== */
+.c07-uf{padding:24px 16px}
+.c07-uf-card{margin-bottom:14px;padding:16px;border-radius:22px;\
+  background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.c07-uf-head{display:flex;align-items:center;gap:12px}
+.c07-uf-ic{display:flex;align-items:center;justify-content:center;width:42px;height:42px;\
+  border-radius:13px;flex-shrink:0;color:#fff}
+.c07-uf-ic.red{background:var(--red)}
+.c07-uf-ic.orange{background:var(--gold)}
+.c07-uf-title{font-size:16px;font-weight:600;color:var(--ink)}
+.c07-uf-sub{font-size:13.5px;color:var(--ink-2);margin-top:1px}
+.c07-uf-bar{height:5px;border-radius:9999px;background:var(--fill-2);margin-top:12px;overflow:hidden}
+.c07-uf-bar-fill{height:100%;border-radius:9999px;background:var(--red)}
+.c07-uf-btns{display:flex;gap:8px;margin-top:12px}
+.c07-uf-btns .c07-btn{flex:1}
+.c07-btn.gray{background:var(--fill);color:var(--ink)}
+.c07-btn.plain{background:transparent;color:var(--brand);box-shadow:none}
+/* ================================================================== */
+/* 179 · details-anon-on — always dark                               */
+/* ================================================================== */
+.c07-da{position:absolute;inset:0;background:#000;color:#fff;display:flex;flex-direction:column}
+.c07-da-banner{display:flex;align-items:center;gap:12px;margin:12px 20px 0;padding:16px;\
+  border-radius:20px;background:linear-gradient(150deg,#14112f,#271e6b 55%,#4b2fb8);color:#fff}
+.c07-da-banner-title{font-size:16px;font-weight:600;color:#fff;flex:1}
+.c07-da-banner-sub{font-size:12.5px;color:rgba(255,255,255,.7);margin-top:1px}
+.c07-da-rows{margin:12px 16px 0;opacity:.45;border-radius:22px;overflow:hidden;background:#1c1c1e}
+.c07-da-rows .c07-row{color:#fff}
+.c07-da-rows .c07-row-title{color:#fff}
+.c07-da-rows .c07-row-sub{color:rgba(255,255,255,.6)}
+.c07-da-rows .c07-row-right{color:rgba(255,255,255,.6)}
+.c07-da-note{margin:16px 20px;padding:14px;border-radius:20px;\
+  background:rgba(142,124,255,.15);color:#c9c0ff;font-size:13.5px;line-height:1.4;\
+  display:flex;gap:8px;align-items:flex-start}
+/* ================================================================== */
+/* 180 · event-create-2                                              */
+/* ================================================================== */
+.c07-ev-cover{margin:16px;height:150px;border-radius:22px;background-size:cover;\
+  background-position:center;position:relative;overflow:hidden}
+.c07-ev-cover-btn{position:absolute;bottom:10px;right:10px;display:flex;align-items:center;gap:6px;\
+  background:rgba(0,0,0,.6);color:#fff;padding:6px 12px;border-radius:9999px;\
+  font-size:13px;font-weight:600;border:0;cursor:pointer}
+.c07-ev-strip{margin:0 16px;border-radius:18px;overflow:hidden;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.c07-ev-day{padding:12px 0;text-align:center;font-size:20px;font-weight:600;color:var(--ink-3)}
+.c07-ev-day.on{background:var(--fill);color:var(--ink)}
+.c07-ev-day-w{font-size:11px;color:var(--ink-2);margin-top:2px}
+/* ================================================================== */
+/* 181 · topic-pick (sheet)                                          */
+/* ================================================================== */
+.c07-topic-wrap{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0}
+/* ================================================================== */
+/* 182 · quick-poll                                                  */
+/* ================================================================== */
+.c07-qp{position:absolute;inset:0;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+.c07-qp-question{padding:16px 20px 0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.c07-qp-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 20px 0}
+.c07-qp-card{position:relative;height:190px;border-radius:22px;background-size:cover;\
+  background-position:center;overflow:hidden}
+.c07-qp-card::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.c07-qp-label{position:absolute;left:12px;bottom:12px;right:12px;border-radius:9999px;\
+  padding:6px 12px;text-align:center;font-size:15px;font-weight:700;color:#fff}
+.c07-qp-swap{display:flex;justify-content:center;padding:12px 0}
+.c07-qp-swap-btn{display:flex;align-items:center;gap:6px;background:var(--fill);\
+  padding:8px 14px;border-radius:9999px;font-size:14px;font-weight:600;border:0;cursor:pointer;color:var(--ink)}
+/* ================================================================== */
+/* 183 · meme-templates                                              */
+/* ================================================================== */
+.c07-mt-search{margin:12px 16px 0}
+.c07-mt-chips{display:flex;gap:8px;padding:12px 16px;overflow:hidden}
+.c07-mt-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
+.c07-mt-card{position:relative;aspect-ratio:1;border-radius:20px;background-size:cover;\
+  background-position:center;overflow:hidden;cursor:pointer;border:0;padding:0}
+.c07-mt-top{position:absolute;left:12px;right:12px;top:8px;text-align:center;\
+  font-size:15px;font-weight:800;text-transform:uppercase;color:#fff;\
+  text-shadow:0 2px 0 #000,0 0 6px #000;line-height:1}
+.c07-mt-bot{position:absolute;left:12px;right:12px;bottom:8px;text-align:center;\
+  font-size:15px;font-weight:800;text-transform:uppercase;color:#fff;\
+  text-shadow:0 2px 0 #000,0 0 6px #000;line-height:1}
+/* ================================================================== */
+/* 184 · meme-edit — always dark, keyboard                           */
+/* ================================================================== */
+.c07-me{position:absolute;inset:0;background:#000;color:#fff;display:flex;flex-direction:column}
+.c07-me-photo{margin:12px 16px 0;aspect-ratio:1;border-radius:22px;background-size:cover;\
+  background-position:center;position:relative;overflow:hidden}
+.c07-me-top{position:absolute;left:12px;right:12px;top:10px;text-align:center;\
+  font-size:30px;font-weight:800;text-transform:uppercase;color:#fff;\
+  text-shadow:0 2px 0 #000,0 0 6px #000;line-height:1}
+.c07-me-bot{position:absolute;left:12px;right:12px;bottom:10px;text-align:center;\
+  font-size:30px;font-weight:800;text-transform:uppercase;color:#fff;\
+  text-shadow:0 2px 0 #000,0 0 6px #000;line-height:1}
+.c07-me-tools{display:flex;gap:8px;padding:12px 16px;overflow:hidden}
+.c07-me-tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;\
+  width:64px;height:58px;border-radius:16px;background:rgba(255,255,255,.12);\
+  font-size:12px;font-weight:600;border:0;cursor:pointer;color:#fff;flex-shrink:0}
+.c07-me-font{margin:0 16px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.12);\
+  display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#fff}
+/* ================================================================== */
 /* 320 keeps the 375 layout: reposition the edit-text overlay, tighten chips */
 @media (max-width:360px){
   .c07-modes{gap:6px;padding:0 8px}
@@ -314,6 +553,17 @@ export const CREATE07_MOTION_CSS = `
   .c07-dest{gap:6px}
   .c07-dest-pill{font-size:13px;gap:6px}
   .c07-dest-pill.ghost{flex:0 0 44px}
+  /* Pass 2: tighten the wider layouts at 320 */
+  .c07-share-text{font-size:16px}
+  .c07-share-photo{width:60px;height:76px}
+  .c07-qp-question{font-size:18px;padding:12px 16px 0}
+  .c07-qp-cards{padding:12px 16px 0;gap:8px}
+  .c07-qp-card{height:150px}
+  .c07-mt-grid{gap:8px}
+  .c07-me-top,.c07-me-bot{font-size:22px}
+  .c07-me-tool{width:56px;height:52px;font-size:11px}
+  .c07-uf{padding:16px 12px}
+  .c07-uf-card{padding:12px}
 }
 @media (prefers-reduced-motion:reduce){.c07-rec-pill .dot{animation:none}}
 `;

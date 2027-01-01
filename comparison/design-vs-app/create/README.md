@@ -1,11 +1,16 @@
-# Chapter 07 — the camera and the edit studio (153–169)
+# Chapter 07 — the camera, the edit studio and the post details (153–185)
 
 Captured from the running app against the local Supabase double
 (`comparison/tools/create/batch-create.mjs`), mirroring the feed batch driver.
 
-All fifteen screens are **Always-dark** in the design, so each row is one
-six-panel sheet: the design in light and dark, then the real build at 375 and
-320, light and dark — every row paints the same dark surface in both themes.
+**Pass 1 (rows 153–169)** is the camera and the edit studio: all fifteen
+screens are **Always-dark** in the design, so each row paints the same dark
+surface in both themes. **Pass 2 (rows 170–185)** is the post details, the
+audience and the fun tools: these rows are **theme-aware** (light + dark)
+except the always-dark `voice-review`, `details-anon-on` and `meme-edit` rows.
+
+Each row is one six-panel sheet: the design in light and dark, then the real
+build at 375 and 320, light and dark.
 
 ## Layout
 
@@ -15,7 +20,9 @@ six-panel sheet: the design in light and dark, then the real build at 375 and
 | `app/` | the app captures at 375 and 320, light and dark (`<row>-<id>-<width>[-dark].png`), plus `<row>-<id>.png` (the 375 light capture used as the row's middle cell) |
 | `sheet/` | the six-panel sheets, `<row>-<id>-sheet.png` (2076×754) |
 
-## The fifteen rows
+## The rows
+
+### Pass 1 · the camera and the edit studio (153–169)
 
 | # | design id | row | what it is |
 |---|-----------|-----|------------|
@@ -34,6 +41,27 @@ six-panel sheet: the design in light and dark, then the real build at 375 and
 | 167 | `clip-review` | 167-clip-review | the review surface — play/retake, trim entry, post/discard |
 | 168 | `create-video` | 168-create-video | the video capture door — record button, timer, mode chips |
 | 169 | `create-captured` | 169-create-captured | the edit hub — captured frame with the edit rail above it |
+
+### Pass 2 · the post details, audience and fun tools (170–185)
+
+| # | design id | row | what it is |
+|---|-----------|-----|------------|
+| 170 | `create-share` | 170-create-share | Post details — caption, audience, anonymous toggle, location, tags, topic |
+| 171 | `place-search` | 171-place-search | place search (sheet) — campus places first, then the wider area |
+| 172 | `tag-people` | 172-tag-people | tag people — photo with a tag chip, search, connection rows |
+| 173 | `close-friends` | 173-close-friends | the close-friends list — private, instant add/remove |
+| 174 | `class-group-pick` | 174-class-group-pick | choose a class group (sheet) — tick the groups you're in |
+| 175 | `moment-audience` | 175-moment-audience | Moment audience (sheet) — connections, close friends, choose people |
+| 176 | `voice-review` | 176-voice-review | voice post after recording — waveform, mask, post (always dark) |
+| 177 | `drafts` | 177-drafts | the drafts list — photo, text and voice drafts |
+| 178 | `upload-failed` | 178-upload-failed | the three failure notes — failed, too long, too big (Error) |
+| 179 | `details-anon-on` | 179-details-anon-on | Post details with anonymous on — locked rows, mask banner (always dark) |
+| 180 | `event-create-2` | 180-event-create-2 | event form step 2 — cover, date, place, who can see, published |
+| 181 | `topic-pick` | 181-topic-pick | topic picker (sheet) — the fifteen campus chips |
+| 182 | `quick-poll` | 182-quick-poll | This or That quick poll — two image cards, swap, keyboard |
+| 183 | `meme-templates` | 183-meme-templates | meme template grid — search, chips, six templates |
+| 184 | `meme-edit` | 184-meme-edit | meme editor — two text boxes, tool row (always dark, Keyboard) |
+| 185 | `create-audience` | 185-create-audience | audience sheet — everyone, connections, department, close friends, class group |
 
 ## The viewfinder
 
@@ -75,6 +103,71 @@ white variant.
 **"2 of 3" spacing.** The multi-photo count reads `2 of 3` with a small
 letter-spacing so the spaces stay visible at 320.
 
+## Departures (Pass 2 review, rows 170–185)
+
+**Theme-aware surfaces (the main Pass 2 departure).** Pass 1's root and every
+rule read the app's dark tokens directly because all fifteen rows are Always-dark.
+Pass 2's rows 170–175, 177–183 and 185 are theme-aware in the design, so they
+paint through the app's own tokens (`--bg`, `--card`, `--ink`, `--ink-2`,
+`--fill`, `--line`, `--brand-fill`, `--sky`, `--indigo`, `--gold`, `--red`) and
+follow the global light/dark theme. The three rows the design marks Always-dark
+(176 `voice-review`, 179 `details-anon-on`, 184 `meme-edit`) keep Pass 1's
+hard-coded dark surface in both themes, exactly as the design draws them. The
+root `.c07-root` keeps its `#000` base; the theme-aware screens paint a full
+`.c07-page` over it.
+
+**More inline glyphs (the icon set still does not carry them).** Pass 2's design
+uses lucide icons the app's `final.tsx` alias does not export at all: `MessageCircleOff`,
+`Palette`, `AArrowUp`, `CloudOff`, `FileWarning`, `UserRoundCheck`, `VenetianMask`,
+`AudioLines` and `ArrowLeftRight`. Rather than touch the shared icon set, these are
+drawn inline in `Create07Base.tsx` from the design's own lucide-react paths
+(`MessageCircleOffGlyph`, `PaletteGlyph`, `AArrowUpGlyph`, `CloudOffGlyph`,
+`FileWarningGlyph`, `UserRoundCheckGlyph`, `VenetianMaskGlyph`, `AudioLinesGlyph`,
+`ArrowLeftRightGlyph`). Markup, not CSS — the stylesheet budget does not move.
+
+**Light sheets.** Pass 1's `Sheet` primitive paints a dark card because it rises
+over the dark camera. Pass 2's sheets (`place-search`, `class-group-pick`,
+`moment-audience`, `topic-pick`, `create-audience`) rise over a theme-aware page,
+so the `Sheet` gains a `tone="light"` variant that reads the app's `--card` /
+`--ink` tokens. The dark `edit-stickers` and `edit-music` sheets keep the default.
+
+**The toggle hit area.** The design's toggle is a 31×51 pt control; the app's
+44 pt touch-target guardrail requires 44 pt. The toggle button carries a 44 pt
+hit area (`.hit-44`) while the track and knob are drawn as pseudo-elements at the
+design's 31×27 pt, so the visual is the design's and the tap target is compliant.
+
+**The `Btn` gains `gray` and `plain` variants.** Pass 2's sheets and the
+upload-failed cards use secondary (`gray`, `var(--fill)`) and text-only (`plain`,
+transparent) buttons the design's `Btn` does not have; these are added to the
+chapter's `Btn` only.
+
+**Quick-poll keyboard.** The design's `quick-poll` is a Keyboard state with a
+suggestion row. The capture has no keyboard asset, so the keyboard area is drawn
+as a `.c07-kb` block (a fill surface with a suggestion row and a send control)
+rather than a real keyboard — the same approach Pass 1's design-only controls
+take. The Swap button swaps the two sides in place (no push), as the design's
+DOOR note specifies.
+
+**Event-create-2 STATE-MATRIX.** The design's row 180 spec is a STATE-MATRIX
+(cover · date · place · who can see · published). This row builds the one route
+the matrix names: the cover, the date strip, the place row (opens `place-search`),
+the who-can-see row (opens `moment-audience`) and the Publish control. The
+"Event published" result is reached through the app's own `event-detail` door
+via `api.external`, not drawn as a second screen in this row.
+
+**REQUIRED-not-drawn controls wired.** Four controls the design's drawing shows
+without a tap are wired to their doors: the Topic row on `create-share` opens
+`topic-pick`; Save as draft on `upload-failed` opens `drafts`; Close friends on
+`create-audience` opens `close-friends`; the class-group row on `create-audience`
+opens `class-group-pick`. The toggles (Post anonymously, Turn off comments, Mask
+my voice) are state-change-only controls and toast or navigate as the spec names.
+
+**Cross-chapter destinations via `api.external`.** Rows whose way-out lands on a
+screen outside Chapter 07 (Share → uploading, Post → posted, Try again → voice,
+Trim video → video-trim, Choose another → gallery, Publish → event-detail,
+Post → gist-sent, Share Moment → posted, Post → home-poll, Upload your own →
+gallery) call `api.external(id, title)` — the same pattern Pass 1 uses — rather
+than building those screens inside this chapter.
 
 ## Rebuilding
 
@@ -99,4 +192,5 @@ python3 comparison/design-vs-app/build.py /tmp/s.html
 node comparison/design-vs-app/build.mjs /tmp/s.html comparison/design-vs-app/design-vs-app.pdf
 ```
 
-The CURATED entries for all fifteen rows live in `comparison/design-vs-app/build.py`.
+The CURATED entries for all thirty-one rows (15 Pass 1 + 16 Pass 2) live in
+`comparison/design-vs-app/build.py`.

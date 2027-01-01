@@ -1,13 +1,20 @@
 /**
- * Chapter 07 · «Create» Pass 1 — the camera and the edit studio (rows 153–169).
- * Screen ids and the `?create07=<id>` door. CSS-free so the eager shell reads
- * the door only; every screen's own CSS rides in the chapter's lazy chunk.
+ * Chapter 07 · «Create» — the camera, the edit studio and the post details
+ * (rows 153–185). Screen ids and the `?create07=<id>` door. CSS-free so the
+ * eager shell reads the door only; every screen's own CSS rides in the
+ * chapter's lazy chunk.
  *
- * All 15 rows in this pass are "always dark": the camera, the edit studio and
- * the Clips recorder paint dark in both themes, like row 114.
+ * Pass 1 (rows 153–169) is the camera and the edit studio: all 15 rows are
+ * "always dark" — the camera, the edit studio and the Clips recorder paint
+ * dark in both themes, like row 114.
+ *
+ * Pass 2 (rows 170–185) is the post details, the audience and the fun tools:
+ * these rows are theme-aware (light + dark) unless the design says always-dark
+ * (176 voice-review, 179 details-anon-on, 184 meme-edit).
  */
 
 export const CREATE07_SCREEN_IDS = [
+  // Pass 1 · the camera and the edit studio (rows 153–169)
   'create-camera',
   'cam-tools',
   'edit-text',
@@ -23,6 +30,23 @@ export const CREATE07_SCREEN_IDS = [
   'clip-review',
   'create-video',
   'create-captured',
+  // Pass 2 · the post details, audience and fun tools (rows 170–185)
+  'create-share',
+  'place-search',
+  'tag-people',
+  'close-friends',
+  'class-group-pick',
+  'moment-audience',
+  'voice-review',
+  'drafts',
+  'upload-failed',
+  'details-anon-on',
+  'event-create-2',
+  'topic-pick',
+  'quick-poll',
+  'meme-templates',
+  'meme-edit',
+  'create-audience',
 ] as const;
 
 export type Create07ScreenId = (typeof CREATE07_SCREEN_IDS)[number];
@@ -30,10 +54,12 @@ export type Create07ScreenId = (typeof CREATE07_SCREEN_IDS)[number];
 /**
  * Where Back goes when the chapter's own stack is empty. The camera is the
  * root; the edit studio and the Clips recorder hang off it. Rows whose design
- * way-in is from a screen outside this pass (gallery, upload-failed) still
- * open on their own door and close straight back to where they came from.
+ * way-in is from a screen outside this chapter (gallery, upload-failed,
+ * voice-review, event-create-2, quick-poll, meme-templates) still open on
+ * their own door and close straight back to where they came from.
  */
 export const CREATE07_PARENT: Record<Create07ScreenId, Create07ScreenId | null> = {
+  // Pass 1
   'create-camera': null,
   'create-video': 'create-camera',
   'create-captured': 'create-camera',
@@ -49,10 +75,42 @@ export const CREATE07_PARENT: Record<Create07ScreenId, Create07ScreenId | null> 
   'clip-tools': null,
   'clip-recording': 'clip-tools',
   'clip-review': 'clip-recording',
+  // Pass 2
+  'create-share': null,
+  'place-search': 'create-share',
+  'tag-people': 'create-share',
+  'close-friends': 'moment-audience',
+  'class-group-pick': 'create-audience',
+  'moment-audience': 'event-create-2',
+  'voice-review': null,
+  'drafts': 'upload-failed',
+  'upload-failed': null,
+  'details-anon-on': 'create-share',
+  'event-create-2': null,
+  'topic-pick': 'create-share',
+  'quick-poll': null,
+  'meme-templates': null,
+  'meme-edit': 'meme-templates',
+  'create-audience': 'create-share',
 };
 
 /** Every screen in this pass is Always-dark, so none is a tab-bar row. */
 export const CREATE07_TAB_SCREENS: ReadonlySet<Create07ScreenId> = new Set<Create07ScreenId>();
+
+/**
+ * The screens that rise as a bottom sheet over their parent rather than push.
+ * Pass 1: the edit-studio sheets (stickers, music). Pass 2: the place search,
+ * class-group picker, moment-audience, topic picker and audience sheet.
+ */
+export const CREATE07_SHEET_SCREENS: ReadonlySet<Create07ScreenId> = new Set<Create07ScreenId>([
+  'edit-stickers',
+  'edit-music',
+  'place-search',
+  'class-group-pick',
+  'moment-audience',
+  'topic-pick',
+  'create-audience',
+]);
 
 /** No static screens: every row runs the Standard-tier page motion. */
 export const CREATE07_STATIC_SCREENS: ReadonlySet<Create07ScreenId> = new Set<Create07ScreenId>();

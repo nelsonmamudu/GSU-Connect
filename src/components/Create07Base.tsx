@@ -233,6 +233,110 @@ export const ListCheckGlyph: Icon = (p) => (
 );
 
 /* ------------------------------------------------------------------ */
+/* Glyphs for Pass 2 (rows 170–185). The app's icon set does not carry */
+/* these lucide shapes, so each is drawn inline from the design's own  */
+/* lucide-react paths (v0.546.0). Markup, not CSS: the shared sheet    */
+/* pays nothing for them.                                              */
+/* ------------------------------------------------------------------ */
+
+/** Comment-off — the 'Turn off comments' row on create-share. */
+export const MessageCircleOffGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="m2 2 20 20" />
+    <path d="M4.93 4.929a10 10 0 0 0-1.938 11.412 2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 0 0 11.302-1.989" />
+    <path d="M8.35 2.69A10 10 0 0 1 21.3 15.65" />
+  </svg>
+);
+
+/** Palette — the meme editor's Colour tool. */
+export const PaletteGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" />
+    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+    <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+    <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+  </svg>
+);
+
+/** Arrow-up-right — the meme editor's Size tool. */
+export const AArrowUpGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="m14 11 4-4 4 4" />
+    <path d="M18 16V7" />
+    <path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" />
+    <path d="M3.304 13h6.392" />
+  </svg>
+);
+
+/** Cloud-off — the 'Upload failed' card. */
+export const CloudOffGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057" />
+    <path d="M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78" />
+    <path d="m2 2 20 20" />
+  </svg>
+);
+
+/** File-warning — the 'File is too big' card. */
+export const FileWarningGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+    <path d="M12 9v4" />
+    <path d="M12 17h.01" />
+  </svg>
+);
+
+/** User-round-check — the 'Choose people…' row on moment-audience. */
+export const UserRoundCheckGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M2 21a8 8 0 0 1 13.292-6" />
+    <circle cx="10" cy="8" r="5" />
+    <path d="m16 19 2 2 4-4" />
+  </svg>
+);
+
+/** Venetian mask — the 'Post anonymously' banner on details-anon-on. */
+export const VenetianMaskGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M18 11c-1.5 0-2.5.5-3 2" />
+    <path d="M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z" />
+    <path d="M6 11c1.5 0 2.5.5 3 2" />
+  </svg>
+);
+
+/** Audio lines — the 'Mask my voice' row on voice-review. */
+export const AudioLinesGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M2 10v3" />
+    <path d="M6 6v11" />
+    <path d="M10 3v18" />
+    <path d="M14 8v7" />
+    <path d="M18 5v13" />
+    <path d="M22 10v3" />
+  </svg>
+);
+
+/** Arrow-left-right — the quick-poll 'Swap' button. */
+export const ArrowLeftRightGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M8 3 4 7l4 4" />
+    <path d="M4 7h16" />
+    <path d="m16 21 4-4-4-4" />
+    <path d="M20 17H4" />
+  </svg>
+);
+
+/* ------------------------------------------------------------------ */
 /* The text cursor: the design draws a small vertical "NOTES" tag      */
 /* right after the typed line. The capture has no emoji font, so the   */
 /* emoji glyph that stood there rendered as a tofu box; the tag is     */
@@ -382,12 +486,12 @@ export function Avatar({ n = 1, size = 26 }: { n?: number; size?: number }) {
 
 /** A bottom sheet over the camera (stickers, music, crop toolbar). */
 export function Sheet({
-  title, children, onClose, h = 620, close = true,
+  title, children, onClose, h = 620, close = true, tone = 'dark',
 }: {
-  title?: string; children: React.ReactNode; onClose?: () => void; h?: number; close?: boolean;
+  title?: string; children: React.ReactNode; onClose?: () => void; h?: number; close?: boolean; tone?: 'dark' | 'light';
 }) {
   return (
-    <div className="c07-sheet">
+    <div className={`c07-sheet ${tone === 'light' ? 'c07-sheet-light' : ''}`}>
       <div className="c07-sheet-scrim" onClick={onClose} />
       <div className="c07-sheet-card" style={{ height: `min(${h}px, 72vh)` }} role="dialog" aria-label={title}>
         <div className="c07-sheet-grab" />
@@ -421,7 +525,7 @@ export function SearchField({ placeholder, icon: Ic = Search }: { placeholder: s
 export function Btn({
   children, variant = 'white', size = 'sm', onClick, className = '',
 }: {
-  children: React.ReactNode; variant?: 'white' | 'glass' | 'green'; size?: 'sm' | 'md'; onClick?: () => void; className?: string;
+  children: React.ReactNode; variant?: 'white' | 'glass' | 'green' | 'gray' | 'plain'; size?: 'sm' | 'md'; onClick?: () => void; className?: string;
 }) {
   return (
     <button
