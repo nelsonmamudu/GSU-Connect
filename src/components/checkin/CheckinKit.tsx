@@ -100,7 +100,7 @@ export const Btn: React.FC<{
   const sizes = {
     lg: 'h-[52px] text-[17px] px-6',
     md: 'h-[44px] text-[16px] px-5',
-    sm: 'h-[32px] text-[14px] px-4',
+    sm: 'h-[32px] text-[12px] px-2.5 min-[360px]:px-3.5 min-[360px]:text-[14px]',
     xs: 'h-[28px] text-[12px] px-2.5',
   };
   const variants = {

@@ -158,7 +158,10 @@ export function AttendanceReportsSheet({
         past={(rows ?? []).map((row) => ({
           sessionId: row.session_id,
           title: formatClassDate(row.session_date),
-          sub: `${row.course_code} · ${row.present + row.late} / ${row.expected}`,
+          sub:
+            row.present + row.late === 0
+              ? `${row.course_code} · nobody checked in yet`
+              : `${row.course_code} · ${row.present + row.late} / ${row.expected}`,
         }))}
         student={student}
         onClose={onClose}

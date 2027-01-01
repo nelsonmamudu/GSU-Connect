@@ -199,7 +199,7 @@ export function CheckinProjector({
       </p>
 
       <p
-        className="mt-6 text-[84px] font-black leading-none tracking-[0.03em] text-[#22C55E] tabular-nums"
+        className="mt-6 text-[60px] font-black leading-none tracking-[0.03em] text-[#22C55E] tabular-nums min-[360px]:text-[84px]"
         style={reduceMotion ? undefined : { letterSpacing: '0.03em' }}
         aria-live="polite"
       >

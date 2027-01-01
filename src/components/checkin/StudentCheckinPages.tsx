@@ -181,7 +181,7 @@ export const StudentCheckinPage: React.FC<StudentCheckinProps> = ({
   if (state === 'attendance') {
     return (
       <Screen tab>
-        <NavBar title="My attendance" />
+        <NavBar left={<Back onClick={onClose} />} title="My attendance" />
         <div className="mx-4 space-y-2.5">
           {attendance.map((course) => {
             const tone = attendanceTone(course.percentage);
@@ -268,14 +268,14 @@ export const StudentCheckinPage: React.FC<StudentCheckinProps> = ({
             sub={`${session?.course_code ?? ''}${record?.checked_in_at ? ` · ${clockLine(record.checked_in_at)}` : ''} · ${venue}`}
           />
         </div>
-        <div className="mx-5 mt-8 flex justify-center gap-3">
+        <div className="mx-5 mt-8 flex flex-wrap justify-center gap-2 min-[360px]:gap-3">
           {streak > 0 && (
-            <div className="ck-orange-soft ck-orange flex items-center gap-1.5 rounded-full px-4 py-2 text-[15px] font-semibold">
+            <div className="ck-orange-soft ck-orange flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[14px] font-semibold min-[360px]:px-4 min-[360px]:text-[15px]">
               <Flame size={17} fill="currentColor" strokeWidth={0} />
               {streak}-class streak
             </div>
           )}
-          <div className="ck-accsoft ck-acc flex items-center gap-1.5 rounded-full px-4 py-2 text-[15px] font-semibold">
+          <div className="ck-accsoft ck-acc flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[14px] font-semibold min-[360px]:px-4 min-[360px]:text-[15px]">
             <Trophy size={17} strokeWidth={2.2} />+{points || 10} pts
           </div>
         </div>

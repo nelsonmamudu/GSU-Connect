@@ -131,39 +131,41 @@ for scr in SCREENS:
 
 # Curated rows: where I have already checked the design against the app by eye.
 # (design id, app id or None, verdict, note)
-A = '/comparison/design-vs-app/checkin/app/'
+A = '/comparison/design-vs-app/checkin/sheet/'
 
 CURATED = [
 
-    ('checkin-states', A + '381-sheet' + '.png', 'Rebuild',
-     "Rebuilt to design p.124 as four separate single-state pages: a student sees only the state that is true now — no class open (the real next class, and a Timetable chip that opens the timetable), already checked in (the record's own time), the session closed (when the server says the window closed) and no network (its Try again reloads the session, never the code page). The design's four-card page is a family, not a screen: the four real captures are shown side by side below as the sheet, and nothing in the app stacks them. The card is tightened one step from p.124 so 'No class is open right now' and its Next line each hold a single line beside the pill at 390 and at 375 (15px title, 12.5px line, 40px icon, 28px pill; the design's own 16/13 and 32px pill wrap on its own page). Open: the design's offline card promises a queued code and the app has no offline queue, so that one sentence says a connection is needed."),
-    ('checkin-why', A + '382' + '.png', 'New',
+    ('checkin-student', A + '380-checkin-student-sheet.png', 'New',
+     "Built to design p.124: full page, back chevron and centred 'Class check-in', the green Live now card with the course line, 'Enter the code on the board' and 'It changes every 20 seconds', six code tiles with the last ringed, the orange 'Code changes in Ns' timer, the dashed Outcomes strip and the two nav glyphs (My attendance, Scan a QR code). The field focuses so the device keyboard opens; the design's drawn keyboard is the OS keyboard and is not in the browser capture. Door `?checkin=checkin-student`."),
+    ('checkin-states', A + '381-checkin-states-sheet.png', 'Rebuild',
+     "Rebuilt to design p.124 as four separate single-state pages: no class open (the real next class, and a Timetable chip), already checked in (the record's own time), the session closed (the server's end time) and no network (Try again reloads the session, never the code page). The design draws the four-card family on one frame; the Book splits it into four scenarios, so the app renders one state at a time. The primary plate is No class now; the other three plates sit beside it in app/381-checkin-states-<variant>-*.png and the door takes `&variant=closed|checked-in|offline`. The card is tightened one step from p.124 so each line sits beside the pill. Open: the design's offline card promises a queued code and the app has no offline queue, so that sentence says a connection is needed."),
+    ('checkin-why', A + '382-checkin-why-sheet.png', 'New',
      "Built to design p.124: the gold distance box, the 150 m rule in words, the two rows (precise location, try again) and the 'Ask my lecturer to accept' foot. The paper-plane and refresh glyphs now match the design icon set."),
-    ('attendance-mine', A + '383' + '.png', 'New',
+    ('attendance-mine', A + '383-attendance-mine-sheet.png', 'New',
      "Built to design p.125: one card per course at the design's 22 px radius, the percentage in the design colour (green, amber, red), the bar and 'n of m classes', with 'attend N more to reach 75%' and 'at risk'. The back is the design's bare green chevron with no glass circle behind it, and the cards sit at the design's 16 px inset. Open: the 'attend N more' line follows the class's real counts — 5 of 7 needs one more class, not the design's two."),
-    ('lect-class-pick', A + '384' + '.png', 'Rebuild',
+    ('lect-class-pick', A + '384-lect-class-pick-sheet.png', 'Rebuild',
      "Built to design p.126: no group headings, one line only — 'Class' with 'CSC 301 · LT2' set right against the chevron — then Open for 15 min, the rotating code and GPS rows, and Start session at the foot with no tab bar. Choosing a class opens the picker sheet. The two-line Class form (code under the title, with the tab bar) stays on 390, where p.126 draws it."),
-    ('roster-flagged', A + '385' + '.png', 'New',
+    ('roster-flagged', A + '385-roster-flagged-sheet.png', 'New',
      "Built to design p.128: 'CSC 301 · live' in the nav with no End, the Present / Flagged / Absent segments, rows at the design's 20 px radius with the reason under the name ('420 m away', 'Phone offline') in the design gold, Accept and Refuse chips and the 'Add a student by hand' pill; the page carries no tab bar, as p.128 does. 'Roster · 62' with End lives on 393 (p.129). Avatars are the app's initials until a student photo is on file."),
-    ('attendance-export', A + '386' + '.png', 'Extend',
+    ('attendance-export', A + '386-attendance-export-sheet.png', 'Extend',
      "Rebuilt to design p.129: past sessions, 'One student' with the real student nearest the line (name, '3 of 8 · 38%'), the Send a warning / Send a shout-out chips, and the grey 'Download class list' foot with the spreadsheet glyph. Open: avatars are initials until a photo is on file."),
-    ('checkin-success', A + '387' + '.png', 'Rebuild',
+    ('checkin-success', A + '387-checkin-success-sheet.png', 'Rebuild',
      "Built to design p.125: full page, 104 px green tick, 'You're checked in!', the class line, the streak and +10 points chips, and the full-width Done at the foot."),
-    ('checkin-wrong', A + '388' + '.png', 'Extend',
+    ('checkin-wrong', A + '388-checkin-wrong-sheet.png', 'Extend',
      "Rebuilt to design p.125: full page, back chevron, centred 'Class check-in', 24/700 heading, six red ringed digit tiles and the red line with the info icon. No banner, no single field, no green button."),
-    ('checkin-gps', A + '389' + '.png', 'New',
+    ('checkin-gps', A + '389-checkin-gps-sheet.png', 'New',
      "Built to design p.125: orange pin-off hero, 'You seem far from LT2', the flagged-not-blocked sentence, Okay and 'I'm in class. Why is this?'."),
-    ('checkin-lecturer-start', A + '390' + '.png', 'Rebuild',
+    ('checkin-lecturer-start', A + '390-checkin-lecturer-start-sheet.png', 'Rebuild',
      "Rebuilt to design p.126: Class and Open for rows, the rotating code switch, the GPS check switch, and the Start session foot above the app's own tab bar. Content rows line up with the design within 2 px at 2x."),
-    ('checkin-lecturer-code', A + '391' + '.png', 'Rebuild',
+    ('checkin-lecturer-code', A + '391-checkin-lecturer-code-sheet.png', 'Rebuild',
      "Rebuilt to design p.126: the 300 px ring, the 58 px code, 'New code in Ns', and the '62 of 128 students checked in' pill that opens the roster. Ring and code match the design box for box; the count pill is within 1 px."),
-    ('checkin-end-confirm', A + '392' + '.png', 'Extend',
+    ('checkin-end-confirm', A + '392-checkin-end-confirm-sheet.png', 'Extend',
      "Built to design p.127: a 290 px alert over the roster, 'End this session?', the checked-in sentence, Keep open in green and End now in red, on a black 40% scrim that covers the whole screen — the tab bar and its centre button are not drawn behind the alert. Open: the sentence wraps in two lines here, three in the design's type."),
-    ('checkin-roster', A + '393' + '.png', 'Rebuild',
+    ('checkin-roster', A + '393-checkin-roster-sheet.png', 'Rebuild',
      "Rebuilt to design p.127: 'Roster · 62' with End, the Present / Flagged / Absent segments, avatar rows with the check-in time, and the late mark."),
-    ('checkin-projector', A + '394' + '.png', 'New',
+    ('checkin-projector', A + '394-checkin-projector-sheet.png', 'New',
      "Built to design p.129: black page, letterspaced 'CSC 301 · CHECK IN', the 84 px green code, a 160 px white QR tile and 'gsuconnect.com/in · New code in Ns'. The QR is a real, scannable code; the design draws a placeholder glyph."),
-    ('checkin-summary', A + '395' + '.png', 'Keep',
+    ('checkin-summary', A + '395-checkin-summary-sheet.png', 'Keep',
      "Built to design p.129: 'Attendance report' with the share button, the session count and 86 % average card with one bar per class, and only the students under 75 % with LOW and WATCH pills. Open: avatars are initials until a photo is on file."),
 ]
 

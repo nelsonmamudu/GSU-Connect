@@ -96,6 +96,7 @@ import { readSettings17Door, type Settings17ScreenId } from '../../lib/settingsD
 import { readNotifs16Door, NOTIFS16_TAB_SCREENS, type Notifs16ScreenId } from '../../lib/notifsDoor';
 import { readProfile15Door, PROFILE15_TAB_SCREENS, type Profile15ScreenId } from '../../lib/profileDoor';
 import { readMarket14Door, MARKET14_TAB_SCREENS, type Market14ScreenId } from '../../lib/marketDoor';
+import { readCheckinDoor, CHECKIN_TAB_SCREENS, type CheckinScreenId } from '../../lib/checkinDoor';
 import { TabBar } from '../../components/shell/TabBar';
 import { ScreenHeader } from '../../components/shell/ScreenHeader';
 import { ToastProvider } from '../../components/system/Toast';
@@ -233,6 +234,11 @@ const LazyMarket14ChapterView = lazyChunk(() =>
   'cover'
 );
 
+const LazyCheckinChapterView = lazyChunk(() =>
+  import('../../components/CheckinChapterView').then((m) => ({ default: m.CheckinChapterView })),
+  'cover'
+);
+
 const LazyAdminView = lazyChunk(() =>
   import('../../components/AdminView').then((m) => ({ default: m.AdminView })),
   'inline'
@@ -341,6 +347,9 @@ export function MainShell() {
   // Chapter 14 stack: null when closed; `?market14=<id>` opens one Marketplace, Ride Share & Events screen directly.
   const [market14Screen, setMarket14Screen] = useState<Market14ScreenId | null>(() => readMarket14Door());
   const tabBeforeMarket14Ref = useRef<AppTab | null>(null);
+  // Chapter 13 stack: null when closed; `?checkin=<id>` opens one Class Check-in screen directly.
+  const [checkinScreen, setCheckinScreen] = useState<CheckinScreenId | null>(() => readCheckinDoor());
+  const tabBeforeCheckinRef = useRef<AppTab | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
@@ -1815,6 +1824,13 @@ export function MainShell() {
     if (activeTab !== 'explore') setActiveTab('explore');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [market14Screen]);
+  // Chapter 13 tab states sit over the Campus tab bar, as the Book draws them.
+  useEffect(() => {
+    if (!checkinScreen || !CHECKIN_TAB_SCREENS.has(checkinScreen)) return;
+    if (tabBeforeCheckinRef.current === null) tabBeforeCheckinRef.current = activeTab;
+    if (activeTab !== 'campus') setActiveTab('campus');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkinScreen]);
 
   // Android hardware back (Blueprint §12). Sheets and dialogs claim priority 100
   // first; this one handler then walks Create → Admin → open chat → pushed
@@ -2478,6 +2494,7 @@ export function MainShell() {
   const notifs16TabShown = Boolean(notifs16Screen && NOTIFS16_TAB_SCREENS.has(notifs16Screen));
   const profile15TabShown = Boolean(profile15Screen && PROFILE15_TAB_SCREENS.has(profile15Screen));
   const market14TabShown = Boolean(market14Screen && MARKET14_TAB_SCREENS.has(market14Screen));
+  const checkinTabShown = Boolean(checkinScreen && CHECKIN_TAB_SCREENS.has(checkinScreen));
   const hideMobileTabBar = staffScreen
     ? !staffTabShown
     : admin19Screen
@@ -2490,9 +2507,11 @@ export function MainShell() {
             ? !notifs16TabShown
             : profile15Screen
               ? !profile15TabShown
-              : market14Screen
-                ? !market14TabShown
-                : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
+              : checkinScreen
+                ? !checkinTabShown
+                : market14Screen
+                  ? !market14TabShown
+                  : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -2641,6 +2660,23 @@ export function MainShell() {
     }
   };
 
+  const closeCheckin = (restoreTab = true) => {
+    setCheckinScreen(null);
+    if (tabBeforeCheckinRef.current) {
+      if (restoreTab) setActiveTab(tabBeforeCheckinRef.current);
+      tabBeforeCheckinRef.current = null;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('checkin')) {
+        url.searchParams.delete('checkin');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleSelectPrimaryTab = (tab: PrimaryTab) => {
     setChatSettingsEntry(null);
     setNotificationChatEntry(null);
@@ -2670,6 +2706,10 @@ export function MainShell() {
       tabBeforeMarket14Ref.current = null;
       closeMarket14(false);
     }
+    if (checkinScreen) {
+      tabBeforeCheckinRef.current = null;
+      closeCheckin(false);
+    }
     clearDeepLinkQuery();
     if (activeTab === tab) {
       window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
@@ -2686,6 +2726,7 @@ export function MainShell() {
     if (notifs16Screen) closeNotifs16();
     if (profile15Screen) closeProfile15();
     if (market14Screen) closeMarket14();
+    if (checkinScreen) closeCheckin();
     const owner = owningPrimaryTab(activeTab);
     if (owner) setProfileReturnTab(owner);
     setAdminPanelOpen(false);
@@ -3017,7 +3058,7 @@ export function MainShell() {
         ref={primaryStageRef}
         className="gx-primary-stage"
         data-resting="false"
-        style={adminOpen || staffScreen || admin19Screen || state18Screen || settings17Screen || notifs16Screen || profile15Screen || market14Screen ? { display: 'none' } : undefined}
+        style={adminOpen || staffScreen || admin19Screen || state18Screen || settings17Screen || notifs16Screen || profile15Screen || market14Screen || checkinScreen ? { display: 'none' } : undefined}
       >
         <div
           ref={stageScrollRef}
@@ -3515,7 +3556,7 @@ export function MainShell() {
       <React.Suspense fallback={<ShellSkeleton label="Loading…" rows={6} />}>
         <LazyPushedShellLayer
           activeTab={activeTab}
-          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen) || Boolean(settings17Screen) || Boolean(notifs16Screen) || Boolean(profile15Screen) || Boolean(market14Screen)}
+          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen) || Boolean(settings17Screen) || Boolean(notifs16Screen) || Boolean(profile15Screen) || Boolean(market14Screen) || Boolean(checkinScreen)}
           routes={pushedRoutes}
           currentUser={currentUser}
           onOpenProfile={openProfile}
@@ -3644,6 +3685,16 @@ export function MainShell() {
             onClose={closeMarket14}
             roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
             onOpenExternal={() => false}
+          />
+        </React.Suspense>
+      )}
+
+      {checkinScreen && (
+        <React.Suspense fallback={<ShellSkeleton label="Loading check-in…" rows={5} />}>
+          <LazyCheckinChapterView
+            screen={checkinScreen}
+            onNavigate={setCheckinScreen}
+            onClose={closeCheckin}
           />
         </React.Suspense>
       )}

@@ -1471,18 +1471,6 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   background: var(--surface);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), 0 0 0 0.5px var(--line);
 }
-.gx-who-0 { color: #b4235a; }
-.gx-who-1 { color: #1d4ed8; }
-.gx-who-2 { color: #9a5300; }
-.gx-who-3 { color: #6d28d9; }
-.gx-who-4 { color: #0e7490; }
-.gx-who-5 { color: #0a7a4f; }
-.dark .gx-who-0 { color: #ff7aa8; }
-.dark .gx-who-1 { color: #7db0ff; }
-.dark .gx-who-2 { color: #ffb35c; }
-.dark .gx-who-3 { color: #c79bff; }
-.dark .gx-who-4 { color: #5fd3e6; }
-.dark .gx-who-5 { color: #4be0a0; }
 
 /* The menu and its reaction bar are sibling glass controls, never nested.
    Reuse the existing dark-glass blur tier; fallbacks disable it automatically. */
