@@ -29,7 +29,7 @@ Every Campus Hub switch stays on. The chapter rows open behind the `?campus12=<i
 
 - Row 370 focus-timer: header now draws the X close only; the back chevron is gone.
 - Row 353 emergency-student: the chapter draws its own rounded warning triangle (exclamation mark) and uses it. The same glyph replaces the info circle in the warning bars of rows 345, 366 and 379.
-- Row 367 library-upload-done: the upload glyph now sits inside a green rounded square (104 px, radius 30), as the design draws it.
+- Row 367 library-upload-done: the glyph inside the green rounded square (104 px, radius 30) is now the design's cloud with an up arrow, drawn as our own `DsCloudUpload` in `src/components/system/icons/index.tsx` (24 grid, 2 stroke, size 51). The earlier generic upload arrow is gone from this row.
 - Row 364 library-home: the header glyph is the repo Bookmark icon (the old glyph rendered like a `#`); the file list scrolls in its own area above a reserved bottom zone, so the Upload button never sits on a card at 320 or 375.
 - Rows 374 and 375 at 320: the Campus tab bar no longer minimises on Chapter 12 rows, so all five items (Home, Explore, Create, Chats, Campus) stay visible, the same as the other tab rows.
 - Row 341 class-add: the sheet grows to 92dvh so the Import button fits; its label stays on one line and is fully visible at 375 and 320.

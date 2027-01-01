@@ -293,6 +293,16 @@ export const DsUpload = makeIcon(
   </>,
 );
 
+/** Cloud arrow: a cloud that holds an up arrow, as row 367 draws it. */
+export const DsCloudUpload = makeIcon(
+  'cloud-upload',
+  <>
+    <path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24" />
+    <path d="M12 12v9" />
+    <path d="m8.6 15.4 3.4-3.4 3.4 3.4" />
+  </>,
+);
+
 export const DsChart = makeIcon(
   'chart',
   <>
@@ -432,6 +442,7 @@ export const DS_ICONS = {
   bookmark: DsBookmark,
   repeat: DsRepeat,
   upload: DsUpload,
+  cloudUpload: DsCloudUpload,
   chart: DsChart,
   eyeOff: DsEyeOff,
   flag: DsFlag,

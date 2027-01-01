@@ -54,6 +54,7 @@ import {
   type Api,
 } from './Campus12Base';
 import { Page, L2, INK, FILL, CARD, SEP, ACC, RED, BLUE, ORANGE, GREEN, GOLD, INDIGO } from './Campus12ScreensA';
+import { DsCloudUpload } from './system/icons';
 
 /* ---------------- 356 · Past questions list ---------------- */
 
@@ -619,7 +620,7 @@ function LibraryUploadDone({ api }: { api: Api }) {
     <Page>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '96px 24px 0', textAlign: 'center' }}>
         <div style={{ display: 'flex', height: 104, width: 104, alignItems: 'center', justifyContent: 'center', borderRadius: 30, background: 'linear-gradient(160deg,#17c98a,#00875a)', color: '#fff', boxShadow: '0 10px 24px rgba(0,135,90,0.28)' }}>
-          <Upload size={44} strokeWidth={2.4} aria-hidden="true" />
+          <DsCloudUpload size={51} strokeWidth={2} aria-hidden="true" />
         </div>
         <div style={{ marginTop: 20, fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: INK }}>Thanks, it’s in review</div>
         <div style={{ marginTop: 8, fontSize: 15, lineHeight: 1.35, color: L2 }}>Usually live within an hour. You’ll get a notification and +10 contributor points.</div>
