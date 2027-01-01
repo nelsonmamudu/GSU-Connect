@@ -45,11 +45,14 @@ export const PostRemovedScreen: React.FC<{
           <div className="mt-1 text-[14px] text-ink-2">It targeted a named student.</div>
         </div>
 
-        {/* Strike row: a plain row under the card, no card background */}
+        {/* Strike row: plain on the surface in light; in dark the design
+            plate draws it as a rounded card on the same lifted tone as the
+            removed card above (bg-fill, radius 22, ~14px top/bottom, 16px
+            left/right). Keep the orange square, text and chevron inside. */}
         <div className="mx-auto mt-3 max-w-md">
           <button
             type="button"
-            className="gx-press flex w-full items-center gap-3 px-1 py-3.5 text-left"
+            className="gx-press flex w-full items-center gap-3 px-1 py-3.5 text-left dark:rounded-[22px] dark:bg-fill dark:px-4"
           >
             <span className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-[8px]" style={{ backgroundColor: '#FF9500' }}>
               <TriangleAlert className="h-[18px] w-[18px] text-white" aria-hidden="true" />
