@@ -181,6 +181,23 @@ drawn was created and then removed, so the rendered plates match the design.
 This is the one deliberate deviation from the fault brief's wording; everything
 else in the fix turn is implemented as written.
 
+## Departures (Pass 2 fix turn 2, rows 170–185)
+
+**Drawn keyboard on meme-edit (row 184).** The design's `meme-edit` is a
+Keyboard state (`Page keyboard overlay={<Keyboard />}`) — a keyboard rises over
+the meme photo. The app has no keyboard asset, so the area under the font pill
+is drawn as a `.c07-kb` block (a compose row with an "Add text…" field and a
+send control, plus three rows of letter keys) on the always-dark surface, the
+same approach the `quick-poll` row (182) takes. This is a drawn keyboard
+departure, not a real keyboard — the keys are static markup.
+
+**Drafts rows restored to cards (row 177).** The previous fix turn read row 177
+`drafts` as flat hairline rows (fault H). That was a misread: the design draws
+cards in both themes (`rounded-[20px] bg-card p-3 mx-4 mb-2.5`). The flat
+hairline rows were replaced with the design's rounded card rows
+(`border-radius:20px`, `var(--card)` background, `1px` `var(--line)` ring,
+`12px` padding, `0 16px 10px` margins) in light and dark.
+
 ## Rebuilding
 
 ```bash

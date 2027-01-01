@@ -810,7 +810,7 @@ export function CloseFriends({ api }: { api: Api }) {
   return (
     <div className="c07-page">
       <div className="c07-nav">
-        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back}>
+        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back} style={{ color: 'var(--accent)' }}>
           <ChevronLeft size={22} />
         </button>
         <span className="c07-nav-title">Close friends</span>
@@ -898,7 +898,7 @@ export function MomentAudience({ api }: { api: Api }) {
               <span className="c07-row-title">My connections</span>
               <span className="c07-row-sub">People you're connected with</span>
             </span>
-            <Check size={20} style={{ color: 'var(--brand)' }} strokeWidth={3} />
+            <Check size={20} style={{ color: 'var(--brand)', flexShrink: 0 }} strokeWidth={3} />
           </button>
           <button type="button" className="c07-row hit-44" style={{ margin: '0 8px' }} onClick={() => api.go('close-friends')}>
             <span className="c07-row-ic" style={{ background: 'var(--brand-fill)' }}><Star size={18} /></span>
@@ -1066,7 +1066,7 @@ export function DetailsAnonOn({ api }: { api: Api }) {
   return (
     <div className="c07-da">
       <div className="c07-nav" style={{ color: '#fff' }}>
-        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back} style={{ color: '#fff' }}>
+        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back} style={{ color: '#2bd68c' }}>
           <ChevronLeft size={22} />
         </button>
         <span className="c07-nav-title" style={{ color: '#fff' }}>Post details</span>
@@ -1230,7 +1230,7 @@ export function QuickPoll({ api }: { api: Api }) {
 /* ================================================================== */
 
 const MEME_TEMPLATES: [number, string, string][] = [
-  [8, 'Lecturer: “It’s easy”', 'Me at 2 AM'],
+  [8, 'Lecturer: ‘It’s easy’', 'Me at 2 AM'],
   [4, 'Me, before CA', 'Me, after CA'],
   [11, 'Hostel light', 'NEPA'],
   [6, 'Group project', 'Me alone'],
@@ -1243,7 +1243,7 @@ export function MemeTemplates({ api }: { api: Api }) {
   return (
     <div className="c07-page">
       <div className="c07-nav">
-        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back}>
+        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back} style={{ color: 'var(--accent)' }}>
           <ChevronLeft size={22} />
         </button>
         <span className="c07-nav-title">Meme maker</span>
@@ -1290,14 +1290,15 @@ export function MemeEdit({ api }: { api: Api }) {
   return (
     <div className="c07-me">
       <div className="c07-nav" style={{ color: '#fff' }}>
-        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back} style={{ color: '#fff' }}>
+        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back} style={{ color: '#2bd68c' }}>
           <ChevronLeft size={22} />
         </button>
         <span className="c07-nav-title" style={{ color: '#fff' }}>Meme</span>
         <button type="button" className="c07-nav-btn hit-44" style={{ color: '#2bd68c' }} onClick={() => api.go('create-share')}>Next</button>
       </div>
       <div className="c07-me-photo" style={{ backgroundImage: `url(${photoUrl(8)})` }}>
-        <span className="c07-me-top">Lecturer: “It’s easy”</span>
+        <span className="c07-me-caret" />
+        <span className="c07-me-top">Lecturer: ‘It’s easy’</span>
         <span className="c07-me-bot">Me at 2 AM</span>
       </div>
       <div className="c07-me-tools">
@@ -1310,6 +1311,25 @@ export function MemeEdit({ api }: { api: Api }) {
       <div className="c07-me-font">
         <span>Impact · White · Outline</span>
         <ChevronDown size={18} style={{ color: 'rgba(255,255,255,.6)' }} />
+      </div>
+      <div className="c07-kb">
+        <div className="c07-kb-row">
+          <span style={{ flex: 1, color: 'rgba(255,255,255,.5)', fontSize: 15 }}>Add text…</span>
+          <button type="button" className="c07-kb-send hit-44" aria-label="Send"><Share size={20} /></button>
+        </div>
+        <div className="c07-kb-keys">
+          <div className="c07-kb-keyrow">
+            {['Q','W','E','R','T','Y','U','I','O','P'].map((k) => <span key={k} className="c07-kb-key">{k}</span>)}
+          </div>
+          <div className="c07-kb-keyrow">
+            {['A','S','D','F','G','H','J','K','L'].map((k) => <span key={k} className="c07-kb-key">{k}</span>)}
+          </div>
+          <div className="c07-kb-keyrow">
+            <span className="c07-kb-key wide">←</span>
+            {['Z','X','C','V','B','N','M'].map((k) => <span key={k} className="c07-kb-key">{k}</span>)}
+            <span className="c07-kb-key wide">↳</span>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -1351,7 +1371,7 @@ export function CreateAudience({ api }: { api: Api }) {
                 <span className="c07-row-title">{t}</span>
                 <span className="c07-row-sub">{s}</span>
               </span>
-              {picked === i && <Check size={22} style={{ color: 'var(--brand)' }} strokeWidth={3} />}
+              {picked === i && <Check size={22} style={{ color: 'var(--brand)', flexShrink: 0 }} strokeWidth={3} />}
             </button>
           ))}
         </div>

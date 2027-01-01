@@ -327,11 +327,11 @@ export const CREATE07_MOTION_CSS = `
 .c07-row + .c07-row{border-top:1px solid var(--line)}
 .c07-row-ic{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;flex-shrink:0;color:#fff}
 .c07-row-main{flex:1;min-width:0}
-.c07-row-title{font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c07-row-title{display:block;font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c07-row-sub{display:block;font-size:13px;color:var(--ink-2);margin-top:2px;\
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c07-row-right{display:flex;align-items:center;gap:4px;color:var(--ink-3);font-size:15px;\
-  flex-shrink:1;min-width:0;white-space:nowrap;overflow:hidden}
+  flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c07-row-chev{color:var(--ink-3)}
 /* a chip */
 .c07-chip{display:inline-flex;align-items:center;padding:7px 14px;border-radius:9999px;\
@@ -465,10 +465,11 @@ export const CREATE07_MOTION_CSS = `
 /* ================================================================== */
 /* 177 · drafts                                                       */
 /* ================================================================== */
-.c07-draft-row{display:flex;align-items:center;gap:12px;margin:0 16px;padding:12px 4px;\
-  border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;\
+.c07-draft-row{display:flex;align-items:center;gap:12px;margin:0 16px 10px;padding:12px;\
+  border:0;border-radius:20px;background:var(--card);\
+  box-shadow:0 0 0 1px var(--line);cursor:pointer;\
   width:calc(100% - 32px);text-align:left}
-.c07-draft-row:last-child{border-bottom:0}
+.c07-draft-row:last-child{margin-bottom:0}
 .c07-draft-thumb{width:62px;height:62px;border-radius:14px;background-size:cover;background-position:center;flex-shrink:0}
 .c07-draft-kind{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
 .c07-draft-title{font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -560,6 +561,9 @@ export const CREATE07_MOTION_CSS = `
 .c07-me{position:absolute;inset:0;background:#000;color:#fff;display:flex;flex-direction:column}
 .c07-me-photo{margin:12px 16px 0;aspect-ratio:1;border-radius:22px;background-size:cover;\
   background-position:center;position:relative;overflow:hidden}
+/* the green caret the design draws over the meme photo */
+.c07-me-caret{position:absolute;left:50%;top:34px;transform:translateX(-50%);\
+  width:2px;height:34px;background:var(--accent);border-radius:2px}
 .c07-me-top{position:absolute;left:12px;right:12px;top:10px;text-align:center;\
   font-size:30px;font-weight:800;text-transform:uppercase;color:#fff;\
   text-shadow:0 2px 0 #000,0 0 6px #000;line-height:1}
@@ -572,6 +576,15 @@ export const CREATE07_MOTION_CSS = `
   font-size:12px;font-weight:600;border:0;cursor:pointer;color:#fff;flex-shrink:0}
 .c07-me-font{margin:0 16px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.12);\
   display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#fff}
+/* the keyboard block the design draws under the font pill (meme-edit) */
+.c07-me .c07-kb{background:#161616;border-top:1px solid rgba(255,255,255,.12)}
+.c07-me .c07-kb-row{color:rgba(255,255,255,.5)}
+.c07-kb-keys{display:flex;flex-direction:column;gap:6px;padding:8px 12px 12px}
+.c07-kb-keyrow{display:flex;gap:6px;justify-content:center}
+.c07-kb-key{min-width:26px;height:34px;border-radius:8px;background:rgba(255,255,255,.12);\
+  color:#fff;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;\
+  flex:1;max-width:34px}
+.c07-kb-key.wide{flex:2;max-width:none}
 /* ================================================================== */
 /* 320 keeps the 375 layout: reposition the edit-text overlay, tighten chips */
 @media (max-width:360px){
