@@ -96,6 +96,7 @@ import { readSettings17Door, type Settings17ScreenId } from '../../lib/settingsD
 import { readNotifs16Door, NOTIFS16_TAB_SCREENS, type Notifs16ScreenId } from '../../lib/notifsDoor';
 import { readProfile15Door, PROFILE15_TAB_SCREENS, type Profile15ScreenId } from '../../lib/profileDoor';
 import { readMarket14Door, MARKET14_TAB_SCREENS, type Market14ScreenId } from '../../lib/marketDoor';
+import { readCreate07Door, CREATE07_TAB_SCREENS, type Create07ScreenId } from '../../lib/create07Door';
 import { TabBar } from '../../components/shell/TabBar';
 import { ScreenHeader } from '../../components/shell/ScreenHeader';
 import { ToastProvider } from '../../components/system/Toast';
@@ -233,6 +234,11 @@ const LazyMarket14ChapterView = lazyChunk(() =>
   'cover'
 );
 
+const LazyCreate07ChapterView = lazyChunk(() =>
+  import('../../components/Create07ChapterView').then((m) => ({ default: m.Create07ChapterView })),
+  'cover'
+);
+
 const LazyAdminView = lazyChunk(() =>
   import('../../components/AdminView').then((m) => ({ default: m.AdminView })),
   'inline'
@@ -341,6 +347,9 @@ export function MainShell() {
   // Chapter 14 stack: null when closed; `?market14=<id>` opens one Marketplace, Ride Share & Events screen directly.
   const [market14Screen, setMarket14Screen] = useState<Market14ScreenId | null>(() => readMarket14Door());
   const tabBeforeMarket14Ref = useRef<AppTab | null>(null);
+  // Chapter 07 Pass 1 stack: null when closed; `?create07=<id>` opens one camera or edit-studio screen directly.
+  const [create07Screen, setCreate07Screen] = useState<Create07ScreenId | null>(() => readCreate07Door());
+  const tabBeforeCreate07Ref = useRef<AppTab | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
@@ -2492,7 +2501,9 @@ export function MainShell() {
               ? !profile15TabShown
               : market14Screen
                 ? !market14TabShown
-                : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
+                : create07Screen
+                  ? true
+                  : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -2641,6 +2652,23 @@ export function MainShell() {
     }
   };
 
+  const closeCreate07 = (restoreTab = true) => {
+    setCreate07Screen(null);
+    if (tabBeforeCreate07Ref.current) {
+      if (restoreTab) setActiveTab(tabBeforeCreate07Ref.current);
+      tabBeforeCreate07Ref.current = null;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('create07')) {
+        url.searchParams.delete('create07');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleSelectPrimaryTab = (tab: PrimaryTab) => {
     setChatSettingsEntry(null);
     setNotificationChatEntry(null);
@@ -2670,6 +2698,10 @@ export function MainShell() {
       tabBeforeMarket14Ref.current = null;
       closeMarket14(false);
     }
+    if (create07Screen) {
+      tabBeforeCreate07Ref.current = null;
+      closeCreate07(false);
+    }
     clearDeepLinkQuery();
     if (activeTab === tab) {
       window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
@@ -2686,6 +2718,7 @@ export function MainShell() {
     if (notifs16Screen) closeNotifs16();
     if (profile15Screen) closeProfile15();
     if (market14Screen) closeMarket14();
+    if (create07Screen) closeCreate07();
     const owner = owningPrimaryTab(activeTab);
     if (owner) setProfileReturnTab(owner);
     setAdminPanelOpen(false);
@@ -3017,7 +3050,7 @@ export function MainShell() {
         ref={primaryStageRef}
         className="gx-primary-stage"
         data-resting="false"
-        style={adminOpen || staffScreen || admin19Screen || state18Screen || settings17Screen || notifs16Screen || profile15Screen || market14Screen ? { display: 'none' } : undefined}
+        style={adminOpen || staffScreen || admin19Screen || state18Screen || settings17Screen || notifs16Screen || profile15Screen || market14Screen || create07Screen ? { display: 'none' } : undefined}
       >
         <div
           ref={stageScrollRef}
@@ -3515,7 +3548,7 @@ export function MainShell() {
       <React.Suspense fallback={<ShellSkeleton label="Loading…" rows={6} />}>
         <LazyPushedShellLayer
           activeTab={activeTab}
-          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen) || Boolean(settings17Screen) || Boolean(notifs16Screen) || Boolean(profile15Screen) || Boolean(market14Screen)}
+          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen) || Boolean(settings17Screen) || Boolean(notifs16Screen) || Boolean(profile15Screen) || Boolean(market14Screen) || Boolean(create07Screen)}
           routes={pushedRoutes}
           currentUser={currentUser}
           onOpenProfile={openProfile}
@@ -3642,6 +3675,19 @@ export function MainShell() {
             currentUser={{ ...currentUser, grants: grantRoles }}
             onNavigate={setMarket14Screen}
             onClose={closeMarket14}
+            roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
+            onOpenExternal={() => false}
+          />
+        </React.Suspense>
+      )}
+
+      {create07Screen && (
+        <React.Suspense fallback={<ShellSkeleton label="Loading camera…" rows={5} />}>
+          <LazyCreate07ChapterView
+            screen={create07Screen}
+            currentUser={{ ...currentUser, grants: grantRoles }}
+            onNavigate={setCreate07Screen}
+            onClose={closeCreate07}
             roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
             onOpenExternal={() => false}
           />

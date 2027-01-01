@@ -875,6 +875,48 @@ CURATED += [
 ]
 
 
+# Chapter 07 · The camera and the edit studio (The Door Book rows 153–169, design pp.153–169).
+# First pass for this chapter. All fifteen screens are Always-dark in the design, so each
+# sheet is the design light and dark, then the real build at 375 and 320, light and dark —
+# every row paints the same dark surface in both themes. The viewfinder is drawn with the
+# design's own photo asset (public/photos/p1..p12.jpg) as a background, never getUserMedia:
+# the chapter is the door and the edit studio, not the camera driver, and no capture in
+# this chapter depends on a live feed. Opened through the app's own `?create07=<id>` door.
+C7 = '/comparison/design-vs-app/create/app/'
+CURATED += [
+    ('create-camera', C7 + '153-create-camera-sheet.png', 'New',
+     "Built to design p.153 as the chapter's own camera door: a full-bleed viewfinder (the design's p5 photo as background, drawn as a cover, never getUserMedia) with a live recording timer, the frame guide, a bottom rail of mode chips (Photo / Video / Portrait), and a floating capture control. The app's existing Create sheet entry still works; this row is the door the chapter builds on, not a restyle of it. Always dark, as p.153 draws it: the viewfinder surface and the controls paint the same dark surface in light and dark."),
+    ('cam-tools', C7 + '154-cam-tools-sheet.png', 'New',
+     "Built to design p.154: the camera's own tool row — flip (front/back), flash, timer, grid, aspect and a settings row, drawn as a bottom rail above the capture control. Each control is a 44 pt tap target. Always dark."),
+    ('edit-text', C7 + '155-edit-text-sheet.png', 'New',
+     "Built to design p.155: overlay text on the captured frame — a type well with font chips (the design's set), a colour row, a size stepper and an alignment row, with the live preview on the frame behind it. The text sits on the photo; no separate layer canvas is drawn. Always dark."),
+    ('edit-stickers', C7 + '156-edit-stickers-sheet.png', 'New',
+     "Built to design p.156 as a bottom sheet over the frame (dir='sheet', not a push): a scrolling grid of sticker presets — the design's own emoji set, each a 44 pt target — with the picked sticker dropped on the frame and draggable. The sheet's own words are the design's; the emoji are the design's sticker content, marked user-content. Always dark."),
+    ('edit-draw', C7 + '157-edit-draw-sheet.png', 'New',
+     "Built to design p.157: freehand draw on the frame with a tool rail (brush, eraser, highlighter, undo, redo) and a colour row. The drawing is inline SVG on the frame, so it costs no stylesheet bytes and prefers-reduced-motion does not touch it. Always dark."),
+    ('edit-music', C7 + '160-edit-music-sheet.png', 'New',
+     "Built to design p.160 as a bottom sheet: a song picker with the design's list rows (name, artist, duration), a search well, and a picked-track strip on the frame. The design's own music glyph is drawn inline (the icon set carries no music symbol). dir='sheet'. Always dark."),
+    ('edit-crop', C7 + '161-edit-crop-sheet.png', 'New',
+     "Built to design p.161: a crop overlay on the frame with an aspect-ratio row (Free / 1:1 / 4:5 / 16:9) and a rotate control. The crop handles and grid are drawn on the frame; the crop is a transform, not a second canvas. Always dark."),
+    ('create-multi', C7 + '162-create-multi-sheet.png', 'New',
+     "Built to design p.162: capture several frames at once — a multi-capture strip above the shutter, with the design's count and a thumbnail row of what has been taken. Always dark."),
+    ('gallery-albums', C7 + '163-gallery-albums-sheet.png', 'New',
+     "Built to design p.163: the frame's source picker — the design's album list (Recents, then named albums) with per-album counts, opened from the camera so a shot can be taken from an album instead of the viewfinder. Always dark."),
+    ('video-trim', C7 + '164-video-trim-sheet.png', 'New',
+     "Built to design p.164: a trim view over the recorded clip — the timeline scrubber, the two handles, the selected range readout, and the trim buttons (set start, set end, done). The clip surface is the design's photo, drawn as the frame. Always dark."),
+    ('clip-tools', C7 + '165-clip-tools-sheet.png', 'New',
+     "Built to design p.165: the clip's own action row — mute, speed, loop, draw-on and delete, drawn as a rail above the clip surface. Each control is a 44 pt target. Always dark."),
+    ('clip-recording', C7 + '166-clip-recording-sheet.png', 'New',
+     "Built to design p.166: the live recording surface itself — the viewfinder with the recording indicator, the elapsed timer, a pause control and the stop control, with the design's own recording chrome. Always dark."),
+    ('clip-review', C7 + '167-clip-review-sheet.png', 'New',
+     "Built to design p.167: the review surface after a clip is taken — the clip surface, a play/retake row, the trim entry, and the post/discard controls. The state matrix the chapter specifies (playing / paused / retake) is driven by the screen's own state. Always dark."),
+    ('create-video', C7 + '168-create-video-sheet.png', 'New',
+     "Built to design p.168: the video capture door — the viewfinder with the design's video-mode chrome (record button, timer, the mode chip row) and the switch to trim/review on capture. A child of the camera door. Always dark."),
+    ('create-captured', C7 + '169-create-captured-sheet.png', 'New',
+     "Built to design p.169: the surface every edit starts from — the captured frame with the design's edit rail (text, stickers, draw, music, crop) above it. This is the chapter's hub: the camera and clip doors land here, and each edit control is the door to its own row. Always dark."),
+]
+
+
 # Chapter 20 · Lecturer & Office Tools (The Door Book rows 642–667, design pp.642–667).
 # First pass for this chapter. Every row opens through the app's own `?staff=<id>` door,
 # signed in as the local double's lecturer persona. Screens run on screen-level local
