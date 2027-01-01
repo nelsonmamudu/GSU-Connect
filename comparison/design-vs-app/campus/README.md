@@ -25,7 +25,25 @@ Existing code that works is kept untouched: `CampusView.tsx`, `campus.css`, `cam
 
 Every Campus Hub switch stays on. The chapter rows open behind the `?campus12=<id>` door; no new switch was added or turned off.
 
+## Review pass fixes (10 faults)
+
+- Row 370 focus-timer: header now draws the X close only; the back chevron is gone.
+- Row 353 emergency-student: the chapter draws its own rounded warning triangle (exclamation mark) and uses it. The same glyph replaces the info circle in the warning bars of rows 345, 366 and 379.
+- Row 367 library-upload-done: the upload glyph now sits inside a green rounded square (104 px, radius 30), as the design draws it.
+- Row 364 library-home: the header glyph is the repo Bookmark icon (the old glyph rendered like a `#`); the file list scrolls in its own area above a reserved bottom zone, so the Upload button never sits on a card at 320 or 375.
+- Rows 374 and 375 at 320: the Campus tab bar no longer minimises on Chapter 12 rows, so all five items (Home, Explore, Create, Chats, Campus) stay visible, the same as the other tab rows.
+- Row 341 class-add: the sheet grows to 92dvh so the Import button fits; its label stays on one line and is fully visible at 375 and 320.
+- Row 358 pq-answers: the Marked correct badge wraps inside the card at 320.
+- Row 352 notice-attachment: nav titles truncate with an ellipsis before the right-side icons.
+- Row 340 timetable-day: the time rail uses the compact one-line `8:00–9:40` form with a wider rail (66 px).
+- Row 372 deals-list: cards use CSS photo placeholders (gradient scenes with a highlight), the same stand-in style the other chapters use; no real photos are bundled.
+
 ## Departures and open notes
+
+- **Row 340 (timetable-day):** the time rail shows the compact one-line form `8:00–9:40` with a wider rail. The design plate stacks start and end on two lines; review asked for one line, so this is a logged departure from the plate.
+- **Row 372 (deals-list):** photo thumbnails are CSS gradient placeholders, not real photos; the design uses camera photos.
+- **Row 364 (library-home):** the top-right circle uses the repo Bookmark icon, where the design plate draws an open-folder glyph that this repo's icon set renders poorly.
+- **Rows 345, 366, 379:** the warning bars use the chapter's own rounded warning triangle instead of the repo info glyph, matching the design's triangle.
 
 - **Row 377 (office-student-page):** the inline New complaint form is removed per D-033. The page has the three tiles and Your open requests; the tiles open the request, complaint (with the anonymous switch) and lost-and-found sheets.
 - **State-matrix rows** (342, 371, 373, 378 and the two-row 377 board) show the drawn composition from the design frame; controls on the row switch tabs where the design draws tabs (354, 368, 378, 376, 356, 349, 350, 372).

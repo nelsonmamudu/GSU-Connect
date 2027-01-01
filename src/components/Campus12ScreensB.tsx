@@ -3,18 +3,14 @@ import {
   BadgeCheck,
   BookOpen,
   Bookmark,
-  Building2,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
-  Clock,
   Compass,
   Download,
-  FileSpreadsheet,
   FileText,
-  Folder,
   GraduationCap,
   MapPin,
   MessageCircle,
@@ -29,7 +25,6 @@ import {
   ShoppingBag,
   Sparkles,
   Trash2,
-  TriangleAlert,
   Upload,
   Users,
   WifiOff,
@@ -55,6 +50,7 @@ import {
   Toggle,
   Field,
   Sheet,
+  WarningTriangle,
   type Api,
 } from './Campus12Base';
 import { Page, L2, INK, FILL, CARD, SEP, ACC, RED, BLUE, ORANGE, GREEN, GOLD, INDIGO } from './Campus12ScreensA';
@@ -81,7 +77,7 @@ function PqList({ api }: { api: Api }) {
           </button>
         }
       />
-      <Tap onClick={() => api.act('Search past questions')} style={{ margin: '0 16px', height: 40, alignItems: 'center', gap: 8, borderRadius: 14, background: FILL, padding: '0 12px', fontSize: 17, color: L2 }} label="Course code or title">
+      <Tap onClick={() => api.act('Search past questions')} style={{ margin: '0 16px', width: 'calc(100% - 32px)', height: 40, alignItems: 'center', gap: 8, borderRadius: 14, background: FILL, padding: '0 12px', fontSize: 17, color: L2 }} label="Course code or title">
         <Search size={18} aria-hidden="true" /> Course code or title
       </Tap>
       <div style={{ marginTop: 12 }}>
@@ -145,7 +141,7 @@ function PqCourse({ api }: { api: Api }) {
         <Tap
           key={t}
           onClick={() => api.go('pq-detail')}
-          style={{ margin: '0 16px 10px', alignItems: 'center', gap: 12, borderRadius: 20, background: CARD, padding: 14 }}
+          style={{ margin: '0 16px 10px', width: 'calc(100% - 32px)', alignItems: 'center', gap: 12, borderRadius: 20, background: CARD, padding: 14 }}
           label={t}
         >
           <span style={{ display: 'flex', height: 46, width: 46, flex: '0 0 46px', alignItems: 'center', justifyContent: 'center', borderRadius: 14, background: 'rgba(10,132,255,0.12)', color: BLUE }}>
@@ -195,12 +191,16 @@ function PqAnswers({ api }: { api: Api }) {
             </button>
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: INK }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: INK }}>
               {name}
               {i === 0 ? (
-                <Badge tone="acc">
-                  <BadgeCheck size={12} aria-hidden="true" /> Marked correct · Dr. Abdullahi
-                </Badge>
+                <span
+                  className="c12-badge acc"
+                  style={{ whiteSpace: 'normal', maxWidth: '100%', lineHeight: 1.25, alignItems: 'flex-start', padding: '3px 8px' }}
+                >
+                  <BadgeCheck size={12} style={{ flex: '0 0 12px', marginTop: 2 }} aria-hidden="true" />
+                  <span style={{ minWidth: 0 }}>Marked correct · Dr. Abdullahi</span>
+                </span>
               ) : null}
             </div>
             <div style={{ marginTop: 4, fontSize: 15, lineHeight: 1.3, color: INK }}>{text}</div>
@@ -449,8 +449,8 @@ function LibraryHome({ api }: { api: Api }) {
     ['GST 212 · Pitch deck template', 'Slides · 18 slides', 'Entrepreneurship Dept', true, '640'],
   ];
   return (
-    <Page tab>
-      <LargeTitle right={<button type="button" className="c12-circle hit-44" aria-label="My files" onClick={() => api.go('library-mine')}><Folder size={20} aria-hidden="true" /></button>}>
+    <Page tab style={{ height: '100dvh', overflow: 'hidden', paddingBottom: 0 }}>
+      <LargeTitle right={<button type="button" className="c12-circle hit-44" aria-label="My files" onClick={() => api.go('library-mine')}><Bookmark size={20} aria-hidden="true" /></button>}>
         Study Library
       </LargeTitle>
       <div style={{ padding: '0 16px' }}>
@@ -485,7 +485,7 @@ function LibraryHome({ api }: { api: Api }) {
           }}
         />
       </div>
-      <div style={{ marginTop: 12, padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', marginTop: 12, padding: '0 16px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {files.map(([t, s, by, ver, d]) => (
           <Tap
             key={t}
@@ -510,13 +510,16 @@ function LibraryHome({ api }: { api: Api }) {
           </Tap>
         ))}
       </div>
-      <button
-        type="button"
-        onClick={() => api.go('library-upload')}
-        style={{ position: 'absolute', bottom: 110, right: 20, zIndex: 30, display: 'flex', height: 54, alignItems: 'center', gap: 8, borderRadius: 999, background: 'var(--c12-acc-fill)', padding: '0 20px', fontSize: 16, fontWeight: 600, color: 'var(--c12-on-acc)', border: 0, cursor: 'pointer' }}
-      >
-        <Upload size={20} aria-hidden="true" /> Upload
-      </button>
+      <div style={{ position: 'relative', height: 156, flex: '0 0 156px' }}>
+        <button
+          type="button"
+          className="hit-44"
+          onClick={() => api.go('library-upload')}
+          style={{ position: 'absolute', right: 20, bottom: 96, display: 'flex', height: 54, alignItems: 'center', gap: 8, borderRadius: 999, background: 'var(--c12-acc-fill)', padding: '0 20px', fontSize: 16, fontWeight: 600, color: 'var(--c12-on-acc)', border: 0, cursor: 'pointer', boxShadow: '0 12px 24px rgba(0,135,90,0.25)' }}
+        >
+          <Upload size={20} aria-hidden="true" /> Upload
+        </button>
+      </div>
     </Page>
   );
 }
@@ -599,7 +602,7 @@ function LibraryUpload({ api }: { api: Api }) {
         <Field label="Session" value="2024/2025 · 1st semester" />
       </div>
       <div style={{ margin: '16px 20px 0', display: 'flex', gap: 10, borderRadius: 18, background: 'rgba(245,163,0,0.12)', padding: 14, fontSize: 13, lineHeight: 1.3, color: INK }}>
-        <TriangleAlert size={18} style={{ flex: '0 0 18px', color: GOLD }} aria-hidden="true" />
+        <WarningTriangle size={18} style={{ flex: '0 0 18px', color: GOLD }} />
         <span>Only upload material you made or have permission to share. Don’t upload paid textbooks or exam leaks before the exam is done.</span>
       </div>
       <Foot>
@@ -615,8 +618,8 @@ function LibraryUploadDone({ api }: { api: Api }) {
   return (
     <Page>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '96px 24px 0', textAlign: 'center' }}>
-        <div style={{ display: 'flex', height: 96, width: 96, alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: 'var(--c12-acc-soft)', color: ACC }}>
-          <Upload size={48} aria-hidden="true" />
+        <div style={{ display: 'flex', height: 104, width: 104, alignItems: 'center', justifyContent: 'center', borderRadius: 30, background: 'linear-gradient(160deg,#17c98a,#00875a)', color: '#fff', boxShadow: '0 10px 24px rgba(0,135,90,0.28)' }}>
+          <Upload size={44} strokeWidth={2.4} aria-hidden="true" />
         </div>
         <div style={{ marginTop: 20, fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: INK }}>Thanks, it’s in review</div>
         <div style={{ marginTop: 8, fontSize: 15, lineHeight: 1.35, color: L2 }}>Usually live within an hour. You’ll get a notification and +10 contributor points.</div>
@@ -731,15 +734,16 @@ function FocusTimer({ api }: { api: Api }) {
   const [mins, setMins] = useState(0);
   return (
     <Page dark>
-      <Nav
-        title="Focus"
-        onBack={api.back}
-        right={<span />}
-      />
-      <div style={{ position: 'absolute', left: 16, top: 6 }}>
-        <button type="button" onClick={api.back} aria-label="Close" style={{ display: 'flex', height: 40, width: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 999, border: 0, background: 'rgba(255,255,255,0.12)', color: '#fff', cursor: 'pointer' }}>
-          <X size={20} aria-hidden="true" />
-        </button>
+      <div className="c12-nav">
+        <div className="c12-nav-l">
+          <button type="button" onClick={api.back} aria-label="Close" className="hit-44" style={{ display: 'flex', height: 40, width: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 999, border: 0, background: 'rgba(255,255,255,0.12)', color: '#fff', cursor: 'pointer' }}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="c12-nav-c" aria-hidden="true">
+          <div className="c12-nav-t" style={{ color: '#fff' }}>Focus</div>
+        </div>
+        <div className="c12-nav-r" />
       </div>
       <div style={{ marginTop: 48, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
         <div style={{ position: 'relative', display: 'flex', height: 270, width: 270, alignItems: 'center', justifyContent: 'center' }}>
@@ -820,10 +824,10 @@ function FocusStates({ api }: { api: Api }) {
 
 function DealsList({ api }: { api: Api }) {
   const [chip, setChip] = useState('All');
-  const deals: [string, string, string, string, string][] = [
-    ['Mama Put Kitchen', '15% off · 300m', 'Food', 'linear-gradient(135deg,#e8b07a,#8a5a2b)', 'MK'],
-    ['Print & Copy Hub', 'Free binding · 150m', 'Printing', 'linear-gradient(135deg,#9bb7d4,#3e5b7a)', 'PC'],
-    ['Glow Salon', '10% off · 1.1 km', 'Beauty', 'linear-gradient(135deg,#e6a6c6,#8d3f6b)', 'GS'],
+  const deals: [string, string, string, string][] = [
+    ['Mama Put Kitchen', '15% off · 300m', 'Food', 'p1'],
+    ['Print & Copy Hub', 'Free binding · 150m', 'Printing', 'p2'],
+    ['Glow Salon', '10% off · 1.1 km', 'Beauty', 'p3'],
   ];
   const list = chip === 'All' ? deals : deals.filter((d) => d[2] === chip);
   return (
@@ -837,11 +841,9 @@ function DealsList({ api }: { api: Api }) {
         ))}
       </Chips>
       <div style={{ marginTop: 12, padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {list.map(([t, s, c, bg, init]) => (
+        {list.map(([t, s, c, ph]) => (
           <Tap key={t} onClick={() => api.go('deal-states')} style={{ gap: 12, borderRadius: 22, background: FILL, padding: 10 }} label={t}>
-            <span style={{ display: 'flex', height: 84, width: 84, flex: '0 0 84px', alignItems: 'center', justifyContent: 'center', borderRadius: 16, background: bg, color: '#fff', fontWeight: 700, fontSize: 20 }}>
-              {init}
-            </span>
+            <span className={`c12-photo ${ph}`} style={{ display: 'block', height: 84, width: 84, flex: '0 0 84px', borderRadius: 16 }} aria-hidden="true" />
             <span style={{ flex: 1, padding: '4px 0' }}>
               <Badge tone="blue">{c}</Badge>
               <span style={{ display: 'block', marginTop: 4, fontSize: 16, fontWeight: 600, color: INK }}>{t}</span>
@@ -850,7 +852,7 @@ function DealsList({ api }: { api: Api }) {
           </Tap>
         ))}
       </div>
-      <Tap onClick={() => api.act('Opening partner sign-up…')} style={{ margin: '16px 16px 0', alignItems: 'center', gap: 12, borderRadius: 22, background: 'linear-gradient(120deg,#f5a300,#b87400)', padding: 16, color: '#fff' }} label="Own a business near GSU?">
+      <Tap onClick={() => api.act('Opening partner sign-up…')} style={{ margin: '16px 16px 0', width: 'calc(100% - 32px)', alignItems: 'center', gap: 12, borderRadius: 22, background: 'linear-gradient(120deg,#f5a300,#b87400)', padding: 16, color: '#fff' }} label="Own a business near GSU?">
         <ShoppingBag size={26} aria-hidden="true" />
         <span style={{ flex: 1 }}>
           <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>Own a business near GSU?</span>
@@ -1065,8 +1067,8 @@ function TimetableExams({ api }: { api: Api }) {
           }}
         />
       </div>
-      <Tap onClick={() => api.go('exam-clash')} style={{ margin: '12px 16px 0', alignItems: 'center', gap: 8, borderRadius: 14, background: 'rgba(245,163,0,0.15)', padding: '10px 12px', fontSize: 14, fontWeight: 600, color: GOLD }} label="Resolve exam clash">
-        <TriangleAlert size={17} aria-hidden="true" />
+      <Tap onClick={() => api.go('exam-clash')} style={{ margin: '12px 16px 0', width: 'calc(100% - 32px)', alignItems: 'center', gap: 8, borderRadius: 14, background: 'rgba(245,163,0,0.15)', padding: '10px 12px', fontSize: 14, fontWeight: 600, color: GOLD }} label="Resolve exam clash">
+        <WarningTriangle size={17} />
         <span style={{ flex: 1 }}>MTH 201 and GST 212 clash on 15 Jan. Tap to resolve.</span>
       </Tap>
       <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12, padding: '0 16px' }}>

@@ -3775,7 +3775,7 @@ export function MainShell() {
         unreadChats={totalUnreadCount}
         campusAttention={hasUnreadAnnouncements}
         hidden={hideMobileTabBar}
-        minimisable={rootTabPane}
+        minimisable={rootTabPane && !campus12Screen}
       />
 
       {createMounted && (

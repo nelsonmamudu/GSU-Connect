@@ -37,7 +37,6 @@ import {
   ShieldCheck,
   Tag,
   Timer,
-  TriangleAlert,
   WifiOff,
   XCircle,
 } from 'lucide-react';
@@ -63,6 +62,7 @@ import {
   Field,
   Sheet,
   Ghost,
+  WarningTriangle,
   type Api,
 } from './Campus12Base';
 
@@ -125,7 +125,7 @@ function TodayCard({
     <Tap
       onClick={() => api.go('campus-today')}
       className="c12-hero"
-      style={{ margin: '4px 16px 0' }}
+      style={{ margin: '4px 16px 0', width: 'calc(100% - 32px)' }}
       label="Today"
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -187,7 +187,7 @@ function CampusToday({ api }: { api: Api }) {
       <TodayCard api={api} />
       <Tap
         onClick={() => api.go('class-radar')}
-        style={{ margin: '12px 16px 0', alignItems: 'center', gap: 12, borderRadius: 18, background: FILL, padding: '11px 14px' }}
+        style={{ margin: '12px 16px 0', width: 'calc(100% - 32px)', alignItems: 'center', gap: 12, borderRadius: 18, background: FILL, padding: '11px 14px' }}
         label="Class radar"
       >
         <span style={{ height: 10, width: 10, borderRadius: 999, background: RED, flex: '0 0 10px' }} />
@@ -375,10 +375,8 @@ function TimetableDay({ api }: { api: Api }) {
       <div style={{ padding: '0 16px' }}>
         {classes.map(([s, e, c, n, v, col, now]) => (
           <Tap key={c} onClick={() => api.go('class-detail')} style={{ gap: 12, marginBottom: 12 }} label={`${c} ${n}`}>
-            <span style={{ width: 44, flex: '0 0 44px', paddingTop: 4, textAlign: 'right', fontSize: 12, color: L2 }}>
-              {s}
-              <br />
-              <span style={{ opacity: 0.6 }}>{e}</span>
+            <span style={{ width: 68, flex: '0 0 68px', paddingTop: 4, textAlign: 'right', fontSize: 11.5, color: L2, whiteSpace: 'nowrap' }}>
+              {s}–{e}
             </span>
             <span style={{ flex: 1, borderRadius: 20, padding: 14, background: `color-mix(in srgb, ${col} 14%, transparent)`, borderLeft: `5px solid ${col}` }}>
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -422,7 +420,7 @@ function ClassAdd({ api }: { api: Api }) {
           </Rows>
           <Btn onClick={() => api.go('timetable-day')}>Save class</Btn>
           <Btn v="gray" icon={Download} onClick={() => api.act('Importing class timetable…')}>
-            Import from my class rep
+            <span style={{ minWidth: 0, textAlign: 'center' }}>Import from my class rep</span>
           </Btn>
         </div>
         <div style={{ height: 14 }} />
@@ -439,15 +437,15 @@ function TimetableFree({ api }: { api: Api }) {
       <Nav title="Thursday 12 Mar" onBack={api.back} />
       <div style={{ margin: '0 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, borderRadius: 20, background: CARD, padding: 14 }}>
-          <div style={{ width: 56, fontSize: 13, fontWeight: 600, color: L2 }}>8:00</div>
+          <div style={{ width: 62, flex: '0 0 62px', fontSize: 13, fontWeight: 600, color: L2, whiteSpace: 'nowrap' }}>8:00</div>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 16, fontWeight: 600, color: INK }}>CSC 301</div>
-            <div style={{ fontSize: 13, color: ORANGE }}>Moved: LT2 → LT3</div>
+            <div style={{ fontSize: 13, color: ORANGE }}>Moved: LT2 to LT3</div>
           </div>
           <Badge tone="gold">Moved</Badge>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, borderRadius: 20, background: CARD, padding: 14, opacity: 0.6 }}>
-          <div style={{ width: 56, fontSize: 13, fontWeight: 600, color: L2 }}>12:00</div>
+          <div style={{ width: 62, flex: '0 0 62px', fontSize: 13, fontWeight: 600, color: L2, whiteSpace: 'nowrap' }}>12:00</div>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 16, fontWeight: 600, color: INK, textDecoration: 'line-through' }}>MTH 201</div>
             <div style={{ fontSize: 13, color: RED }}>Cancelled by lecturer</div>
@@ -495,7 +493,7 @@ function CalendarMonth({ api }: { api: Api }) {
           <div key={i}>{d}</div>
         ))}
       </div>
-      <div style={{ margin: '4px 16px 0', display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 4, textAlign: 'center', fontSize: 16 }}>
+      <div style={{ margin: '4px 16px 0', width: 'calc(100% - 32px)', display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 4, textAlign: 'center', fontSize: 16 }}>
         {Array.from({ length: 31 }).map((_, i) => {
           const d = i + 1;
           return (
@@ -566,7 +564,7 @@ function ExamClash({ api }: { api: Api }) {
     <Page>
       <Nav title="Exam clash" onBack={api.back} />
       <div style={{ margin: '8px 16px 0', display: 'flex', gap: 10, borderRadius: 20, background: 'rgba(255,59,48,0.1)', padding: 16 }}>
-        <TriangleAlert size={22} style={{ flex: '0 0 22px', color: RED }} aria-hidden="true" />
+        <WarningTriangle size={22} style={{ flex: '0 0 22px', color: RED }} />
         <div>
           <div style={{ fontSize: 16, fontWeight: 700, color: RED }}>2 papers at the same time</div>
           <div style={{ fontSize: 14, color: INK }}>Friday 9:00 AM</div>
@@ -932,7 +930,7 @@ function EmergencyStudent({ api }: { api: Api }) {
     <Page dark style={{ background: 'linear-gradient(180deg,#5b0a0a,#2a0404)', minHeight: '100dvh' }}>
       <div style={{ position: 'absolute', inset: '130px 24px auto', textAlign: 'center', color: '#fff' }}>
         <div style={{ margin: '0 auto', display: 'flex', height: 92, width: 92, alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: 'rgba(255,255,255,0.15)' }}>
-          <TriangleAlert size={50} aria-hidden="true" />
+          <WarningTriangle size={50} />
         </div>
         <div style={{ marginTop: 20, fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.2em', color: 'rgba(255,255,255,0.7)' }}>Emergency · GSU Security</div>
         <div style={{ marginTop: 8, fontSize: 34, fontWeight: 900, lineHeight: 1.15, letterSpacing: '-0.03em' }}>Stay indoors. Avoid the Main Gate.</div>

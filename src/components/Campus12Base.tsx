@@ -509,3 +509,34 @@ export function Ghost() {
 export function CheckGlyph() {
   return <Check size={16} strokeWidth={3} aria-hidden="true" />;
 }
+
+/** Rounded warning triangle with an exclamation mark (this repo has no triangle glyph). */
+export function WarningTriangle({
+  size = 22,
+  style,
+  className,
+}: {
+  size?: number;
+  style?: React.CSSProperties;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={style}
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M10.3 4.2a2 2 0 0 1 3.4 0l7.1 12.3a2 2 0 0 1-1.7 3H4.9a2 2 0 0 1-1.7-3z" />
+      <path d="M12 9.2v4.4" />
+      <circle cx="12" cy="16.7" r="0.7" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
