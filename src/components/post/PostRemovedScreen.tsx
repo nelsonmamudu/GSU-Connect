@@ -51,7 +51,7 @@ export const PostRemovedScreen: React.FC<{
             type="button"
             className="gx-press flex w-full items-center gap-3 px-1 py-3.5 text-left"
           >
-            <span className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-[8px]" style={{ backgroundColor: 'var(--color-orange)' }}>
+            <span className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-[8px]" style={{ backgroundColor: '#FF9500' }}>
               <TriangleAlert className="h-[18px] w-[18px] text-white" aria-hidden="true" />
             </span>
             <div className="flex-1">

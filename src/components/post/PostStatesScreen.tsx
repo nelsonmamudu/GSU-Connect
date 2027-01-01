@@ -31,7 +31,7 @@ export const PostStatesScreen: React.FC<{
           type="button"
           onClick={onClose}
           aria-label="Back"
-          className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink"
+          className="gx-press grid h-11 w-11 place-items-center rounded-full text-brand"
         >
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
         </button>

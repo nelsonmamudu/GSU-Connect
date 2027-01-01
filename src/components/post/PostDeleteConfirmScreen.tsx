@@ -1,5 +1,6 @@
 import React from 'react';
 import { Archive, Trash2 } from '../system/icons/final';
+import { Home, Compass, Plus, MessageCircle, GraduationCap } from '../system/icons/final';
 
 /**
  * Chapter 05 · Row 98 — Delete post · confirm.
@@ -7,6 +8,9 @@ import { Archive, Trash2 } from '../system/icons/final';
  * The confirm alert before a post is deleted. Delete moves the post to
  * Recently deleted for 30 days (the Terms say so) and it disappears from
  * everyone's feed now. Archive is offered as the gentler choice.
+ *
+ * The background plate draws the loading skeleton rows and the bottom dock
+ * tab bar, both dimmed behind the alert scrim. No Post header is drawn.
  *
  * Door: `?ch05=post-delete-confirm`
  */
@@ -17,25 +21,52 @@ export const PostDeleteConfirmScreen: React.FC<{
 }> = ({ onClose, onArchive, onDelete }) => {
   return (
     <div className="ch05-root ch05-post-delete-confirm flex flex-1 flex-col bg-surface">
-      {/* Background plate: the loading skeleton rows and the bottom tab bar,
+      {/* Background plate: the loading skeleton rows and the bottom dock,
           both behind the alert scrim. No Post header is drawn. */}
       <div className="flex-1 overflow-hidden px-4 pt-4">
-        {/* Skeleton rows */}
-        <div className="space-y-3">
-          <div className="h-[64px] w-full rounded-[20px] bg-fill" />
-          <div className="h-[64px] w-full rounded-[20px] bg-fill" />
-          <div className="h-[64px] w-full rounded-[20px] bg-fill" />
+        {/* Skeleton rows: six rows, each with a round avatar circle on the
+            left and two bars to the right, the top bar longer than the bottom. */}
+        <div className="space-y-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <div className="h-10 w-10 shrink-0 rounded-full bg-fill" />
+              <div className="flex flex-1 flex-col gap-2">
+                <div className="h-3 w-3/4 rounded-full bg-fill" />
+                <div className="h-3 w-1/2 rounded-full bg-fill" />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Bottom tab bar */}
-      <div className="border-t border-line bg-surface px-4 pb-[max(8px,env(safe-area-inset-bottom,0px))] pt-2">
-        <div className="flex items-center justify-around">
-          <div className="h-2 w-2 rounded-full bg-ink-3" />
-          <div className="h-2 w-2 rounded-full bg-ink-3" />
-          <div className="h-2 w-2 rounded-full bg-ink-3" />
-          <div className="h-2 w-2 rounded-full bg-ink-3" />
-          <div className="h-2 w-2 rounded-full bg-ink-3" />
+      {/* Bottom dock: a rounded pill bar with Home (active), Explore, the
+          green + button, Chats (red badge 3) and Campus, each with a label. */}
+      <div className="px-4 pb-[max(8px,env(safe-area-inset-bottom,0px))]">
+        <div className="mx-auto flex w-full max-w-[420px] items-center justify-between rounded-[33px] border border-line bg-fill p-[5px]">
+          <div className="flex flex-1 flex-col items-center gap-[3px]">
+            <Home className="h-[23px] w-[23px] text-brand" fill="currentColor" aria-hidden="true" />
+            <span className="text-[10.5px] font-semibold leading-none text-brand">Home</span>
+          </div>
+          <div className="flex flex-1 flex-col items-center gap-[3px]">
+            <Compass className="h-[23px] w-[23px] text-ink-2" aria-hidden="true" />
+            <span className="text-[10.5px] font-semibold leading-none text-ink-2">Explore</span>
+          </div>
+          <div className="grid h-[50px] w-[54px] shrink-0 place-items-center rounded-full bg-brand-fill">
+            <Plus className="h-[26px] w-[26px] text-on-brand" strokeWidth={2.6} aria-hidden="true" />
+          </div>
+          <div className="flex flex-1 flex-col items-center gap-[3px]">
+            <span className="relative">
+              <MessageCircle className="h-[23px] w-[23px] text-ink-2" aria-hidden="true" />
+              <span className="absolute -right-2.5 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[var(--red-badge)] px-1 text-[11px] font-bold leading-none tabular-nums text-white">
+                3
+              </span>
+            </span>
+            <span className="text-[10.5px] font-semibold leading-none text-ink-2">Chats</span>
+          </div>
+          <div className="flex flex-1 flex-col items-center gap-[3px]">
+            <GraduationCap className="h-[23px] w-[23px] text-ink-2" aria-hidden="true" />
+            <span className="text-[10.5px] font-semibold leading-none text-ink-2">Campus</span>
+          </div>
         </div>
       </div>
 
