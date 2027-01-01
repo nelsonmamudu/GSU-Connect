@@ -566,7 +566,8 @@ test('the projector shows the code and a QR that opens the class', () => {
   // Full black screen, the small label, the giant code, the footer line.
   assert.match(projector, /fixed inset-0 z-\[95\][^"]*bg-black/);
   assert.match(projector, /\{courseCode\} · Check in/);
-  assert.match(projector, /text-\[84px\] font-black/);
+  assert.match(projector, /text-\[60px\] font-black/);
+  assert.match(projector, /min-\[360px\]:text-\[84px\]/);
   assert.match(projector, /gsuconnect\.com\/in · New code in \{secondsLeft\}s/);
 
   // It keeps rotating every twenty seconds from the same secret, and stays awake.
@@ -595,7 +596,9 @@ test('the reports screen lists past sessions, exports a CSV and confirms the war
   assert.match(pages, /<Lbl>Past sessions<\/Lbl>/);
   assert.match(pages, /<Lbl>One student<\/Lbl>/);
   assert.match(reports, /fetchMyCheckinReports/);
-  assert.match(reports, /sub: `\$\{row\.course_code\} · \$\{row\.present \+ row\.late\} \/ \$\{row\.expected\}`/);
+  assert.match(reports, /row\.present \+ row\.late === 0/);
+  assert.match(reports, /nobody checked in yet/);
+  assert.match(reports, /\$\{row\.course_code\} · \$\{row\.present \+ row\.late\} \/ \$\{row\.expected\}/);
   assert.match(pages, /Download class list/);
   assert.match(pages, /<Foot>/);
   assert.match(pages, /Send a warning/);

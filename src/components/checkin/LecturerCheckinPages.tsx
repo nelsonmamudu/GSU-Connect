@@ -321,6 +321,9 @@ export const LecturerRosterPage: React.FC<{
                 <div className="ck-l2 truncate text-[12px]">{row.id_number}</div>
               </div>
               {row.status === 'late' && <span className="ck-gold-ink ck-gold-15 rounded-full px-2 py-0.5 text-[12px] font-semibold">Late</span>}
+              {(row.flag === 'far_from_room' || row.flag === 'location_off') && (
+                <span className="ck-gold-ink ck-gold-15 rounded-full px-2 py-0.5 text-[12px] font-semibold">GPS</span>
+              )}
               <span className="ck-l2 text-[13px]">{formatTime(row.checked_in_at)}</span>
             </div>
           ))}
@@ -331,11 +334,11 @@ export const LecturerRosterPage: React.FC<{
         <>
           {board.flagged.length === 0 && <div className="ck-l2 mt-3 px-4 text-[14px]">No flags right now.</div>}
           {board.flagged.map((row) => (
-            <div key={row.record_id} className="ck-card mx-4 mt-2.5 flex items-center gap-3 rounded-[20px] p-3">
-              <CkAvatar name={row.full_name} size={42} />
+            <div key={row.record_id} className="ck-card mx-4 mt-2.5 flex items-center gap-1.5 rounded-[20px] p-3 min-[360px]:gap-2">
+              <CkAvatar name={row.full_name} size={38} />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[16px] font-semibold">{row.full_name}</div>
-                <div className="ck-orange truncate text-[13px]">{flagText(row) ?? 'Flagged'}</div>
+                <div className="truncate text-[14px] font-semibold min-[360px]:text-[16px]">{row.full_name}</div>
+                <div className="ck-orange truncate text-[12px] min-[360px]:text-[13px]">{flagText(row) ?? 'Flagged'}</div>
               </div>
               <Btn size="sm" full={false} disabled={busy} onClick={() => onAccept(row.record_id)}>
                 Accept
