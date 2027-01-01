@@ -135,12 +135,11 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
   },
   anonymous_comments: {
     label: 'Anonymous comments',
-    description: 'Comments on anonymous posts. Hidden at launch.',
-    defaultEnabled: false,
-    atLaunch: false,
+    description: 'Comments on anonymous posts.',
+    defaultEnabled: true,
+    atLaunch: true,
     enforcement: 'rpc',
     screens: ['anon-comments-off', 'anon-comment-menu'],
-    beforeTurningOn: 'The moderation queue must handle anonymous comment reports first.',
   },
   anonymous_chat: {
     label: 'Anonymous chat',

@@ -54,6 +54,10 @@ html.dark .c06-root{--a-red:#ff453a;--a-orange:#ff9f0a;--a-blue:#0a84ff}
 .c06-circle{display:inline-flex;height:38px;width:38px;flex:0 0 38px;align-items:center;justify-content:center;border:0;border-radius:999px;background:var(--a-fill);color:var(--a-ink);cursor:pointer;position:relative}
 .c06-circle::after{content:"";position:absolute;inset:-3px}
 .c06-tap{display:flex;width:100%;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:44px}
+.c06-menu{margin:8px 12px 20px}
+.c06-menu .c06-row{padding:8px 12px;gap:10px}
+.c06-menu .c06-row-t{font-size:clamp(12.5px,4.05vw,17px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:340px){.c06-x-top{padding:2px 16px 0 !important}.c06-x-icon{height:60px !important;width:60px !important;border-radius:18px !important}.c06-x-icon svg{width:32px;height:32px}.c06-x-title{margin-top:8px !important;font-size:22px !important}.c06-x-points{padding:10px 16px 0 !important;gap:8px !important}.c06-x-pt{font-size:14px !important}.c06-x-pb{font-size:12.5px !important;line-height:1.3 !important}.c06-x-foot{padding:10px 16px 12px !important}}
 .c06-rows{margin:12px 16px 0;border-radius:22px;background:var(--a-card);overflow:hidden;box-shadow:0 0 0 1px var(--a-sep)}
 .c06-row{display:flex;width:100%;min-height:52px;align-items:center;gap:12px;border:0;border-top:1px solid var(--a-sep);background:transparent;padding:8px 16px;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .c06-row:first-child{border-top:0}
@@ -91,6 +95,7 @@ background:linear-gradient(150deg,#14112f 0%,#271e6b 55%,#4b2fb8 100%);box-shado
 .c06-abadge svg{width:14px;height:14px}
 .c06-hot{flex:0 0 auto;border-radius:999px;background:rgba(255,45,85,0.9);padding:3px 8px;font-size:10.5px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase}
 .c06-pulse-meta{margin-left:auto;min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:12.5px;color:rgba(255,255,255,0.65)}
+.c06-quote{position:absolute;left:-4px;top:-24px;font-size:56px;font-weight:900;line-height:1;color:rgba(255,255,255,0.15);user-select:none;pointer-events:none}
 .c06-pulse-text{position:relative;margin-top:16px;font-size:21px;font-weight:600;line-height:1.28;letter-spacing:-0.02em}
 .c06-pulse-text.sm{font-size:18px}
 .c06-pulse-react{display:flex;align-items:center;gap:8px;margin-top:20px;flex-wrap:wrap}

@@ -3,7 +3,6 @@ import {
   Anon06Api,
   AnonAvatar,
   AlertBox,
-  BarChart3,
   Btn,
   CircleBtn,
   Copy,
@@ -47,7 +46,7 @@ import {
   Plus,
 } from './Anon06Base';
 
-/* ---------------- 129 · pulse-feed ---------------- */
+/* ---------------- 129  ·  pulse-feed ---------------- */
 
 export function PulseFeed({ api }: { api: Anon06Api }) {
   const [chip, setChip] = useState('All campus');
@@ -56,7 +55,7 @@ export function PulseFeed({ api }: { api: Anon06Api }) {
   return (
     <Page tab>
       <LargeTitle
-        sub="Whole campus · no names"
+        sub="Whole campus  ·  no names"
         right={
           <>
             <CircleBtn icon={TrendingUp} label="Trending" onClick={() => api.go('pulse-trending')} />
@@ -102,14 +101,14 @@ export function PulseFeed({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 130 · pulse-detail ---------------- */
+/* ---------------- 130  ·  pulse-detail ---------------- */
 
 export function PulseDetail({ api }: { api: Anon06Api }) {
   const post = api.posts[0] || FRAME_POSTS[0];
   const comments: [string, string][] = [
     ['Anon #1', 'Thursday jollof gang'],
     ['Anon #2', 'Bro it is the smokey one for me'],
-    ['Anon #3 · you', 'I will never admit I queued twice'],
+    ['Anon #3  ·  you', 'I will never admit I queued twice'],
   ];
   return (
     <Page>
@@ -119,7 +118,7 @@ export function PulseDetail({ api }: { api: Anon06Api }) {
           <AnonAvatar size={44} />
           <div>
             <div style={{ fontSize: 16, fontWeight: 600 }}>Anonymous</div>
-            <div style={{ fontSize: 13, color: 'var(--a-l2)' }}>{post.label} · {post.time}</div>
+            <div style={{ fontSize: 13, color: 'var(--a-l2)' }}>{post.label}  ·  {post.time}</div>
           </div>
           {post.hot ? <span style={{ marginLeft: 'auto', borderRadius: 999, background: 'rgba(255,45,85,0.15)', color: 'var(--a-pink)', padding: '3px 9px', fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Hot</span> : null}
         </div>
@@ -165,7 +164,7 @@ function SparkleGlyph({ size = 16 }: { size?: number }) {
   );
 }
 
-/* ---------------- 131 · pulse-compose ---------------- */
+/* ---------------- 131  ·  pulse-compose ---------------- */
 
 function Keyboard() {
   const rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -207,7 +206,7 @@ export function PulseCompose({ api }: { api: Anon06Api }) {
         <AnonAvatar size={44} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <button type="button" className="hit-44" onClick={() => api.go('pulse-explainer')} style={{ display: 'inline-flex', width: 'fit-content', alignItems: 'center', gap: 6, borderRadius: 999, background: 'rgba(88,86,214,0.15)', padding: '4px 12px', fontSize: 13, fontWeight: 700, color: 'var(--a-indigo)', border: 0, cursor: 'pointer' }}>
-            <LockKeyhole size={13} aria-hidden="true" /> Anonymous · Law
+            <LockKeyhole size={13} aria-hidden="true" /> Anonymous  ·  Law
           </button>
           <textarea
             aria-label="Write your anonymous post"
@@ -220,7 +219,7 @@ export function PulseCompose({ api }: { api: Anon06Api }) {
       <div className="c06-compose-tools">
         <span style={{ display: 'flex', gap: 20, color: 'var(--a-acc)' }}>
           <ImageIcon size={24} aria-hidden="true" />
-          <BarChart3 size={24} aria-hidden="true" />
+          <PollGlyph size={24} />
           <Mic size={24} aria-hidden="true" />
           <HashGlyph size={24} />
         </span>
@@ -237,7 +236,7 @@ export function PulseCompose({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 132 · gists-mine ---------------- */
+/* ---------------- 132  ·  gists-mine ---------------- */
 
 export function GistsMine({ api }: { api: Anon06Api }) {
   const mine = api.mine.filter((m) => m.postAs !== 'named');
@@ -271,7 +270,7 @@ export function GistsMine({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 133 · gist-menu-other ---------------- */
+/* ---------------- 133  ·  gist-menu-other ---------------- */
 
 export function GistMenuOther({ api }: { api: Anon06Api }) {
   const rows: Array<{ icon: React.ComponentType<{ size?: number }>; tone?: string; title: string; sub?: string; chev?: boolean; onClick?: () => void }> = [
@@ -287,7 +286,7 @@ export function GistMenuOther({ api }: { api: Anon06Api }) {
     <Page>
       <GhostRows />
       <Sheet title="Anonymous post" onClose={api.back}>
-        <Rows style={{ margin: '8px 16px 16px' }}>
+        <Rows className="c06-menu" style={{ margin: '8px 12px 20px' }}>
           {rows.map((r) => (
             <Row key={r.title} icon={r.icon} tone={r.tone} title={r.title} sub={r.sub} chev={r.chev} onClick={r.onClick} />
           ))}
@@ -297,7 +296,7 @@ export function GistMenuOther({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 134 · gist-menu-own ---------------- */
+/* ---------------- 134  ·  gist-menu-own ---------------- */
 
 export function GistMenuOwn({ api }: { api: Anon06Api }) {
   return (
@@ -313,7 +312,7 @@ export function GistMenuOwn({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 135 · gist-delete-confirm ---------------- */
+/* ---------------- 135  ·  gist-delete-confirm ---------------- */
 
 export function GistDeleteConfirm({ api }: { api: Anon06Api }) {
   return (
@@ -341,7 +340,7 @@ export function GistDeleteConfirm({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 136 · gist-attach ---------------- */
+/* ---------------- 136  ·  gist-attach ---------------- */
 
 export function GistAttach({ api }: { api: Anon06Api }) {
   return (
@@ -374,13 +373,13 @@ export function GistAttach({ api }: { api: Anon06Api }) {
         <HashGlyph size={24} />
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '16px 20px 0', borderRadius: 14, background: 'rgba(255,255,255,0.08)', padding: '10px 14px', fontSize: 13.5, color: 'rgba(255,255,255,0.7)' }}>
-        <Ghost size={16} aria-hidden="true" /> Posting as Anonymous · identity sealed
+        <Ghost size={16} aria-hidden="true" /> Posting as Anonymous  ·  identity sealed
       </div>
     </Page>
   );
 }
 
-/* ---------------- 137 · gist-media-feed ---------------- */
+/* ---------------- 137  ·  gist-media-feed ---------------- */
 
 export function GistMediaFeed({ api }: { api: Anon06Api }) {
   const name = api.user?.fullName || 'GSU Student';
@@ -414,7 +413,7 @@ export function GistMediaFeed({ api }: { api: Anon06Api }) {
                 <span className="c06-abadge">
                   <Ghost size={14} strokeWidth={2.2} aria-hidden="true" /> Anonymous
                 </span>
-                <span className="c06-pulse-meta" style={{ color: 'rgba(255,255,255,0.65)' }}>Science · 20m</span>
+                <span className="c06-pulse-meta" style={{ color: 'rgba(255,255,255,0.65)' }}>Science  ·  20m</span>
               </div>
               <div className="c06-pulse-text sm">Spotted outside the Law faculty this morning</div>
               <div className="c06-photo" style={{ margin: '0 -2px 4px', height: 170 }}>
@@ -453,7 +452,7 @@ function SearchSvg() {
   );
 }
 
-/* ---------------- 138 · gist-react ---------------- */
+/* ---------------- 138  ·  gist-react ---------------- */
 
 export function GistReact({ api }: { api: Anon06Api }) {
   const options: Array<{ icon: React.ReactNode; label: string }> = [
@@ -524,7 +523,7 @@ function Shrug() {
   );
 }
 
-/* ---------------- 139 · gist-under18 ---------------- */
+/* ---------------- 139  ·  gist-under18 ---------------- */
 
 export function GistUnder18({ api }: { api: Anon06Api }) {
   return (
@@ -545,7 +544,7 @@ export function GistUnder18({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 140 · anon-staff-view ---------------- */
+/* ---------------- 140  ·  anon-staff-view ---------------- */
 
 export function AnonStaffView({ api }: { api: Anon06Api }) {
   return (
@@ -560,7 +559,7 @@ export function AnonStaffView({ api }: { api: Anon06Api }) {
       />
       <div className="c06-statebox">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--a-l2)' }}>
-          <BarChart3 size={14} aria-hidden="true" /> Management view
+          <PollGlyph size={14} /> Management view
         </div>
         <div className="c06-metric">
           {[['842', 'posts this week'], ['31%', 'about hostels'], ['−12%', 'vs last week']].map(([v, l]) => (
@@ -571,17 +570,19 @@ export function AnonStaffView({ api }: { api: Anon06Api }) {
           ))}
         </div>
         <button type="button" className="hit-44" onClick={() => api.act('Opening Campus insights')} style={{ marginTop: 12, display: 'inline-flex', alignItems: 'center', gap: 4, border: 0, background: 'none', padding: 0, fontSize: 14, fontWeight: 600, color: 'var(--a-acc)', cursor: 'pointer' }}>
-          Open Campus insights <ChevRight />
+          Open Campus insights <InsightsDocGlyph size={15} />
         </button>
       </div>
     </Page>
   );
 }
 
-function ChevRight() {
+/** Document with bars: the insights page mark the design ends the link with. */
+function InsightsDocGlyph({ size = 15 }: { size?: number }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-      <path d="M9 5l7 7-7 7" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="3" width="16" height="18" rx="3" />
+      <path d="M8.5 16v-3M12 16V8M15.5 16v-5" />
     </svg>
   );
 }

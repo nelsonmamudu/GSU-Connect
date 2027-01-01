@@ -1,6 +1,6 @@
 // Synthetic component/browser tests. Every RPC is intercepted; no live service.
-// Production keeps the anonymous_comments switch off by default (locked by launch-scope.test.tsx);
-// only this test server stubs that switch on so the gated components can be exercised.
+// The anonymous_comments switch ships on by default (locked by launch-scope.test.tsx);
+// this test server stubs the switch and launch scope on so the gated components can be exercised.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';

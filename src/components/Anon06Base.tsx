@@ -278,8 +278,8 @@ export function Row({
   );
 }
 
-export function Rows({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return <div className="c06-rows" style={style}>{children}</div>;
+export function Rows({ children, style, className }: { children: React.ReactNode; style?: React.CSSProperties; className?: string }) {
+  return <div className={`c06-rows${className ? ` ${className}` : ''}`} style={style}>{children}</div>;
 }
 
 export function Note({ icon: IconComp = Info, tone = 'indigo', children, style }: { icon?: React.ComponentType<{ size?: number }>; tone?: 'red' | 'indigo' | 'blue'; children: React.ReactNode; style?: React.CSSProperties }) {
@@ -341,7 +341,7 @@ export function PulseCard({
               </span>
             ) : null}
             <span className="c06-pulse-meta">
-              {post.label} · {post.time}
+              {post.label}  ·  {post.time}
             </span>
             {onMenu ? (
               <button
@@ -358,18 +358,21 @@ export function PulseCard({
               </button>
             ) : null}
           </div>
-          {blur ? (
-            <div style={{ position: 'relative', marginTop: 16 }}>
-              <div className="c06-hide c06-pulse-text sm">{post.text}</div>
-              <button type="button" className="c06-reveal hit-44" onClick={onClick} style={{ top: '50%' }}>
-                <EyeOff size={20} aria-hidden="true" />
-                <span style={{ marginTop: 4, fontSize: 14, fontWeight: 600 }}>Hidden: may be sensitive</span>
-                <span style={{ fontSize: 12.5, color: '#a9a2ff' }}>Show anyway</span>
-              </button>
-            </div>
-          ) : (
-            <div className={`c06-pulse-text${compact ? ' sm' : ''}`}>{post.text}</div>
-          )}
+          <div style={{ position: 'relative', marginTop: 16 }}>
+            <span className="c06-quote" aria-hidden="true">“</span>
+            {blur ? (
+              <>
+                <div className="c06-hide c06-pulse-text sm" style={{ marginTop: 0 }}>{post.text}</div>
+                <button type="button" className="c06-reveal hit-44" onClick={onClick} style={{ top: '50%' }}>
+                  <EyeOff size={20} aria-hidden="true" />
+                  <span style={{ marginTop: 4, fontSize: 14, fontWeight: 600 }}>Hidden: may be sensitive</span>
+                  <span style={{ fontSize: 12.5, color: '#a9a2ff' }}>Show anyway</span>
+                </button>
+              </>
+            ) : (
+              <div className={`c06-pulse-text${compact ? ' sm' : ''}`} style={{ marginTop: 0 }}>{post.text}</div>
+            )}
+          </div>
           <div className="c06-pulse-react">
             <span className="c06-react">
               <Flame size={16} aria-hidden="true" />
@@ -391,7 +394,7 @@ export function PulseCard({
             ) : null}
           </div>
           <div className="c06-pulse-foot">
-            <LockKeyhole size={12} aria-hidden="true" /> Hidden from students · disappears in 7 days
+            <LockKeyhole size={12} aria-hidden="true" /> Hidden from students  ·  disappears in 7 days
           </div>
         </div>
       </div>
@@ -421,7 +424,7 @@ export function Sheet({ children, title, dark, onClose, close }: { children: Rea
       <button type="button" className="c06-dim hit-44" aria-label="Close" onClick={onClose} />
       <div className="c06-sheet">
         <div className="c06-grab" aria-hidden="true" />
-        {title ? (
+        {title || close ? (
           <div className="c06-sheet-head">
             {title}
             {close ? (

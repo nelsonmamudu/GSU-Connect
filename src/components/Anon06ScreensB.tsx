@@ -38,7 +38,7 @@ import {
   Pause,
 } from './Anon06Base';
 
-/* ---------------- 141 · gist-blocked ---------------- */
+/* ---------------- 141  ·  gist-blocked ---------------- */
 
 export function GistBlocked({ api }: { api: Anon06Api }) {
   return (
@@ -71,7 +71,7 @@ export function GistBlocked({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 142 · gist-sent ---------------- */
+/* ---------------- 142  ·  gist-sent ---------------- */
 
 export function GistSent({ api }: { api: Anon06Api }) {
   return (
@@ -91,7 +91,7 @@ export function GistSent({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 143 · anon-comments-off ---------------- */
+/* ---------------- 143  ·  anon-comments-off ---------------- */
 
 export function AnonCommentsOff({ api }: { api: Anon06Api }) {
   return (
@@ -120,7 +120,7 @@ export function AnonCommentsOff({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 144 · anon-comment-menu ---------------- */
+/* ---------------- 144  ·  anon-comment-menu ---------------- */
 
 export function AnonCommentMenu({ api }: { api: Anon06Api }) {
   return (
@@ -137,7 +137,7 @@ export function AnonCommentMenu({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 145 · anon-near-you ---------------- */
+/* ---------------- 145  ·  anon-near-you ---------------- */
 
 export function AnonNearYou({ api }: { api: Anon06Api }) {
   return (
@@ -162,7 +162,7 @@ export function AnonNearYou({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 146 · anon-states ---------------- */
+/* ---------------- 146  ·  anon-states ---------------- */
 
 export function AnonStates({ api }: { api: Anon06Api }) {
   return (
@@ -192,7 +192,7 @@ export function AnonStates({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 147 · anon-off ---------------- */
+/* ---------------- 147  ·  anon-off ---------------- */
 
 export function AnonOff({ api }: { api: Anon06Api }) {
   return (
@@ -212,7 +212,7 @@ export function AnonOff({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 148 · anon-search ---------------- */
+/* ---------------- 148  ·  anon-search ---------------- */
 
 export function AnonSearch({ api }: { api: Anon06Api }) {
   const [q, setQ] = useState('exam');
@@ -246,14 +246,14 @@ export function AnonSearch({ api }: { api: Anon06Api }) {
         {results.length === 0 ? (
           <div style={{ padding: '40px 24px', textAlign: 'center', color: 'rgba(255,255,255,0.6)', fontSize: 15 }}>Nothing matches “{q}”.</div>
         ) : (
-          results.map((p, i) => <PulseCard key={p.id} post={p} compact hot={i === 0 && false} onClick={() => api.go('pulse-detail')} onMenu={() => api.act('Search result menu')} showComments={false} />)
+          results.map((p, i) => <PulseCard key={p.id} post={p} compact hot={i === 0 && false} onClick={() => api.go('pulse-detail')} onMenu={() => api.act('Search result menu')} />)
         )}
       </div>
     </Page>
   );
 }
 
-/* ---------------- 149 · pulse-explainer ---------------- */
+/* ---------------- 149  ·  pulse-explainer ---------------- */
 
 export function PulseExplainer({ api }: { api: Anon06Api }) {
   const rows: Array<{ icon: React.ReactNode; title: string; body: string }> = [
@@ -265,24 +265,24 @@ export function PulseExplainer({ api }: { api: Anon06Api }) {
     <Page>
       <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)' }} aria-hidden="true" />
       <Sheet onClose={api.back} close>
-        <div style={{ padding: '8px 24px 0', textAlign: 'center' }}>
-          <div style={{ margin: '0 auto', display: 'flex', height: 84, width: 84, alignItems: 'center', justifyContent: 'center', borderRadius: 26, background: 'linear-gradient(135deg,#5856d6,#af52de)', color: '#fff' }}>
+        <div className="c06-x-top" style={{ padding: '8px 24px 0', textAlign: 'center' }}>
+          <div className="c06-x-icon" style={{ margin: '0 auto', display: 'flex', height: 84, width: 84, alignItems: 'center', justifyContent: 'center', borderRadius: 26, background: 'linear-gradient(135deg,#5856d6,#af52de)', color: '#fff' }}>
             <Ghost size={44} strokeWidth={2} aria-hidden="true" />
           </div>
-          <div style={{ marginTop: 16, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em' }}>Anonymous, really</div>
+          <div className="c06-x-title" style={{ marginTop: 16, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em' }}>Anonymous, really</div>
         </div>
-        <div style={{ padding: '20px 24px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="c06-x-points" style={{ padding: '20px 24px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
           {rows.map((r) => (
             <div key={r.title} style={{ display: 'flex', gap: 14 }}>
               <span style={{ flex: '0 0 26px', marginTop: 2, color: 'var(--a-indigo)' }}>{r.icon}</span>
               <div>
-                <div style={{ fontSize: 16, fontWeight: 600 }}>{r.title}</div>
-                <div style={{ fontSize: 14, lineHeight: 1.35, color: 'var(--a-l2)' }}>{r.body}</div>
+                <div className="c06-x-pt" style={{ fontSize: 16, fontWeight: 600 }}>{r.title}</div>
+                <div className="c06-x-pb" style={{ fontSize: 14, lineHeight: 1.35, color: 'var(--a-l2)' }}>{r.body}</div>
               </div>
             </div>
           ))}
         </div>
-        <div style={{ padding: '20px 20px 24px' }}>
+        <div className="c06-x-foot" style={{ padding: '20px 20px 24px' }}>
           <Btn onClick={api.back}>Got it</Btn>
         </div>
       </Sheet>
@@ -297,15 +297,20 @@ function Building() {
     </svg>
   );
 }
+/** Gavel: diagonal hammer and block, drawn on the repo's 24 grid. */
 function GavelMark() {
   return (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M13 4l7 7M10 7l7 7M8 12l-5 5 3 3 5-5M3 21h10" />
+      <path d="m14.5 12.5-8 8a2.12 2.12 0 1 1-3-3l8-8" />
+      <path d="m16 16 6-6" />
+      <path d="m8 8 6-6" />
+      <path d="m9 7 8 8" />
+      <path d="m21 11-8-8" />
     </svg>
   );
 }
 
-/* ---------------- 150 · pulse-trending ---------------- */
+/* ---------------- 150  ·  pulse-trending ---------------- */
 
 export function PulseTrending({ api }: { api: Anon06Api }) {
   const [seg, setSeg] = useState(0);
@@ -360,7 +365,7 @@ export function PulseTrending({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 151 · pulse-hidden ---------------- */
+/* ---------------- 151  ·  pulse-hidden ---------------- */
 
 export function PulseHidden({ api }: { api: Anon06Api }) {
   return (
@@ -387,7 +392,7 @@ export function PulseHidden({ api }: { api: Anon06Api }) {
   );
 }
 
-/* ---------------- 152 · pulse-voice ---------------- */
+/* ---------------- 152  ·  pulse-voice ---------------- */
 
 export function PulseVoice({ api }: { api: Anon06Api }) {
   const [playing, setPlaying] = useState(false);
@@ -401,7 +406,7 @@ export function PulseVoice({ api }: { api: Anon06Api }) {
           <AnonAvatar size={38} />
           <div>
             <div style={{ fontSize: 15, fontWeight: 600 }}>Anonymous</div>
-            <div style={{ fontSize: 13, color: 'var(--a-l2)' }}>Economics · 6m · Voice-masked</div>
+            <div style={{ fontSize: 13, color: 'var(--a-l2)' }}>Economics  ·  6m  ·  Voice-masked</div>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12, borderRadius: 22, background: 'rgba(88,86,214,0.10)', padding: 12 }}>

@@ -39,12 +39,13 @@ Frame fixtures (no RPC in the mock, or a drawn state with no data source):
 
 ## Switches
 
-No switch was added, removed or changed. The chapter rows open behind the `?anon=<id>` door. Row 143 (anon-comments-off) and row 147 (anon-off) are built as screens and show the state the design draws; they are not switch state. The existing `anonymous_comments` launch-scope default (off at launch, locked by its tests) is left as it is in the repo. Comments-off is shown as the per-post state on row 143.
+Every switch ships on. This branch turns `anonymous_comments` on: `src/config/features.ts` now has `defaultEnabled: true` and `atLaunch: true`, `LAUNCH_SCOPE.anonymousComments` follows it, and `docs/feature-switches.md` shows it as on. The tests that locked the old default are updated (`tests/feature-switches.test.ts`, `tests/launch-scope.test.tsx`, comment in `tests/anonymous-comments-browser.test.mjs`). The server RPC guard on `submit_anonymous_comment` stays in place. Row 147 (anon-off) is built as a screen and shows the state the design draws. Row 143 (anon-comments-off) keeps the per-post comments-off state; it is not the feature switch.
 
 ## Departures and open notes
 
+- **Quote mark.** Each feed card has the design's faint two-mark quote at the top-left, drawn as a text glyph (`“`) behind the card text.
 - **Emoji reactions.** The design plates use emoji (fire, laugh, skull, and the picker grid). This repo forbids emoji in `src/`, so the cards and picker use line icons: repo Flame, SmilePlus, and the chapter's own drawn skull, plus a few drawn reaction marks.
-- **Drawn glyphs.** The repo icon set has no trending-down, minus, message-bubble-with-dots, message-off, inbox, pause-circle, hash, poll-bars, skull or gavel glyph, so the chapter draws them in `Anon06Base.tsx` / the screen files on the same 24 grid. The mask/ghost mark uses the repo Ghost icon throughout.
+- **Drawn glyphs.** The repo icon set has no trending-down, minus, message-bubble-with-dots, message-off, inbox, pause-circle, hash, poll-bars, skull, gavel or a document-with-bars insights mark, so the chapter draws them in `Anon06Base.tsx` / the screen files on the same 24 grid. The compose poll button and the Management view header use the chapter poll-bars glyph; the Open Campus insights link ends with the chapter document-with-bars glyph. The mask/ghost mark uses the repo Ghost icon throughout.
 - **Photo in 137.** The blurred photo is a CSS gradient placeholder, not a real photo; no photos are bundled.
 - **Data differences.** Real rows in 129/130/132/148 carry different words, categories and counts from the plates because they are real data. Labels show the category, not a department.
 - **Status bar.** The app chapter has no iOS status bar or home indicator; the plates draw the device frame.
