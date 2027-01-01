@@ -56,13 +56,16 @@ chapter draws the design's own lucide paths inline in `Create07Base.tsx`
 `CameraXGlyph`, `ListCheckGlyph`). They are markup, not CSS, so the stylesheet
 budget does not move.
 
-**Stickers and the text cursor drawn as markup.** The capture environment has no
-emoji font, so the design's emoji sticker glyphs (and the 🔥 in the text overlays)
-rendered as tofu boxes. The eight sticker tiles are drawn as their own SVG
-(`StickerFire` … `StickerSparkle`), and the text cursor the design draws as a
-small vertical tag is drawn as a `NOTES` tag (`NotesTag`) — in `edit-text` after
-"Day 1" and in `create-captured` after "Faculty Week". The 🔥 glyph itself is
-dropped from those two overlays; the tag is the design's cursor.
+**Stickers and the text cursor drawn as markup.** The design plates themselves
+draw the sticker glyphs as missing-font boxes, and the capture environment has no
+emoji font either, so the design's emoji sticker glyphs (and the 🔥 in the text
+overlays) render as tofu. The drawn SVG stickers are the right call: the eight
+sticker tiles are drawn as their own SVG (`StickerFire` … `StickerSparkle`), and
+the text cursor the design draws as a narrow vertical dark strip with the letters
+stacked top to bottom is drawn as a `NOTES` tag (`NotesTag`, vertical `NOTES` on a
+dark strip, tilted `-3deg`) — in `edit-text` after "Day 1" and in
+`create-captured` after "Faculty Week". The 🔥 glyph itself is dropped from those
+two overlays; the tag is the design's cursor.
 
 **Mint-green action buttons.** The design's `Btn` default variant is the accent
 (mint green, `#2bd68c`, black label). The `Next` pills on `create-multi` and

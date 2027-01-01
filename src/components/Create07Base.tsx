@@ -212,13 +212,12 @@ export const RotateArrowGlyph: Icon = (p) => (
   </svg>
 );
 
-/** A camera with an X over it — the Clips recorder's delete control. */
+/** A camera with an X inside it — the Clips recorder's delete control. */
 export const CameraXGlyph: Icon = (p) => (
   <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
     strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
     <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
-    <circle cx="12" cy="13" r="3.5" />
-    <path d="M16 4l4 4M20 4l-4 4" />
+    <path d="M9 11.5l6 6M15 11.5l-6 6" />
   </svg>
 );
 

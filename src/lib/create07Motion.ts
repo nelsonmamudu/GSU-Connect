@@ -130,8 +130,11 @@ export const CREATE07_MOTION_CSS = `
 .c07-modes{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:20px;padding:0 12px;color:#fff;flex-wrap:nowrap}
 .c07-mode{font-size:14px;font-weight:600;padding:4px 10px;border-radius:9999px;color:rgba(255,255,255,.65);border:0;background:transparent;cursor:pointer;white-space:nowrap;flex-shrink:0}
 .c07-mode.on{background:rgba(255,255,255,.25);color:#fff}
+/* the camera's bottom block: the mode carousel sits above the chrome row,
+   clear of the album thumb, shutter and flip (the design's mb-5 gap) */
+.c07-cam-bottom{position:absolute;left:0;right:0;bottom:34px;display:flex;flex-direction:column;align-items:center;color:#fff}
 /* bottom chrome row */
-.c07-bottom{position:absolute;left:0;right:0;bottom:34px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;color:#fff}
+.c07-bottom{position:relative;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 36px;color:#fff}
 .c07-thumb{width:48px;height:48px;border-radius:14px;border:2px solid #fff;background-size:cover;background-position:center;background-repeat:no-repeat}
 .c07-shutter{display:flex;align-items:center;justify-content:center;width:82px;height:82px;border-radius:9999px;border:5px solid #fff}
 .c07-shutter-inner{width:62px;height:62px;border-radius:9999px;background:#fff}
@@ -150,10 +153,11 @@ export const CREATE07_MOTION_CSS = `
 .c07-dest-pill.moment{background:rgba(255,255,255,.25);color:#fff}
 .c07-dest-pill.post{background:#fff;color:#000}
 .c07-avatar{display:inline-flex;flex-shrink:0}
-/* the design's text cursor: a small vertical NOTES tag after the typed line */
-.c07-notes-tag{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#000;
-  padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.04em;
-  white-space:nowrap;transform:rotate(-3deg);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+/* the design's text cursor: a narrow vertical dark strip with the letters
+   stacked top to bottom, tilted like the design's -rotate-3 badge */
+.c07-notes-tag{display:inline-flex;align-items:center;justify-content:center;background:#1c1c1e;color:#fff;
+  padding:3px 5px;border-radius:4px;font-size:10px;font-weight:800;letter-spacing:.04em;
+  writing-mode:vertical-rl;white-space:nowrap;transform:rotate(-3deg)}
 .c07-text-badge{position:absolute;left:32px;top:300px;transform:rotate(-3deg);background:#fff;color:#000;
   padding:6px 12px;border-radius:10px;font-size:22px;font-weight:800;line-height:1.2;white-space:nowrap}
 .c07-text-overlay{position:absolute;top:300px;font-size:40px}
@@ -295,6 +299,8 @@ export const CREATE07_MOTION_CSS = `
 @media (max-width:360px){
   .c07-modes{gap:6px;padding:0 8px}
   .c07-mode{font-size:12px;padding:4px 7px}
+  /* at 320 (640 tall) the speed panel rises so it never covers the right rail */
+  .c07-speed-panel{bottom:140px}
   .c07-fonts{top:108px;gap:6px}
   .c07-font{font-size:12px;padding:5px 10px}
   .c07-text-overlay{top:196px;font-size:32px}

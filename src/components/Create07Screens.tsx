@@ -40,7 +40,7 @@ export function CreateCamera({ api }: { api: Api }) {
           ))}
         </div>
       )}
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 34, color: '#fff' }}>
+      <div className="c07-cam-bottom">
         {mode !== 1 && (
           <div className="c07-modes">
             {MODES.map((m, i) => (
@@ -234,7 +234,12 @@ export function EditStickers({ api }: { api: Api }) {
     <div style={{ position: 'absolute', inset: 0 }}>
       <CamBg n={4} />
       <div className="c07-scrim" />
-      <Sheet title="Stickers" onClose={api.back} h={620}>
+      <div className="c07-topbar">
+        <CircleBtn icon={X} size={38} label="Close" onClick={api.back} />
+        <div style={{ width: 38 }} />
+        <div style={{ width: 38 }} />
+      </div>
+      <Sheet title="Stickers" onClose={api.back} h={620} close={false}>
         <SearchField placeholder="Search stickers" />
         <div className="c07-pack-row" onClick={() => api.external('sticker-packs', 'Sticker packs')}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#2bd68c' }}>
@@ -313,7 +318,7 @@ export function EditDraw({ api }: { api: Api }) {
 /* ================================================================== */
 
 export function EditMusic({ api }: { api: Api }) {
-  const [seg, setSeg] = useState(1);
+  const [seg, setSeg] = useState(0);
   const tracks = [
     { t: 'Calm Down', a: 'Rema', d: '3:19', c: '#ff375f' },
     { t: 'Last Last', a: 'Burna Boy', d: '2:52', c: '#5856d6' },
