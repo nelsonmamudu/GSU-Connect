@@ -169,6 +169,18 @@ Post → gist-sent, Share Moment → posted, Post → home-poll, Upload your own
 gallery) call `api.external(id, title)` — the same pattern Pass 1 uses — rather
 than building those screens inside this chapter.
 
+## Departures (Pass 2 fix turn, rows 170–185)
+
+**Upload-failed card bars (fix I).** The fault brief described cards 2 and 3 of
+row 178 `upload-failed` as carrying a "blue line". Pixel sampling of the design
+plate showed the bars in cards 2 and 3 are **empty grey tracks** (no fill) in
+both themes — card 1 alone carries the red 64% fill. The app matches the design
+render: card 1 is a red-filled bar at 64%, cards 2 and 3 are empty grey tracks.
+The `.c07-uf-bar-fill.blue` rule that a literal reading of the fault would have
+drawn was created and then removed, so the rendered plates match the design.
+This is the one deliberate deviation from the fault brief's wording; everything
+else in the fix turn is implemented as written.
+
 ## Rebuilding
 
 ```bash

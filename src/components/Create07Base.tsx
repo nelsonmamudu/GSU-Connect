@@ -511,12 +511,26 @@ export function Sheet({
   );
 }
 
-/** A search field. */
-export function SearchField({ placeholder, icon: Ic = Search }: { placeholder: string; icon?: Icon }) {
+/** A search field. `tone: 'theme'` paints the light grey page-level field. */
+export function SearchField({ placeholder, icon: Ic = Search, tone }: { placeholder: string; icon?: Icon; tone?: 'theme' }) {
   return (
-    <div className="c07-search">
+    <div className={`c07-search${tone === 'theme' ? ' theme' : ''}`}>
       <Ic size={17} />
       {placeholder}
+    </div>
+  );
+}
+
+/** The dimmed feed skeleton the design draws behind the audience/search
+ *  sheets: grey avatar circles and post bars, dimmed by the sheet's scrim. */
+export function FeedBg({ className = '' }: { className?: string }) {
+  return (
+    <div className={`c07-feed-bg ${className}`} aria-hidden="true">
+      <div className="c07-fb-row"><span className="c07-fb-av" /><span className="c07-fb-bar" /></div>
+      <div className="c07-fb-row"><span className="c07-fb-av" /><span className="c07-fb-bar w70" /><span className="c07-fb-bar tall w40" /></div>
+      <div className="c07-fb-row"><span className="c07-fb-av" /><span className="c07-fb-bar w50" /></div>
+      <div className="c07-fb-row"><span className="c07-fb-av" /><span className="c07-fb-bar" /></div>
+      <div className="c07-fb-row"><span className="c07-fb-av" /><span className="c07-fb-bar w70" /></div>
     </div>
   );
 }

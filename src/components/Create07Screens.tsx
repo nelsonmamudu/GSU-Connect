@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import type { Api } from './Create07Base';
 import {
-  CamBg, CircleBtn, Avatar, Sheet, SearchField, Btn, photoUrl,
+  CamBg, CircleBtn, Avatar, Sheet, SearchField, Btn, photoUrl, FeedBg,
   Grid3x3, TypeGlyph, MusicGlyph, CropGlyph, AtGlyph, StickerGlyph, GaugeGlyph,
   UndoGlyph, HighlighterGlyph, BrushGlyph, EraserGlyph, ScissorsGlyph,
   FaceGlyph, QuestionGlyph, ImagesGlyph,
@@ -739,7 +739,8 @@ export function PlaceSearch({ api }: { api: Api }) {
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <div className="c07-page" style={{ background: 'var(--bg)' }} />
-      <Sheet title="Add location" tone="light" onClose={api.back} h={560}>
+      <FeedBg />
+      <Sheet title="Add location" tone="light" onClose={api.back} close={false} h={560}>
         <SearchField placeholder="Search places" />
         <div className="c07-place-label">On campus</div>
         <div>
@@ -762,16 +763,14 @@ export function PlaceSearch({ api }: { api: Api }) {
 
 const TAG_PEOPLE = [
   { n: 2, name: 'Hauwa Yusuf' },
-  { n: 3, name: 'Ibrahim Musa' },
+  { n: 3, name: 'Sani Garba' },
 ];
 
 export function TagPeople({ api }: { api: Api }) {
   return (
     <div className="c07-page">
       <div className="c07-nav">
-        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back}>
-          <ChevronLeft size={22} />
-        </button>
+        <button type="button" className="c07-nav-btn accent hit-44" onClick={api.back}>Back</button>
         <span className="c07-nav-title">Tag people</span>
         <button type="button" className="c07-nav-btn accent hit-44" onClick={() => api.go('create-share')}>Done</button>
       </div>
@@ -800,10 +799,10 @@ export function TagPeople({ api }: { api: Api }) {
 
 const CLOSE_FRIENDS = [
   { n: 2, name: 'Hauwa Yusuf', handle: '@hauwa.y' },
-  { n: 3, name: 'Ibrahim Musa', handle: '@ibrahim.m' },
-  { n: 4, name: 'Amina Bello', handle: '@amina.b' },
-  { n: 7, name: 'Chidi Okafor', handle: '@chidi.o' },
-  { n: 5, name: 'Zara Aliyu', handle: '@zara.a' },
+  { n: 3, name: 'Sani Garba', handle: '@sanigarba' },
+  { n: 4, name: 'Zainab Aliyu', handle: '@zee.aliyu' },
+  { n: 7, name: 'Maryam Isa', handle: '@maryam.isa' },
+  { n: 5, name: 'Chidi Okafor', handle: '@chidi.o' },
 ];
 
 export function CloseFriends({ api }: { api: Api }) {
@@ -861,7 +860,8 @@ export function ClassGroupPick({ api }: { api: Api }) {
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <div className="c07-page" style={{ background: 'var(--bg)' }} />
-      <Sheet title="Which class can see it?" tone="light" onClose={api.back} h={440}>
+      <FeedBg />
+      <Sheet title="Which class can see it?" tone="light" onClose={api.back} close={false} h={440}>
         <div>
           {CLASS_GROUPS.map(([t], i) => (
             <button key={t} type="button" className="c07-row hit-44" style={{ margin: '0 8px' }} onClick={() => setPicked((p2) => p2.map((v, k) => (k === i ? !v : v)))}>
@@ -874,7 +874,7 @@ export function ClassGroupPick({ api }: { api: Api }) {
           ))}
         </div>
         <div className="c07-sheet-cta">
-          <Btn onClick={api.back}>Done</Btn>
+          <button type="button" className="c07-pill-green hit-44" onClick={api.back}>Done</button>
         </div>
       </Sheet>
     </div>
@@ -889,7 +889,8 @@ export function MomentAudience({ api }: { api: Api }) {
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <div className="c07-page" style={{ background: 'var(--bg)' }} />
-      <Sheet title="Share your Moment with" tone="light" onClose={api.back} h={420}>
+      <FeedBg />
+      <Sheet title="Share your Moment with" tone="light" onClose={api.back} close={false} h={420}>
         <div>
           <button type="button" className="c07-row hit-44" style={{ margin: '0 8px' }}>
             <span className="c07-row-ic" style={{ background: 'var(--brand)' }}><Users size={18} /></span>
@@ -914,7 +915,7 @@ export function MomentAudience({ api }: { api: Api }) {
           </button>
         </div>
         <div className="c07-sheet-cta">
-          <Btn onClick={() => api.external('create-posted', 'Your Moment')}>Share Moment</Btn>
+          <button type="button" className="c07-pill-green hit-44" onClick={() => api.external('create-posted', 'Your Moment')}>Share Moment</button>
         </div>
       </Sheet>
     </div>
@@ -929,7 +930,7 @@ export function VoiceReview({ api }: { api: Api }) {
   return (
     <div className="c07-vr">
       <div className="c07-nav" style={{ color: '#fff' }}>
-        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back} style={{ color: '#fff' }}>
+        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back} style={{ color: '#2bd68c' }}>
           <ChevronLeft size={22} />
         </button>
         <span className="c07-nav-title" style={{ color: '#fff' }}>Your voice post</span>
@@ -957,9 +958,9 @@ export function VoiceReview({ api }: { api: Api }) {
         <button type="button" className="c07-toggle on hit-44" aria-label="Mask my voice" onClick={() => api.act('Voice mask toggled')} />
       </div>
       <div className="c07-vr-words">Add a few words…</div>
-      <div className="c07-foot" style={{ background: '#000' }}>
-        <Btn variant="green" onClick={() => api.external('create-posted', 'Posted')}>Post</Btn>
-        <Btn variant="plain" onClick={() => api.external('create-voice', 'Voice')}>Try again</Btn>
+      <div className="c07-vr-foot">
+        <button type="button" className="c07-vr-pill hit-44" onClick={() => api.external('create-posted', 'Posted')}>Post</button>
+        <button type="button" className="c07-vr-try hit-44" onClick={() => api.external('create-voice', 'Voice')}>Try again</button>
       </div>
     </div>
   );
@@ -1009,13 +1010,6 @@ export function Drafts({ api }: { api: Api }) {
 export function UploadFailed({ api }: { api: Api }) {
   return (
     <div className="c07-page">
-      <div className="c07-nav">
-        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back}>
-          <ChevronLeft size={22} />
-        </button>
-        <span className="c07-nav-title">Upload failed</span>
-        <div style={{ width: 44 }} />
-      </div>
       <div className="c07-uf">
         <div className="c07-uf-card">
           <div className="c07-uf-head">
@@ -1027,8 +1021,8 @@ export function UploadFailed({ api }: { api: Api }) {
           </div>
           <div className="c07-uf-bar"><div className="c07-uf-bar-fill" style={{ width: '64%' }} /></div>
           <div className="c07-uf-btns">
-            <Btn onClick={() => api.act('Resuming upload…')}>Try again</Btn>
-            <Btn variant="gray" onClick={() => api.go('drafts')}>Save as draft</Btn>
+            <button type="button" className="c07-btn green sm hit-44" onClick={() => api.act('Resuming upload…')}>Try again</button>
+            <button type="button" className="c07-btn gray sm hit-44" onClick={() => api.go('drafts')}>Save as draft</button>
           </div>
         </div>
         <div className="c07-uf-card">
@@ -1039,9 +1033,10 @@ export function UploadFailed({ api }: { api: Api }) {
               <div className="c07-uf-sub">Clips can be up to 60 seconds. This one is 1:12.</div>
             </div>
           </div>
+          <div className="c07-uf-bar" />
           <div className="c07-uf-btns">
-            <Btn onClick={() => api.external('video-trim', 'Video trim')}>Trim video</Btn>
-            <Btn variant="gray" onClick={() => api.go('drafts')}>Save as draft</Btn>
+            <button type="button" className="c07-btn green sm hit-44" onClick={() => api.external('video-trim', 'Video trim')}>Trim video</button>
+            <button type="button" className="c07-btn gray sm hit-44" onClick={() => api.go('drafts')}>Save as draft</button>
           </div>
         </div>
         <div className="c07-uf-card">
@@ -1052,9 +1047,10 @@ export function UploadFailed({ api }: { api: Api }) {
               <div className="c07-uf-sub">Photos can be up to 20 MB. Try a smaller photo.</div>
             </div>
           </div>
+          <div className="c07-uf-bar" />
           <div className="c07-uf-btns">
-            <Btn onClick={() => api.external('create-gallery', 'Gallery')}>Choose another</Btn>
-            <Btn variant="gray" onClick={() => api.go('drafts')}>Save as draft</Btn>
+            <button type="button" className="c07-btn green sm hit-44" onClick={() => api.external('create-gallery', 'Gallery')}>Choose another</button>
+            <button type="button" className="c07-btn gray sm hit-44" onClick={() => api.go('drafts')}>Save as draft</button>
           </div>
         </div>
       </div>
@@ -1074,7 +1070,7 @@ export function DetailsAnonOn({ api }: { api: Api }) {
           <ChevronLeft size={22} />
         </button>
         <span className="c07-nav-title" style={{ color: '#fff' }}>Post details</span>
-        <button type="button" className="c07-nav-btn hit-44" style={{ color: '#fff' }} onClick={() => api.external('gist-sent', 'Anonymous post')}>Post</button>
+        <button type="button" className="c07-nav-pill hit-44" style={{ background: '#2bd68c', color: '#000' }} onClick={() => api.external('gist-sent', 'Anonymous post')}>Post</button>
       </div>
       <div className="c07-da-banner">
         <VenetianMaskGlyph size={26} />
@@ -1117,11 +1113,9 @@ export function EventCreate2({ api }: { api: Api }) {
   return (
     <div className="c07-page">
       <div className="c07-nav">
-        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back}>
-          <ChevronLeft size={22} />
-        </button>
+        <button type="button" className="c07-nav-btn accent hit-44" onClick={api.back}>Cancel</button>
         <span className="c07-nav-title">New event</span>
-        <button type="button" className="c07-nav-btn accent hit-44" onClick={() => api.external('event-detail', 'Event')}>Publish</button>
+        <button type="button" className="c07-nav-pill hit-44" onClick={() => api.external('event-detail', 'Event')}>Publish</button>
       </div>
       <div className="c07-ev-cover" style={{ backgroundImage: `url(${photoUrl(2)})` }}>
         <button type="button" className="c07-ev-cover-btn hit-44" onClick={() => api.external('create-gallery', 'Gallery')}>
@@ -1173,13 +1167,14 @@ export function TopicPick({ api }: { api: Api }) {
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <div className="c07-page" style={{ background: 'var(--bg)' }} />
-      <Sheet title="Add a topic" tone="light" onClose={api.back} h={460}>
+      <FeedBg />
+      <Sheet title="Add a topic" tone="light" onClose={api.back} close={false} h={460}>
         <div className="c07-topic-wrap">
           {TOPICS.map((t, i) => (
             <button
               key={t}
               type="button"
-              className={`c07-chip hit-44 ${i === picked ? 'on' : ''}`}
+              className={`c07-chip c07-chip-pick hit-44 ${i === picked ? 'on' : ''}`}
               onClick={() => setPicked(i)}
             >
               {t}
@@ -1203,11 +1198,9 @@ export function QuickPoll({ api }: { api: Api }) {
   return (
     <div className="c07-qp">
       <div className="c07-nav">
-        <button type="button" className="c07-nav-btn c07-nav-back hit-44" onClick={api.back}>
-          <ChevronLeft size={22} />
-        </button>
+        <button type="button" className="c07-nav-btn accent hit-44" onClick={api.back}>Cancel</button>
         <span className="c07-nav-title">This or That</span>
-        <button type="button" className="c07-nav-btn accent hit-44" onClick={() => api.external('home-poll', 'Poll')}>Post</button>
+        <button type="button" className="c07-nav-pill hit-44" onClick={() => api.external('home-poll', 'Poll')}>Post</button>
       </div>
       <div className="c07-qp-question">Which one's the better study spot?</div>
       <div className="c07-qp-cards">
@@ -1257,11 +1250,11 @@ export function MemeTemplates({ api }: { api: Api }) {
         <div style={{ width: 44 }} />
       </div>
       <div className="c07-mt-search">
-        <SearchField placeholder="Search templates" />
+        <SearchField placeholder="Search templates" tone="theme" />
       </div>
       <div className="c07-mt-chips">
         {['Trending', 'Campus', 'Classic', 'Mine'].map((t, i) => (
-          <button key={t} type="button" className={`c07-chip hit-44 ${i === chip ? 'on' : ''}`} onClick={() => setChip(i)}>{t}</button>
+          <button key={t} type="button" className={`c07-chip c07-chip-pick hit-44 ${i === chip ? 'on' : ''}`} onClick={() => setChip(i)}>{t}</button>
         ))}
       </div>
       <div className="c07-mt-grid">
@@ -1327,11 +1320,11 @@ export function MemeEdit({ api }: { api: Api }) {
 /* ================================================================== */
 
 const AUDIENCE_ROWS: [React.ComponentType<{ size?: number }>, string, string, string, boolean][] = [
-  [Globe, 'Everyone on GSU Connect', 'Default', 'var(--sky)', true],
-  [Users, 'Connections', 'People connected with you', 'var(--brand)', false],
-  [GraduationCap, 'My department', 'Computer Science', 'var(--indigo)', false],
+  [Globe, 'Everyone on GSU Connect', 'Default', 'var(--brand-fill)', true],
+  [Users, 'Connections', 'People connected with you', 'var(--brand-fill)', false],
+  [GraduationCap, 'My department', 'Computer Science', 'var(--brand-fill)', false],
   [Star, 'Close friends', '12 people', 'var(--brand-fill)', false],
-  [BookOpen, 'A class group', 'CSC 301, MTH 201…', 'var(--gold)', false],
+  [BookOpen, 'A class group', 'CSC 301, MTH 201…', 'var(--brand-fill)', false],
 ];
 
 export function CreateAudience({ api }: { api: Api }) {

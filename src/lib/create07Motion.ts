@@ -187,6 +187,9 @@ export const CREATE07_MOTION_CSS = `
 .c07-sheet-close{position:absolute;right:16px;top:9px}
 .c07-sheet-body{min-height:0;flex:1;overflow:hidden;padding:16px}
 .c07-search{display:flex;align-items:center;gap:8px;height:38px;border-radius:12px;background:#2c2c2e;padding:0 12px;color:#a1a1a6;font-size:16px}
+/* the theme-aware search field: light grey field with grey placeholder in
+   light, the dark field in dark — the design's page-level search */
+.c07-search.theme{background:var(--fill);color:var(--ink-3)}
 .c07-pack-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 16px;border-radius:14px;background:#2c2c2e;font-size:15px;font-weight:600;cursor:pointer}
 .c07-emoji-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
 .c07-emoji{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:16px;background:#2c2c2e;font-size:34px}
@@ -293,7 +296,9 @@ export const CREATE07_MOTION_CSS = `
 .c07-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:9999px;font-weight:600;border:0;cursor:pointer}
 .c07-btn.sm{padding:6px 16px;font-size:14px}
 .c07-btn.white{background:#fff;color:#000}
-.c07-btn.green{background:#2bd68c;color:#000}
+/* the design's green: --acc in light (dark green, white label), mint in
+   dark (black label). Pass 1 is always-dark, so this is unchanged there. */
+.c07-btn.green{background:var(--brand-fill);color:var(--on-brand)}
 .c07-btn.glass{background:rgba(255,255,255,.2);color:#fff}
 /* hit target helper */
 .c07-hit{min-width:44px;min-height:44px}
@@ -323,13 +328,18 @@ export const CREATE07_MOTION_CSS = `
 .c07-row-ic{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;flex-shrink:0;color:#fff}
 .c07-row-main{flex:1;min-width:0}
 .c07-row-title{font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.c07-row-sub{font-size:13px;color:var(--ink-2);margin-top:1px}
-.c07-row-right{display:flex;align-items:center;gap:4px;color:var(--ink-3);font-size:15px;flex-shrink:0}
+.c07-row-sub{display:block;font-size:13px;color:var(--ink-2);margin-top:2px;\
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c07-row-right{display:flex;align-items:center;gap:4px;color:var(--ink-3);font-size:15px;\
+  flex-shrink:1;min-width:0;white-space:nowrap;overflow:hidden}
 .c07-row-chev{color:var(--ink-3)}
 /* a chip */
 .c07-chip{display:inline-flex;align-items:center;padding:7px 14px;border-radius:9999px;\
   font-size:15px;font-weight:600;border:0;cursor:pointer;background:var(--fill);color:var(--ink)}
 .c07-chip.on{background:var(--brand-fill);color:var(--on-brand)}
+/* the design's selected chip / tab: a black pill with white text in light,
+   a white pill with dark text in dark (the inverse of the page) */
+.c07-chip-pick.on{background:var(--ink);color:var(--bg)}
 /* a toggle switch: the button carries a 44px hit area (hit-44) while the
    track and knob stay the design's 31px / 27px, drawn as pseudo-elements */
 .c07-toggle{width:51px;height:44px;border-radius:9999px;background:transparent;\
@@ -366,6 +376,26 @@ export const CREATE07_MOTION_CSS = `
 .c07-sheet-light .c07-sheet-grab{background:var(--line-strong)}
 .c07-sheet-light .c07-sheet-head{color:var(--ink)}
 .c07-sheet-light .c07-search{background:var(--fill);color:var(--ink-3)}
+/* the dimmed feed skeleton the design draws behind these sheets: grey
+   avatar circles and post bars, dimmed by the sheet's own scrim */
+.c07-feed-bg{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;gap:14px;\
+  opacity:.5;pointer-events:none}
+.c07-fb-row{display:flex;align-items:center;gap:10px}
+.c07-fb-av{width:38px;height:38px;border-radius:9999px;flex-shrink:0;background:var(--fill-2)}
+.c07-fb-bar{height:12px;border-radius:6px;background:var(--fill-2);flex:1}
+.c07-fb-bar.w70{flex:0 0 70%}
+.c07-fb-bar.w50{flex:0 0 50%}
+.c07-fb-bar.w40{flex:0 0 40%}
+.c07-fb-bar.tall{height:64px;border-radius:14px}
+/* the green pill used for the design's sheet/screen action buttons:
+   full-width, mint in dark, black label */
+.c07-pill-green{display:flex;align-items:center;justify-content:center;width:100%;\
+  height:50px;border-radius:9999px;background:var(--brand-fill);color:var(--on-brand);\
+  font-size:16px;font-weight:700;border:0;cursor:pointer}
+/* the green pill in a nav header's right slot (not full-width) */
+.c07-nav-pill{display:flex;align-items:center;justify-content:center;height:36px;\
+  padding:0 18px;border-radius:9999px;background:var(--brand-fill);color:var(--on-brand);\
+  font-size:15px;font-weight:700;border:0;cursor:pointer;flex-shrink:0}
 /* ================================================================== */
 /* 170 · create-share — Post details                                    */
 /* ================================================================== */
@@ -425,12 +455,20 @@ export const CREATE07_MOTION_CSS = `
 .c07-vr-mask-sub{font-size:12px;color:rgba(255,255,255,.6);margin-top:1px}
 .c07-vr-words{margin:12px 16px 0;padding:14px;border-radius:16px;\
   background:rgba(255,255,255,.08);color:rgba(255,255,255,.5);font-size:15px}
+/* the design's voice-review bottom block: a full-width green Post pill near
+   the bottom, with the green "Try again" text link centred below it */
+.c07-vr-foot{margin:auto 16px 0;padding:16px 0 28px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.c07-vr-pill{display:flex;align-items:center;justify-content:center;width:100%;height:50px;\
+  border-radius:9999px;background:#2bd68c;color:#000;font-size:16px;font-weight:700;border:0;cursor:pointer}
+.c07-vr-try{text-align:center;font-size:15px;font-weight:600;color:#2bd68c;\
+  background:none;border:0;cursor:pointer;padding:2px}
 /* ================================================================== */
 /* 177 · drafts                                                       */
 /* ================================================================== */
-.c07-draft-row{display:flex;align-items:center;gap:12px;margin:8px 16px;padding:12px;\
-  border-radius:20px;background:var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;\
-  border:0;width:calc(100% - 32px);text-align:left}
+.c07-draft-row{display:flex;align-items:center;gap:12px;margin:0 16px;padding:12px 4px;\
+  border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;\
+  width:calc(100% - 32px);text-align:left}
+.c07-draft-row:last-child{border-bottom:0}
 .c07-draft-thumb{width:62px;height:62px;border-radius:14px;background-size:cover;background-position:center;flex-shrink:0}
 .c07-draft-kind{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
 .c07-draft-title{font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -479,8 +517,9 @@ export const CREATE07_MOTION_CSS = `
 .c07-ev-cover-btn{position:absolute;bottom:10px;right:10px;display:flex;align-items:center;gap:6px;\
   background:rgba(0,0,0,.6);color:#fff;padding:6px 12px;border-radius:9999px;\
   font-size:13px;font-weight:600;border:0;cursor:pointer}
-.c07-ev-strip{margin:0 16px;border-radius:18px;overflow:hidden;background:var(--card);box-shadow:0 0 0 1px var(--line)}
-.c07-ev-day{padding:12px 0;text-align:center;font-size:20px;font-weight:600;color:var(--ink-3)}
+.c07-ev-strip{margin:0 16px;border-radius:18px;overflow:hidden;background:var(--card);box-shadow:0 0 0 1px var(--line);\
+  display:flex}
+.c07-ev-day{flex:1;padding:12px 0;text-align:center;font-size:20px;font-weight:600;color:var(--ink-3)}
 .c07-ev-day.on{background:var(--fill);color:var(--ink)}
 .c07-ev-day-w{font-size:11px;color:var(--ink-2);margin-top:2px}
 /* ================================================================== */
@@ -560,10 +599,13 @@ export const CREATE07_MOTION_CSS = `
   .c07-qp-cards{padding:12px 16px 0;gap:8px}
   .c07-qp-card{height:150px}
   .c07-mt-grid{gap:8px}
+  .c07-mt-chips{gap:6px;padding:10px 12px}
+  .c07-mt-chips .c07-chip{font-size:13px;padding:6px 10px;flex-shrink:1}
   .c07-me-top,.c07-me-bot{font-size:22px}
   .c07-me-tool{width:56px;height:52px;font-size:11px}
   .c07-uf{padding:16px 12px}
   .c07-uf-card{padding:12px}
+  .c07-uf-btns .c07-btn{white-space:nowrap;overflow:hidden;font-size:13px;padding:6px 8px}
 }
 @media (prefers-reduced-motion:reduce){.c07-rec-pill .dot{animation:none}}
 `;
