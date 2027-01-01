@@ -96,6 +96,7 @@ import { readSettings17Door, type Settings17ScreenId } from '../../lib/settingsD
 import { readNotifs16Door, NOTIFS16_TAB_SCREENS, type Notifs16ScreenId } from '../../lib/notifsDoor';
 import { readProfile15Door, PROFILE15_TAB_SCREENS, type Profile15ScreenId } from '../../lib/profileDoor';
 import { readMarket14Door, MARKET14_TAB_SCREENS, type Market14ScreenId } from '../../lib/marketDoor';
+import { readAnon06Door, ANON06_TAB_SCREENS, ANON06_TAB_TARGET, type Anon06ScreenId } from '../../lib/anonDoor';
 import { TabBar } from '../../components/shell/TabBar';
 import { ScreenHeader } from '../../components/shell/ScreenHeader';
 import { ToastProvider } from '../../components/system/Toast';
@@ -233,6 +234,11 @@ const LazyMarket14ChapterView = lazyChunk(() =>
   'cover'
 );
 
+const LazyAnon06ChapterView = lazyChunk(() =>
+  import('../../components/Anon06ChapterView').then((m) => ({ default: m.Anon06ChapterView })),
+  'cover'
+);
+
 const LazyAdminView = lazyChunk(() =>
   import('../../components/AdminView').then((m) => ({ default: m.AdminView })),
   'inline'
@@ -341,6 +347,9 @@ export function MainShell() {
   // Chapter 14 stack: null when closed; `?market14=<id>` opens one Marketplace, Ride Share & Events screen directly.
   const [market14Screen, setMarket14Screen] = useState<Market14ScreenId | null>(() => readMarket14Door());
   const tabBeforeMarket14Ref = useRef<AppTab | null>(null);
+  // Chapter 06 stack: null when closed; `?anon=<id>` opens one Anonymous screen directly.
+  const [anon06Screen, setAnon06Screen] = useState<Anon06ScreenId | null>(() => readAnon06Door());
+  const tabBeforeAnon06Ref = useRef<AppTab | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
@@ -1815,6 +1824,14 @@ export function MainShell() {
     if (activeTab !== 'explore') setActiveTab('explore');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [market14Screen]);
+  // Chapter 06 tab rows sit over Explore (or Home, for the media feed).
+  useEffect(() => {
+    if (!anon06Screen || !ANON06_TAB_SCREENS.has(anon06Screen)) return;
+    const target = ANON06_TAB_TARGET[anon06Screen] ?? 'explore';
+    if (tabBeforeAnon06Ref.current === null) tabBeforeAnon06Ref.current = activeTab;
+    if (activeTab !== target) setActiveTab(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anon06Screen]);
 
   // Android hardware back (Blueprint §12). Sheets and dialogs claim priority 100
   // first; this one handler then walks Create → Admin → open chat → pushed
@@ -2478,6 +2495,7 @@ export function MainShell() {
   const notifs16TabShown = Boolean(notifs16Screen && NOTIFS16_TAB_SCREENS.has(notifs16Screen));
   const profile15TabShown = Boolean(profile15Screen && PROFILE15_TAB_SCREENS.has(profile15Screen));
   const market14TabShown = Boolean(market14Screen && MARKET14_TAB_SCREENS.has(market14Screen));
+  const anon06TabShown = Boolean(anon06Screen && ANON06_TAB_SCREENS.has(anon06Screen));
   const hideMobileTabBar = staffScreen
     ? !staffTabShown
     : admin19Screen
@@ -2492,7 +2510,9 @@ export function MainShell() {
               ? !profile15TabShown
               : market14Screen
                 ? !market14TabShown
-                : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
+                : anon06Screen
+                  ? !anon06TabShown
+                  : inChatThread || adminOpen || (!rootTabPane && activeTab !== 'attendance');
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -2641,6 +2661,23 @@ export function MainShell() {
     }
   };
 
+  const closeAnon06 = (restoreTab = true) => {
+    setAnon06Screen(null);
+    if (tabBeforeAnon06Ref.current) {
+      if (restoreTab) setActiveTab(tabBeforeAnon06Ref.current);
+      tabBeforeAnon06Ref.current = null;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('anon')) {
+        url.searchParams.delete('anon');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleSelectPrimaryTab = (tab: PrimaryTab) => {
     setChatSettingsEntry(null);
     setNotificationChatEntry(null);
@@ -2670,6 +2707,10 @@ export function MainShell() {
       tabBeforeMarket14Ref.current = null;
       closeMarket14(false);
     }
+    if (anon06Screen) {
+      tabBeforeAnon06Ref.current = null;
+      closeAnon06(false);
+    }
     clearDeepLinkQuery();
     if (activeTab === tab) {
       window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
@@ -2686,6 +2727,7 @@ export function MainShell() {
     if (notifs16Screen) closeNotifs16();
     if (profile15Screen) closeProfile15();
     if (market14Screen) closeMarket14();
+    if (anon06Screen) closeAnon06();
     const owner = owningPrimaryTab(activeTab);
     if (owner) setProfileReturnTab(owner);
     setAdminPanelOpen(false);
@@ -3017,7 +3059,7 @@ export function MainShell() {
         ref={primaryStageRef}
         className="gx-primary-stage"
         data-resting="false"
-        style={adminOpen || staffScreen || admin19Screen || state18Screen || settings17Screen || notifs16Screen || profile15Screen || market14Screen ? { display: 'none' } : undefined}
+        style={adminOpen || staffScreen || admin19Screen || state18Screen || settings17Screen || notifs16Screen || profile15Screen || market14Screen || anon06Screen ? { display: 'none' } : undefined}
       >
         <div
           ref={stageScrollRef}
@@ -3515,7 +3557,7 @@ export function MainShell() {
       <React.Suspense fallback={<ShellSkeleton label="Loading…" rows={6} />}>
         <LazyPushedShellLayer
           activeTab={activeTab}
-          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen) || Boolean(settings17Screen) || Boolean(notifs16Screen) || Boolean(profile15Screen) || Boolean(market14Screen)}
+          adminOpen={adminOpen || Boolean(staffScreen) || Boolean(admin19Screen) || Boolean(state18Screen) || Boolean(settings17Screen) || Boolean(notifs16Screen) || Boolean(profile15Screen) || Boolean(market14Screen) || Boolean(anon06Screen)}
           routes={pushedRoutes}
           currentUser={currentUser}
           onOpenProfile={openProfile}
@@ -3648,6 +3690,19 @@ export function MainShell() {
         </React.Suspense>
       )}
 
+      {anon06Screen && (
+        <React.Suspense fallback={<ShellSkeleton label="Loading anonymous…" rows={5} />}>
+          <LazyAnon06ChapterView
+            screen={anon06Screen}
+            currentUser={{ ...currentUser, grants: grantRoles }}
+            confessions={confessions}
+            onNavigate={setAnon06Screen}
+            onClose={closeAnon06}
+            roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
+          />
+        </React.Suspense>
+      )}
+
       {adminOpen && (
         <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 pb-10 pt-2 sm:px-6 lg:px-8">
               <React.Suspense fallback={<ShellSkeleton label="Loading admin workspace…" />}>
@@ -3721,7 +3776,7 @@ export function MainShell() {
         unreadChats={totalUnreadCount}
         campusAttention={hasUnreadAnnouncements}
         hidden={hideMobileTabBar}
-        minimisable={rootTabPane}
+        minimisable={rootTabPane && !anon06Screen}
       />
 
       {createMounted && (

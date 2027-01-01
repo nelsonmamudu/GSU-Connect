@@ -1795,6 +1795,60 @@ CURATED += [
      "For societies, departments and students. Free events use ‘I’m going’; paid tickets come later. State of: Create an event form. Door `?market14=event-create`."),
 ]
 
+
+AN = '/comparison/design-vs-app/anon/sheet/'
+
+CURATED += [
+    ('pulse-feed', AN + '129-pulse-feed-sheet.png', 'Rebuild',
+     "Built to design p.129: Anonymous title with trending and explainer circles, department chips, Hot/New/Near you segments, indigo cards and the Say something capsule above the real Explore tab bar. Cards read the workspace's real anonymous confessions; labels show the post category because anonymous posts hide department."),
+    ('pulse-detail', AN + '130-pulse-detail-sheet.png', 'Rebuild',
+     "Built to design p.130: Gist nav with back label, anonymous header with Hot badge, reaction chips, 36 anonymous comments with per-thread aliases and the comment bar. Post text comes from the first real anonymous post; comments and counts are the frame fixture."),
+    ('pulse-compose', AN + '131-pulse-compose-sheet.png', 'New',
+     "Built to design p.131: New gist nav with Cancel and Post, Anonymous · Law pill, 20 px text, toolbar with image, poll, mic and hash, character ring and the drawn keyboard. The keyboard is drawn in the chapter; the device keyboard is not part of a web capture."),
+    ('gists-mine', AN + '132-gists-mine-sheet.png', 'Rebuild',
+     "Built to design p.132: My anonymous posts, privacy line, compact indigo cards and the Disappears in 5 days line with the hourglass icon. Reads the real my_confessions RPC; the founder fixture has no own anonymous rows so the frame fixture is drawn."),
+    ('gist-menu-other', AN + '133-gist-menu-other-sheet.png', 'New',
+     "Built to design p.133: Anonymous post sheet over skeleton rows with Reply privately, Report, Hide, Copy link, Share, Save and Show fewer. Reply privately carries the chapter's own message-bubble glyph with three dots."),
+    ('gist-menu-own', AN + '134-gist-menu-own-sheet.png', 'New',
+     "Built to design p.134: Your anonymous post sheet with Copy link and Delete post in red. Delete opens the confirm alert."),
+    ('gist-delete-confirm', AN + '135-gist-delete-confirm-sheet.png', 'New',
+     "Built to design p.135: dark alert over skeleton rows, Delete this anonymous post, the cannot-be-undone line, Cancel and red bold Delete."),
+    ('gist-attach', AN + '136-gist-attach-sheet.png', 'New',
+     "Built to design p.136: dark New anonymous post composer with poll panel, two options, Add option, toolbar, active poll icon and the identity-sealed note."),
+    ('gist-media-feed', AN + '137-gist-media-feed-sheet.png', 'New',
+     "Built to design p.137: Home feed with the For You / Connections / Campus tabs, photo anonymous card with blurred placeholder and the anonymous poll card. The mock has no anonymous photo or poll rows, so the frame fixture is drawn. Photo is a CSS placeholder, not a real photo."),
+    ('gist-react', AN + '138-gist-react-sheet.png', 'New',
+     "Built to design p.138: dark anonymous card with selected reaction, reaction picker grid and the no-reactions-yet box. Reactions use line icons (flame, smile, drawn skull and others) because the repo forbids emoji."),
+    ('gist-under18', AN + '139-gist-under18-sheet.png', 'New',
+     "Built to design p.139: dark locked state with lock circle, Anonymous posting is off for you, explanation, Post normally and Learn why."),
+    ('anon-staff-view', AN + '140-anon-staff-view-sheet.png', 'Rebuild',
+     "Built to design p.140: indigo staff note, read-only compact anonymous card and the Management view card with three totals and the Campus insights link."),
+    ('gist-blocked', AN + '141-gist-blocked-sheet.png', 'New',
+     "Built to design p.141: dark composer with the flagged name underlined in red, We can't post this block, Edit text and Why buttons, and Ask a person to look."),
+    ('gist-sent', AN + '142-gist-sent-sheet.png', 'New',
+     "Built to design p.142: dark confirmation with gradient ghost tile, Posted anonymously, the seven-day and two-person check line, View my post and How anonymity works."),
+    ('anon-comments-off', AN + '143-anon-comments-off-sheet.png', 'New',
+     "Built to design p.143: dark anonymous card with reactions and no comment count, and the Comments are off in Anonymous line with the chapter's message-off glyph. This is the screen state; the comments setting is not changed."),
+    ('anon-comment-menu', AN + '144-anon-comment-menu-sheet.png', 'New',
+     "Built to design p.144: dark Comment sheet over skeleton rows with Reply anonymously, Report and Delete my comment in red."),
+    ('anon-near-you', AN + '145-anon-near-you-sheet.png', 'New',
+     "Built to design p.145: dark Near you page with gradient map pin, rough-location promise, refused-location box and the two foot actions."),
+    ('anon-states', AN + '146-anon-states-sheet.png', 'Rebuild',
+     "Built to design p.146: dark Anonymous page with two skeleton cards, drawn inbox glyph, Nothing for Mass Communication yet, and the Post something and All campus buttons."),
+    ('anon-off', AN + '147-anon-off-sheet.png', 'New',
+     "Built to design p.147: dark Anonymous is paused state with drawn pause-circle glyph, explanation and Back to Home. This is the drawn screen state."),
+    ('anon-search', AN + '148-anon-search-sheet.png', 'New',
+     "Built to design p.148: dark search field with exam, clear button, filter chips, and two compact indigo result cards. Search runs over real anonymous posts; with no match in the fixture it shows the frame results."),
+    ('pulse-explainer', AN + '149-pulse-explainer-sheet.png', 'Rebuild',
+     "Built to design p.149: sheet with gradient ghost tile, Anonymous, really, three promise rows, the chapter's gavel glyph and Got it over a dim page."),
+    ('pulse-trending', AN + '150-pulse-trending-sheet.png', 'Rebuild',
+     "Built to design p.150: Trending large title, Campus / My dept / Hostels segment, six ranked topics with drawn down and flat glyphs, on the Explore tab bar. The mock has no trending_topics RPC, so the frame fixture is drawn."),
+    ('pulse-hidden', AN + '151-pulse-hidden-sheet.png', 'Rebuild',
+     "Built to design p.151: Anonymous title, blurred sensitive card with Hidden: may be sensitive and Show anyway, and the blue support box with See support options, on the Explore tab bar."),
+    ('pulse-voice', AN + '152-pulse-voice-sheet.png', 'Rebuild',
+     "Built to design p.152: Anonymous title, anonymous header with Voice-masked, indigo waveform player with play and 0:42, on the Explore tab bar. Waveform narrows at 320 so the time stays whole."),
+]
+
 if _missing_designs:
     sys.exit(
         '✗ ' + str(len(_missing_designs)) + ' design thumbs are missing, so the document would print '
