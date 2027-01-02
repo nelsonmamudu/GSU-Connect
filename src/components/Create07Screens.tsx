@@ -1426,7 +1426,7 @@ export function CreateText({ api }: { api: Api }) {
                 type="button"
                 aria-label={`Background ${i + 1}`}
                 className={`c07-tx-dot hit-44 ${i === bg ? 'on' : ''}`}
-                style={{ background: it.c, left: TEXT_DOT_LEFT[i] }}
+                style={{ ['--dot' as string]: it.c, left: TEXT_DOT_LEFT[i] } as React.CSSProperties}
                 onClick={() => setBg(i)}
               />
             ))}
@@ -1628,8 +1628,8 @@ export function CreateGallery({ api }: { api: Api }) {
  *  fixtures cropped from the design plate — the real app shows each user's own
  *  profile picture, or the initials avatar when they have no photo. Registry
  *  keeps the crest logo. The first ring carries a green + badge. */
-const UP_RINGS: { src?: string; l: string; ring?: string; crest?: boolean; badge?: boolean }[] = [
-  { src: '/photos/p13.jpg', l: 'Your mom…', ring: 'green', badge: true },
+const UP_RINGS: { src?: string; l: string; ring?: string; crest?: boolean; badge?: boolean; plain?: boolean }[] = [
+  { src: '/photos/p13.jpg', l: 'Your mom…', plain: true, badge: true },
   { l: 'Registry', crest: true, ring: 'orange' },
   { src: '/photos/p14.jpg', l: 'Amina', ring: 'tealblue' },
   { src: '/photos/p15.jpg', l: 'Hauwa', ring: 'blue' },
@@ -1641,17 +1641,14 @@ function UpRings() {
     <div className="c07-up-rings">
       {UP_RINGS.map((it) => (
         <div key={it.l} className="c07-up-ring">
-          <span
-            className={`c07-up-ring-av ${it.crest ? 'crest' : ''} ${it.ring ? it.ring : ''}`}
-            style={it.crest ? undefined : { backgroundImage: `url(${it.src})` }}
-          >
-            {it.crest && <CrestGlyph size={26} />}
+          <span className={`c07-up-ring-av ${it.crest ? 'crest' : ''} ${it.ring ? it.ring : ''} ${it.plain ? 'plain' : ''}`}>
+            {it.crest ? <CrestGlyph size={24} /> : <img className="c07-up-ring-img" src={it.src} alt="" />}
+            {it.badge && (
+              <span className="c07-up-ring-add" aria-hidden="true">
+                <Plus size={12} strokeWidth={2.8} fill="none" />
+              </span>
+            )}
           </span>
-          {it.badge && (
-            <span className="c07-up-ring-add" aria-hidden="true">
-              <Plus size={14} strokeWidth={2.6} fill="none" />
-            </span>
-          )}
           <span className="c07-up-ring-l">{it.l}</span>
         </div>
       ))}
