@@ -15,6 +15,7 @@ import {
   GhostRows,
   HashGlyph,
   Info,
+  Hourglass,
   LargeTitle,
   LockKeyhole,
   MessageCircle,
@@ -255,8 +256,15 @@ export function GistsMine({ api }: { api: Anon06Api }) {
     <Page>
       <Nav title="My anonymous posts" onBack={api.back} />
       <div style={{ padding: '4px 20px 4px', fontSize: 13.5, color: 'var(--a-l2)' }}>Only you can see this list. Nobody else can tell these are yours.</div>
-      {posts.map((p) => (
-        <PulseCard key={p.id} post={p} compact onClick={() => api.go('pulse-detail')} onMenu={() => api.go('gist-menu-own')} />
+      {posts.map((p, i) => (
+        <React.Fragment key={p.id}>
+          <PulseCard post={p} compact onClick={() => api.go('pulse-detail')} onMenu={() => api.go('gist-menu-own')} />
+          {i === 0 ? (
+            <div style={{ margin: '-4px 20px 12px', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--a-l2)' }}>
+              <Hourglass size={13} /> Disappears in 5 days
+            </div>
+          ) : null}
+        </React.Fragment>
       ))}
     </Page>
   );

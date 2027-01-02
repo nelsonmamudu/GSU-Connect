@@ -61,7 +61,7 @@ Every switch ships on. This branch turns `anonymous_comments` on: `src/config/fe
 | 129 | `pulse-feed` | Anonymous · feed | REBUILD | Built | Real anonymous rows; category label; Say something capsule; real Explore tab bar. |
 | 130 | `pulse-detail` | Anonymous · post detail | REBUILD | Built | Real first post; frame comments and counts. |
 | 131 | `pulse-compose` | Anonymous · compose | NEW | Built | Drawn keyboard and character ring. |
-| 132 | `gists-mine` | My anonymous posts | REBUILD | Built | `my_confessions` RPC; frame fixture when empty; card footer carries the 7-day line. |
+| 132 | `gists-mine` | My anonymous posts | REBUILD | Built | `my_confessions` RPC; frame fixture when empty; hourglass line under the first card. |
 | 133 | `gist-menu-other` | Anonymous post · menu | NEW | Built | Drawn message-bubble glyph. |
 | 134 | `gist-menu-own` | Your anonymous post · menu | NEW | Built | Delete opens confirm. |
 | 135 | `gist-delete-confirm` | Delete confirm | NEW | Built | Dark alert over skeleton. |
