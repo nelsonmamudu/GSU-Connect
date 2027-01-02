@@ -232,6 +232,18 @@ export const ListCheckGlyph: Icon = (p) => (
   </svg>
 );
 
+/** Plain list glyph — a left vertical bar with three horizontal lines, no tick.
+ *  Used for the Poll tile on the create-menu (design shows a plain list). */
+export const ListGlyph: Icon = (p) => (
+  <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
+    strokeWidth={p.strokeWidth ?? 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M4 5h16" />
+    <path d="M4 12h16" />
+    <path d="M4 19h10" />
+    <path d="M3 4v16" />
+  </svg>
+);
+
 /* ------------------------------------------------------------------ */
 /* Glyphs for Pass 2 (rows 170–185). The app's icon set does not carry */
 /* these lucide shapes, so each is drawn inline from the design's own  */

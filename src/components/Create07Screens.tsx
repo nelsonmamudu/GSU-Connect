@@ -16,7 +16,7 @@ import {
   Grid3x3, TypeGlyph, MusicGlyph, CropGlyph, AtGlyph, StickerGlyph, GaugeGlyph,
   UndoGlyph, HighlighterGlyph, BrushGlyph, EraserGlyph, ScissorsGlyph,
   FaceGlyph, QuestionGlyph, ImagesGlyph,
-  BoltGlyph, SlidersGlyph, FlipCameraGlyph, RotateArrowGlyph, CameraXGlyph, ListCheckGlyph,
+  BoltGlyph, SlidersGlyph, FlipCameraGlyph, RotateArrowGlyph, CameraXGlyph, ListCheckGlyph, ListGlyph,
   LogoGlyph, CrestGlyph,
   NotesTag, StickerFire, StickerLaugh, StickerGrad, StickerBooks, StickerHeart,
   StickerHands, StickerCry, StickerSparkle,
@@ -25,7 +25,6 @@ import {
   ClapperboardGlyph, LaughGlyph, CalendarPlusGlyph, FileUpGlyph, CircleDashedGlyph,
   CirclePlusGlyph, CircleMinusGlyph, GripVerticalGlyph, WandGlyph,
 } from './Create07Base';
-import { NotoEmoji } from './ui/NotoEmoji';
 
 /* ================================================================== */
 /* 153 · create-camera — the camera, one swipe from Home               */
@@ -1391,16 +1390,19 @@ export function CreateAudience({ api }: { api: Api }) {
 /* 186 · create-text — Create · Text post (always dark)              */
 /* ================================================================== */
 
-const TEXT_BG: { c: string; e: string }[] = [
-  { c: '#00875a', e: '😀' },
-  { c: '#5856d6', e: '😮' },
-  { c: '#ff3b30', e: '😡' },
-  { c: '#ff9500', e: '🤨' },
-  { c: '#0a84ff', e: '😢' },
-  { c: '#111111', e: '😶' },
+/** Colour of each background swatch. The design shows plain coloured gradient
+ *  discs (no emoji faces), so each swatch is just its base colour. */
+const TEXT_BG: { c: string }[] = [
+  { c: '#00875a' },
+  { c: '#5856d6' },
+  { c: '#ff3b30' },
+  { c: '#ff9500' },
+  { c: '#0a84ff' },
+  { c: '#111111' },
 ];
-/** Left edge (CSS px) of each emoji circle, matching the design's positions. */
-const TEXT_DOT_LEFT = [-7.5, 129.5, 170.5, 211.5, 252.5, 293.5];
+/** Left edge (CSS px) of each swatch disc. 28 CSS (56px) diameter, centred on
+ *  the design's centres ≈105/145/185/225/265/305 CSS → left = centre − 14. */
+const TEXT_DOT_LEFT = [91, 131, 171, 211, 251, 291];
 
 export function CreateText({ api }: { api: Api }) {
   const [bg, setBg] = useState(-1);
@@ -1426,9 +1428,7 @@ export function CreateText({ api }: { api: Api }) {
                 className={`c07-tx-dot hit-44 ${i === bg ? 'on' : ''}`}
                 style={{ background: it.c, left: TEXT_DOT_LEFT[i] }}
                 onClick={() => setBg(i)}
-              >
-                <NotoEmoji emoji={it.e} className="c07-tx-dot-emoji" />
-              </button>
+              />
             ))}
           </div>
           <div className="c07-tx-kb-sugg">
@@ -1624,12 +1624,16 @@ export function CreateGallery({ api }: { api: Api }) {
 /* 190 · create-uploading — Posting… (progress, tab bar)             */
 /* ================================================================== */
 
-const UP_RINGS = [
-  { n: 3, l: 'Your mom…', ring: 'green' },
-  { n: 3, l: 'Registry', crest: true, ring: 'orange' },
-  { n: 7, l: 'Amina', ring: 'tealblue' },
-  { n: 5, l: 'Hauwa', ring: 'blue' },
-  { n: 11, l: 'Sani', ring: 'red' },
+/** Story rings on the uploading screen. The four story photos are capture-only
+ *  fixtures cropped from the design plate — the real app shows each user's own
+ *  profile picture, or the initials avatar when they have no photo. Registry
+ *  keeps the crest logo. The first ring carries a green + badge. */
+const UP_RINGS: { src?: string; l: string; ring?: string; crest?: boolean; badge?: boolean }[] = [
+  { src: '/photos/p13.jpg', l: 'Your mom…', ring: 'green', badge: true },
+  { l: 'Registry', crest: true, ring: 'orange' },
+  { src: '/photos/p14.jpg', l: 'Amina', ring: 'tealblue' },
+  { src: '/photos/p15.jpg', l: 'Hauwa', ring: 'blue' },
+  { src: '/photos/p16.jpg', l: 'Sani', ring: 'red' },
 ];
 
 function UpRings() {
@@ -1639,10 +1643,15 @@ function UpRings() {
         <div key={it.l} className="c07-up-ring">
           <span
             className={`c07-up-ring-av ${it.crest ? 'crest' : ''} ${it.ring ? it.ring : ''}`}
-            style={it.crest ? undefined : { backgroundImage: `url(${photoUrl(it.n)})` }}
+            style={it.crest ? undefined : { backgroundImage: `url(${it.src})` }}
           >
             {it.crest && <CrestGlyph size={26} />}
           </span>
+          {it.badge && (
+            <span className="c07-up-ring-add" aria-hidden="true">
+              <Plus size={14} strokeWidth={2.6} fill="none" />
+            </span>
+          )}
           <span className="c07-up-ring-l">{it.l}</span>
         </div>
       ))}
@@ -1850,7 +1859,7 @@ const CREATE_MENU_ICONS: [React.ComponentType<{ size?: number }>, string, string
   [Camera, '#0a84ff', 'Camera', 'create-camera'],
   [ClapperboardGlyph, '#ff2d55', 'Clip', 'clips-create'],
   [TypeGlyph, '#ff9500', 'Text', 'create-text'],
-  [ListCheckGlyph, '#34c759', 'Poll', 'create-poll'],
+  [ListGlyph, '#34c759', 'Poll', 'create-poll'],
   [Mic, '#bf5af2', 'Voice', 'create-voice'],
   [VenetianMaskGlyph, '#5856d6', 'Anonymous', 'pulse-compose'],
   [LaughGlyph, '#ff9f0a', 'Meme', 'meme-templates'],
