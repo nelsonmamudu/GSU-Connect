@@ -31,7 +31,7 @@ turning it on is a QA pass and not a project.
 | `streaks_points` | Streaks, points and badges | off | not built yet | 7 screens |
 | `stickers` | Sticker packs | off | not built yet | 2 screens |
 | `spotlight` | Student of the week | off | not built yet | 2 screens |
-| `creator_tips` | Tips for creators | off | not built yet | 3 screens |
+| `creator_tips` | Tips for creators | **on** | Chapter 08 screens ship on; payment capture stays in the mock until the payments RPC exists | 3 screens |
 | `security_captcha_enabled` | Quick check on sign-in | **off** | not built yet (the screen asks, nothing scores it yet) | 1 screen (`human-check`) |
 
 The exact list of screen names per key lives in `src/config/features.ts`

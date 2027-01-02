@@ -1795,6 +1795,64 @@ CURATED += [
      "For societies, departments and students. Free events use ‘I’m going’; paid tickets come later. State of: Create an event form. Door `?market14=event-create`."),
 ]
 
+
+# Chapter 08 · Moments, Notices & Clips (The Door Book rows 195–219, 25 screens).
+# Every row opens through the chapter's own `?moments=<id>` door. `creator_tips` ships on;
+# rows 204 and 214 show one state per screen, with the other states shot through `&state=`.
+MM = '/comparison/design-vs-app/moments/sheet/'
+CURATED += [
+    ("moments-viewer", MM + "195-moments-viewer.png", "New",
+     "Full-screen 24-hour Moment from a verified student: four-segment progress on the second, avatar, name, Nursing · 3h, role, caption and the reply pill with heart and send. Dark always. Door `?moments=moments-viewer`."),
+    ("moment-reply", MM + "196-moment-reply.png", "New",
+     "Reply and react with the keyboard state: six quick reactions above the field, the typed reply 'Love this look!', and the drawn keyboard with its suggestion strip. Dark always. Door `?moments=moment-reply`."),
+    ("moment-menu", MM + "197-moment-menu.png", "New",
+     "Action sheet over the Moment: Mute Hauwa’s moments, Save to my phone and Report… (red), with Cancel in its own pill. Dark always. Door `?moments=moment-menu`."),
+    ("moments-mine", MM + "198-moments-mine.png", "New",
+     "Own Moment with the Viewed by 142 half-sheet: four viewers with avatars and reactions, plus the Archive door in the sheet header. Dark always. Door `?moments=moments-mine`."),
+    ("moment-mine-play", MM + "199-moment-mine-play.png", "New",
+     "Own Moment playing: Your Moment · 3h, the Seen by 38 face stack that opens the viewer list, save and delete marks, and the options sheet. Dark always. Door `?moments=moment-mine-play`."),
+    ("moment-noviewers", MM + "200-moment-noviewers.png", "New",
+     "Kind empty state: Nobody’s seen it yet with the 24-hour explanation and Share your Moment in the foot. Dark always. Door `?moments=moment-noviewers`."),
+    ("moment-reply-sent", MM + "201-moment-reply-sent.png", "New",
+     "Reply sent: Sent to Hauwa chip with Open chat, the message field and green send arrow over the photo. Dark always. Door `?moments=moment-reply-sent`."),
+    ("moment-video", MM + "202-moment-video.png", "New",
+     "Video Moment held: muted speaker control, pause mark and Held · release to continue; tap toggles sound and play. Dark always. Door `?moments=moment-video`."),
+    ("moments-history", MM + "203-moments-history.png", "New",
+     "Moments archive: private grid of nine past Moments dated 12 Mar to 3 Mar, Select mode and Add 3 to Highlights in the foot. Light and dark. Door `?moments=moments-history`."),
+    ("moment-states", MM + "204-moment-states.png", "New",
+     "Loading state of the three viewers states; failed and ended are separate screens via `&state=failed` and `&state=ended` (captured as 204-moment-states-failed and 204-moment-states-ended). Dark always. Door `?moments=moment-states`."),
+    ("notice-story", MM + "205-notice-story.png", "New",
+     "Official notice story with gold ring and verified office: EXAM NOTICE badge, 40 px headline, Read full notice and the 3,412 saw line. Dark always. Door `?moments=notice-story`."),
+    ("notice-react", MM + "206-notice-react.png", "New",
+     "Notice story reactions: five safe reactions in the pill, the second selected, and Read full notice ↑. Dark always. Door `?moments=notice-react`."),
+    ("clips-viewer", MM + "207-clips-viewer.png", "New",
+     "Clips viewer on the real Explore tab bar: Connected / Campus Clips tabs, right rail with avatar, like, comment, save, share, caption and sound line. Dark always. Door `?moments=clips-viewer`."),
+    ("clip-menu", MM + "208-clip-menu.png", "New",
+     "Clip menu half-sheet over the Clip: Tip creator, Save, Copy link, Share, Not interested and Report. Dark always. Door `?moments=clip-menu`."),
+    ("sound-page", MM + "209-sound-page.png", "New",
+     "Sound page: 96 px gradient art, Original sound by @amina.b, 184 Clips · 0:15, Play and Use this sound, then the six-Clip grid. Light and dark. Door `?moments=sound-page`."),
+    ("tip-sheet", MM + "210-tip-sheet.png", "New",
+     "Tip Amina sheet over the dimmed page: six amount chips with ₦500 selected, Hide my name off, Card ending 4242 with Change, fee note and Send ₦500 tip. Switch `creator_tips` ships on. Light and dark. Door `?moments=tip-sheet`."),
+    ("tip-sent", MM + "211-tip-sent.png", "New",
+     "Tip sent: gold hand-coin tile, confirmation line, receipt card with amount, card and TIP-8H3K2Q reference, Done and Save receipt. Switch `creator_tips`. Light and dark. Door `?moments=tip-sent`."),
+    ("tip-failed", MM + "212-tip-failed.png", "New",
+     "Tip not sent: red alert tile, declined message, Try again, Pay by bank transfer and Cancel. Switch `creator_tips`. Light and dark. Door `?moments=tip-failed`."),
+    ("clip-comment-box", MM + "213-clip-comment-box.png", "New",
+     "Comments sheet with the write box: 1.2k comments, two comments, quick reaction row, Add a comment field and green send arrow, with the keyboard zone below. Dark always. Door `?moments=clip-comment-box`."),
+    ("clips-tabs-states", MM + "214-clips-tabs-states.png", "New",
+     "Connected tab empty state with the bottom loading bar; the loading state is a separate screen via `&state=loading` (captured as 214-clips-tabs-states-loading). Dark always. Door `?moments=clips-tabs-states`."),
+    ("clips-intro", MM + "215-clips-intro.png", "New",
+     "Meet Clips explainer sheet: Watch, Make and Be found, the Clip vs Moment vs Post callout and Watch Clips / Make a Clip. Light and dark. Door `?moments=clips-intro`."),
+    ("clips-how", MM + "216-clips-how.png", "New",
+     "How Clips work: four numbered cards, the Posts · Moments · Clips table, the Official note and the pinned Make my first Clip / Watch Clips foot. Light and dark. Door `?moments=clips-how`."),
+    ("clips-create", MM + "217-clips-create.png", "New",
+     "Record a Clip camera: close, Add sound, flip, timer/speed/effects/flash rail, 15s/30s/60s chips and the red record button with gallery. Dark always. Door `?moments=clips-create`."),
+    ("clips-publish", MM + "218-clips-publish.png", "New",
+     "Post a Clip form: Caption, Topics and Who can watch fields, Allow comments and Others can use my sound switches on, Post Clip in the foot. Light and dark. Door `?moments=clips-publish`."),
+    ("clips-comments", MM + "219-clips-comments.png", "New",
+     "812 comments half-sheet with three comments and like marks over the playing Clip. Dark always. Door `?moments=clips-comments`."),
+]
+
 if _missing_designs:
     sys.exit(
         '✗ ' + str(len(_missing_designs)) + ' design thumbs are missing, so the document would print '
