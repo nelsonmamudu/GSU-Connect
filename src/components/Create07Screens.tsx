@@ -17,7 +17,7 @@ import {
   UndoGlyph, HighlighterGlyph, BrushGlyph, EraserGlyph, ScissorsGlyph,
   FaceGlyph, QuestionGlyph, ImagesGlyph,
   BoltGlyph, SlidersGlyph, FlipCameraGlyph, RotateArrowGlyph, CameraXGlyph, ListCheckGlyph,
-  LogoGlyph, CrestGlyph, BarChartGlyph,
+  LogoGlyph, CrestGlyph,
   NotesTag, StickerFire, StickerLaugh, StickerGrad, StickerBooks, StickerHeart,
   StickerHands, StickerCry, StickerSparkle,
   MessageCircleOffGlyph, PaletteGlyph, AArrowUpGlyph, CloudOffGlyph, FileWarningGlyph,
@@ -25,6 +25,7 @@ import {
   ClapperboardGlyph, LaughGlyph, CalendarPlusGlyph, FileUpGlyph, CircleDashedGlyph,
   CirclePlusGlyph, CircleMinusGlyph, GripVerticalGlyph, WandGlyph,
 } from './Create07Base';
+import { NotoEmoji } from './ui/NotoEmoji';
 
 /* ================================================================== */
 /* 153 · create-camera — the camera, one swipe from Home               */
@@ -1390,13 +1391,22 @@ export function CreateAudience({ api }: { api: Api }) {
 /* 186 · create-text — Create · Text post (always dark)              */
 /* ================================================================== */
 
-const TEXT_BG = ['#5856d6', '#ff3b30', '#ff9500', '#0a84ff'];
+const TEXT_BG: { c: string; e: string }[] = [
+  { c: '#00875a', e: '😀' },
+  { c: '#5856d6', e: '😮' },
+  { c: '#ff3b30', e: '😡' },
+  { c: '#ff9500', e: '🤨' },
+  { c: '#0a84ff', e: '😢' },
+  { c: '#111111', e: '😶' },
+];
+/** Left edge (CSS px) of each emoji circle, matching the design's positions. */
+const TEXT_DOT_LEFT = [-7.5, 129.5, 170.5, 211.5, 252.5, 293.5];
 
 export function CreateText({ api }: { api: Api }) {
   const [bg, setBg] = useState(-1);
   return (
     <div className="c07-tx" style={{ position: 'absolute', inset: 0 }}>
-      <div className="c07-tx-bg" style={{ background: bg === -1 ? 'linear-gradient(135deg,#00875a,#0a3d6b)' : `linear-gradient(135deg,${TEXT_BG[bg]},#0a3d6b)` }} />
+      <div className="c07-tx-bg" style={{ background: bg === -1 ? 'linear-gradient(135deg,#00875a,#0a3d6b)' : `linear-gradient(135deg,${TEXT_BG[bg].c},#0a3d6b)` }} />
       <div className="c07-tx-top">
         <CircleBtn icon={X} size={42} label="Close" onClick={() => api.go('create-camera')} />
         <div className="c07-tx-top-right">
@@ -1408,22 +1418,25 @@ export function CreateText({ api }: { api: Api }) {
       <div className="c07-tx-kb">
         <div className="c07-tx-kb-sugg-strip">
           <div className="c07-tx-kb-dots">
-            {TEXT_BG.map((c, i) => (
+            {TEXT_BG.map((it, i) => (
               <button
-                key={c}
+                key={it.c}
                 type="button"
                 aria-label={`Background ${i + 1}`}
                 className={`c07-tx-dot hit-44 ${i === bg ? 'on' : ''}`}
-                style={{ background: c }}
+                style={{ background: it.c, left: TEXT_DOT_LEFT[i] }}
                 onClick={() => setBg(i)}
-              />
+              >
+                <NotoEmoji emoji={it.e} className="c07-tx-dot-emoji" />
+              </button>
             ))}
           </div>
           <div className="c07-tx-kb-sugg">
-            <span className="c07-tx-kb-sugg-i i">I</span>
             <span className="c07-tx-kb-tick t1" />
-            <span className="c07-tx-kb-sugg-i the">The</span>
+            <span className="c07-tx-kb-sugg-i i">I</span>
             <span className="c07-tx-kb-tick t2" />
+            <span className="c07-tx-kb-sugg-i the">The</span>
+            <span className="c07-tx-kb-tick t3" />
             <span className="c07-tx-kb-sugg-i today">Today</span>
           </div>
         </div>
@@ -1612,7 +1625,7 @@ export function CreateGallery({ api }: { api: Api }) {
 /* ================================================================== */
 
 const UP_RINGS = [
-  { n: 3, l: 'Your mom', ring: 'green' },
+  { n: 3, l: 'Your mom…', ring: 'green' },
   { n: 3, l: 'Registry', crest: true, ring: 'orange' },
   { n: 7, l: 'Amina', ring: 'tealblue' },
   { n: 5, l: 'Hauwa', ring: 'blue' },
@@ -1768,8 +1781,16 @@ export function CreateDiscard({ api }: { api: Api }) {
       <div className="c07-disc-sheet">
         <div className="c07-disc-scrim" onClick={api.back} />
         <div className="c07-disc-card">
-          <button type="button" className="c07-disc-action danger hit-44" onClick={() => api.external('home-foryou', 'Home')}>
-            Discard post
+          <div className="c07-disc-action-group">
+            <button type="button" className="c07-disc-action danger hit-44" onClick={() => api.external('home-foryou', 'Home')}>
+              Discard post
+            </button>
+            <button type="button" className="c07-disc-action save hit-44" onClick={() => api.go('drafts')}>
+              Save as draft
+            </button>
+          </div>
+          <button type="button" className="c07-disc-cancel hit-44" onClick={api.back}>
+            Keep editing
           </button>
         </div>
       </div>
@@ -1795,7 +1816,7 @@ export function ContentTypes({ api }: { api: Api }) {
       <div className="c07-ct-scrim" onClick={api.back} />
       <div className="c07-ct-sheet">
         <div className="c07-ct-grabber" />
-        <div className="c07-ct-title">What's the difference?</div>
+        <div className="c07-ct-title">What’s the difference?</div>
         <div className="c07-ct-body">
           {CONTENT_TYPES.map(([Ic, c, t, s]) => (
             <button
@@ -1829,7 +1850,7 @@ const CREATE_MENU_ICONS: [React.ComponentType<{ size?: number }>, string, string
   [Camera, '#0a84ff', 'Camera', 'create-camera'],
   [ClapperboardGlyph, '#ff2d55', 'Clip', 'clips-create'],
   [TypeGlyph, '#ff9500', 'Text', 'create-text'],
-  [BarChartGlyph, '#34c759', 'Poll', 'create-poll'],
+  [ListCheckGlyph, '#34c759', 'Poll', 'create-poll'],
   [Mic, '#bf5af2', 'Voice', 'create-voice'],
   [VenetianMaskGlyph, '#5856d6', 'Anonymous', 'pulse-compose'],
   [LaughGlyph, '#ff9f0a', 'Meme', 'meme-templates'],
