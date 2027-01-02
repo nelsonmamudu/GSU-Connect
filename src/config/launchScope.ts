@@ -21,7 +21,7 @@ import { featureDefault } from './features';
 export const LAUNCH_SCOPE = {
   marketplace: featureDefault('marketplace'),
   ridesErrands: featureDefault('rides_errands'),
-  /** The anonymous campus feed is part of this release; comments stay gated. */
+  /** The anonymous campus feed and its comments are part of this release. */
   anonymousFeed: true,
   anonymousComments: featureDefault('anonymous_comments'),
   /** One-to-one voice calls are a limited pilot and stay hidden until gated. */

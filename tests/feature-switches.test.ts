@@ -74,7 +74,7 @@ test('a dark feature is refused by the server, not only hidden', () => {
 
 test('defaults apply until the server answers, and the server wins after', () => {
   __setFeatureSnapshot(null);
-  assert.equal(featureEnabled('anonymous_comments'), false, 'a dark feature must never be on by default');
+  assert.equal(featureEnabled('anonymous_comments'), true, 'a launch feature must not be off by default');
   assert.equal(featureEnabled('moments'), true, 'a launch feature must not be off by default');
 
   __setFeatureSnapshot({ marketplace: true, moments: false });
@@ -85,7 +85,7 @@ test('defaults apply until the server answers, and the server wins after', () =>
   assert.equal(map.wrapped, false, 'an unset key falls back to its default');
 
   __setFeatureSnapshot(null);
-  assert.equal(featureEnabled('anonymous_comments'), false, 'resetting the snapshot restores defaults');
+  assert.equal(featureEnabled('anonymous_comments'), true, 'resetting the snapshot restores defaults');
   assert.equal(featureEnabled('marketplace'), true, 'Market ships on by default');
 });
 
@@ -95,7 +95,7 @@ test('a failed read leaves the defaults standing', async () => {
     throw new Error('offline');
   });
   await assert.doesNotReject(() => loadFeatureFlags(true));
-  assert.equal(featureEnabled('anonymous_comments'), false, 'a failed read must not turn anything on or off');
+  assert.equal(featureEnabled('anonymous_comments'), true, 'a failed read must not turn anything on or off');
   __setFeatureReader(null);
 });
 
@@ -109,7 +109,7 @@ test('the live values arrive in one read and unknown keys are ignored', async ()
   await loadFeatureFlags(true);
   assert.equal(calls, 1, 'one call reads every switch');
   assert.equal(featureEnabled('marketplace'), true);
-  assert.equal(featureEnabled('anonymous_comments'), false, 'a key the server omitted keeps its default');
+  assert.equal(featureEnabled('anonymous_comments'), true, 'a key the server omitted keeps its default');
   assert.deepEqual(Object.keys(featureMap()).sort(), [...FEATURE_KEYS].sort());
   __setFeatureReader(null);
   __setFeatureSnapshot(null);

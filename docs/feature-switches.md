@@ -18,7 +18,7 @@ turning it on is a QA pass and not a project.
 | `marketplace` | Market | **off** | not built yet | 19 screens |
 | `rides_errands` | Rides & Errands | **off** | not built yet | 13 screens |
 | `voice_calls` | Voice calls | on | table trigger (`calls`) | 3 screens |
-| `anonymous_comments` | Anonymous comments | **off** | RPC guard on `submit_anonymous_comment` | 2 screens |
+| `anonymous_comments` | Anonymous comments | **on** | RPC guard on `submit_anonymous_comment` | 2 screens |
 | `anonymous_chat` | Anonymous chat | off | not built yet | 2 screens |
 | `sponsored_posts` | Sponsored posts | **off** | RPC guard on `deal_code` | 5 screens |
 | `partner_portal` | Partner portal | **off** | not built yet | 5 screens |
