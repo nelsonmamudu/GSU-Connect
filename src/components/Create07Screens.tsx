@@ -1683,7 +1683,7 @@ function UpHeader() {
           </button>
         </div>
       </div>
-      <div className="c07-up-seg">
+      <div className="c07-up-seg c07-up-seg-hdr">
         <button type="button" className="c07-up-seg-i on hit-44">For You</button>
         <button type="button" className="c07-up-seg-i hit-44">Connections</button>
         <button type="button" className="c07-up-seg-i hit-44">Campus</button>
@@ -1697,12 +1697,6 @@ export function CreateUploading({ api }: { api: Api }) {
   return (
     <div className="c07-up" style={{ position: 'absolute', inset: 0, background: 'var(--bg)', color: 'var(--ink)' }}>
       <UpHeader />
-      <div className="c07-up-seg">
-        <button type="button" className="c07-up-seg-i on hit-44">For You</button>
-        <button type="button" className="c07-up-seg-i hit-44">Connections</button>
-        <button type="button" className="c07-up-seg-i hit-44">Campus</button>
-      </div>
-      <div className="c07-up-seg-line" />
       <UpTabBar api={api} />
       <div className="c07-up-card c07-up-card-190">
         <div className="c07-up-card-190-photo" style={{ backgroundImage: `url(${photoUrl(6)})` }} />
@@ -1729,7 +1723,7 @@ export function CreatePosted({ api }: { api: Api }) {
         <span className="c07-up-toast-text">Posted to your connections</span>
         <button type="button" className="c07-up-toast-view hit-44" onClick={() => api.external('post-detail', 'Post')}>View</button>
       </div>
-      <div className="c07-up-seg">
+      <div className="c07-up-seg c07-up-seg-191">
         <button type="button" className="c07-up-seg-i on hit-44">For You</button>
         <button type="button" className="c07-up-seg-i hit-44">Connections</button>
         <button type="button" className="c07-up-seg-i hit-44">Campus</button>
