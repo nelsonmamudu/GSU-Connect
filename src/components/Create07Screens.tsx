@@ -1392,13 +1392,13 @@ export function CreateAudience({ api }: { api: Api }) {
 
 /** Colour of each background swatch. The design shows plain coloured gradient
  *  discs (no emoji faces), so each swatch is just its base colour. */
-const TEXT_BG: { c: string }[] = [
-  { c: '#00875a' },
-  { c: '#5856d6' },
-  { c: '#ff3b30' },
-  { c: '#ff9500' },
-  { c: '#0a84ff' },
-  { c: '#111111' },
+const TEXT_BG: { c: string; top: string; base: string }[] = [
+  { c: '#00875a', top: 'rgb(0,135,90)', base: 'rgb(32,74,62)' },
+  { c: '#5856d6', top: 'rgb(88,86,214)', base: 'rgb(59,59,101)' },
+  { c: '#ff3b30', top: 'rgb(255,59,48)', base: 'rgb(112,50,49)' },
+  { c: '#ff9500', top: 'rgb(255,149,0)', base: 'rgb(112,79,34)' },
+  { c: '#0a84ff', top: 'rgb(0,122,255)', base: 'rgb(32,70,114)' },
+  { c: '#111111', top: 'rgb(17,17,17)', base: 'rgb(37,37,39)' },
 ];
 /** Left edge (CSS px) of each swatch disc. 28 CSS (56px) diameter, centred on
  *  the design's centres ≈105/145/185/225/265/305 CSS → left = centre − 14. */
@@ -1426,7 +1426,7 @@ export function CreateText({ api }: { api: Api }) {
                 type="button"
                 aria-label={`Background ${i + 1}`}
                 className={`c07-tx-dot hit-44 ${i === bg ? 'on' : ''}`}
-                style={{ ['--dot' as string]: it.c, left: TEXT_DOT_LEFT[i] } as React.CSSProperties}
+                style={{ ['--dot' as string]: it.top, ['--dot-base' as string]: it.base, left: TEXT_DOT_LEFT[i] } as React.CSSProperties}
                 onClick={() => setBg(i)}
               />
             ))}
@@ -1641,14 +1641,22 @@ function UpRings() {
     <div className="c07-up-rings">
       {UP_RINGS.map((it) => (
         <div key={it.l} className="c07-up-ring">
-          <span className={`c07-up-ring-av ${it.crest ? 'crest' : ''} ${it.ring ? it.ring : ''} ${it.plain ? 'plain' : ''}`}>
-            {it.crest ? <CrestGlyph size={24} /> : <img className="c07-up-ring-img" src={it.src} alt="" />}
-            {it.badge && (
-              <span className="c07-up-ring-add" aria-hidden="true">
-                <Plus size={12} strokeWidth={2.8} fill="none" />
+          {it.plain ? (
+            <span className="c07-up-ring-av plain">
+              <img className="c07-up-ring-img" src={it.src} alt="" />
+              {it.badge && (
+                <span className="c07-up-ring-add" aria-hidden="true">
+                  <Plus size={12} strokeWidth={2.8} fill="none" />
+                </span>
+              )}
+            </span>
+          ) : (
+            <span className={`c07-up-ring-av ${it.ring ? it.ring : ''}`}>
+              <span className={`c07-up-ring-inner ${it.crest ? 'crest' : ''}`}>
+                {it.crest ? <CrestGlyph size={24} /> : <img className="c07-up-ring-img" src={it.src} alt="" />}
               </span>
-            )}
-          </span>
+            </span>
+          )}
           <span className="c07-up-ring-l">{it.l}</span>
         </div>
       ))}
