@@ -260,12 +260,11 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
   },
   creator_tips: {
     label: 'Tips for creators',
-    description: 'Sending money to a student who made a Clip. Later.',
-    defaultEnabled: false,
-    atLaunch: false,
-    enforcement: 'not-built',
+    description: 'Sending money to a student who made a Clip or Moment.',
+    defaultEnabled: true,
+    atLaunch: true,
+    enforcement: 'rpc',
     screens: ['tip-sheet', 'tip-sent', 'tip-failed'],
-    beforeTurningOn: 'Payments, age checks, and a refund path for a failed tip.',
   },
   security_captcha_enabled: {
     label: 'Quick check on sign-in',

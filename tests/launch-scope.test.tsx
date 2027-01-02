@@ -60,8 +60,8 @@ test('feature registry defaults keep deferred tables out of normal loading', () 
   for (const feature of ['anonymous_comments']) {
     assert.equal(defaultOf(feature), 'false', `${feature} must stay off by default`);
   }
-  // Shipped in the first release: confessions, moments and class check-in are on.
-  for (const feature of ['moments', 'confessions', 'class_checkin']) {
+  // Shipped in the first release: confessions, moments, class check-in and creator tips are on.
+  for (const feature of ['moments', 'confessions', 'class_checkin', 'creator_tips']) {
     assert.equal(defaultOf(feature), 'true', `${feature} ships on`);
   }
   // Agora calls and Live rooms ship on, with server-side triggers.
