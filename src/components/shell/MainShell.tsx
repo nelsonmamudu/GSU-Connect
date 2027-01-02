@@ -3698,6 +3698,7 @@ export function MainShell() {
             confessions={confessions}
             onNavigate={setAnon06Screen}
             onClose={closeAnon06}
+            onOpenNotifications={() => { closeAnon06(); openNotifications(); }}
             roles={[String(currentUser.role ?? ''), ...(currentUser.grants ?? []), ...grantRoles]}
           />
         </React.Suspense>

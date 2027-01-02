@@ -30,10 +30,11 @@ export type Anon06ChapterViewProps = {
   confessions: CampusConfession[];
   onNavigate: (id: Anon06ScreenId) => void;
   onClose: () => void;
+  onOpenNotifications?: () => void;
   roles: string[];
 };
 
-export const Anon06ChapterView: React.FC<Anon06ChapterViewProps> = ({ screen, currentUser, confessions, onNavigate, onClose }) => {
+export const Anon06ChapterView: React.FC<Anon06ChapterViewProps> = ({ screen, currentUser, confessions, onNavigate, onClose, onOpenNotifications }) => {
   const toast = useToast();
   const paneRef = useRef<HTMLDivElement | null>(null);
   const historyRef = useRef<Anon06ScreenId[]>([]);
@@ -98,6 +99,7 @@ export const Anon06ChapterView: React.FC<Anon06ChapterViewProps> = ({ screen, cu
     go,
     back,
     act: (msg: string) => toast.show(msg, 'success'),
+    notifs: () => { if (onOpenNotifications) onOpenNotifications(); else toast.show('Notifications', 'success'); },
     user: currentUser,
     posts,
     mine,

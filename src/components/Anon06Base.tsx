@@ -48,6 +48,7 @@ export type Anon06Api = {
   go: (id: import('../lib/anonDoor').Anon06ScreenId) => void;
   back: () => void;
   act: (msg: string) => void;
+  notifs: () => void;
   user: AppUser | null;
   posts: AnonPost[];
   mine: CampusConfession[];
@@ -172,9 +173,9 @@ export function Tap({ children, onClick, className = '', style, label }: { child
   );
 }
 
-export function Page({ children, tab, dark, style }: { children: React.ReactNode; tab?: boolean; dark?: boolean; style?: React.CSSProperties }) {
+export function Page({ children, tab, dark, style, className }: { children: React.ReactNode; tab?: boolean; dark?: boolean; style?: React.CSSProperties; className?: string }) {
   return (
-    <div className={`c06-page${tab ? ' c06-tab' : ''}${dark ? ' c06-dark' : ''}`} style={style}>
+    <div className={`c06-page${tab ? ' c06-tab' : ''}${dark ? ' c06-dark' : ''}${className ? ` ${className}` : ''}`} style={style}>
       {children}
     </div>
   );

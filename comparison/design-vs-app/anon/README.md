@@ -45,7 +45,7 @@ Every switch ships on. This branch turns `anonymous_comments` on: `src/config/fe
 
 - **Quote mark.** Each feed card has the design's faint two-mark quote at the top-left, drawn as a text glyph (`“`) behind the card text.
 - **Emoji reactions.** The design plates use emoji (fire, laugh, skull, and the picker grid). This repo forbids emoji in `src/`, so the cards and picker use line icons: repo Flame, SmilePlus, and the chapter's own drawn skull, plus a few drawn reaction marks.
-- **Drawn glyphs.** The repo icon set has no trending-down, minus, message-bubble-with-dots, message-off, inbox, pause-circle, hash, poll-bars, skull, gavel or a document-with-bars insights mark, so the chapter draws them in `Anon06Base.tsx` / the screen files on the same 24 grid. The compose poll button and the Management view header use the chapter poll-bars glyph; the Open Campus insights link ends with the chapter document-with-bars glyph. The mask/ghost mark uses the repo Ghost icon throughout.
+- **Drawn glyphs.** The repo icon set has no trending-down, minus, message-bubble-with-dots, message-off, inbox, pause-circle, hash, poll-bars, skull, gavel, a document-with-bars insights mark or a notifications bell, so the chapter draws them in `Anon06Base.tsx` / the screen files on the same 24 grid. The compose poll button and the Management view header use the chapter poll-bars glyph; the Open Campus insights link ends with the chapter document-with-bars glyph; the media feed notifications button uses the chapter bell with a red unread dot and opens the app's Notifications tab. The mask/ghost mark uses the repo Ghost icon throughout.
 - **Photo in 137.** The blurred photo is a CSS gradient placeholder, not a real photo; no photos are bundled.
 - **Data differences.** Real rows in 129/130/132/148 carry different words, categories and counts from the plates because they are real data. Labels show the category, not a department.
 - **Status bar.** The app chapter has no iOS status bar or home indicator; the plates draw the device frame.
@@ -61,12 +61,12 @@ Every switch ships on. This branch turns `anonymous_comments` on: `src/config/fe
 | 129 | `pulse-feed` | Anonymous · feed | REBUILD | Built | Real anonymous rows; category label; Say something capsule; real Explore tab bar. |
 | 130 | `pulse-detail` | Anonymous · post detail | REBUILD | Built | Real first post; frame comments and counts. |
 | 131 | `pulse-compose` | Anonymous · compose | NEW | Built | Drawn keyboard and character ring. |
-| 132 | `gists-mine` | My anonymous posts | REBUILD | Built | `my_confessions` RPC; frame fixture when empty; hourglass line. |
+| 132 | `gists-mine` | My anonymous posts | REBUILD | Built | `my_confessions` RPC; frame fixture when empty; card footer carries the 7-day line. |
 | 133 | `gist-menu-other` | Anonymous post · menu | NEW | Built | Drawn message-bubble glyph. |
 | 134 | `gist-menu-own` | Your anonymous post · menu | NEW | Built | Delete opens confirm. |
 | 135 | `gist-delete-confirm` | Delete confirm | NEW | Built | Dark alert over skeleton. |
 | 136 | `gist-attach` | Compose with poll | NEW | Built | Full title fits at 320. |
-| 137 | `gist-media-feed` | Photo and poll in feed | NEW | Built | CSS photo placeholder; Home tab bar. |
+| 137 | `gist-media-feed` | Photo and poll in feed | NEW | Built | CSS photo placeholder; chapter bell with red dot; Home tab bar. |
 | 138 | `gist-react` | Reactions | NEW | Built | Line icons instead of emoji. |
 | 139 | `gist-under18` | Locked for under 18 | NEW | Built | Dark state page. |
 | 140 | `anon-staff-view` | Staff and management view | REBUILD | Built | Read-only note and totals card. |

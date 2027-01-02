@@ -14,7 +14,6 @@ import {
   Ghost,
   GhostRows,
   HashGlyph,
-  Hourglass,
   Info,
   LargeTitle,
   LockKeyhole,
@@ -256,15 +255,8 @@ export function GistsMine({ api }: { api: Anon06Api }) {
     <Page>
       <Nav title="My anonymous posts" onBack={api.back} />
       <div style={{ padding: '4px 20px 4px', fontSize: 13.5, color: 'var(--a-l2)' }}>Only you can see this list. Nobody else can tell these are yours.</div>
-      {posts.map((p, i) => (
-        <React.Fragment key={p.id}>
-          <PulseCard post={p} compact onClick={() => api.go('pulse-detail')} onMenu={() => api.go('gist-menu-own')} />
-          {i === 0 ? (
-            <div style={{ margin: '-4px 20px 12px', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--a-l2)' }}>
-              <Hourglass size={13} /> Disappears in 5 days
-            </div>
-          ) : null}
-        </React.Fragment>
+      {posts.map((p) => (
+        <PulseCard key={p.id} post={p} compact onClick={() => api.go('pulse-detail')} onMenu={() => api.go('gist-menu-own')} />
       ))}
     </Page>
   );
@@ -344,7 +336,7 @@ export function GistDeleteConfirm({ api }: { api: Anon06Api }) {
 
 export function GistAttach({ api }: { api: Anon06Api }) {
   return (
-    <Page dark>
+    <Page dark className="c06-compose136">
       <Nav
         title="New anonymous post"
         onBack={api.back}
@@ -396,7 +388,10 @@ export function GistMediaFeed({ api }: { api: Anon06Api }) {
         </span>
         <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <button type="button" className="c06-circle hit-44" aria-label="Search"><ImageIcon size={0} /><SearchSvg /></button>
-          <button type="button" className="c06-circle hit-44" aria-label="Notifications"><Info size={19} aria-hidden="true" /></button>
+          <button type="button" className="c06-circle hit-44" aria-label="Notifications" onClick={api.notifs}>
+            <BellGlyph size={19} />
+            <span className="c06-unread" aria-hidden="true" />
+          </button>
         </span>
       </div>
       <div className="c06-hometabs" role="tablist" aria-label="Feed tabs">
@@ -577,6 +572,15 @@ export function AnonStaffView({ api }: { api: Anon06Api }) {
   );
 }
 
+/** Bell: notifications, drawn on the repo's 24 grid. */
+function BellGlyph({ size = 19 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </svg>
+  );
+}
 /** Document with bars: the insights page mark the design ends the link with. */
 function InsightsDocGlyph({ size = 15 }: { size?: number }) {
   return (
