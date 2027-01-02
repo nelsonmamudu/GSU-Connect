@@ -436,14 +436,13 @@ export const LogoGlyph: Icon = (p) => (
   </svg>
 );
 
-/** The Registry crest: a white columned-building glyph on the green ring. */
+/** The Registry crest: a white museum-with-columns glyph on the orange ring. */
 export const CrestGlyph: Icon = (p) => (
   <svg viewBox="0 0 24 24" width={p.size ?? 24} height={p.size ?? 24} fill="none" stroke="currentColor"
     strokeWidth={p.strokeWidth ?? 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M2 10L12 3l10 7z" />
+    <path d="M5 10v11M9 10v11M15 10v11M19 10v11" />
     <path d="M3 21h18" />
-    <path d="M4 21V10l8-6 8 6v11" />
-    <path d="M9 21v-5h6v5" />
-    <path d="M9 13h.01M15 13h.01" />
   </svg>
 );
 

@@ -1390,13 +1390,13 @@ export function CreateAudience({ api }: { api: Api }) {
 /* 186 · create-text — Create · Text post (always dark)              */
 /* ================================================================== */
 
-const TEXT_BG = ['#00875a', '#5856d6', '#ff3b30', '#ff9500', '#0a84ff', '#111111'];
+const TEXT_BG = ['#5856d6', '#ff3b30', '#ff9500', '#0a84ff'];
 
 export function CreateText({ api }: { api: Api }) {
-  const [bg, setBg] = useState(0);
+  const [bg, setBg] = useState(-1);
   return (
     <div className="c07-tx" style={{ position: 'absolute', inset: 0 }}>
-      <div className="c07-tx-bg" style={{ background: bg === 0 ? 'linear-gradient(135deg,#00875a,#0a3d6b)' : `linear-gradient(135deg,${TEXT_BG[bg]},#0a3d6b)` }} />
+      <div className="c07-tx-bg" style={{ background: bg === -1 ? 'linear-gradient(135deg,#00875a,#0a3d6b)' : `linear-gradient(135deg,${TEXT_BG[bg]},#0a3d6b)` }} />
       <div className="c07-tx-top">
         <CircleBtn icon={X} size={42} label="Close" onClick={() => api.go('create-camera')} />
         <div className="c07-tx-top-right">
@@ -1612,12 +1612,11 @@ export function CreateGallery({ api }: { api: Api }) {
 /* ================================================================== */
 
 const UP_RINGS = [
-  { n: 1, l: 'Your moment', me: true },
-  { n: 3, l: 'Registry', crest: true },
-  { n: 0, l: 'Amina' },
-  { n: 2, l: 'Hauwa' },
-  { n: 3, l: 'Sani' },
-  { n: 4, l: 'Zainab' },
+  { n: 3, l: 'Your mom', ring: 'green' },
+  { n: 3, l: 'Registry', crest: true, ring: 'orange' },
+  { n: 7, l: 'Amina', ring: 'tealblue' },
+  { n: 5, l: 'Hauwa', ring: 'blue' },
+  { n: 11, l: 'Sani', ring: 'red' },
 ];
 
 function UpRings() {
@@ -1626,13 +1625,12 @@ function UpRings() {
       {UP_RINGS.map((it) => (
         <div key={it.l} className="c07-up-ring">
           <span
-            className={`c07-up-ring-av ${it.crest ? 'crest' : ''} ${it.me ? 'me' : ''}`}
+            className={`c07-up-ring-av ${it.crest ? 'crest' : ''} ${it.ring ? it.ring : ''}`}
             style={it.crest ? undefined : { backgroundImage: `url(${photoUrl(it.n)})` }}
           >
             {it.crest && <CrestGlyph size={26} />}
           </span>
           <span className="c07-up-ring-l">{it.l}</span>
-          {it.me && <span className="c07-up-ring-add"><Plus size={13} strokeWidth={3.5} /></span>}
         </div>
       ))}
     </div>
@@ -1719,7 +1717,7 @@ export function CreatePosted({ api }: { api: Api }) {
   return (
     <div className="c07-up" style={{ position: 'absolute', inset: 0, background: 'var(--bg)', color: 'var(--ink)' }}>
       <div className="c07-up-toast c07-up-toast-191">
-        <Check size={22} className="c07-up-toast-ic" />
+        <span className="c07-up-toast-ic-circle"><Check size={18} className="c07-up-toast-ic" /></span>
         <span className="c07-up-toast-text">Posted to your connections</span>
         <button type="button" className="c07-up-toast-view hit-44" onClick={() => api.external('post-detail', 'Post')}>View</button>
       </div>
@@ -1770,15 +1768,9 @@ export function CreateDiscard({ api }: { api: Api }) {
       <div className="c07-disc-sheet">
         <div className="c07-disc-scrim" onClick={api.back} />
         <div className="c07-disc-card">
-          <div className="c07-disc-action-group">
-            <button type="button" className="c07-disc-action danger hit-44" onClick={() => api.external('home-foryou', 'Home')}>
-              Discard post
-            </button>
-            <button type="button" className="c07-disc-action save hit-44" onClick={() => api.external('home-foryou', 'Home')}>
-              Save as draft
-            </button>
-          </div>
-          <button type="button" className="c07-disc-cancel hit-44" onClick={api.back}>Keep editing</button>
+          <button type="button" className="c07-disc-action danger hit-44" onClick={() => api.external('home-foryou', 'Home')}>
+            Discard post
+          </button>
         </div>
       </div>
     </div>
